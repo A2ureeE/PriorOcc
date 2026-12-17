@@ -12,7 +12,7 @@
 
 $$\{O_{t+1}, O_{t+2}, O_{t+3}\} = f_\theta(I_{t-2}, I_{t-1}, I_t)$$
 
-其中 $O_{t+\Delta} \in \{0,\dots,17\}^{H \times W \times Z}$，$H{=}W{=}200$，$Z{=}16$，体素分辨率 0.512m，感知范围 $[-51.2, 51.2]\,\text{m} \times [-5, 3]\,\text{m}$。
+其中 $O_{t+\Delta} \in \{0,\dots,17\}^{H \times W \times Z}$，$H{=}W{=}200$，$Z{=}16$，占用网格步长 0.4 m，XY 范围各为 $[-40,40)$ m，Z 范围为 $[-1,5.4)$ m。
 
 **核心创新**：语义先验时空化（Semantic Prior Spatiotemporalization）——将单帧 PriorOcc 的 2D 语义先验从"回答*哪里有什么*"扩展为"回答*它将怎么动*"。
 

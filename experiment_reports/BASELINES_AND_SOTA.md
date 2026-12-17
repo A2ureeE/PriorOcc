@@ -12,9 +12,9 @@
 |---|---|---|---|---|---|---|---|
 | **Cam4DOcc**（CVPR24） | nuScenes / Lyft-L5 | **IoU**（IoU_c / IoU_f / IoU~_f） | 相机（3 帧） | Nf=4 步，nuScenes 2Hz → 0.5/1.0/1.5/2.0s | 0.2m | 512×512×40 | GMO / GSO / free |
 | **Occ3D-nuScenes**（OccWorld/DOME 等） | nuScenes | **mIoU**（17 类均值） | 相机或 GT Occ | 1s/2s/3s | 0.4m | 200×200×16 | 17 类 |
-| **本仓库**（PriorOcc-4D） | nuScenes val_forecast | **mIoU**（17 类均值）+ 逐类 | 相机（3 帧） | 1s/2s/3s | 0.512m* | 200×200×16 | 17 类 |
+| **本仓库**（PriorOcc-4D） | nuScenes val_forecast | **mIoU**（17 类均值）+ 逐类 | 相机（3 帧） | 1s/2s/3s | 0.4m* | 200×200×16 | 17 类 |
 
-\* 本仓库 `point_cloud_range=[-51.2,51.2]`、200 体素 → 1 cell = 0.512m；与 Occ3D 的 0.4m 略有差异，正式对比前需确认是否同网格。
+* 预测网格按视角转换器的 grid_config 和 Metric_mIoU 计算。XY 范围为 ±40 m，步长 0.4 m。检测框范围不能用于换算占用网格。
 
 **不可混用的三组数字**：
 - Cam4DOcc 的 IoU（29.36、26.82 等）≠ mIoU
@@ -41,17 +41,13 @@
 | 方法 | 会议 | 架构 | 1s | 2s | 3s | Avg | 备注 |
 |---|---|---|---|---|---|---|---|
 | **T3Former-F** | 2025 | Triplane delta（相机版） | 19.60 | — | — | — | 只报 1s |
-| **DOME** | 2024 | Latent diffusion Transformer | 35.11 | 25.89 | 20.29 | **27.10** | 当前 mIoU 最强参考之一 |
+| DOME | 2024 | Camera + GT ego | 24.12 | 17.41 | 13.24 | 18.25 | 使用真实未来轨迹 |
 | **Drive-OccWorld** | AAAI 2025 | C2H + 自回归 | 36.3（mIoU_f） | — | — | — | 只报 avg |
-| **UniScene / COME** | 2025 | Scene-centric forecasting control | — | — | — | — | COME 比 DOME 高 26.3% mIoU（需查原文数字） |
+| COME | 2025 | Camera + predicted ego | 25.57 | 18.35 | 13.41 | 19.11 | 需核对历史长度和评测掩码 |
 | **STM4D** | 2025 | 2D+3D spatio-temporal | 待查（OpenReview 阻爬） | — | — | — | Occ3D-nuScenes 协议 |
 | **PriorOcc-4D（本仓库，零训练修复版）** | — | LSS + 时序BEV + 语义先验 + PCF | **21.33** | **17.64** | **15.09** | **18.02** | 全量 4818·EMA |
 
-**定位结论**：
-- 超过：T3Former-F（1s +1.73）、OccWorld Avg（+0.88，但对方是 GT 输入，仅作参考）
-- 落后：DOME 约 9 点、Drive-OccWorld 更多
-- 我们的相对优势：**3s/1s = 0.71 的时间保持力**（DOME 0.58、OccWorld 0.41）
-- 论文表述建议：「相机端到端方法中时间衰减最平缓之一；绝对精度落后 diffusion/LLM 类方法，但模型规模与推理成本低一个量级」
+按 [COME 表 1](https://proceedings.neurips.cc/paper_files/paper/2025/file/00194580e10ce254fc5cefb93d3dd996-Paper-Conference.pdf#page=6) 区分输入。DOME 的 27.10 使用 3D 占用输入和真实未来轨迹，不能用来计算本项目相机预测的差距。相机组也需核对历史长度、过滤规则、掩码及轨迹来源。仓库主模型 ep10 的内部参考为 19.20。
 
 ## 3. Cam4DOcc 官方 Baseline（**IoU 口径**，CVPR24）
 
@@ -102,7 +98,7 @@
 | 静态拷贝基线 | Cam4DOcc 的「static-world hypothesis」baseline（论文定性提及，无具体数字） | B 档（拷贝当前帧） | 我们给出了定量 B 档，是更严格的基线 |
 | 端到端 vs 分阶段 | OCFNet（端到端） | 两阶段冻结 vs 联训 | 联训未来 mIoU 高 2.2~2.7（编码器需看时序） |
 | 时序输入 | Cam4DOcc 用 3 帧，OccWorld 用 2s 历史 | 我们用 3 帧（num_adj=2） | 同量级，可比 |
-| 长时程保持力 | OccWorld 3s/1s=0.41；DOME 0.58 | 我们 0.71 | 相对优势 |
+| 长时程保持力 | 仅同协议比较 | 本仓库零训练修复版 0.71 | 同时报绝对分数 |
 
 ---
 

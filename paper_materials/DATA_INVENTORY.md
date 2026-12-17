@@ -45,7 +45,7 @@
 | 开关 | 取值 | 作用 |
 |---|---|---|
 | `future_predictor.non_autoregressive` | True/False | True=每个 horizon 都 warp 同一个当前 BEV（消除跨段漂移） |
-| `scmf.max_flow_cells` | 5（旧）/ [12,24,36]（修） | 逐 horizon 位移上限（1 cell=0.512m） |
+| `scmf.max_flow_cells` | 5（旧）/ [12,24,36]（修） | 逐 horizon 位移上限（1 cell=0.4m） |
 | `future_predictor.gate_init_bias` | 2.0 | gate sigmoid 偏 warp 分支（α≈0.88 起步） |
 | `align_after_view_transfromation` | True/False | 历史帧 BEV 先 ego 对齐（PCF 必需） |
 | `pcf_align_only` | True/False | 只给 PCF 对齐副本，编码器输入保持未对齐（联训续训防漂移） |
@@ -349,13 +349,13 @@
 | FSF-Net | 2024 | GT Occ | 42.38 | — | 17.03 | — |
 | T3Former-F | 2025 | Camera | 19.60 | — | — | — |
 | Cam4DOcc OCFNet | CVPR24 | Camera | 29.36* | 28.30* | 27.44* | 26.82* |
-| DOME | 2024 | Camera | 35.11 | 25.89 | 20.29 | 27.10 |
+| DOME | 2024 | 3D Occ + GT ego | 35.11 | 25.89 | 20.29 | 27.10 |
 | Drive-OccWorld | AAAI25 | Camera | 36.3** | — | — | — |
 | **PriorOcc-4D（零训练修复版）** | — | Camera | **21.33** | **17.64** | **15.09** | **18.02** |
 
 \* IoU 口径，与 mIoU 不可混比　\** mIoU_f
 - 我们超过：T3Former-F（1s +1.73）、OccWorld Avg（+0.88）
-- 我们落后：DOME 约 9 点、Drive-OccWorld 更多
+- DOME 27.10 的输入条件不同，不能换算相机预测差距。见 [COME 表 1](https://proceedings.neurips.cc/paper_files/paper/2025/file/00194580e10ce254fc5cefb93d3dd996-Paper-Conference.pdf#page=6)。
 - 时间衰减保持力：3s/1s = 15.09/21.33 = **0.71**（DOME 0.58、OccWorld 0.41）→ 相对亮点
 
 ---
