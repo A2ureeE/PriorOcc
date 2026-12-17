@@ -22,18 +22,47 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
       mIoU plus best-of-K oracle mIoU and mode-selection accuracy.
     """
 
-    def __init__(self, *args, filter_invalid_forecast=True, **kwargs):
+    def __init__(self, *args, filter_invalid_forecast=True,
+                 use_forecast_history=False, **kwargs):
+        # Opt in so old checkpoints can still reproduce their evaluation.
+        self.use_forecast_history = use_forecast_history
         self.filter_invalid_forecast = filter_invalid_forecast
         super().__init__(*args, **kwargs)
 
     def load_annotations(self, ann_file):
         data_infos = super().load_annotations(ann_file)
+        if self.use_forecast_history:
+            if self.load_interval != 1:
+                raise ValueError('Forecast history requires load_interval=1')
+            # Save references before filtering. A frame without future GT
+            # can still be a valid history image for a later anchor.
+            self._frames = {frame['token']: frame for frame in data_infos}
         if self.filter_invalid_forecast:
             data_infos = [
                 info for info in data_infos
                 if info.get('forecast', None) is not None
             ]
         return data_infos
+
+    def get_adj_info(self, info, index):
+        if not self.use_forecast_history or not info.get('forecast'):
+            return super().get_adj_info(info, index)
+        tokens = info['forecast']['history_tokens']  # oldest ... current
+        offsets = list(range(*self.multi_adj_frame_id_cfg))
+        if self.stereo:
+            offsets.append(self.multi_adj_frame_id_cfg[1])
+        if not tokens or tokens[-1] != info['token']:
+            raise ValueError(f"Wrong forecast anchor for {info['token']}")
+        adjacent = []
+        for offset in offsets:
+            if not 0 < offset < len(tokens):
+                raise ValueError(f"Missing history offset {offset} for {info['token']}")
+            frame = self._frames[tokens[-1 - offset]]
+            if (frame['scene_token'] != info['scene_token'] or
+                    frame['timestamp'] >= info['timestamp']):
+                raise ValueError(f"Invalid history for {info['token']}")
+            adjacent.append(frame)
+        return adjacent
 
     def get_data_info(self, index):
         info = super().get_data_info(index)
