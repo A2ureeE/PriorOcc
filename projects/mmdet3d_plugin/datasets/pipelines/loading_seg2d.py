@@ -43,7 +43,8 @@ class LoadSemanticSeg2D:
                  num_classes=17,
                  ignore_index=255,
                  to_float32=False,
-                 target_size=(256, 704)):
+                 target_size=(256, 704),
+                 legacy_cityscapes=False):
         """
         Args:
             seg_prefix (str): 伪标签文件的根目录路径。
@@ -53,6 +54,7 @@ class LoadSemanticSeg2D:
             target_size (tuple): 目标尺寸 (H, W)，与图像处理后尺寸一致。
                                  默认 (256, 704) 对应 data_config['input_size']
         """
+        self.legacy_cityscapes = legacy_cityscapes
         self.seg_prefix = seg_prefix
         self.num_classes = num_classes
         self.ignore_index = ignore_index
@@ -116,6 +118,8 @@ class LoadSemanticSeg2D:
                 self.ignore_index, dtype=np.uint8
             )
         
+        if self.legacy_cityscapes:
+            seg_label[(seg_label == 8) | (seg_label == 9)] = self.ignore_index
         return seg_label
     
     def _apply_transform(self, seg_label, resize_dims=None, crop=None, flip=False):

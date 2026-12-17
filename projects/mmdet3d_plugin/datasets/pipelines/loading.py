@@ -13,6 +13,8 @@ from mmdet3d.core.bbox import LiDARInstance3DBoxes
 from mmdet3d.datasets.builder import PIPELINES
 from torchvision.transforms.functional import rotate
 
+from .surface_targets import free_probes, nearest_surface, point_classes
+
 
 def mmlabNormalize(img):
     from mmcv.image.photometric import imnormalize
@@ -200,6 +202,7 @@ class PrepareImageInputs(object):
         post_trans = []
         cam_names = self.choose_cams()
         results['cam_names'] = cam_names
+        results['camera_augs'] = {}
         canvas = []
 
         for cam_name in cam_names:
@@ -221,6 +224,7 @@ class PrepareImageInputs(object):
             img_augs = self.sample_augmentation(
                 H=img.height, W=img.width, flip=flip, scale=scale)
             resize, resize_dims, crop, flip, rotate = img_augs
+            results['camera_augs'][cam_name] = (resize_dims, crop, flip, rotate)
 
             # img: PIL.Image;  post_rot: Tensor (2, 2);  post_tran: Tensor (2, )
             img, post_rot2, post_tran2 = \
@@ -401,7 +405,8 @@ class LoadAnnotationsBEVDepth(object):
 
 @PIPELINES.register_module()
 class PointToMultiViewDepth(object):
-    def __init__(self, grid_config, downsample=1):
+    def __init__(self, grid_config, downsample=1, surface_stride=None):
+        self.surface_stride = surface_stride
         self.downsample = downsample
         self.grid_config = grid_config
 
@@ -440,6 +445,7 @@ class PointToMultiViewDepth(object):
         imgs, sensor2egos, ego2globals, intrins = results['img_inputs'][:4]
         post_rots, post_trans, bda = results['img_inputs'][4:]
         depth_map_list = []
+        surfaces, surface_indices = [], []
         for cid in range(len(results['cam_names'])):
             cam_name = results['cam_names'][cid]    # CAM_TYPE
             # 猜测liadr和cam不是严格同步的，因此lidar_ego和cam_ego可能会不一致.
@@ -495,6 +501,34 @@ class PointToMultiViewDepth(object):
                                              imgs.shape[3]      # W
                                              )
             depth_map_list.append(depth_map)
+            if self.surface_stride:
+                if cid == 0:
+                    classes, voxels = point_classes(
+                        points_lidar.tensor[:, :3], lidar2lidarego, bda,
+                        results['voxel_semantics'], results['mask_camera'],
+                        self.grid_config, return_index=True)
+                    point_ids = torch.arange(len(classes), device=classes.device)
+                label, index = nearest_surface(
+                    points_img, classes, imgs.shape[-2:], self.surface_stride,
+                    self.grid_config['depth'], indices=point_ids)
+                surfaces.append(label)
+                surface_indices.append(index)
+        if self.surface_stride:
+            results['gt_surface'] = torch.stack(surfaces)
+            # Only the nearest return per feature patch can supervise this ray.
+            # Do not probe an occluded return or an unknown foreground.
+            winners = torch.stack(surface_indices)
+            valid = results['gt_surface'] != 255
+            selected = winners[valid]
+            winners[valid] = voxels[selected]
+            winners[~valid] = -1
+            results['gt_surface_index'] = winners
+            probes = free_probes(points_lidar.tensor[selected, :3], lidar2lidarego,
+                                 bda, results['voxel_semantics'],
+                                 results['mask_camera'], self.grid_config)
+            free = winners.new_full((*winners.shape, probes.size(-1)), -1)
+            free[valid] = probes
+            results['gt_free_index'] = free
         depth_map = torch.stack(depth_map_list)
         results['gt_depth'] = depth_map
         return results
