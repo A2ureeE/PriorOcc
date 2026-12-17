@@ -1,0 +1,30 @@
+seed 37
+Synthetic ray error in m, centered False mean / >30m mean / p90 [0.4557 0.5992 0.7434]
+Synthetic ray error in m, centered True mean / >30m mean / p90 [0.3249 0.4472 0.553 ]
+Toy held-out IoU (%) averaged over car, pedestrian, bicycle, 1/2/3s
+mixed baseline [23.87  6.56  2.59] track [44.57 14.44  3.71] delta [20.7   7.88  1.13] same_weights_off [18.6   5.13  1.94] no_history_labels [44.43 14.45  3.7 ]
+stopped baseline [58.8  61.02 79.56] track [97.52 94.61 93.14] delta [38.72 33.59 13.58] same_weights_off [97.52 94.61 93.14] no_history_labels [95.97 92.73 91.2 ]
+brake baseline [30.78 15.57 10.73] track [46.35 27.19 24.85] delta [15.57 11.62 14.11] same_weights_off [25.44 11.97  8.92] no_history_labels [46.09 27.1  24.79]
+occluded baseline [22.76  6.46  2.54] track [18.7   5.15  1.89] delta [-4.06 -1.31 -0.65] same_weights_off [18.7   5.15  1.89] no_history_labels [18.7   5.15  1.89]
+reverse baseline [38.17 37.33 71.06] track [41.83 17.24 14.24] delta [  3.66 -20.09 -56.82] same_weights_off [33.73 34.34 84.69] no_history_labels [41.46 17.43 14.05]
+crowded baseline [21.75  6.18  2.34] track [36.98 15.15  4.7 ] delta [15.24  8.97  2.36] same_weights_off [18.1   5.34  1.72] no_history_labels [33.96 14.84  5.02]
+seed 41
+Synthetic ray error in m, centered False mean / >30m mean / p90 [0.4557 0.5992 0.7434]
+Synthetic ray error in m, centered True mean / >30m mean / p90 [0.3249 0.4472 0.553 ]
+Toy held-out IoU (%) averaged over car, pedestrian, bicycle, 1/2/3s
+mixed baseline [23.63  6.1   2.08] track [48.55 17.    4.12] delta [24.92 10.9   2.04] same_weights_off [18.61  5.03  2.13] no_history_labels [48.28 16.81  4.08]
+stopped baseline [78.44 79.51 93.17] track [99.49 98.16 98.67] delta [21.05 18.65  5.5 ] same_weights_off [99.49 98.16 98.67] no_history_labels [97.97 96.03 96.17]
+brake baseline [31.09 14.69 10.46] track [50.36 32.08 29.07] delta [19.27 17.39 18.61] same_weights_off [25.19 12.06  9.32] no_history_labels [49.87 31.92 29.  ]
+occluded baseline [22.62  5.75  1.99] track [18.74  4.62  1.84] delta [-3.89 -1.13 -0.15] same_weights_off [18.74  4.62  1.84] no_history_labels [18.74  4.62  1.84]
+reverse baseline [39.09 37.6  84.22] track [45.01 19.67 16.11] delta [  5.92 -17.93 -68.11] same_weights_off [33.44 33.42 80.9 ] no_history_labels [44.37 19.64 15.8 ]
+crowded baseline [21.29  5.75  2.43] track [39.65 15.87  4.7 ] delta [18.35 10.11  2.27] same_weights_off [18.09  5.04  1.96] no_history_labels [36.68 15.04  5.09]
+seed 43
+Synthetic ray error in m, centered False mean / >30m mean / p90 [0.4557 0.5992 0.7434]
+Synthetic ray error in m, centered True mean / >30m mean / p90 [0.3249 0.4472 0.553 ]
+Toy held-out IoU (%) averaged over car, pedestrian, bicycle, 1/2/3s
+mixed baseline [24.16  5.45  2.33] track [48.98 17.08  4.16] delta [24.82 11.62  1.83] same_weights_off [18.48  5.04  2.03] no_history_labels [48.61 16.95  4.14]
+stopped baseline [60.98 77.17 76.83] track [98.21 96.51 91.88] delta [37.23 19.34 15.05] same_weights_off [98.21 96.51 91.88] no_history_labels [96.66 94.33 89.94]
+brake baseline [31.1  13.52  9.85] track [50.67 32.01 27.89] delta [19.57 18.49 18.04] same_weights_off [25.35 11.99  8.78] no_history_labels [50.03 31.97 27.82]
+occluded baseline [22.32  5.25  2.26] track [18.62  5.04  2.04] delta [-3.69 -0.21 -0.22] same_weights_off [18.62  5.04  2.04] no_history_labels [18.62  5.04  2.04]
+reverse baseline [38.81 35.28 62.04] track [45.41 19.88 14.38] delta [  6.59 -15.4  -47.66] same_weights_off [33.62 33.49 69.6 ] no_history_labels [44.68 19.92 14.01]
+crowded baseline [22.33  5.35  2.58] track [40.29 15.87  4.93] delta [17.96 10.51  2.35] same_weights_off [18.27  5.06  2.28] no_history_labels [36.8  15.13  5.11]

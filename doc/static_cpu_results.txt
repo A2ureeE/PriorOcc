@@ -1,0 +1,11 @@
+Synthetic only. Eligible rays, V2 (mean m, exact voxel %), center (mean m, exact voxel %)
+returns 1 bin jitter 0 {'ground': (37020, (0.3029, 31.72), (0.1921, 44.18)), 'facade': (29782, (0.4498, 12.41), (0.3109, 20.27))}
+returns 1 bin jitter 1 {'ground': (37020, (0.4905, 15.53), (0.442, 16.36)), 'facade': (29782, (0.6019, 6.5), (0.513, 8.49))}
+returns 4 bin jitter 0 {'ground': (38418, (0.3106, 31.57), (0.2016, 41.9)), 'facade': (28159, (0.4456, 14.88), (0.3243, 20.32))}
+returns 4 bin jitter 1 {'ground': (38418, (0.4908, 16.08), (0.4466, 15.47)), 'facade': (28159, (0.5995, 6.8), (0.5178, 7.61))}
+returns 16 bin jitter 0 {'ground': (39556, (0.323, 30.75), (0.2193, 40.26)), 'facade': (26879, (0.4638, 13.27), (0.3245, 22.88))}
+returns 16 bin jitter 1 {'ground': (39556, (0.4992, 15.98), (0.4561, 15.23)), 'facade': (26879, (0.6108, 6.57), (0.5206, 8.0))}
+Two-candidate depth selection accuracy %, ground then facade
+grade 0.0 label error 0.1 {'depth': [75.13, 75.18], 'pooled': [76.49, 75.21], 'shuffled': [79.31, 75.24], 'semantic': [80.26, 75.18]}
+grade 0.0 label error 0.3 {'depth': [75.13, 75.18], 'pooled': [76.49, 75.21], 'shuffled': [77.25, 75.23], 'semantic': [77.62, 75.23]}
+grade 0.06 label error 0.1 {'depth': [75.04, 75.03], 'pooled': [76.72, 74.95], 'shuffled': [79.19, 74.98], 'semantic': [80.09, 74.99]}
