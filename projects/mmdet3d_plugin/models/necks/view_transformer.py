@@ -44,12 +44,16 @@ class LSSViewTransformer(BaseModule):
         accelerate=False,
         sid=False,
         collapse_z=True,
+        center_bins=False,
     ):
         super(LSSViewTransformer, self).__init__()
         self.grid_config = grid_config
         self.downsample = downsample
         self.create_grid_infos(**grid_config)
         self.sid = sid
+        self.center_bins = center_bins
+        if center_bins and (sid or any(n % downsample for n in input_size)):
+            raise ValueError('Centered rays require integral patches and linear depth bins')
         self.frustum = self.create_frustum(grid_config['depth'],
                                            input_size, downsample)      # (D, fH, fW, 3)  3:(u, v, d)
         self.out_channels = out_channels
@@ -108,6 +112,12 @@ class LSSViewTransformer(BaseModule):
         y = torch.linspace(0, H_in - 1, H_feat,  dtype=torch.float)\
             .view(1, H_feat, 1).expand(self.D, H_feat, W_feat)      # (D, fH, fW)
 
+        if self.center_bins:
+            # Match nearest_surface and get_downsampled_gt_depth: the first
+            # 16-pixel block contains pixel centres 0..15, not only pixel 0.
+            x = ((torch.arange(W_feat) + .5) * downsample - .5).view(1, 1, -1).expand_as(d)
+            y = ((torch.arange(H_feat) + .5) * downsample - .5).view(1, -1, 1).expand_as(d)
+            d = d + .5 * depth_cfg[2]
         return torch.stack((x, y, d), -1)    # (D, fH, fW, 3)  3:(u, v, d)
 
     def get_lidar_coor(self, sensor2ego, ego2global, cam2imgs, post_rots, post_trans,
@@ -296,6 +306,9 @@ class LSSViewTransformer(BaseModule):
         # ((B, N, D, fH, fW, 3) - (3, )) / (3, ) --> (B, N, D, fH, fW, 3)   3:(x, y, z)  grid coords.
         coor = ((coor - self.grid_lower_bound.to(coor)) /
                 self.grid_interval.to(coor))
+        if self.center_bins:
+            # Truncation would assign points just outside the grid to cell 0.
+            coor = coor.floor()
         coor = coor.long().view(num_points, 3)      # (B, N, D, fH, fW, 3) --> (B*N*D*fH*fW, 3)
         # (B, N*D*fH*fW) --> (B*N*D*fH*fW, 1)
         batch_idx = torch.range(0, B - 1).reshape(B, 1). \
@@ -342,7 +355,7 @@ class LSSViewTransformer(BaseModule):
             self.init_acceleration_v2(coor)
             self.initial_flag = False
 
-    def view_transform_core(self, input, depth, tran_feat):
+    def view_transform_core(self, input, depth, tran_feat, static_prior=None):
         """
         Args:
             input (list(torch.tensor)):
@@ -363,7 +376,7 @@ class LSSViewTransformer(BaseModule):
 
         # Lift-Splat
         if self.accelerate:
-            feat = tran_feat.view(B, N, self.out_channels, H, W)      # (B, N, C, fH, fW)
+            feat = tran_feat.view(B, N, tran_feat.size(1), H, W)      # (B, N, C, fH, fW)
             feat = feat.permute(0, 1, 3, 4, 2)      # (B, N, fH, fW, C)
             depth = depth.view(B, N, self.D, H, W)      # (B, N, D, fH, fW)
             bev_feat_shape = (depth.shape[0], int(self.grid_size[2]),
@@ -377,9 +390,14 @@ class LSSViewTransformer(BaseModule):
             bev_feat = bev_feat.squeeze(2)      # (B, C, Dy, Dx)
         else:
             coor = self.get_ego_coor(*input[1:7])   # (B, N, D, fH, fW, 3)
+            if static_prior is not None:
+                from ..model_utils.height_prior import height_posterior
+                depth = height_posterior(depth, static_prior, coor[..., 2],
+                                         self.grid_config['z'], self.height_strength,
+                                         anonymous=self.anonymous_height)
             bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
-                tran_feat.view(B, N, self.out_channels, H, W))      # (B, C*Dz(=1), Dy, Dx)
+                tran_feat.view(B, N, tran_feat.size(1), H, W))      # (B, C*Dz(=1), Dy, Dx)
         return bev_feat, depth
 
     def view_transform(self, input, depth, tran_feat):
@@ -436,8 +454,13 @@ class LSSViewTransformer(BaseModule):
 
 @NECKS.register_module()
 class LSSViewTransformerBEVDepth(LSSViewTransformer):
-    def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(), **kwargs):
+    def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
+                 height_strength=0., anonymous_height=False, **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
+        if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
+            raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
+        self.height_strength = height_strength
+        self.anonymous_height = anonymous_height
         self.loss_depth_weight = loss_depth_weight
         self.depth_net = DepthNet(
             in_channels=self.in_channels,
@@ -481,7 +504,8 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         mlp_input = torch.cat([mlp_input, sensor2ego], dim=-1)      # (B, N_views, 27)
         return mlp_input
 
-    def forward(self, input, stereo_metas=None, sem_logits=None):
+    def forward(self, input, stereo_metas=None, sem_logits=None,
+                pool_semantics=False):
         """
         Args:
             input (list(torch.tensor)):
@@ -489,6 +513,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
                 sensor2egos, ego2globals, intrins, post_rots, post_trans, bda_rot, mlp_input
             stereo_metas: None or dict{...}
             sem_logits: (B*N_views, C_sem, fH, fW) or None
+            pool_semantics: append C_sem class masses after the BEV features.
         Returns:
             bev_feat: (B, C, Dy, Dx)
             depth: (B*N, D, fH, fW)
@@ -508,7 +533,17 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         tran_feat = depth_output[:, self.D:self.D + self.out_channels, ...]
         depth = depth_digit.softmax(dim=1)  # (B*N_views, D, fH, fW)
         
-        bev_feat, depth = self.view_transform(input, depth, tran_feat)
+        if self.height_strength and sem_logits is None:
+            raise ValueError('Height correction requires image semantics')
+        sem_prob = sem_logits.softmax(1) if pool_semantics or self.height_strength else None
+        if pool_semantics:
+            # Share geometry, sorting, pooling and depth gradients with LSS.
+            # The last K channels contain the depth-weighted class masses.
+            tran_feat = torch.cat((tran_feat, sem_prob), dim=1)
+        if self.height_strength:
+            bev_feat, depth = self.view_transform_core(input, depth, tran_feat, sem_prob)
+        else:
+            bev_feat, depth = self.view_transform(input, depth, tran_feat)
         return bev_feat, depth, refined_sem_logits
 
     def get_downsampled_gt_depth(self, gt_depths):
