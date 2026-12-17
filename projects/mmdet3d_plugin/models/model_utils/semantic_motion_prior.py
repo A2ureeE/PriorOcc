@@ -7,25 +7,96 @@ probability and applied to the raw flow. Also provides the regularization
 losses that were missing from the PriorOcc-4D design (L_motion_reg).
 
 Identity at init: group bases are initialized to I and per-class probabilities
-are normalized over groups, so the transform is exactly the identity and does
+retain an identity component for missing evidence, so the transform does
 not perturb the audited SCMF baseline until training moves the bases.
 """
+
+import warnings
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
 from mmdet.models import NECKS
 
+# Occupancy label order, not the 10-class nuScenes detection order.
+# "others" (0) is deliberately unassigned and preserves the input flow.
 DEFAULT_CLASS_GROUPS = dict(
-    rigid_vehicle=[0, 1, 2, 3, 4],
-    rigid_small=[5, 6, 7, 9],
-    nonrigid_ped=[8],
-    static=[10, 11, 12, 13, 14, 15, 16],
+    rigid_vehicle=[3, 4, 5, 9, 10],  # bus, car, construction, trailer, truck
+    rigid_small=[2, 6],              # bicycle, motorcycle
+    nonrigid_ped=[7],
+    static=[1, 8, 11, 12, 13, 14, 15, 16],  # barrier, cone, background
 )
 
 
+class _GroupedMotion(nn.Module):
+    def _init_groups(self, groups):
+        groups = DEFAULT_CLASS_GROUPS if groups is None else groups
+        self.group_names = list(groups)
+        self.num_groups = len(groups)
+        roles = [self.static_group, *self.rigid_groups, *self.nonrigid_groups]
+        if len(set(roles)) != len(roles) or not set(roles).issubset(groups):
+            raise ValueError('Motion roles must refer to distinct, configured groups')
+        membership = torch.zeros(self.num_groups, self.num_semantic_classes)
+        for i, name in enumerate(groups):
+            for cid in groups[name]:
+                if not 0 <= cid < self.num_semantic_classes or membership[:, cid].any():
+                    raise ValueError(f'Invalid or duplicated motion class {cid}')
+                membership[i, cid] = 1.
+        self.register_buffer('membership', membership)
+        for key, names in [('static_ids', [self.static_group]),
+                           ('rigid_ids', self.rigid_groups),
+                           ('nonrigid_ids', self.nonrigid_groups)]:
+            ids = [cid for name in names for cid in groups[name]]
+            self.register_buffer(key, torch.tensor(ids, dtype=torch.long))
+
+    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
+        # These buffers describe the current taxonomy. A stale checkpoint
+        # can even have the right shape but assign trucks to the static row.
+        names = ('membership', 'static_ids', 'rigid_ids', 'nonrigid_ids')
+        state_dict = state_dict.copy()
+        stale = False
+        for name in names:
+            key = prefix + name
+            if key not in state_dict:
+                continue
+            saved, current = state_dict[key], getattr(self, name)
+            # The EMA hook updates floating buffers too. Ignore round-off
+            # on membership, but use the exact configured buffer in memory.
+            equivalent = (saved.shape == current.shape and
+                          torch.allclose(saved.float().cpu(), current.float().cpu(),
+                                         rtol=0., atol=1e-4))
+            stale |= not equivalent
+            state_dict[key] = current
+        if stale:
+            warnings.warn('Incompatible SMP grouping: keeping configured groups '
+                          'and fresh SMP parameters. Retrain the affected prior '
+                          'with a fresh optimizer.', UserWarning)
+            # Replace local keys only. Preserve the caller's checkpoint and
+            # all compatible sibling modules when warm-starting.
+            for k, value in self.state_dict().items():
+                state_dict[prefix + k] = value.detach().clone()
+        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
+
+    def _rigid_edges(self, masks):
+        # Same-class agreement, not the total probability of any rigid body.
+        p = masks[:, self.rigid_ids]
+        wx = (p[..., :-1] * p[..., 1:]).sum(1, keepdim=True)
+        wy = (p[..., :-1, :] * p[..., 1:, :]).sum(1, keepdim=True)
+        return wx, wy
+
+    def _group_probs(self, masks):
+        return torch.einsum('bchw,gc->bghw', masks, self.membership)
+
+    def _weights(self, masks):
+        prob = self._group_probs(masks)
+        # Unobserved cells and unclassified mass carry identity, including
+        # mixed pixels. Never renormalize a tiny car probability to 100%.
+        prob = prob / prob.sum(1, keepdim=True).clamp_min(1.)
+        return prob, (1. - prob.sum(1, keepdim=True)).clamp_min(0.)
+
+
 @NECKS.register_module()
-class SemanticMotionPrior(nn.Module):
+class SemanticMotionPrior(_GroupedMotion):
     """Per-class motion-basis constraint + motion regularization losses.
 
     Args:
@@ -65,30 +136,11 @@ class SemanticMotionPrior(nn.Module):
         self.residual = residual
         self.eps = eps
 
-        if class_groups is None:
-            class_groups = DEFAULT_CLASS_GROUPS
-        self.group_names = list(class_groups.keys())
-        self.num_groups = len(self.group_names)
         self.static_group = static_group
         self.rigid_groups = list(rigid_groups)
         self.nonrigid_groups = list(nonrigid_groups)
 
-        # membership (G, C): 1 if class c belongs to group g.
-        membership = torch.zeros(self.num_groups, num_semantic_classes)
-        for g, name in enumerate(self.group_names):
-            for c in class_groups[name]:
-                membership[g, c] = 1.0
-        self.register_buffer('membership', membership)
-
-        # Id lists used by the regularization losses (as buffers of class ids).
-        self.register_buffer(
-            'static_ids',
-            torch.tensor(class_groups[static_group], dtype=torch.long))
-        rigid_ids = [c for n in rigid_groups for c in class_groups[n]]
-        nonrigid_ids = [c for n in nonrigid_groups for c in class_groups[n]]
-        self.register_buffer('rigid_ids', torch.tensor(rigid_ids, dtype=torch.long))
-        self.register_buffer(
-            'nonrigid_ids', torch.tensor(nonrigid_ids, dtype=torch.long))
+        self._init_groups(class_groups)
 
         # Learned motion bases.
         eye = torch.eye(2)
@@ -112,10 +164,6 @@ class SemanticMotionPrior(nn.Module):
         w = torch.softmax(self.group_mode_logits, dim=1)  # (G, K)
         return torch.einsum('gk,kij->gij', w, self.basis)
 
-    def _group_probs(self, per_cls_masks):
-        """Raw (un-normalized) per-group probability maps (B, G, H, W)."""
-        return torch.einsum('bchw,gc->bghw', per_cls_masks, self.membership)
-
     def forward(self, flow, per_cls_masks):
         """Apply the semantic motion prior to the flow field.
 
@@ -132,8 +180,7 @@ class SemanticMotionPrior(nn.Module):
             'per_cls_masks channels != num_semantic_classes'
 
         A = self._group_bases()  # (G, 2, 2)
-        p = self._group_probs(per_cls_masks)  # (B, G, H, W)
-        p = p / (p.sum(dim=1, keepdim=True) + self.eps)  # normalize -> identity at init
+        p, neutral = self._weights(per_cls_masks)
 
         # Per-pixel mixed basis A_mix (B, 2, 2, H, W).
         A_mix = torch.einsum('bghw,gij->bijhw', p, A)
@@ -141,6 +188,7 @@ class SemanticMotionPrior(nn.Module):
         # transform[b,t,i,h,w] = sum_j A_mix[b,i,j,h,w] * flow[b,t,j,h,w]
         transform = (A_mix.unsqueeze(1) * flow.unsqueeze(2)).sum(dim=3)
 
+        transform = transform + neutral[:, None] * flow
         if not self.residual:
             return transform
         alpha = torch.sigmoid(self.alpha_logit)
@@ -159,8 +207,8 @@ class SemanticMotionPrior(nn.Module):
         B, T = flow.shape[0], flow.shape[1]
         eps = self.eps
 
+        per_cls_masks = per_cls_masks.detach()
         p_sta = per_cls_masks[:, self.static_ids].sum(dim=1, keepdim=True)  # (B,1,H,W)
-        p_rig = per_cls_masks[:, self.rigid_ids].sum(dim=1, keepdim=True)
         p_ped = per_cls_masks[:, self.nonrigid_ids].sum(dim=1, keepdim=True)
 
         # (1) Static regions should not move: fills the missing L_motion_reg.
@@ -172,8 +220,7 @@ class SemanticMotionPrior(nn.Module):
         # (2) Rigid bodies move coherently: confidence-weighted TV on flow.
         dx = flow[..., :, 1:] - flow[..., :, :-1]  # (B,T,2,H,W-1) diff along W
         dy = flow[..., 1:, :] - flow[..., :-1, :]  # (B,T,2,H-1,W) diff along H
-        wx = torch.min(p_rig[..., :-1], p_rig[..., 1:])  # (B,1,H,W-1)
-        wy = torch.min(p_rig[..., :-1, :], p_rig[..., 1:, :])  # (B,1,H-1,W)
+        wx, wy = self._rigid_edges(per_cls_masks)
         # dx/dy 为 (B,T,2,H,W-1)/(B,T,2,H-1,W)，wx/wy 需升维到 (B,1,1,H,W-1)
         # 才能正确广播（否则 B!=T 时 dim1 冲突）。
         rigid_num = (wx.unsqueeze(2) * dx.abs()).sum() + \
@@ -195,7 +242,7 @@ class SemanticMotionPrior(nn.Module):
 
 
 @NECKS.register_module()
-class SemanticMultimodalMotionPrior(nn.Module):
+class SemanticMultimodalMotionPrior(_GroupedMotion):
     """K-mode semantic motion prior (multimodal SMP).
 
     Extends the single-modal SMP to K parallel motion modes:
@@ -255,26 +302,7 @@ class SemanticMultimodalMotionPrior(nn.Module):
         # compatibility with the single-modal SemanticMotionPrior.
         self.basis_mode = basis_mode
 
-        if class_groups is None:
-            class_groups = DEFAULT_CLASS_GROUPS
-        self.group_names = list(class_groups.keys())
-        self.num_groups = len(self.group_names)
-
-        membership = torch.zeros(self.num_groups, num_semantic_classes)
-        for g, name in enumerate(self.group_names):
-            for c in class_groups[name]:
-                membership[g, c] = 1.0
-        self.register_buffer('membership', membership)
-
-        self.register_buffer(
-            'static_ids',
-            torch.tensor(class_groups[static_group], dtype=torch.long))
-        rigid_ids = [c for n in rigid_groups for c in class_groups[n]]
-        nonrigid_ids = [c for n in nonrigid_groups for c in class_groups[n]]
-        self.register_buffer(
-            'rigid_ids', torch.tensor(rigid_ids, dtype=torch.long))
-        self.register_buffer(
-            'nonrigid_ids', torch.tensor(nonrigid_ids, dtype=torch.long))
+        self._init_groups(class_groups)
 
         # (G, K, 2, 2) mode bases, identity at init.
         eye = torch.eye(2)
@@ -284,10 +312,6 @@ class SemanticMultimodalMotionPrior(nn.Module):
         self.group_mode_logits = nn.Parameter(
             torch.zeros(self.num_groups, num_modes))
         self.alpha_logit = nn.Parameter(torch.zeros(1))
-
-    def _group_probs(self, per_cls_masks):
-        """Raw (un-normalized) per-group probability maps (B, G, H, W)."""
-        return torch.einsum('bchw,gc->bghw', per_cls_masks, self.membership)
 
     def forward(self, flow, per_cls_masks):
         """Apply per-mode semantic motion bases to a multimodal flow.
@@ -308,8 +332,7 @@ class SemanticMultimodalMotionPrior(nn.Module):
         assert per_cls_masks.shape[1] == self.num_semantic_classes
 
         A = self.group_modes  # (G, K, 2, 2)
-        p = self._group_probs(per_cls_masks)  # (B, G, H, W)
-        p = p / (p.sum(dim=1, keepdim=True) + self.eps)
+        p, neutral = self._weights(per_cls_masks)
 
         # A_mix[b,k,h,w,i,j] = sum_g p[b,g,h,w] * A[g,k,i,j]
         A_mix = torch.einsum('bghw,gkij->bkhwij', p, A)  # (B,K,H,W,2,2)
@@ -317,6 +340,7 @@ class SemanticMultimodalMotionPrior(nn.Module):
         transform = torch.einsum(
             'bkhwij,bktjhw->bktihw', A_mix, flow)  # (B,K,T,2,H,W)
 
+        transform = transform + neutral[:, None, None] * flow
         if not self.residual:
             return transform
         alpha = torch.sigmoid(self.alpha_logit)
@@ -336,7 +360,7 @@ class SemanticMultimodalMotionPrior(nn.Module):
         """
         cls_prob = per_cls_masks.mean(dim=(2, 3))  # (B, C)
         p_g = torch.einsum('bc,gc->bg', cls_prob, self.membership)  # (B, G)
-        p_g = p_g / (p_g.sum(dim=1, keepdim=True) + self.eps)
+        p_g = p_g / p_g.sum(dim=1, keepdim=True).clamp_min(1.)
         logits = torch.einsum('bg,gk->bk', p_g, self.group_mode_logits)
         return logits  # (B, K)
 
@@ -358,9 +382,9 @@ class SemanticMultimodalMotionPrior(nn.Module):
         B, K, T = flow.shape[0], flow.shape[1], flow.shape[2]
         eps = self.eps
 
+        per_cls_masks = per_cls_masks.detach()
         p_sta = per_cls_masks[:, self.static_ids].sum(
             dim=1, keepdim=True)  # (B,1,H,W)
-        p_rig = per_cls_masks[:, self.rigid_ids].sum(dim=1, keepdim=True)
         p_ped = per_cls_masks[:, self.nonrigid_ids].sum(dim=1, keepdim=True)
 
         # (1) Static regions should not move under ANY mode.
@@ -372,8 +396,7 @@ class SemanticMultimodalMotionPrior(nn.Module):
         # (2) Rigid bodies move coherently in every mode.
         dx = flow[..., :, 1:] - flow[..., :, :-1]  # (B,K,T,2,H,W-1)
         dy = flow[..., 1:, :] - flow[..., :-1, :]  # (B,K,T,2,H-1,W)
-        wx = torch.min(p_rig[..., :-1], p_rig[..., 1:])  # (B,1,H,W-1)
-        wy = torch.min(p_rig[..., :-1, :], p_rig[..., 1:, :])  # (B,1,H-1,W)
+        wx, wy = self._rigid_edges(per_cls_masks)
         rigid_num = (wx.unsqueeze(1).unsqueeze(1) * dx.abs()).sum() + \
             (wy.unsqueeze(1).unsqueeze(1) * dy.abs()).sum()
         rigid_den = wx.sum() * (K * T * 2) + wy.sum() * (K * T * 2) + eps

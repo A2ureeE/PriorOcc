@@ -1,5 +1,6 @@
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from mmcv.cnn import build_conv_layer, build_norm_layer
 from mmdet.models import NECKS
 
@@ -20,8 +21,10 @@ class SemanticInjector(nn.Module):
                  out_channels,
                  num_classes,
                  norm_cfg=dict(type='BN'),
-                 loss_2d_seg=None):  # 添加 loss_2d_seg 参数
+                 loss_2d_seg=None,
+                 spatial_prior=True):
         super(SemanticInjector, self).__init__()
+        self.spatial_prior = spatial_prior
         self.in_channels = in_channels
         self.out_channels = out_channels
         self.num_classes = num_classes
@@ -66,7 +69,7 @@ class SemanticInjector(nn.Module):
             nn.ReLU(inplace=True)
         )
 
-    def forward(self, x):
+    def forward(self, x, return_raw=False):
         """
         Args:
             x: (B*N, C, H, W) Input features from backbone/neck.
@@ -75,7 +78,11 @@ class SemanticInjector(nn.Module):
             seg_logits: (B*N, num_classes, H, W) 2D semantic logits for loss.
         """
         # 1. Generate 2D Semantic Logits
-        seg_logits = self.seg_head(x)
+        raw = self.seg_head(x)
+        # Matched training control: keep per-view class statistics and the
+        # original 2D task, remove the spatial assignment from every consumer.
+        seg_logits = raw if self.spatial_prior else raw.mean(
+            dim=(-2, -1), keepdim=True).expand_as(raw).contiguous()
         
         # 2. Feature Fusion
         # Concatenate original features with semantic logits along channel dimension
@@ -84,4 +91,44 @@ class SemanticInjector(nn.Module):
         # Fuse and reduce channels
         feat_fused = self.fusion_layer(feat_cat)
         
+        if return_raw:
+            return feat_fused, seg_logits, raw
         return feat_fused, seg_logits
+
+
+def semantic_ce(injector, seg_logits, gt_semantic_2d):
+    """Compute 2D semantic segmentation loss.
+
+    Args:
+        seg_logits: (B*N, num_classes, H, W)
+        gt_semantic_2d: (B, N, H, W) or (B*N, H, W) or None
+    Returns:
+        dict: loss_2d_seg
+    """
+    if gt_semantic_2d is None:
+        return dict(loss_2d_seg=seg_logits.sum() * 0.0)
+
+    loss_weight = 1.0
+    ignore_index = 255
+
+    if injector is not None:
+        cfg = getattr(injector, 'loss_2d_seg', None)
+        if isinstance(cfg, dict):
+            loss_weight = float(cfg.get('loss_weight', 1.0))
+            ignore_index = int(cfg.get('ignore_index', 255))
+
+    if gt_semantic_2d.dim() == 4:
+        gt_semantic_2d = gt_semantic_2d.reshape(
+            -1, gt_semantic_2d.shape[-2], gt_semantic_2d.shape[-1])
+
+    if seg_logits.shape[-2:] != gt_semantic_2d.shape[-2:]:
+        seg_logits = F.interpolate(
+            seg_logits, size=gt_semantic_2d.shape[-2:],
+            mode='bilinear', align_corners=True)
+
+    # Mean CE is NaN if a whole batch has missing pseudo labels.
+    valid = (gt_semantic_2d != ignore_index).sum().clamp_min(1)
+    loss_seg = F.cross_entropy(
+        seg_logits.float(), gt_semantic_2d.long(), ignore_index=ignore_index,
+        reduction='sum') / valid
+    return dict(loss_2d_seg=loss_seg * loss_weight)

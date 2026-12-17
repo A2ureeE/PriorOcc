@@ -80,15 +80,23 @@ class SemanticDynStaSeparator(nn.Module):
         self.num_semantic_classes = num_semantic_classes
         self.eps = eps
         if dynamic_class_ids is None:
-            dynamic_class_ids = list(range(11))
+            dynamic_class_ids = [2, 3, 4, 5, 6, 7, 9, 10]
         if static_class_ids is None:
-            static_class_ids = list(range(11, num_semantic_classes))
+            static_class_ids = [1, 8, *range(11, num_semantic_classes)]
         self.register_buffer(
             'dynamic_class_ids',
             torch.tensor(dynamic_class_ids, dtype=torch.long))
         self.register_buffer(
             'static_class_ids',
             torch.tensor(static_class_ids, dtype=torch.long))
+
+    def _load_from_state_dict(self, state_dict, prefix, *args, **kwargs):
+        # Class assignment belongs to the config, even for legacy warm starts.
+        state_dict = state_dict.copy()
+        for name in ('dynamic_class_ids', 'static_class_ids'):
+            if prefix + name in state_dict:
+                state_dict[prefix + name] = getattr(self, name)
+        super()._load_from_state_dict(state_dict, prefix, *args, **kwargs)
 
     def forward(self, semantic_bev, visibility):
         """Args:
