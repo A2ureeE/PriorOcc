@@ -248,7 +248,7 @@ class BEVOCCHead2D(BaseModule):
 
         return occ_pred
 
-    def loss(self, occ_pred, voxel_semantics, mask_camera):
+    def loss(self, occ_pred, voxel_semantics, mask_camera, voxel_weights=None):
         """
         Args:
             occ_pred: (B, Dx, Dy, Dz, n_cls)
@@ -278,13 +278,18 @@ class BEVOCCHead2D(BaseModule):
             # (B, Dx, Dy, Dz) --> (B*Dx*Dy*Dz, )
             mask_camera = mask_camera.reshape(-1)
 
+            if voxel_weights is not None:
+                mask_camera = mask_camera * voxel_weights.reshape(-1)
             if self.class_balance:
-                valid_voxels = voxel_semantics[mask_camera.bool()]
-                num_total_samples = 0
-                for i in range(self.num_classes):
-                    num_total_samples += (valid_voxels == i).sum() * self.cls_weights[i]
+                # Normalize by exactly the same weights as the CE numerator.
+                # One lookup replaces 18 full-volume equality reductions.
+                weights = self.cls_weights.to(device=preds.device, dtype=torch.float32)
+                valid = voxel_semantics != 255
+                labels = voxel_semantics.masked_fill(~valid, 0)
+                num_total_samples = (weights[labels] * mask_camera * valid).sum()
             else:
                 num_total_samples = mask_camera.sum()
+            num_total_samples = num_total_samples.clamp_min(1e-6)
 
             loss_occ = self.loss_occ(
                 preds,      # (B*Dx*Dy*Dz, n_cls)
