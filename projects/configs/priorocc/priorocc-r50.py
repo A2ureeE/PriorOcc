@@ -160,7 +160,7 @@ train_pipeline = [
         file_client_args=file_client_args),
     dict(type='PointToMultiViewDepth', downsample=1, grid_config=grid_config),
     # 加载 2D 语义伪标签（SemanticInjector 辅助监督）
-    dict(type='LoadSemanticSeg2D',
+    dict(type='LoadSemanticSeg2D', legacy_cityscapes=True,
          seg_prefix=data_root + 'seg_2d_labels',
          num_classes=17,
          ignore_index=255,

@@ -6,8 +6,8 @@ multi_adj_frame_id_cfg = (1, 3, 1)
 num_future = 3
 max_flow_cells = 5.0
 
-dynamic_class_ids = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
-static_class_ids = [11, 12, 13, 14, 15, 16]
+dynamic_class_ids = [2, 3, 4, 5, 6, 7, 9, 10]
+static_class_ids = [1, 8, 11, 12, 13, 14, 15, 16]
 
 horizons_sec = [1.0, 2.0, 3.0]
 future_loss_weights = [1.0, 0.7, 0.5]
@@ -170,7 +170,7 @@ train_pipeline = [
         file_client_args=file_client_args),
     dict(type='PointToMultiViewDepth', downsample=1, grid_config=grid_config),
     dict(
-        type='LoadTemporalSemanticSeg2D',
+        type='LoadTemporalSemanticSeg2D', legacy_cityscapes=True,
         seg_prefix=data_root + 'seg_2d_labels',
         num_classes=17,
         ignore_index=255,

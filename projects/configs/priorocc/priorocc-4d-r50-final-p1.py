@@ -10,7 +10,15 @@
 #   (ep8 = 静态/全局饱和点, 之后切换 Phase 2 动态加权)
 _base_ = ['./priorocc-4d-r50-smp-sdp-holefill-nodepth.py']
 
+# Historical ep10 benchmark only. Its SMP was disabled, but it used
+# the original broad foreground mask. Keep those evaluation inputs fixed.
+dynamic_class_ids = list(range(11))
+static_class_ids = list(range(11, 17))
 model = dict(
+    dynamic_class_ids=dynamic_class_ids,
+    static_class_ids=static_class_ids,
+    dyn_sta_decoder=dict(dynamic_class_ids=dynamic_class_ids,
+                         static_class_ids=static_class_ids),
     # 禁用 SMP (位移收缩器, rigid_smooth 奖励全局平移退化解)
     enable_motion_prior=False,
     motion_prior=None,

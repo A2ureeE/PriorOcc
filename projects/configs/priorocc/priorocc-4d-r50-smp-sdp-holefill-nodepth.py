@@ -73,7 +73,7 @@ train_pipeline = [
     dict(type='LoadOccGTFromFile'),
     dict(type='LoadFutureOccGTFromFile'),
     dict(
-        type='LoadTemporalSemanticSeg2D',
+        type='LoadTemporalSemanticSeg2D', legacy_cityscapes=True,
         seg_prefix=data_root + 'seg_2d_labels',
         num_classes=17,
         ignore_index=255,

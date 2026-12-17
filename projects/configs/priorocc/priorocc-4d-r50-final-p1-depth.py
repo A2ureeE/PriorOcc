@@ -78,7 +78,7 @@ train_pipeline = [
         file_client_args=dict(backend='disk')),
     dict(type='PointToMultiViewDepth', downsample=1, grid_config=grid_config),
     dict(
-        type='LoadTemporalSemanticSeg2D',
+        type='LoadTemporalSemanticSeg2D', legacy_cityscapes=True,
         seg_prefix=data_root + 'seg_2d_labels',
         num_classes=17,
         ignore_index=255,
