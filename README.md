@@ -7,6 +7,14 @@ Forecasting）**：给定历史帧观测，预测未来 1s / 2s / 3s 的 3D 语�
 > **一句话原理**：语义类别先验不仅回答"*那里有什么*"，还能回答"*它将怎么动*"（约束运动学习空间）、
 > "*它有多远*"（约束深度学习空间），并用"*背景是连续的*"这一先验补齐占用空洞。
 
+**分类修复与 V5**　[分组复核、旧权重处理、静态缺口与误填对照](doc/priorocc_guards.md)。
+
+**静态 3D 优先实验**　[跨相机语义高度分布、XYZ 表面监督、可选 4D 匹配和单卡对照](doc/priorocc_track.md)。CPU 合成测试不能替代 nuScenes 评测。
+
+**前置先验实验**　[用 3D 表面标签校准 2D 先验，检验同一份语义能否预测未来位置](doc/priorocc_prior.md)。含同预算重训对照，暂无实测提分结论。
+
+**单卡实验入口**　[PriorOcc-4D Lite 的原理、训练和对照评测](doc/priorocc_4d_lite.md)。保留前置 2D 语义先验，复用当前占用分数预测未来。Lite 尚无全量实测结果，下文的旧架构与归档指标不代表 Lite。
+
 **配套文档**
 - 研究方案（SOTA 对比、故事线、路线图）：[`nextstep.md`](nextstep.md)
 - 三项创新的方法与公式（技术细节）：[`PRIOROCC_4D_INNOVATIONS_README.md`](PRIOROCC_4D_INNOVATIONS_README.md)
@@ -204,28 +212,30 @@ SDP 学习一张"每类深度分布表"，按语义概率混合后调制深度 l
 
   | 组 | 类别 id | 运动先验 |
   |---|---|---|
-  | `rigid_vehicle` | 0,1,2,3,4（car/truck/construction/bus/trailer） | 刚体、相干平移 |
-  | `rigid_small` | 5,6,7,9（barrier/motorcycle/bicycle/traffic_cone） | 近刚体、小幅度 |
-  | `nonrigid_ped` | 8（pedestrian） | 非刚性、幅度有界 |
-  | `static` | 10–16（others + 背景 6 类） | flow ≈ 0 |
+  | `rigid_vehicle` | 3, 4, 5, 9, 10（公交、汽车、工程车、挂车、卡车） | 同类刚体平滑 |
+  | `rigid_small` | 2, 6（自行车、摩托车） | 同类刚体平滑 |
+  | `nonrigid_ped` | 7（行人） | 幅度有界 |
+  | `static` | 1, 8, 11–16（护栏、路锥、背景） | 静态正则 |
+  | 未分配 | 0（其他）及缺失的概率质量 | 保留输入位移 |
+
+  这里使用 Occ3D 语义通道顺序。运动分组属于建模选择。ep10 关闭了 SMP，保留其原始前景掩码。Lite、V4 和 V5 各自的预测路径也不调用 SMP。
 
 - **前向公式**：
   ```
   p_g   = Σ_{c∈g} m_c                             # einsum('bchw,gc->bghw', m, M)
-  p̃_g  = p_g / (Σ_g p_g + ε)                      # 归一化 → 保证 init 恒等
+  p̃_g  = p_g / max(1, Σ_g p_g)
   A_mix = einsum('bghw,gij->bijhw', p̃, A)         # A_g 每类运动基(2×2, init I), (B,2,2,H,W)
-  trans[b,t,i] = Σ_j A_mix[b,i,j]·φ[b,t,j]
+  trans[b,t,i] = Σ_j A_mix[b,i,j]·φ[b,t,j] + (1-Σ_g p̃_g)·φ[b,t,i]
   φ_out = (1-α)·φ + α·trans,  α = sigmoid(alpha_logit)
   ```
   `basis_mode='per_group'`（每组独立 2×2）或 `'shared_modes'`（K 个共享基按组权重组合）。参数量 ≤ ~33。
 - **正则损失**（补齐原方案缺失的 `L_motion_reg`）：
   ```
   L_static   = Σ p_sta·(|φx|+|φy|) / (T·Σ p_sta + ε)                              # 静态区不动
-  L_rigid    = (Σ wx·|Δx φ| + Σ wy·|Δy φ|) / (2T·(Σwx+Σwy)+ε), wx=min(p_rig 邻域)  # 刚体相干(加权TV)
+  L_rigid    = (Σ wx·|Δx φ| + Σ wy·|Δy φ|) / (2T·(Σwx+Σwy)+ε), wx=Σ刚体类 p_c(i)·p_c(i+1)  # 刚体相干(加权TV)
   L_nonrigid = Σ p_ped·relu(√(φx²+φy²+ε) − τ)² / (T·Σ p_ped + ε), τ=2.0            # 行人有界(hinge)
   ```
-- **恒等性**：`A_g=I` ⇒ `φ_out=φ`（初始不扰动 SCMF）。训练中 `A_static→0`（杀静态 flow）、
-  `A_vehicle→`相干平移、`A_ped→`有界——**每类被限制在其合理运动子空间**。
+- **恒等性**：`A_g=I` ⇒ `φ_out=φ`（初始不扰动 SCMF）。正则项鼓励同类刚体局部位移接近，同一类别的相邻实例仍可能被平滑。分组发生变化时，旧运动基不再适用，需重新训练 SMP 并重建优化器。
 
 ### 3.8 warp 有效性门控 + ConvGRU 融合（创新②：补洞）
 - **位置**：`SCMFEnhancedPredictor`（自回归预测未来 BEV）。
