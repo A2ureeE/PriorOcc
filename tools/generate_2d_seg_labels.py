@@ -39,8 +39,8 @@ CITYSCAPES_TO_NUSCENES = {
     3: 15,    # wall -> manmade
     4: 1,     # fence -> barrier
     5: 15,    # pole -> manmade
-    6: 8,     # traffic light -> traffic_cone (近似)
-    7: 8,     # traffic sign -> traffic_cone (近似)
+    6: 255,   # traffic light has no cone correspondence
+    7: 255,   # traffic sign has no cone correspondence
     8: 16,    # vegetation -> vegetation
     9: 14,    # terrain -> terrain
     10: 255,  # sky -> ignore
@@ -49,7 +49,7 @@ CITYSCAPES_TO_NUSCENES = {
     13: 4,    # car -> car
     14: 10,   # truck -> truck
     15: 3,    # bus -> bus
-    16: 9,    # train -> trailer (近似)
+    16: 255,  # rail vehicles are not road trailers
     17: 6,    # motorcycle -> motorcycle
     18: 2,    # bicycle -> bicycle
 }

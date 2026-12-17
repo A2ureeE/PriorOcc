@@ -24,15 +24,8 @@ def simulate_mapping_test():
     rng = np.random.RandomState(0)
     pred = rng.randint(0, 19, size=(h, w), dtype=np.uint8)
 
-    # 使用与生成脚本相同的映射表（重复实现以避免依赖）
-    CITYSCAPES_TO_NUSCENES = {
-        0: 11, 1: 13, 2: 15, 3: 15, 4: 1, 5: 15, 6: 8, 7: 8, 8: 16, 9: 14,
-        10: 255, 11: 7, 12: 7, 13: 4, 14: 10, 15: 3, 16: 9, 17: 6, 18: 2
-    }
-
-    mapped = np.full_like(pred, 255, dtype=np.uint8)
-    for src, tgt in CITYSCAPES_TO_NUSCENES.items():
-        mapped[pred == src] = tgt
+    from generate_2d_seg_labels import map_cityscapes_to_nuscenes
+    mapped = map_cityscapes_to_nuscenes(pred)
 
     # 保存到临时目录
     tmpdir = tempfile.mkdtemp(prefix='debug_seg_')
