@@ -103,6 +103,8 @@ class BEVDet4D(BEVDet):
         feat2bev[0, 2] = self.img_view_transformer.grid_lower_bound[0]
         feat2bev[1, 2] = self.img_view_transformer.grid_lower_bound[1]
         feat2bev[2, 2] = 1
+        if getattr(self.img_view_transformer, 'center_bins', False):
+            feat2bev[:2, 2] += .5 * self.img_view_transformer.grid_interval[:2].to(grid)
         feat2bev = feat2bev.view(1, 3, 3)       # (1, 3, 3)
 
         # curr_feat_grid --> key ego --> prev_cam --> prev_ego --> prev_feat_grid

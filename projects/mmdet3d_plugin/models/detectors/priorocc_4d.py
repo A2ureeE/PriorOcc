@@ -8,6 +8,8 @@ from mmdet3d.models import DETECTORS, builder
 from torch.nn.modules.batchnorm import _BatchNorm
 
 from .bevdet_occ import BEVDepth4DOCC
+from ..model_utils.semantic_injector import semantic_ce
+from ..model_utils.ego_residual import change_weights
 
 # Perception sub-modules that turn images into the current-frame occupancy.
 # Stage-1 (single-frame perception) trains them; stage-2 freezes them and only
@@ -101,11 +103,13 @@ class PriorOcc4D(BEVDepth4DOCC):
                  num_modes=3,
                  mode_cls_loss_weight=0.5,
                  mode_div_loss_weight=0.05,
+                 change_extra=0.,
                  **kwargs):
         kwargs.pop('use_language_self_gating', None)
         kwargs.pop('language_self_gating', None)
         super(PriorOcc4D, self).__init__(**kwargs)
 
+        self.change_extra = change_extra
         self.num_future = num_future
         self.num_semantic_classes = num_semantic_classes
         self.max_flow_cells = max_flow_cells
@@ -114,9 +118,9 @@ class PriorOcc4D(BEVDepth4DOCC):
         self.freeze_history_frames = freeze_history_frames
 
         if dynamic_class_ids is None:
-            dynamic_class_ids = list(range(11))
+            dynamic_class_ids = [2, 3, 4, 5, 6, 7, 9, 10]
         if static_class_ids is None:
-            static_class_ids = list(range(11, num_semantic_classes))
+            static_class_ids = [1, 8, *range(11, num_semantic_classes)]
         self.dynamic_class_ids = list(dynamic_class_ids)
         self.static_class_ids = list(static_class_ids)
 
@@ -267,40 +271,7 @@ class PriorOcc4D(BEVDepth4DOCC):
             self.query_future_head = builder.build_neck(self._query_future_cfg)
 
     def loss_2d_seg(self, seg_logits, gt_semantic_2d):
-        """Compute 2D semantic segmentation loss.
-
-        Copied from BEVDetOCC since BEVDepth4DOCC does not inherit from it.
-
-        Args:
-            seg_logits: (B*N, num_classes, H, W)
-            gt_semantic_2d: (B, N, H, W) or (B*N, H, W) or None
-        Returns:
-            dict: loss_2d_seg
-        """
-        if gt_semantic_2d is None:
-            return dict(loss_2d_seg=seg_logits.sum() * 0.0)
-
-        loss_weight = 1.0
-        ignore_index = 255
-
-        if getattr(self, 'semantic_injector', None) is not None:
-            cfg = getattr(self.semantic_injector, 'loss_2d_seg', None)
-            if isinstance(cfg, dict):
-                loss_weight = float(cfg.get('loss_weight', 1.0))
-                ignore_index = int(cfg.get('ignore_index', 255))
-
-        if gt_semantic_2d.dim() == 4:
-            gt_semantic_2d = gt_semantic_2d.reshape(
-                -1, gt_semantic_2d.shape[-2], gt_semantic_2d.shape[-1])
-
-        if seg_logits.shape[-2:] != gt_semantic_2d.shape[-2:]:
-            seg_logits = F.interpolate(
-                seg_logits, size=gt_semantic_2d.shape[-2:],
-                mode='bilinear', align_corners=True)
-
-        loss_seg = F.cross_entropy(
-            seg_logits, gt_semantic_2d.long(), ignore_index=ignore_index)
-        return dict(loss_2d_seg=loss_seg * loss_weight)
+        return semantic_ce(self.semantic_injector, seg_logits, gt_semantic_2d)
 
     def _per_sample_occ_ce(self, occ_logits, voxel_semantics, mask_camera):
         """Per-sample masked occupancy CE for WTA mode selection.
@@ -401,7 +372,7 @@ class PriorOcc4D(BEVDepth4DOCC):
         return losses
 
     def prepare_bev_feat(self, img, sensor2ego, ego2global, intrin, post_rot,
-                         post_tran, bda, mlp_input):
+                         post_tran, bda, mlp_input, encoded=None):
         """Extract BEV features for a single frame, with SemanticInjector.
 
         Args:
@@ -419,15 +390,18 @@ class PriorOcc4D(BEVDepth4DOCC):
             depth: (B*N, D, fH, fW)
             seg_logits: (B*N, C_sem, fH, fW) or None
         """
-        x, _ = self.image_encoder(img)  # (B, N, C, fH, fW)
+        if encoded is None:
+            x, _ = self.image_encoder(img)  # (B, N, C, fH, fW)
 
-        seg_logits = None
-        if self.semantic_injector is not None:
-            B, N, C, fH, fW = x.shape
-            x = x.view(B * N, C, fH, fW)
-            x, seg_logits = self.semantic_injector(x)
-            x = x.view(B, N, -1, fH, fW)
+            seg_logits = None
+            if self.semantic_injector is not None:
+                B, N, C, fH, fW = x.shape
+                x = x.view(B * N, C, fH, fW)
+                x, seg_logits = self.semantic_injector(x)
+                x = x.view(B, N, -1, fH, fW)
 
+        else:
+            x, seg_logits = encoded
         view_input = [x, sensor2ego, ego2global, intrin, post_rot,
                       post_tran, bda, mlp_input]
 
@@ -483,6 +457,9 @@ class PriorOcc4D(BEVDepth4DOCC):
 
                 inputs_curr = (img, sensor2keyego, ego2global, intrin,
                                post_rot, post_tran, bda, mlp_input)
+                cache = kwargs.get('image_window')
+                if cache is not None:
+                    inputs_curr += (cache.encode(self, img, len(bev_feat_list)),)
                 if key_frame or not self.freeze_history_frames:
                     bev_feat, depth, seg_logits = \
                         self.prepare_bev_feat(*inputs_curr)
@@ -812,15 +789,22 @@ class PriorOcc4D(BEVDepth4DOCC):
                 losses.update(mm_losses)
             else:
                 future_bevs = self.future_predictor(refined_bev, flow)
+                weights = change_weights(
+                    img_inputs, voxel_semantics, mask_camera, future_voxel_semantics,
+                    self.img_view_transformer.grid_config['x'][2],
+                    self.change_extra) if self.change_extra else None
                 for k in range(self.num_future):
                     future_feat_k = future_bevs[:, k]
                     future_gt_k = future_voxel_semantics[:, k]
-                    if future_mask_camera is not None:
-                        future_mask_k = future_mask_camera[:, k]
+                    future_mask_k = (future_mask_camera[:, k]
+                                     if future_mask_camera is not None else mask_camera)
+                    if weights is None:
+                        loss_future = self.forward_occ_train(
+                            future_feat_k, future_gt_k, future_mask_k)
                     else:
-                        future_mask_k = mask_camera
-                    loss_future = self.forward_occ_train(
-                        future_feat_k, future_gt_k, future_mask_k)
+                        loss_future = self.occ_head.loss(
+                            self.occ_head(future_feat_k), future_gt_k,
+                            future_mask_k, voxel_weights=weights[k])
                     losses[f'loss_occ_future_{k+1}s'] = \
                         loss_future['loss_occ'] * self.future_loss_weights[k]
 
