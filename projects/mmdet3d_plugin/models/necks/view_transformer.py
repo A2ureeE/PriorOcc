@@ -295,10 +295,10 @@ class LSSViewTransformer(BaseModule):
         B, N, D, H, W, _ = coor.shape
         num_points = B * N * D * H * W
         # record the index of selected points for acceleration purpose
-        ranks_depth = torch.range(
-            0, num_points - 1, dtype=torch.int, device=coor.device)    # (B*N*D*H*W, ), [0, 1, ..., B*N*D*fH*fW-1]
-        ranks_feat = torch.range(
-            0, num_points // D - 1, dtype=torch.int, device=coor.device)   # [0, 1, ...,B*N*fH*fW-1]
+        ranks_depth = torch.arange(
+            num_points, dtype=torch.int, device=coor.device)    # (B*N*D*H*W, ), [0, 1, ..., B*N*D*fH*fW-1]
+        ranks_feat = torch.arange(
+            num_points // D, dtype=torch.int, device=coor.device)   # [0, 1, ...,B*N*fH*fW-1]
         ranks_feat = ranks_feat.reshape(B, N, 1, H, W)
         ranks_feat = ranks_feat.expand(B, N, D, H, W).flatten()     # (B*N*D*fH*fW, )
 
@@ -311,7 +311,7 @@ class LSSViewTransformer(BaseModule):
             coor = coor.floor()
         coor = coor.long().view(num_points, 3)      # (B, N, D, fH, fW, 3) --> (B*N*D*fH*fW, 3)
         # (B, N*D*fH*fW) --> (B*N*D*fH*fW, 1)
-        batch_idx = torch.range(0, B - 1).reshape(B, 1). \
+        batch_idx = torch.arange(B, device=coor.device).reshape(B, 1). \
             expand(B, num_points // B).reshape(num_points, 1).to(coor)
         coor = torch.cat((coor, batch_idx), 1)      # (B*N*D*fH*fW, 4)   4: (x, y, z, batch_id)
 
@@ -355,7 +355,7 @@ class LSSViewTransformer(BaseModule):
             self.init_acceleration_v2(coor)
             self.initial_flag = False
 
-    def view_transform_core(self, input, depth, tran_feat, static_prior=None):
+    def view_transform_core(self, input, depth, tran_feat, static_prior=None, return_geometry=False):
         """
         Args:
             input (list(torch.tensor)):
@@ -375,6 +375,8 @@ class LSSViewTransformer(BaseModule):
         B, N, C, H, W = input[0].shape
 
         # Lift-Splat
+        if return_geometry and self.accelerate:
+            raise ValueError('Returning sample coordinates requires live projection')
         if self.accelerate:
             feat = tran_feat.view(B, N, tran_feat.size(1), H, W)      # (B, N, C, fH, fW)
             feat = feat.permute(0, 1, 3, 4, 2)      # (B, N, fH, fW, C)
@@ -394,10 +396,13 @@ class LSSViewTransformer(BaseModule):
                 from ..model_utils.height_prior import height_posterior
                 depth = height_posterior(depth, static_prior, coor[..., 2],
                                          self.grid_config['z'], self.height_strength,
-                                         anonymous=self.anonymous_height)
+                                         anonymous=self.anonymous_height,
+                                         all_classes=self.all_height_classes)
             bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
                 tran_feat.view(B, N, tran_feat.size(1), H, W))      # (B, C*Dz(=1), Dy, Dx)
+        if return_geometry:
+            return bev_feat, depth, coor
         return bev_feat, depth
 
     def view_transform(self, input, depth, tran_feat):
@@ -455,12 +460,13 @@ class LSSViewTransformer(BaseModule):
 @NECKS.register_module()
 class LSSViewTransformerBEVDepth(LSSViewTransformer):
     def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
-                 height_strength=0., anonymous_height=False, **kwargs):
+                 height_strength=0., anonymous_height=False, all_height_classes=False, **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
         if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
             raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
         self.height_strength = height_strength
         self.anonymous_height = anonymous_height
+        self.all_height_classes = all_height_classes
         self.loss_depth_weight = loss_depth_weight
         self.depth_net = DepthNet(
             in_channels=self.in_channels,
@@ -505,7 +511,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         return mlp_input
 
     def forward(self, input, stereo_metas=None, sem_logits=None,
-                pool_semantics=False):
+                pool_semantics=False, return_geometry=False):
         """
         Args:
             input (list(torch.tensor)):
@@ -540,6 +546,11 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             # Share geometry, sorting, pooling and depth gradients with LSS.
             # The last K channels contain the depth-weighted class masses.
             tran_feat = torch.cat((tran_feat, sem_prob), dim=1)
+        if return_geometry:
+            bev_feat, depth, points = self.view_transform_core(
+                input, depth, tran_feat, sem_prob if self.height_strength else None,
+                return_geometry=True)
+            return bev_feat, depth, refined_sem_logits, points
         if self.height_strength:
             bev_feat, depth = self.view_transform_core(input, depth, tran_feat, sem_prob)
         else:

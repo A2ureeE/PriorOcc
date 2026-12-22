@@ -2,12 +2,13 @@ import os, sys, argparse, time, json, hashlib, numpy as np, torch
 from pathlib import Path
 from functools import partial
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.eval.check_4d import forecast_slots, surface_counts, VoxelAudit, VRU
 from mmcv import Config
 from mmcv.parallel import MMDataParallel, collate
 from mmcv.runner import load_checkpoint
 from torch.utils.data import DataLoader, Subset
 import projects.mmdet3d_plugin
-from projects.mmdet3d_plugin.models.model_utils.image_cache import ImageWindow
+from projects.mmdet3d_plugin.models.model_utils.image_cache import ImageWindow, SemanticBEVWindow
 from mmdet3d.models import build_model
 from mmdet3d.datasets import build_dataset
 from projects.mmdet3d_plugin.core.evaluation.occ_metrics import Metric_mIoU
@@ -15,6 +16,8 @@ ap=argparse.ArgumentParser(); ap.add_argument('ckpt'); ap.add_argument('--limit'
 ap.add_argument('--cfg',default='projects/configs/priorocc/priorocc-4d-r50-smp-sdp-holefill-nodepth.py')
 ap.add_argument('--forecast-history', action='store_true',
                 help='Use pre-filter history tokens for legacy baselines too')
+ap.add_argument('--legacy-on-2s', action='store_true',
+                help='Score ep10 at 1 and 2 s on the new anchors, without inventing half steps')
 ap.add_argument('--profile', action='store_true',
                 help='Time synchronized batch-1 inference, excluding data loading and scoring')
 ap.add_argument('--warmup', type=int, default=10)
@@ -22,6 +25,10 @@ ap.add_argument('--no-direct-prior', action='store_true',
                 help='Disable only the explicit semantic inputs to Lite forecasting')
 ap.add_argument('--height-control', choices=['off', 'pooled'],
                 help='Disable height calibration or pool static classes into one')
+ap.add_argument('--voxel-audit', action='store_true',
+                help='Score current XYZ contrast, off and swapped from a single pass')
+ap.add_argument('--voxel-control', choices=['off', 'swap'],
+                help='Disable XYZ contrast or permute its evidence within the same column')
 ap.add_argument('--anonymous-history', action='store_true',
                 help='Remove historical class identity from trajectory matching only')
 ap.add_argument('--no-tracks', action='store_true',
@@ -40,6 +47,13 @@ a=ap.parse_args()
 if a.reuse and a.verify_reuse:
     ap.error('Verify reuse separately from streaming inference')
 cfg=Config.fromfile(a.cfg); cfg.data.test.test_mode=True
+is_compact = cfg.model.type in ('PriorOcc4DLite', 'PriorOcc4DNext')
+if a.legacy_on_2s:
+    if is_compact:
+        ap.error('--legacy-on-2s is only for archived models')
+    cfg.data.test.ann_file = cfg.data.test.ann_file.replace('_forecast.pkl', '_forecast_2s.pkl')
+    cfg.data.test.expected_horizons = (0.5, 1., 1.5, 2.)
+    a.forecast_history = True
 if a.forecast_history:
     cfg.data.test.use_forecast_history = True
 if a.height_control:
@@ -50,7 +64,18 @@ if a.height_control:
         vt.height_strength = 0.
     else:
         vt.anonymous_height = True
+audit = VoxelAudit() if a.voxel_audit else None
+if audit and (cfg.model.type != 'PriorOcc4DNext' or a.voxel_control or a.no_direct_prior
+              or a.ego_only or a.verify_reuse or a.profile):
+    ap.error('Audit requires unprofiled Next inference without another voxel control')
+if a.voxel_control:
+    if cfg.model.type != 'PriorOcc4DNext' or any((a.ego_only, a.no_tracks, a.shift_prior,
+            a.no_direct_prior, a.height_control, a.anonymous_history)):
+        ap.error('Use the voxel control alone with the Next config')
+    cfg.model.use_height_contrast = a.voxel_control != 'off'
 if a.anonymous_history:
+    if cfg.model.type == 'PriorOcc4DNext':
+        ap.error('Anonymous history is an archived Track-only diagnostic')
     if not cfg.model.get('track_gain', 0.) or a.no_tracks or a.no_direct_prior or a.ego_only or a.shift_prior:
         ap.error('Compare anonymous-history alone on the full track configuration')
     cfg.model.class_history = False
@@ -59,16 +84,18 @@ if a.no_tracks and not cfg.model.get('track_gain', 0.):
 if (a.no_tracks or a.no_direct_prior or a.ego_only) and cfg.model.get('track_gain', 0.):
     cfg.model.track_gain = 0.
 if a.no_direct_prior or a.ego_only:
-    if cfg.model.type != 'PriorOcc4DLite':
-        ap.error('The two forecasting ablations require a Lite config')
+    if not is_compact:
+        ap.error('The two forecasting ablations require a Lite or Next config')
     cfg.model.direct_prior = False
     cfg.model.hole_weight = cfg.model.free_weight = 0.
     cfg.model.align_weight = cfg.model.transport_weight = cfg.model.static_weight = 0.
-if a.shift_prior and (a.no_direct_prior or a.ego_only or cfg.model.type != 'PriorOcc4DLite'):
-    ap.error('Shift the intact Lite model separately from other ablations')
+if a.shift_prior and (a.no_direct_prior or a.ego_only or not is_compact):
+    ap.error('Shift the intact Lite or Next model separately from other ablations')
 ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu', strict=bool(a.report or a.verify_reuse or a.reuse))
+if a.voxel_control == 'swap':
+    model.swap_height_evidence = True
 if a.shift_prior:
     def shift_logits(module, inputs, logits):
         return logits.roll(logits.size(-1) // 2, dims=-1)
@@ -85,7 +112,8 @@ if a.profile:
 model=MMDataParallel(model.cuda(),device_ids=[0]); model.eval()
 N=len(ds); limit=a.limit if a.limit>0 else N
 step=max(1,N//limit) if limit<N else 1
-window = ImageWindow() if (a.verify_reuse or a.reuse) else None
+window_type = SemanticBEVWindow if cfg.model.type == 'PriorOcc4DNext' else ImageWindow
+window = window_type() if (a.verify_reuse or a.reuse) else None
 if window is not None:
     step = 1
 idxs=list(range(0,N,step))[:limit]
@@ -98,9 +126,11 @@ def unwrap(x):
     return np.asarray(x)
 M=lambda: Metric_mIoU(num_classes=18,use_lidar_mask=False,use_image_mask=True)
 if a.surface_metrics:
-    from tools.eval.check_4d import surface_counts
     counts = np.zeros(6, dtype=np.int64)
-cur_m=M(); fut_m=[M() for _ in range(3)]; b_m=[M() for _ in range(3)]
+gt_times = list(ds.data_infos[0]['forecast']['horizons_sec'])
+pred_times = list(model.module.horizons_sec)
+horizons, slots = forecast_slots(pred_times, gt_times, a.legacy_on_2s)
+cur_m=M(); fut_m=[M() for _ in horizons]; b_m=[M() for _ in horizons]
 n=0
 elapsed = []
 if a.profile and not 0 <= a.warmup < len(idxs):
@@ -113,7 +143,8 @@ with torch.no_grad():
                 torch.cuda.reset_peak_memory_stats()
             start = time.perf_counter()
         res=model(return_loss=False,rescale=True,**data,
-                  **({'image_window': window} if a.reuse else {}))
+                  **({'image_window': window} if a.reuse else {}),
+                  **({'voxel_audit': True} if audit else {}))
         if a.profile and j >= a.warmup:
             torch.cuda.synchronize()
             elapsed.append(1000 * (time.perf_counter() - start))
@@ -123,28 +154,34 @@ with torch.no_grad():
                     [res['occ_current'], *res['occ_future']],
                     [reused['occ_current'], *reused['occ_future']])):
                 if not np.array_equal(unwrap(expected), unwrap(actual)):
-                    raise RuntimeError(f'Image reuse changed sample {idxs[j]} at {t}s')
+                    raise RuntimeError(f'Image reuse changed sample {idxs[j]} at {([0.] + pred_times)[t]:g}s')
         info=ds.data_infos[idxs[j]]
         cur=unwrap(res['occ_current']).astype(np.uint8)
         gt=np.load(os.path.join(info['occ_path'],'labels.npz'))
         cur_m.add_batch(cur,gt['semantics'],gt['mask_lidar'].astype(bool),gt['mask_camera'].astype(bool))
+        if audit:
+            audit.update(gt['semantics'], gt['mask_camera'], unwrap(res['voxel_off']),
+                         cur, unwrap(res['voxel_swap']))
         if a.surface_metrics:
             counts += surface_counts(cur, gt['semantics'], gt['mask_camera'])
         fc=info.get('forecast',None)
         if isinstance(res,dict) and 'occ_future' in res and fc is not None:
-            for k in range(3):
-                fp=unwrap(res['occ_future'][k]).astype(np.uint8)
-                fg=np.load(os.path.join(fc['future_occ_paths'][k],'labels.npz'))
+            if (list(fc['horizons_sec']) != gt_times or list(res['horizons_sec']) != pred_times
+                    or len(res['occ_future']) != len(pred_times)):
+                raise ValueError(f'Unexpected horizon order at {idxs[j]}')
+            for k, (pred_slot, gt_slot) in enumerate(slots):
+                fp=unwrap(res['occ_future'][pred_slot]).astype(np.uint8)
+                fg=np.load(os.path.join(fc['future_occ_paths'][gt_slot],'labels.npz'))
                 fs=fg['semantics']; ml=fg['mask_lidar'].astype(bool); mc=fg['mask_camera'].astype(bool)
                 fut_m[k].add_batch(fp,fs,ml,mc)
                 b_m[k].add_batch(cur,fs,ml,mc)
             n+=1
 print(f'\n==== B-baseline eval on {n} samples ckpt={os.path.basename(a.ckpt)} ====')
 print('=== CURRENT-frame (model) ==='); cur_m.count_miou()
-for k in range(3):
-    print(f'=== FUTURE {k+1}s (MODEL) ==='); fut_m[k].count_miou()
-for k in range(3):
-    print(f'=== FUTURE {k+1}s (B-freeze-model-current) ==='); b_m[k].count_miou()
+for k, horizon in enumerate(horizons):
+    print(f'=== FUTURE {horizon:g}s (MODEL) ==='); fut_m[k].count_miou()
+for k, horizon in enumerate(horizons):
+    print(f'=== FUTURE {horizon:g}s (B-freeze-model-current) ==='); b_m[k].count_miou()
 
 def summary(metrics):
     return np.stack([m.per_class_iu(m.hist)[:17] for m in metrics]) * 100
@@ -157,8 +194,19 @@ print('FUTURE_MEAN', round(np.nanmean(np.nanmean(future, axis=1)), 3))
 for group, ids in [('DYN10', list(range(1, 11))), ('MOBILE8', [2,3,4,5,6,7,9,10])]:
     print(group, 'IoU', np.nanmean(future[:, ids], axis=1).round(3),
           'DELTA_VS_COPY', np.nanmean((future - frozen)[:, ids], axis=1).round(3))
+vru_scores = summary([cur_m, *fut_m])[:, list(VRU)]
+vru_delta = (future - frozen)[:, list(VRU)]
+print('VRU bicycle/motorcycle/pedestrian, times', [0.] + horizons)
+print(vru_scores.round(3), 'MEAN', np.nanmean(vru_scores, axis=1).round(3))
+print('VRU DELTA_VS_COPY', vru_delta.round(3))
+if audit:
+    voxel_report = audit.report()
+    print('XYZ changed/fixed/hurt', audit.changed, audit.fixed, audit.hurt)
+    for region in ('all', 'mixed_columns'):
+        print('XYZ', region, 'off/full/swap', [voxel_report[region][m]['miou']
+                                               for m in ('off', 'full', 'swap')])
 static = summary([cur_m, *fut_m])[:, 11:17]
-print('STATIC6 t/1/2/3s', np.nanmean(static, axis=1).round(3))
+print('STATIC6 t +', horizons, np.nanmean(static, axis=1).round(3))
 print('CURRENT road/flat/sidewalk/terrain/manmade/vegetation', static[0].round(3))
 if elapsed:
     print('PROFILE n=%d p50_ms=%.2f p95_ms=%.2f fps=%.2f peak_alloc_MiB=%.1f peak_reserved_MiB=%.1f'
@@ -167,13 +215,18 @@ if elapsed:
              torch.cuda.max_memory_reserved() / 2**20))
 
 if window is not None:
-    if not window.hits:
+    if not window.hits and a.verify_reuse:
         raise RuntimeError('No history frames reused, cannot verify equivalence')
     print(f'REUSE samples={n} verified={a.verify_reuse} hits={window.hits}/{window.lookups}')
 if a.report:
     tokens = '\n'.join(ds.data_infos[i]['token'] for i in idxs)
-    report = dict(samples=n, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
+    report = dict(samples=n, reuse_hits=window.hits if window else None,
+                  reuse_lookups=window.lookups if window else None, dataset_size=ds.metadata.get('forecast_valid_total', N),
+                  horizons_sec=horizons, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
                   anonymous_history=a.anonymous_history, height_control=a.height_control,
+                  voxel_control=a.voxel_control, voxel_audit=audit.report() if audit else None,
+                  vru_classes=['bicycle', 'motorcycle', 'pedestrian'],
+                  vru_scores=vru_scores.tolist(), vru_delta_vs_copy=vru_delta.tolist(),
                   peak_mib=torch.cuda.max_memory_allocated() / 2**20 if elapsed else None,
                   p95_ms=float(np.percentile(elapsed, 95)) if elapsed else None,
                   shifted=a.shift_prior, no_direct=a.no_direct_prior, ego_only=a.ego_only, anchors=hashlib.sha256(tokens.encode()).hexdigest(),

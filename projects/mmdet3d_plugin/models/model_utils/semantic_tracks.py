@@ -62,8 +62,8 @@ def match_three(priors, cell_size, count=32, class_history=True):
     return xy, velocity, confidence
 
 
-@torch.no_grad()
-def destination_offsets(priors, rigid, cell_size, gain=1., damped=False, class_history=True):
+def destination_offsets(priors, rigid, cell_size, gain=1., damped=False,
+                        class_history=True, step_seconds=1., matches=None):
     """Deposit backward corrections at extrapolated destinations, in t axes.
 
     rigid maps future coordinates to t. q = x + k*v in those same axes, so
@@ -71,20 +71,22 @@ def destination_offsets(priors, rigid, cell_size, gain=1., damped=False, class_h
     vote and readout extend support to nearby cells. Zero mass = rigid base.
     """
     batch, steps, h, w, _ = rigid.shape
-    xy, velocity, certainty = match_three(priors, cell_size, class_history=class_history)
-    dt = torch.arange(1, steps + 1, device=xy.device).view(1, steps, 1, 1)
-    if damped:
-        # After the observed time span, decay the velocity prior with a
-        # one-second time constant. The trainable residual is not capped by it.
-        dt = 2 - torch.exp(1. - dt)
-    displacement = velocity[:, None] * dt
+    if matches is not None:
+        xy, displacement, certainty = matches.centres, matches.future, matches.confidence
+    else:
+        xy, velocity, certainty = match_three(priors, cell_size, class_history=class_history)
+        dt = torch.arange(1, steps + 1, device=xy.device).view(1, steps, 1, 1)
+        dt = dt * step_seconds
+        if damped:
+            dt = torch.where(dt <= 1., dt, 2 - torch.exp(1. - dt))
+        displacement = velocity[:, None] * dt
     # Vote at both endpoints. Voting only at the destination leaves a
     # second copy in the vacated cell. Keep different classes separate.
     start = xy[:, None].expand_as(displacement)
     dest = torch.cat((start, start + displacement), dim=2)
     displacement = displacement.repeat(1, 1, 2, 1)
-    certainty = certainty.repeat(1, 2) * .5
-    n = batch * len(MOBILE_IDS)
+    certainty = certainty.repeat(1, 2)[:, None, :, None]
+    n = xy.size(0)
     rows, cols = (h + 3) // 4, (w + 3) // 4
     size = xy.new_tensor([w, h])
     coarse = xy.new_tensor([cols, rows])
@@ -94,9 +96,10 @@ def destination_offsets(priors, rigid, cell_size, gain=1., damped=False, class_h
     weight = (1 - (corners - loc.unsqueeze(-2)).abs()).prod(-1)
     inside = ((corners >= 0) & (corners < coarse)).all(-1)
     in_view = ((dest >= -.5) & (dest < size - .5)).all(-1)
-    weight = weight * inside * in_view[..., None] * certainty[:, None, :, None]
+    weight = weight * inside * in_view[..., None] * 0.5
     index = (corners[..., 0] + cols * corners[..., 1]).long().clamp(0, rows * cols - 1)
-    # Stationary votes also contribute to the denominator.
+    # A weak or padded vote must not displace a reliable neighbour.
+    weight = weight * certainty
     vote = torch.cat((-2 * displacement / size, torch.ones_like(dest[..., :1])), -1)
     src = (vote.unsqueeze(-2) * weight[..., None]).reshape(n * steps, -1, 3)
     out = src.new_zeros(n * steps, rows * cols, 3)
@@ -132,8 +135,11 @@ def warp_classes(source, shared, mobile, identity):
     """One batched sample. Move each class's entire height profile together."""
     b, classes, z, h, w = source.shape
     shared = shared[:, None]
-    grids = torch.cat((shared.expand(-1, 2, -1, -1, -1), mobile[:, :6], shared,
-                       mobile[:, 6:], shared.expand(-1, 7, -1, -1, -1)), dim=1)
+    if mobile.size(1) == classes - 1:
+        grids = torch.cat((mobile, shared), dim=1)
+    else:
+        grids = torch.cat((shared.expand(-1, 2, -1, -1, -1), mobile[:, :6], shared,
+                           mobile[:, 6:], shared.expand(-1, 7, -1, -1, -1)), dim=1)
     # Match the baseline fallback for unseen regions.
     grids = torch.where((grids.abs() > 1).any(-1, keepdim=True),
                         identity[:, None].to(grids), grids)

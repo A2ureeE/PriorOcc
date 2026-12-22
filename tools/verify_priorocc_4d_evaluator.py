@@ -12,7 +12,7 @@ import argparse
 import numpy as np
 
 
-HORIZONS = [1.0, 2.0, 3.0]
+HORIZONS = [0.5, 1.0, 1.5, 2.0]
 NUM_CLASSES = 18
 SHAPE = (20, 20, 4)
 
@@ -47,7 +47,7 @@ def evaluate_future(preds, gts, masks):
 def make_future_gts():
     gts = []
     masks = []
-    for idx in range(3):
+    for idx in range(len(HORIZONS)):
         gt = np.zeros(SHAPE, dtype=np.uint8)
         gt[2 + idx:8 + idx, 4:10, 1:3] = idx + 1
         gt[10:15, 10:16, 0:2] = 11
@@ -65,12 +65,13 @@ def verify_slot_isolation():
         assert abs(value - 1.0) < 1e-8, f"{key} expected 1.0, got {value}"
 
     damaged_preds = [gt.copy() for gt in gts]
-    damaged_preds[1] = np.zeros_like(damaged_preds[1])
+    damaged_preds[-1] = np.zeros_like(damaged_preds[-1])
     damaged = evaluate_future(damaged_preds, gts, masks)
 
     assert abs(damaged["mIoU_1.0s"] - 1.0) < 1e-8
     assert damaged["mIoU_2.0s"] < 1.0
-    assert abs(damaged["mIoU_3.0s"] - 1.0) < 1e-8
+    assert abs(damaged["mIoU_0.5s"] - 1.0) < 1e-8
+    assert abs(damaged["mIoU_1.5s"] - 1.0) < 1e-8
     assert damaged["mIoU_avg"] < perfect["mIoU_avg"]
 
 

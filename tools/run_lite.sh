@@ -6,12 +6,12 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 cfg=projects/configs/priorocc/priorocc-4d-r50-lite.py
 old=projects/configs/priorocc/priorocc-4d-r50-final-p1-depth.py
 init="${INIT:-released_ckpts/final-p1-depth_phase2_ep10_ema.pth}"
-wd="${WORK_DIR:-work_dirs/priorocc_lite}"
+wd="${WORK_DIR:-work_dirs/priorocc_lite_2s}"
 mode="${1:-help}"
 case "$mode" in
   train-surface|train-current|train-prior|train-global|compare-prior|study)
     cfg=projects/configs/priorocc/priorocc-4d-r50-prior.py
-    wd="${WORK_DIR:-work_dirs/priorocc_prior}"
+    wd="${WORK_DIR:-work_dirs/priorocc_prior_2s}"
     ;;
 esac
 case "$mode" in
@@ -56,7 +56,7 @@ case "$mode" in
       folder="${wd}_${tag}"
       variant=prior
       case "$tag" in
-        lite) folder="${LITE_DIR:-work_dirs/priorocc_lite}"; variant=lite ;;
+        lite) folder="${LITE_DIR:-work_dirs/priorocc_lite_2s}"; variant=lite ;;
         prior) folder="$wd" ;;
         global) variant=global ;;
       esac
@@ -79,7 +79,7 @@ case "$mode" in
       python tools/eval/eval_b_baseline.py "$@" --limit "$limit" --forecast-history --report "$wd/${name}_${limit}.json" \
         | tee "$wd/${name}_${limit}.txt"
     }
-    eval_one ep10 "$init" --cfg "$old" --profile
+    eval_one ep10 "$init" --cfg "$old" --profile --legacy-on-2s
     eval_one lite "$lite" --cfg "$cfg" --profile
     eval_one no_direct "$lite" --cfg "$cfg" --no-direct-prior
     eval_one ego_only "$lite" --cfg "$cfg" --ego-only
@@ -87,7 +87,7 @@ case "$mode" in
       eval_one shifted "$lite" --cfg "$cfg" --shift-prior
       python tools/eval/check_4d.py --diagnose "$wd"/{lite,ep10,shifted,no_direct,ego_only}_"$limit".json
     fi
-    if [[ "$limit" == 0 || "$limit" == 4818 ]]; then
+    if [[ "$limit" == 0 ]]; then
       python tools/eval/check_4d.py "$wd/ep10_${limit}.json" "$wd/lite_${limit}.json"
     fi
     ;;

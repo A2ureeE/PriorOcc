@@ -31,7 +31,7 @@ bash tools/run_tracks.sh static 0
 bash tools/run_tracks.sh static-experiment 0
 ```
 
-主要指标为相同 4,818 帧上的当前 17 类 mIoU 和静态六类均值。按顺序输出可行驶路面、其他平地、人行道、地形、人造结构和植被。另报未来、移动类别、P50、P95 和峰值分配显存。静态通过门槛要求当前两项均超过 ep10 和 V2，参数不增加。该门槛不代表未来预测通过。600 帧只做筛查。
+主要指标为P0 同一批有效锚点上的当前 17 类 mIoU 和静态六类均值。按顺序输出可行驶路面、其他平地、人行道、地形、人造结构和植被。另报未来、移动类别、P50、P95 和峰值分配显存。静态通过门槛要求当前两项均超过 ep10 和 V2，参数不增加。该门槛不代表未来预测通过。600 帧只做筛查。
 
 | 训练模式 | 用于回答的问题 |
 | --- | --- |
@@ -56,7 +56,7 @@ bash tools/run_tracks.sh compare 0
 bash tools/run_tracks.sh combined 0
 ```
 
-## 受控 CPU 实验
+## 受控 CPU 实验（旧 1/2/3 秒模拟，保留复现）
 
 [静态输出](static_cpu_results.txt) 和 [运动输出](track_cpu_results.txt) 均来自模拟，不能换算为 nuScenes mIoU。可在装有 PyTorch 和 NumPy 的环境中复现。
 

@@ -13,8 +13,13 @@
 
 ## 0. 快速导航（按目的选工具）
 
+[4D-next 单卡指南](../doc/priorocc_4d_next.md) 说明完整配置、热启、续训、数据和 CPU 对照结果。
+
 | 我想… | 用这个 |
 |---|---|
+| 启动 4D-next 主模型 | `bash tools/run_4d_next.sh train`，自动运行 `check_4d_next.py` |
+| 复现旧完整版 | `bash tools/run_4d_full.sh help`，SCMF + PCF 的 1/2/3 秒协议 |
+| 独立检查历史语义匹配 | `python tools/eval/probe_next.py --steps 60 --batches 24 --seed 50103000`，CPU 合成场景 |
 | 生成训练所需的 info / 伪标签 | `create_data_bevdet.py`、`generate_2d_seg_labels.py`、`create_4d_forecast_infos.py` |
 | 训练 / 评测模型 | `train.py`、`test.py`、`dist_train.sh`、`dist_test.sh` |
 | 训练前验证链路不崩 | `verify_priorocc_4d.py`、`smoke_test_multimodal.py` |
@@ -33,7 +38,7 @@
 |---|---|---|
 | `create_data_bevdet.py` | 生成 BEVDet info pkl | `--root-path data/nuscenes --version v1.0-trainval` |
 | `generate_2d_seg_labels.py` | SegFormer 生成 2D 语义伪标签 | `--data-root data/nuscenes --output-dir data/nuscenes/seg_2d_labels --split trainval --device cuda:0` |
-| `create_4d_forecast_infos.py` | 生成 4D 预测 info（历史3帧+未来1/2/3s） | `--root-path data/nuscenes`（调试加 `--version v1.0-mini --max-samples 8`） |
+| `create_4d_forecast_infos.py` | Lite 默认生成 3 帧输入和 0.5/1/1.5/2s 四个目标。旧 1/2/3s 配置加 `--legacy` | `--root-path data/nuscenes`（调试加 `--version v1.0-mini --max-samples 8`） |
 | `update_data_coords.py` | 更新数据坐标系 | 见 `tools_usage.md` |
 
 ### 1.2 训练与测试

@@ -10,7 +10,9 @@ model = dict(
         loss_depth_weight=3.0,
         depthnet_cfg=dict(use_semantic_depth_prior=True)),
     occ_head=dict(dynamic_class_boost=3.0),
-    future_loss_weights=(1.0, 0.7, 0.5))
+    # Preserve the overall future loss weight (2.2) and the Lite parameter budget.
+    horizons_sec=(0.5, 1., 1.5, 2.), future_loss_weights=(0.7, 0.6, 0.5, 0.4),
+    forecast_hidden=58)
 
 # Preserve ep10 image and voxel geometry. LiDAR supplies training targets only.
 class_names = ['car', 'truck', 'construction_vehicle', 'bus', 'trailer',
@@ -53,12 +55,13 @@ test_pipeline = [
              dict(type='Collect3D', keys=['img_inputs'])])]
 dataset_type = 'NuScenes4DOccForecastDataset'
 common = dict(type=dataset_type, img_info_prototype='bevdet4d',
-              multi_adj_frame_id_cfg=(1, 3, 1), use_forecast_history=True)
-val_info = data_root + 'bevdetv2-nuscenes_infos_val_forecast.pkl'
+              multi_adj_frame_id_cfg=(1, 3, 1), use_forecast_history=True,
+              expected_horizons=model['horizons_sec'])
+val_info = data_root + 'bevdetv2-nuscenes_infos_val_forecast_2s.pkl'
 data = dict(
     samples_per_gpu=1, workers_per_gpu=4,
     train=dict(**common, pipeline=train_pipeline,
-               ann_file=data_root + 'bevdetv2-nuscenes_infos_train_forecast.pkl'),
+               ann_file=data_root + 'bevdetv2-nuscenes_infos_train_forecast_2s.pkl'),
     val=dict(**common, pipeline=test_pipeline, ann_file=val_info),
     test=dict(**common, pipeline=test_pipeline, ann_file=val_info))
 evaluation = dict(interval=2, start=2, pipeline=test_pipeline)

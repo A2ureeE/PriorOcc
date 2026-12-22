@@ -4,7 +4,7 @@ import torch.nn.functional as F
 
 
 def other_views(depth, semantic, indices, valid, levels):
-    """Estimate six conditional height profiles from OTHER views of the frame.
+    """Estimate conditional class height profiles from OTHER views of the frame.
 
     Collapse depth -> height first. The largest intermediate is one scalar
     per frustum point, never a depth x pixel x class volume. Stop gradients
@@ -33,7 +33,7 @@ def other_views(depth, semantic, indices, valid, levels):
         return reliability * (hist - hist.mean(-1, keepdim=True)) / (peak + 1.)
 
 
-def height_posterior(depth, sem_prob, z, bounds, strength, levels=16, anonymous=False):
+def height_posterior(depth, sem_prob, z, bounds, strength, levels=16, anonymous=False, all_classes=False):
     """Calibrate P(depth | pixel) by how plausible its height is for that class.
 
     All cameras in a batch item must share an ego reference. Bounds are in
@@ -45,7 +45,8 @@ def height_posterior(depth, sem_prob, z, bounds, strength, levels=16, anonymous=
     if sem_prob.size(1) != 17:
         raise ValueError('Expected the nuScenes 17 non-free prior classes')
     prior = depth.float().reshape(b, n, d, h, w)
-    static = sem_prob[:, 11:17].float().reshape(b, n, 6, h, w)
+    selected = sem_prob if all_classes else sem_prob[:, 11:17]
+    static = selected.float().reshape(b, n, -1, h, w)
     if anonymous:
         # Same static foreground probability but no class distinctions.
         static = static.sum(2, keepdim=True)

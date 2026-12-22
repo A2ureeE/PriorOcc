@@ -1,6 +1,7 @@
 import os, sys, argparse, numpy as np, torch
 from functools import partial
-sys.path.insert(0, '/root/priorocc/PriorOcc'); os.chdir('/root/priorocc/PriorOcc')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from mmcv import Config
 from mmcv.parallel import MMDataParallel, collate
 from mmcv.runner import load_checkpoint
@@ -58,7 +59,8 @@ def unwrap(x):
     return np.asarray(x)
 
 cur_m = Metric_mIoU(num_classes=18, use_lidar_mask=False, use_image_mask=True)
-fut_m = [Metric_mIoU(num_classes=18, use_lidar_mask=False, use_image_mask=True) for _ in range(3)]
+horizons = list(getattr(model.module, 'horizons_sec', []))
+fut_m = [Metric_mIoU(num_classes=18, use_lidar_mask=False, use_image_mask=True) for _ in horizons]
 printed = False; ncur = 0; nfut = 0
 with torch.no_grad():
     for j, data in enumerate(dl):
@@ -75,12 +77,15 @@ with torch.no_grad():
         cur_m.add_batch(cur, gt['semantics'], gt['mask_lidar'].astype(bool), gt['mask_camera'].astype(bool)); ncur += 1
         fc = info.get('forecast', None)
         if isinstance(res, dict) and 'occ_future' in res and fc is not None:
-            for k in range(3):
+            if (list(res['horizons_sec']) != horizons or list(fc['horizons_sec']) != horizons
+                    or len(res['occ_future']) != len(horizons)):
+                raise ValueError('Forecast time grid mismatch')
+            for k in range(len(horizons)):
                 fp = unwrap(res['occ_future'][k]).astype(np.uint8)
                 fgt = np.load(os.path.join(fc['future_occ_paths'][k], 'labels.npz'))
                 fut_m[k].add_batch(fp, fgt['semantics'], fgt['mask_lidar'].astype(bool), fgt['mask_camera'].astype(bool))
             nfut += 1
 print(f'\n==== EVAL on {ncur} samples (future {nfut}) stride={step} ckpt={os.path.basename(a.ckpt)} ====')
 print('=== CURRENT-frame mIoU ==='); cur_m.count_miou()
-for k in range(3):
-    print(f'=== FUTURE {k+1}s mIoU ==='); fut_m[k].count_miou()
+for k, t in enumerate(horizons):
+    print(f'=== FUTURE {t:g}s mIoU ==='); fut_m[k].count_miou()

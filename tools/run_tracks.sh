@@ -4,8 +4,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 init="${INIT:-released_ckpts/final-p1-depth_phase2_ep10_ema.pth}"
-wd="${WORK_DIR:-work_dirs/priorocc_track}"
-v2="${V2_DIR:-work_dirs/priorocc_prior}"
+wd="${WORK_DIR:-work_dirs/priorocc_track_2s}"
+v2="${V2_DIR:-work_dirs/priorocc_prior_2s}"
 cfg=projects/configs/priorocc/priorocc-4d-r50
 epoch="${EPOCH:-6}"
 seed="${SEED:-0}"
@@ -60,7 +60,7 @@ case "${1:-help}" in
     evaluate off height "$candidate" --height-control off
     evaluate pooled height "$candidate" --height-control pooled
     evaluate v2 prior "$v2/epoch_${epoch}_ema.pth" --profile
-    evaluate ep10 final-p1-depth "$init" --profile
+    evaluate ep10 final-p1-depth "$init" --profile --legacy-on-2s
     files=("$out"/{height,off,pooled,v2,ep10}.json)
     if [[ -f "${wd}_center/epoch_${epoch}_ema.pth" ]]; then
       evaluate center track "${wd}_center/epoch_${epoch}_ema.pth" --no-tracks
@@ -94,7 +94,7 @@ case "${1:-help}" in
     evaluate off "$variant" "$candidate" --no-tracks
     evaluate anonymous "$variant" "$candidate" --anonymous-history
     if [[ "$1" != paired ]]; then
-      evaluate ep10 final-p1-depth "$init" --profile
+      evaluate ep10 final-p1-depth "$init" --profile --legacy-on-2s
       evaluate shift "$variant" "$candidate" --shift-prior
     fi
     files=("$out"/{v2,track,off,anonymous}.json)

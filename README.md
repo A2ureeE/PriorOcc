@@ -1,19 +1,14 @@
 # PriorOcc-4D：语义先验时空化驱动的 4D 占用预测
 
-**PriorOcc-4D** 在单帧 [PriorOcc](#项目脉络) / [FlashOCC](https://github.com/Yzichen/FlashOCC) 基础上，
-把 2D 语义先验从"单帧空间注入"升级为"全链路时空驱动"，实现 **4D 占用预测（4D Occupancy
-Forecasting）**：给定历史帧观测，预测未来 1s / 2s / 3s 的 3D 语义占用网格。
+**当前训练入口只有 [PriorOcc4D-next](doc/priorocc_4d_next.md)。** 这套配置从 ep10 EMA 热启，在 Linux 仓库根目录执行下面的命令。单卡运行，启动时自动用一批真实数据检查前向和梯度。
 
-> **一句话原理**：语义类别先验不仅回答"*那里有什么*"，还能回答"*它将怎么动*"（约束运动学习空间）、
-> "*它有多远*"（约束深度学习空间），并用"*背景是连续的*"这一先验补齐占用空洞。
+~~~bash
+bash tools/run_4d_next.sh train
+~~~
 
-**分类修复与 V5**　[分组复核、旧权重处理、静态缺口与误填对照](doc/priorocc_guards.md)。
+三帧相机观测覆盖过去 1 秒。2D 语义参与深度估计、体素分类、历史对齐和未来预测。17 个非空类别共享关联网络，当前占用与未来 0.5、1、1.5、2 秒预测共用历史匹配。沿用 Occ3D 标签和评测。真实 mIoU、VRU 提升和 4090 速度尚待实测。
 
-**静态 3D 优先实验**　[跨相机语义高度分布、XYZ 表面监督、可选 4D 匹配和单卡对照](doc/priorocc_track.md)。CPU 合成测试不能替代 nuScenes 评测。
-
-**前置先验实验**　[用 3D 表面标签校准 2D 先验，检验同一份语义能否预测未来位置](doc/priorocc_prior.md)。含同预算重训对照，暂无实测提分结论。
-
-**单卡实验入口**　[PriorOcc-4D Lite 的原理、训练和对照评测](doc/priorocc_4d_lite.md)。保留前置 2D 语义先验，复用当前占用分数预测未来。Lite 尚无全量实测结果，下文的旧架构与归档指标不代表 Lite。
+**历史资料**　下文为归档架构及其结果。旧 [完整版](tools/run_4d_full.sh)、[P0](doc/priorocc_4d_lite.md)、[Prior](doc/priorocc_prior.md)、[Track](doc/priorocc_track.md) 和 [Guard](doc/priorocc_guards.md) 仅供复核。训练 Next 无需复现它们。
 
 **配套文档**
 - 研究方案（SOTA 对比、故事线、路线图）：[`nextstep.md`](nextstep.md)
@@ -338,7 +333,7 @@ pip install transformers # 2D 伪标签生成(SegFormer)
 | 3D 占用 GT | `data/nuscenes/gts/{scene}/{token}/labels.npz`（含 `semantics/mask_lidar/mask_camera`） | 外部 CVPR2023-3D-Occupancy-Prediction（Occ3D 风格） |
 | 2D 语义伪标签 | `data/nuscenes/seg_2d_labels/samples/CAM_*/*.png` | `tools/generate_2d_seg_labels.py`（SegFormer-B2 cityscapes） |
 | BEVDet info | `bevdetv2-nuscenes_infos_{train,val}.pkl` | `tools/create_data_bevdet.py` |
-| **4D 预测 info** | `bevdetv2-nuscenes_infos_{train,val}_forecast.pkl` | `tools/create_4d_forecast_infos.py`（**训练前必须生成**） |
+| **旧版 4D 预测 info** | `bevdetv2-nuscenes_infos_{train,val}_forecast.pkl` | `tools/create_4d_forecast_infos.py`（**训练前必须生成**） |
 
 ```bash
 # (1) BEVDet info
@@ -347,8 +342,8 @@ python tools/create_data_bevdet.py --root-path data/nuscenes --version v1.0-trai
 python tools/generate_2d_seg_labels.py --data-root data/nuscenes \
     --output-dir data/nuscenes/seg_2d_labels --split trainval --device cuda:0
 # (3) 4D 预测 info：串联历史 3 帧 + 未来 1/2/3s（nuScenes 2Hz）
-python tools/create_4d_forecast_infos.py --root-path data/nuscenes
-#     HISTORY_OFFSETS=[2,1], FUTURE_OFFSETS=[2,4,6], horizons=[1,2,3]s
+python tools/create_4d_forecast_infos.py --root-path data/nuscenes --legacy
+#     HISTORY_OFFSETS=[2,1], LEGACY_OFFSETS=[2,4,6], horizons=[1,2,3]s
 #     调试: --version v1.0-mini --max-samples 8 ; 仅校验: --verify-only
 ```
 > 未来 GT 就是未来 token 的 `labels.npz`，**不依赖 Cam4DOcc**。`_forecast.pkl` 会保留无效锚点
@@ -419,7 +414,7 @@ python tools/diagnose_priorocc_4d_training.py --stats-json work_dirs/mc_stats.js
 
 ## 10. 评测指标与协议
 
-遵循 Cam4DOcc benchmark 协议：历史 3 帧 @2Hz → 预测未来 1s/2s/3s，报告每步 mIoU 与平均。
+以下为旧版 Occ3D 评测，历史 3 帧 @2Hz，预测未来 1s/2s/3s。P0 使用四个时刻，详见 [Lite 说明](doc/priorocc_4d_lite.md)。
 ```bash
 python tools/test.py $CFG work_dirs/priorocc-4d-innov/latest.pth --eval mIoU
 ```
@@ -472,7 +467,7 @@ projects/configs/priorocc/
 tools/
     create_data_bevdet.py                # 生成 BEVDet info
     generate_2d_seg_labels.py            # 生成 2D 语义伪标签(SegFormer)
-    create_4d_forecast_infos.py          # 生成 _forecast.pkl
+    create_4d_forecast_infos.py          # 默认生成 _forecast_2s.pkl，--legacy 生成 _forecast.pkl
     verify_priorocc_4d.py                # 验证(含 minimal-chain + stats 生产者)
     smoke_test_multimodal.py             # 多模态 CPU 冒烟测试（模块/模型/评测三层）
     vis_multimodal_uncertainty.py        # 多模态不确定性可视化（CPU headless）

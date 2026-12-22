@@ -55,7 +55,7 @@ def verify_loader_contract():
         tmp_dir = Path(tmp)
         future_dirs = []
         originals = []
-        for idx, value in enumerate([1, 5, 9]):
+        for idx, value in enumerate([1, 5, 9, 12]):
             future_dir = tmp_dir / f"future_{idx}"
             originals.append(make_label(future_dir, value))
             future_dirs.append(future_dir)
@@ -69,9 +69,9 @@ def verify_loader_contract():
 
         semantics = np.stack(loaded_semantics, axis=0)
         masks = np.stack(loaded_masks, axis=0)
-        assert semantics.shape == (3,) + EXPECTED_SHAPE
-        assert masks.shape == (3,) + EXPECTED_SHAPE
-        assert [int(semantics[i, 0, 0, 0]) for i in range(3)] == [1, 5, 9]
+        assert semantics.shape == (4,) + EXPECTED_SHAPE
+        assert masks.shape == (4,) + EXPECTED_SHAPE
+        assert [int(semantics[i, 0, 0, 0]) for i in range(4)] == [1, 5, 9, 12]
 
         flipped_x = np.flip(semantics, axis=1)
         flipped_y = np.flip(semantics, axis=2)

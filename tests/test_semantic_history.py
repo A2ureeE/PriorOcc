@@ -1,0 +1,286 @@
+"""The real Next matcher, feature correction and decoder on CPU."""
+import importlib
+from pathlib import Path
+import sys
+import types
+
+import torch
+import torch.nn.functional as F
+
+pkg = types.ModuleType('_history_test')
+pkg.__path__ = [str(Path(__file__).resolve().parents[1] /
+                    'projects/mmdet3d_plugin/models/model_utils')]
+sys.modules[pkg.__name__] = pkg
+history = importlib.import_module('_history_test.semantic_history')
+tracks = importlib.import_module('_history_test.semantic_tracks')
+predict = importlib.import_module('_history_test.ego_residual').EgoResidualPredictor
+
+
+def sample():
+    # Same column in two scenes, opposite motion in XY, moves over 4m.
+    p = torch.zeros(2, 17, 25, 49)
+    p[:, 4, 11:14, 23:26] = 1.
+    priors = [torch.stack((p[0].roll((-2*i, -7*i), (1, 2)),
+                           p[1].roll((2*i, 7*i), (1, 2)))) for i in range(3)]
+    features = [q[:, 4:5].clone().requires_grad_() for q in priors]
+    return features, priors
+
+
+def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch):
+    """Only replace the camera projection, encoder and classifier dependencies."""
+    import runpy
+    from types import SimpleNamespace as NS
+
+    root = Path(__file__).resolve().parents[1]
+    configs = root / 'projects/configs/priorocc'
+    modules = root / 'projects/mmdet3d_plugin/models'
+    d = modules / 'detectors'
+    model_args = {}
+    for suffix in ('r50-lite', 'r50-prior', 'r50-height', 'next'):
+        cfg = runpy.run_path(str(configs / f'priorocc-4d-{suffix}.py'))
+        model_args.update(cfg['model'])
+
+    boost = model_args['occ_head']['dynamic_class_boost']
+    assert boost == 1.
+
+    class Injector:
+        num_classes = 17
+        loss_2d_seg = {}
+
+        def __call__(self, x, return_raw):
+            return x, x[:, 1:], x[:, 1:]
+
+    class Lift:
+        grid_config = dict(x=[-40, 40, .4], y=[-40, 40, .4], z=[-1, 5.4, 6.4])
+        collapse_z = True
+        out_channels = 1
+
+        def __call__(self, view, sem_logits, pool_semantics, return_geometry=False):
+            assert pool_semantics
+            b, _, h, w = sem_logits.shape
+            depth = sem_logits.new_zeros((b, 2, h, w))
+            depth[:, 0] = 1.
+            values = torch.cat((view[0][:, 0, :1], sem_logits), 1), depth, None
+            if return_geometry:
+                return (*values, sem_logits.new_zeros((b, 1, 2, h, w, 3)))
+            return values
+
+        def get_mlp_input(self, *args):
+            return None
+
+    class Head(torch.nn.Module):
+        in_dim, Dz, num_classes = 3, 1, 18
+
+        def __init__(self):
+            super().__init__()
+            self.conv = torch.nn.Conv2d(3, 18, 1)
+
+        def forward(self, x):
+            return self.conv(x).permute(0, 3, 2, 1).unsqueeze(3)
+
+        def loss(self, logits, labels, mask, voxel_weights=None):
+            return dict(loss_occ=F.cross_entropy(logits.reshape(-1, 18), labels.flatten()))
+
+    class Base(torch.nn.Module):
+        def __init__(self, **kwargs):
+            super().__init__()
+            self.semantic_injector = Injector()
+            self.img_view_transformer = Lift()
+            self.occ_head = Head()
+            self.num_frame = kwargs['num_adj'] + 1
+            self.upsample = self.pre_process = False
+            self.with_prev = kwargs['with_prev']
+            self.align_after_view_transfromation = kwargs['align_after_view_transfromation']
+
+    patch = lambda key, v: monkeypatch.setitem(sys.modules, key, v)
+    patch('mmdet3d.models', NS(DETECTORS=NS(register_module=lambda: lambda cls: cls)))
+    patch('_next.detectors.bevdet_occ', NS(BEVDepth4DOCC=Base))
+    patch('_next.model_utils.ego_residual', sys.modules[predict.__module__])
+    patch('_next.model_utils.semantic_history', history)
+    patch('_next.model_utils.voxel_contrast', importlib.import_module('_history_test.voxel_contrast'))
+    patch('_next.model_utils.semantic_injector', NS(semantic_ce=None))
+    patch('_next.model_utils.prior_supervision', importlib.import_module('_history_test.prior_supervision'))
+    lite = runpy.run_path(str(d / 'priorocc_4d_lite.py'), run_name='_next.detectors.lite')
+    patch('_next.detectors.priorocc_4d_lite', NS(PriorOcc4DLite=lite['PriorOcc4DLite']))
+    detector = runpy.run_path(str(d / 'priorocc_4d_next.py'), run_name='_next.detectors.next')
+    model = detector[model_args['type']](**model_args)
+    f, p = sample()
+    images = [torch.cat((x, c), 1).unsqueeze(1) for x, c in zip(f, p)]
+    poses = torch.eye(4).repeat(2, 3, 1, 1)
+    bda = torch.eye(3).repeat(2, 1, 1)
+    intrinsics = torch.eye(3).repeat(2, 3, 1, 1)
+    inputs = [torch.cat(images, dim=1), poses, poses, intrinsics, intrinsics,
+              torch.zeros(2, 3, 3), bda]
+    model.image_encoder = lambda x: (x, None)
+    model.shift_feature = lambda x, *args: x
+    captured = []
+    model.img_bev_encoder_backbone = lambda x: captured.append(x.detach()) or x
+    def neck(x, return_context):
+        assert return_context
+        low = F.avg_pool2d(x, 2, ceil_mode=True)
+        return x, torch.cat((low, low), 1)
+    model.img_bev_encoder_neck = neck
+    gt = torch.full((2, 49, 25, 1), 4, dtype=torch.long)
+    future = torch.stack([gt]*4, dim=1)
+    surface = torch.full((2, 1, 25, 49), 11, dtype=torch.long)
+    kwargs = dict(voxel_semantics=gt, mask_camera=torch.ones_like(gt), gt_surface=surface,
+                  gt_surface_index=torch.zeros_like(surface), gt_semantic_2d_history=surface[:, None],
+                  gt_free_index=torch.zeros_like(surface)[..., None],
+                  future_voxel_semantics=future, future_mask_camera=torch.ones_like(future))
+    losses = model.forward_train(img_inputs=inputs, **kwargs)
+    assert losses['match_mass'] > 0 and losses['forecast_metres'] > 0
+    assert {'loss_prior_current', 'loss_prior_surface', 'loss_semantic_overlap'} <= losses.keys()
+    for t in (0.5, 1, 1.5, 2):
+        assert f'loss_occ_future_{t}s' in losses and f'loss_prior_{t}s' in losses
+    sum(v for k, v in losses.items() if k.startswith('loss')).backward()
+    assert all(x.grad is not None and torch.isfinite(x.grad).all() for x in f)
+    for name, param in model.named_parameters():
+        assert param.grad is not None and torch.isfinite(param.grad).all(), name
+    with torch.no_grad():
+        result = model.eval().simple_test(None, None, img=inputs, voxel_audit=True)
+    assert (result['occ_current'][0] == result['voxel_off'][0]).all()
+    assert (result['occ_current'][0] == result['voxel_swap'][0]).all()
+    assert result['horizons_sec'] == [.5, 1., 1.5, 2.] and len(result['occ_future']) == 4
+    torch.testing.assert_close(captured[0], captured[1])
+    assert (captured[0][:, 1:, 12, 24] > 0).all()
+
+    # New window t+1 reuses t and t-.5. The classifier still runs anew.
+    window = importlib.import_module('_history_test.image_cache').SemanticBEVWindow()
+    next_inputs = [torch.cat((images[0].roll(2, -1), *images[:2]), 1), *inputs[1:]]
+    with torch.no_grad():
+        model.simple_test(None, None, img=inputs, image_window=window)
+        new = model.simple_test(None, None, img=next_inputs, image_window=window)
+        ref = model.simple_test(None, None, img=next_inputs)
+    assert window.hits == window.lookups == 2
+    assert (new['occ_current'][0] == ref['occ_current'][0]).all()
+    for a, b in zip(new['occ_future'], ref['occ_future']):
+        assert (a[0] == b[0]).all()
+
+
+def test_frame_local_camera_times_and_geometry_sensitive_cache():
+    # Two asynchronous cameras. Image order is camera-major, poses time-major.
+    imgs = torch.arange(6.).view(1, 6, 1, 1, 1)
+    poses = torch.eye(4).repeat(1, 6, 1, 1)
+    sensors = poses.clone()
+    poses[0, :, 0, 3] = torch.tensor([10., 10.1, 8., 8.3, 6., 6.2])
+    intr = torch.eye(3).repeat(1, 6, 1, 1)
+    inputs = [imgs, sensors, poses, intr, intr, torch.zeros(1, 6, 3), torch.eye(3)[None]]
+    images, geom, transforms, _ = history.frame_geometry(inputs)
+    assert images[1].flatten().tolist() == [1., 4.]
+    torch.testing.assert_close(geom[1][0][0, :, 0, 3], torch.tensor([0., .3]))
+    torch.testing.assert_close(transforms[0, :, 0, 0, 3], torch.tensor([0., -2., -4.]))
+    cache = importlib.import_module('_history_test.image_cache').SemanticBEVWindow()
+    model = torch.nn.Identity().eval()
+    calls = []
+    def project(image, geo, key):
+        calls.append(key)
+        return image, None, None, None
+    with torch.no_grad():
+        for i in range(3):
+            cache.lift(model, images[i], geom[i], i, project)
+        cache.lift(model, images[0], geom[0], 0, project)
+        cache.lift(model, images[0], geom[1], 1, project)  # same pixels, new poses
+        cache.lift(model, images[1], geom[1], 2, project)
+    assert cache.hits == 1 and len(calls) == 5
+    assert len(cache.frames) == 2 and not cache.previous
+
+
+def learner():
+    return history.SemanticTransport([.5, 1., 1.5, 2.], .4)
+
+
+def test_shared_assignment_both_lags_and_counterfactual_stop():
+    f, p = sample()
+    model = learner()
+    m = model(f, p)
+    assert m.future.shape == (34, 4, 32, 2)
+    assert m.confidence[4, 0] > 0 and m.confidence[21, 0] > 0
+    assert m.future[4, -1, 0, 0] > 0 and m.future[21, -1, 0, 0] < 0
+    assert not m.confidence[:4].any()
+    # A stationary track can be confidently matched while predicting zero motion.
+    stopped = model([f[0]]*3, [p[0]]*3)
+    assert stopped.confidence.max() > .1 and not stopped.future.any()
+    _, state = model.fuse([f[0]]*3, [p[0]]*3, stopped)
+    assert state[:, 19].max() > .1 and not state[:, :19].any()
+    empty = torch.zeros_like(p[0])
+    for i in (1, 2):
+        partial = list(p)
+        partial[i] = empty
+        measured = model(f, partial)
+        assert measured.future[4, -1, 0, 0] > 0
+        assert not measured.support[..., i-1].any()
+    missing = model(f, [p[0], empty, empty])
+    assert not missing.support.any() and not missing.future.any()
+    x, state = model.fuse(f, [p[0], empty, empty], missing)
+    assert not state.any()
+    for a, b in zip(x, f):
+        torch.testing.assert_close(a, b)
+
+
+def test_no_class_specific_speeds_or_damping_at_initialization():
+    f, p = sample()
+    model = learner()
+    base = model(f, p)
+    for label in (2, 6, 7, 11, 16):
+        result = model(f, [q.roll(label - 4, 1) for q in p])
+        torch.testing.assert_close(result.future[label], base.future[4])
+    torch.testing.assert_close(base.future[:, 3], 2*base.future[:, 1])
+    wrong = model(f, [p[0], p[1].roll(3, 1), p[2].roll(3, 1)])
+    assert not wrong.future.any()
+
+
+def test_shared_motion_learns_from_forecast_and_current_without_flow_labels():
+    torch.manual_seed(44)
+    f, p = sample()
+    f = [x.expand(-1, 8, -1, -1) for x in f]
+    for x in p:
+        x.requires_grad_()
+    model = learner()
+    head = predict(channels=3, hidden=48, steps=4, step_seconds=.5, track_gain=1.,
+                   output_channels=36, semantic_context=True)
+    m = model(f, p)
+    features, change = model.fuse(f, p, m)
+    bev = torch.stack(features).mean(0)[:, :3]
+    context = F.avg_pool2d(features[0][:, :6], 2, ceil_mode=True)
+    logits = torch.randn(2, 49, 25, 2, 18, requires_grad=True)
+    pose = torch.eye(4).repeat(2, 1, 1)
+    predictions = list(head(bev, logits, p, pose, pose, pose[:, :3, :3], return_grid=True,
+                            matches=m, temporal=(context, change)))
+    assert all(grid.shape == (2, 17, 25, 49, 2) for _, grid in predictions)
+    current_loss = sum(feat.square().mean() for feat in features)
+    loss = current_loss + sum(y.square().mean() for y, _ in predictions)
+    loss.backward()
+    for name, layer in (('matching', model.association), ('trajectory', model.decode),
+                        ('history', model.history_gate), ('residual', head.trunk)):
+        grad = layer[-1].weight.grad
+        assert grad is not None and torch.isfinite(grad).all() and grad.abs().sum() > 0, name
+    for x in p:
+        assert torch.isfinite(x.grad).all()
+    full = predict(hidden=48, steps=4, step_seconds=.5, semantic_context=True)
+    total = sum(v.numel() for v in list(model.parameters()) + list(full.parameters())) + 17
+    assert total <= 89592
+
+
+def test_distant_speckle_and_same_class_distractor_do_not_drive_the_scene():
+    m = learner()
+    p = torch.zeros(1, 17, 16, 80)
+    p[0, 2, 8, 63] = 1.
+    f = torch.ones(1, 64, 16, 80)
+    near = p.roll(-2, -1)
+    far = p.roll(-60, -1)
+    # When appearances tie, a distant isolated return should not steal
+    # the local correspondence. Long motion can still win on its merit.
+    track = m([f]*3, [p, near + far, near.roll(-2, -1) + far])
+    assert track.support[2, 0].min() > .9
+    torch.testing.assert_close(track.history[2, 0, :, 0], torch.tensor([2., 4.]),
+                               atol=.1, rtol=0.)
+    unrelated = f.clone()
+    unrelated[:, :32] *= -1
+    noise = m([f, unrelated, unrelated], [p, far, far])
+    assert noise.confidence.max() < .01 and noise.future.abs().max() < .1
+
+
+def test_uniform_class_posterior_cannot_create_a_trajectory():
+    f, p = sample()
+    result = learner()(f, [torch.full_like(x, 1/17) for x in p])
+    assert result.confidence.max() < 1e-5 and result.future.abs().max() < 1e-4

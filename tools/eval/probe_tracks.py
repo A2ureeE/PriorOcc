@@ -38,7 +38,7 @@ def geometry():
                                                    np.percentile(err, 90)], 4))
 
 
-def scene(seed, batch, regime='mixed'):
+def scene(seed, batch, regime='mixed', times=(1, 2, 3), vru=False):
     # Pure translation in a stationary ego frame. Two known heights and 18
     # labels. The model only receives t, t-.5 and t-1; perturbed historical
     # mass maps simulate lifting errors. No instance IDs passed to the model.
@@ -49,7 +49,10 @@ def scene(seed, batch, regime='mixed'):
     origin = torch.rand(batch, 3, 2, generator=gen) * torch.tensor([12., 10.])
     origin += torch.tensor([[21., 6.], [29., 19.], [18., 17.]])
     speed = torch.rand(batch, 3, 2, generator=gen) * 2 - 1
-    speed *= torch.tensor([[6., 2.], [3., 2.], [4., 2.]])
+    speed *= torch.tensor([[10., 2.], [3., 2.], [12., 2.]] if vru
+                          else [[6., 2.], [3., 2.], [4., 2.]])
+    if regime == 'slow':
+        speed = F.normalize(speed, dim=-1)  # exactly one 40 cm cell per second
     if regime == 'stopped':
         speed.zero_()
     elif regime == 'crowded':
@@ -63,8 +66,10 @@ def scene(seed, batch, regime='mixed'):
         bend = -speed / 3  # U-turn along the same line, back to origin at 3s
     elif regime == 'stopped':
         bend.zero_()
-    classes = [4, 7, 2]
-    width = torch.tensor([1.7, 1.15, 1.25])[None, :, None, None]
+    if regime == 'slow':
+        bend.zero_()
+    classes = [2, 7, 6] if vru else [4, 7, 2]
+    width = torch.tensor([.85, .6, .9] if vru else [1.7, 1.15, 1.25])[None, :, None, None]
 
     def density(t, jitter=0.):
         position = origin + speed * t + bend * max(t, 0)**2
@@ -89,7 +94,7 @@ def scene(seed, batch, regime='mixed'):
     current = 5. * F.one_hot(labels(0.), 18).float()
     bev = torch.cat([p[:, classes] for p in priors], dim=1)
     pose = torch.eye(4).repeat(batch, 1, 1)
-    return (bev, current, priors, pose, pose, pose[:, :3, :3]), [labels(t) for t in (1, 2, 3)]
+    return (bev, current, priors, pose, pose, pose[:, :3, :3]), [labels(t) for t in times]
 
 
 def run(steps, seed, eval_seed, damped):

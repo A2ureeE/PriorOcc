@@ -42,3 +42,41 @@ class ImageWindow:
         else:
             self.previous.clear()
         return result
+
+
+class SemanticBEVWindow:
+    """Two unaligned frame-local lifts for one frozen Next stream.
+
+    The key is always computed. Geometry and pixels must match exactly.
+    No key-frame-relative BEV, match or model output is retained.
+    """
+    def __init__(self):
+        self.owner = None
+        self.hits = self.lookups = 0
+        self.previous, self.frames = [], []
+
+    def lift(self, model, image, geometry, index, project):
+        if model.training or torch.is_grad_enabled():
+            raise RuntimeError('BEV reuse requires eval and no_grad')
+        if self.owner is not None and self.owner is not model:
+            raise ValueError('Create a fresh window after changing models')
+        self.owner = model
+        if index == 0:
+            self.previous, self.frames = self.frames, []
+        signature = torch.cat([value.reshape(-1).double() for value in geometry])
+        result = None
+        if 0 < index <= len(self.previous):
+            self.lookups += 1
+            img, camera, lifted = self.previous[index - 1]
+            if (image.device == img.device and image.dtype == img.dtype
+                    and image.shape == img.shape and torch.equal(signature, camera)
+                    and torch.equal(image, img)):
+                result = (lifted, None, None, None)
+                self.hits += 1
+        if result is None:
+            result = project(image, geometry, key=index == 0)
+        if index < 2:
+            self.frames.append((image.clone(), signature, result[0]))
+        else:
+            self.previous.clear()
+        return result

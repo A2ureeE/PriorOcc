@@ -36,13 +36,13 @@ def surface_ce(seg, surface, pseudo, pseudo_weight=0.25):
 
 
 @torch.no_grad()
-def mobile_columns(labels, mask):
+def mobile_columns(labels, mask, categories=MOBILE):
     """XYZ labels -> class presence at any visible Z in each YX column."""
     mask = mask.bool() & (labels >= 0) & (labels < 18)
     safe = labels.long().masked_fill(~mask, 17)
     columns = torch.zeros((*safe.shape[:3], 18), device=labels.device)
     columns.scatter_(-1, safe, 1.)
-    return columns[..., list(MOBILE)].permute(0, 3, 2, 1), mask.bool().any(-1).transpose(1, 2)
+    return columns[..., list(categories)].permute(0, 3, 2, 1), mask.bool().any(-1).transpose(1, 2)
 
 
 def alignment_loss(evidence, target, visible, present, scales=(2, 8)):
@@ -72,7 +72,7 @@ def soft_support(x):
     return x
 
 
-def transport_loss(key, grid, labels, mask, present):
+def transport_loss(key, grid, labels, mask, present, categories=MOBILE):
     """Only the backward grid can improve alignment via this loss.
 
     The normal future CE still updates the entire model. Detaching this one
@@ -85,7 +85,7 @@ def transport_loss(key, grid, labels, mask, present):
         return F.grid_sample(x, grid.float(), align_corners=False,
                              padding_mode='zeros')
 
-    target, visible = mobile_columns(labels, mask)
+    target, visible = mobile_columns(labels, mask, categories)
     source = key.detach()
     fine = alignment_loss(warp(source), target, visible, present, scales=(2,))
     broad = alignment_loss(warp(soft_support(source)), soft_support(target) * visible[:, None],
@@ -93,7 +93,7 @@ def transport_loss(key, grid, labels, mask, present):
     return (fine + broad) * .5
 
 
-def static_surface_loss(seg, logits, surface, indices):
+def static_surface_loss(seg, logits, surface, indices, categories=STATIC):
     """Class-balanced joint supervision at sparse measured XYZ anchors.
 
     Use log-mean-exp of the two negative log probabilities. This is minus
@@ -106,7 +106,7 @@ def static_surface_loss(seg, logits, surface, indices):
     idx = indices.reshape(b, -1).long()
     if img.shape[:2] != labels.shape or labels.shape != idx.shape:
         raise ValueError('Each feature patch needs one surface label and one XYZ index')
-    valid = (idx >= 0) & (labels >= STATIC[0]) & (labels <= STATIC[-1])
+    valid = (idx >= 0) & (labels >= categories[0]) & (labels <= categories[-1])
     xyz = logits.flatten(1, 3)
     safe = idx.masked_fill(~valid, 0)
     voxel = xyz.gather(1, safe[..., None].expand(-1, -1, logits.size(-1)))
@@ -114,7 +114,7 @@ def static_surface_loss(seg, logits, surface, indices):
     im = -img.float().log_softmax(-1).gather(-1, label)
     vol = -voxel.float().log_softmax(-1).gather(-1, label)
     joint = torch.logaddexp(im, vol).squeeze(-1) - 0.6931471805599453
-    membership = (labels[..., None] == labels.new_tensor(STATIC)) & valid[..., None]
+    membership = (labels[..., None] == labels.new_tensor(categories)) & valid[..., None]
     counts = membership.sum((0, 1))
     losses = (joint[..., None] * membership).sum((0, 1)) / counts.clamp_min(1)
     return losses.sum() / (counts > 0).sum().clamp_min(1)

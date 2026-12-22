@@ -1,5 +1,7 @@
 # PriorOcc-4D 启动指南
 
+> 下面记录归档方案。当前主模型见 [4D-next 单卡指南](doc/priorocc_4d_next.md)，用 `bash tools/run_4d_next.sh train` 启动。
+
 > 本文件包含 PriorOcc-4D 全流程启动指令：SegFormer 2D 语义先验生成 → 占用率 GT 准备 → 预测信息生成 → 训练启动 → 评估，以及所有可调参数。
 
 ---
@@ -131,13 +133,13 @@ python tools/create_data_bevdet.py \
 
 ```bash
 # 完整生成
-python tools/create_4d_forecast_infos.py --root-path data/nuscenes
+python tools/create_4d_forecast_infos.py --root-path data/nuscenes --legacy
 
 # 限量调试（只保留前 20 个有效锚点帧）
-python tools/create_4d_forecast_infos.py --root-path data/nuscenes --max-samples 20
+python tools/create_4d_forecast_infos.py --root-path data/nuscenes --legacy --max-samples 20
 
 # 仅验证已有 _forecast.pkl
-python tools/create_4d_forecast_infos.py --root-path data/nuscenes --verify-only
+python tools/create_4d_forecast_infos.py --root-path data/nuscenes --legacy --verify-only
 ```
 
 ### forecast 字典内容
@@ -356,7 +358,7 @@ bash tools/dist_train.sh projects/configs/priorocc/priorocc-4d-r50-stgdm-scmf.py
 | `future_loss_weights` | `[1.0, 0.7, 0.5]` | 每帧损失权重 |
 | `max_flow_cells` | `5.0` | BEV 网格中最大运动流（格） |
 
-> 修改 `num_future` 或 `horizons_sec` 需同步修改 `create_4d_forecast_infos.py` 中的 `FUTURE_OFFSETS` 和 `HORIZONS_SEC`，并重新生成 forecast pkl。
+> 修改 `num_future` 或 `horizons_sec` 需同步核对 `create_4d_forecast_infos.py` 中旧版的 `LEGACY_OFFSETS`，并重新生成 forecast pkl。
 
 ### 7d. 多帧配置
 
@@ -437,7 +439,7 @@ python tools/generate_2d_seg_labels.py \
     --split trainval --device cuda:0
 
 # 4. 生成 4D 预测信息
-python tools/create_4d_forecast_infos.py --root-path data/nuscenes
+python tools/create_4d_forecast_infos.py --root-path data/nuscenes --legacy
 
 # 5. 验证模块（CPU 可运行）
 conda run -n flash python tools/verify_priorocc_4d.py --stage all

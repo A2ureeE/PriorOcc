@@ -4,7 +4,22 @@ from torch import nn
 import torch.nn.functional as F
 
 
-def ego_grids(past, current, bda, height, width, cell_size, steps):
+def half_increment(rotation, shift):
+    """Principal SE(2) square root of a one-second body-frame increment.
+
+    If (Q, u)^2 = (R, t), then Q rotates by half the yaw and
+    (I + Q) u = t. Halving t alone drifts on turns.
+    """
+    angle = 0.5 * torch.atan2(rotation[:, 1, 0], rotation[:, 0, 0])
+    c, s = torch.cos(angle), torch.sin(angle)
+    half_rot = torch.stack((c, -s, s, c), 1).reshape(-1, 2, 2)
+    k = torch.tan(0.5 * angle)
+    x, y = shift[:, 0, 0], shift[:, 1, 0]
+    half_shift = 0.5 * torch.stack((x + k * y, y - k * x), 1)
+    return half_rot, half_shift[:, :, None]
+
+
+def ego_grids(past, current, bda, height, width, cell_size, steps, step_seconds=1.):
     """Backward sampling grids for a centred, square-cell BEV.
 
     Extrapolate a constant body-frame SE(2) increment. If the car moved
@@ -19,6 +34,10 @@ def ego_grids(past, current, bda, height, width, cell_size, steps):
     world_to_past = heading(past).transpose(1, 2)
     rotation = world_to_past @ heading(current)
     shift = world_to_past @ (current[:, :2, 3:] - past[:, :2, 3:])
+    if step_seconds == 0.5:
+        rotation, shift = half_increment(rotation, shift)
+    elif step_seconds != 1.:
+        raise ValueError('Expected half-second or one-second prediction steps')
     aug = bda[:, :2, :2].to(rotation)
     rotation = aug @ rotation @ aug.transpose(1, 2)
     shift = aug @ shift
@@ -47,18 +66,22 @@ class EgoResidualPredictor(nn.Module):
     def __init__(self, channels=256, output_channels=288, hidden=64,
                  rank=16, steps=3, prior_classes=17,
                  cell_size=0.4, use_ego=True, track_gain=0., damped=False,
-                 class_history=True):
+                 class_history=True, step_seconds=1., semantic_context=False):
         super().__init__()
         self.track_gain = track_gain
         self.damped = damped
         self.class_history = class_history
         self.steps = steps
+        self.step_seconds = step_seconds
         self.cell_size = cell_size
         self.use_ego = use_ego
+        self.semantic_context = semantic_context
+        # FPN_LSS has twice the output channels before its final upsampling.
+        input_dim = 2 * prior_classes + (2 * channels + 3 if semantic_context else channels)
         self.trunk = nn.Sequential(
-            nn.Conv2d(channels + 2 * prior_classes, hidden, 1, bias=False),
+            nn.Conv2d(input_dim, hidden, 1, bias=False),
             nn.BatchNorm2d(hidden), nn.ReLU(inplace=True),
-            nn.AvgPool2d(2, ceil_mode=True),
+            nn.Identity() if semantic_context else nn.AvgPool2d(2, ceil_mode=True),
             nn.Conv2d(hidden, hidden, 3, padding=1, bias=False),
             nn.BatchNorm2d(hidden), nn.ReLU(inplace=True),
             nn.Conv2d(hidden, steps * (2 + rank), 3, padding=1))
@@ -66,14 +89,32 @@ class EgoResidualPredictor(nn.Module):
         nn.init.zeros_(self.trunk[-1].weight)
         nn.init.zeros_(self.trunk[-1].bias)
 
-    def forward(self, bev, logits, prior, past, current, bda, return_grid=False):
+    def _fields(self, bev, key, history, temporal):
+        if not self.semantic_context:
+            return self.trunk(torch.cat((bev, key, key - history), dim=1))
+        # Only the learned residual branch operates at half resolution.
+        # Keep the current classifier and semantic transport at full resolution.
+        context, change = temporal
+        if change is None:
+            # Matched-weight motion-off diagnostic.
+            zeros = key.new_zeros(key.size(0), 3, *key.shape[-2:])
+            change = torch.cat((key - history, zeros), dim=1)
+        # Reuse the fused FPN features before upsampling. Only reduce
+        # the small semantic inputs. Preserve narrow class peaks.
+        low = (context, F.max_pool2d(key, 2, ceil_mode=True),
+               F.avg_pool2d(change, 2, ceil_mode=True))
+        return self.trunk(torch.cat(low, 1))
+
+    def forward(self, bev, logits, prior, past, current, bda, return_grid=False,
+                matches=None, temporal=None):
         """Yield one horizon at a time to avoid stacking full BEV maps."""
         batch, _, h, w = bev.shape
         # BEV is [B,C,Y,X], occupancy is [B,X,Y,Z,classes].
         if logits.shape[:3] != (batch, w, h):
             raise ValueError('BEV and occupancy grids differ')
         grids = ego_grids(past.float() if self.use_ego else current.float(),
-                          current.float(), bda, h, w, self.cell_size, self.steps)
+                          current.float(), bda, h, w, self.cell_size, self.steps,
+                          self.step_seconds)
         # A lead car matching ego speed stays at the same grid index,
         # even when static scenery shifts farther than the residual cap.
         identity = F.affine_grid(
@@ -83,15 +124,15 @@ class EgoResidualPredictor(nn.Module):
         offsets = None
         if self.track_gain:
             from .semantic_tracks import destination_offsets, relative_logits, warp_classes
-            source = relative_logits(logits)
+            source = (relative_logits(logits) if matches is None else
+                      (logits - logits[..., -1:]).permute(0, 4, 3, 2, 1).contiguous())
             offsets = destination_offsets(prior, grids, self.cell_size, self.track_gain,
-                                          self.damped, self.class_history)
+                                          self.damped, self.class_history,
+                                          step_seconds=self.step_seconds, matches=matches)
         else:
             source = logits.flatten(3).permute(0, 3, 2, 1).contiguous()
-        context = torch.cat((bev, key, key - history), dim=1)
-        fields = self.trunk(context).reshape(
+        fields = self._fields(bev, key, history, temporal).reshape(
             batch, self.steps, -1, (h + 1) // 2, (w + 1) // 2)
-        del context
         for k in range(self.steps):
             # The priors live in today's ego frame. Read their corrections
             # at the rigid source, not at the same index in tomorrow's grid.
@@ -100,7 +141,7 @@ class EgoResidualPredictor(nn.Module):
             # Backward offsets in cells. Start near the rigid solution but
             # allow independent corrections at every forecast time.
             residual = field[:, :2].tanh().permute(0, 2, 3, 1)
-            margin = 12.0 * (k + 1)
+            margin = 12.0 * (k + 1) * self.step_seconds
             radius = (grids[:, k] - identity).abs()
             radius[..., 0] += 2 * margin / w
             radius[..., 1] += 2 * margin / h
@@ -114,6 +155,11 @@ class EgoResidualPredictor(nn.Module):
                 # the proposed displacement. Do not drag the road with cars.
                 shift = offsets[:, k]
                 mobile = (grid[:, None] + shift + residual[:, None] * shift.abs()).to(source)
+                if matches is not None:
+                    # The Next transport target must use the same fallback as
+                    # the decoder, including tracks that leave the visible grid.
+                    mobile = torch.where((mobile.abs() > 1).any(-1, keepdim=True),
+                                         identity[:, None].to(mobile), mobile)
                 warped = warp_classes(source, grid, mobile, identity)
                 grid = mobile  # transport loss reads exactly these class grids
             # Add in Z,C layout to avoid reordering an entire 288-channel
@@ -128,7 +174,7 @@ class EgoResidualPredictor(nn.Module):
 
 
 @torch.no_grad()
-def change_weights(inputs, current, visible, future, cell_size, extra):
+def change_weights(inputs, current, visible, future, cell_size, extra, step_seconds=1.):
     """Reweight errors of a rigid copy, using labels only during training.
 
     An observed mobile class replacing another label or leaving a cell is
@@ -141,7 +187,7 @@ def change_weights(inputs, current, visible, future, cell_size, extra):
     b, x, y, z = current.shape
     poses = inputs[2].reshape(b, 3, -1, 4, 4)
     grids = ego_grids(poses[:, 2, 0].float(), poses[:, 0, 0].float(),
-                      inputs[6], y, x, cell_size, future.size(1))
+                      inputs[6], y, x, cell_size, future.size(1), step_seconds)
     # Encode unknown as 0 so zero padding cannot generate spurious changes.
     source = ((current.float() + 1) * visible.bool()).permute(0, 3, 2, 1)
 

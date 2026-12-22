@@ -6,14 +6,105 @@ from pathlib import Path
 import numpy as np
 
 
+P0 = [0.5, 1., 1.5, 2.]
+LEGACY = [1., 2., 3.]
+SHARED = [1., 2.]
+
+
+VRU = (2, 6, 7)
+
+
+class VoxelAudit:
+    """Same input, same current head. Include visible free space in both masks."""
+
+    def __init__(self):
+        self.hist = np.zeros((2, 3, 18, 18), dtype=np.int64)
+        self.fixed = self.hurt = self.changed = 0
+
+    def update(self, target, mask, off, full, swap):
+        if np.any((full == 17) != (off == 17)) or np.any((swap == 17) != (off == 17)):
+            raise ValueError('Height contrast changed binary occupancy')
+        seen = mask.astype(bool) & (target >= 0) & (target < 18)
+        occupied = seen & (target != 17)
+        lo = np.where(occupied, target, 18).min(-1)
+        hi = np.where(occupied, target, 0).max(-1)
+        mixed = seen & (lo < hi)[..., None]
+        delta = seen & (off != full)
+        self.fixed += int((delta & (full == target)).sum())
+        self.hurt += int((delta & (off == target)).sum())
+        self.changed += int(delta.sum())
+        for i, region in enumerate((seen, mixed)):
+            base = target[region].astype(np.int64) * 18
+            for j, prediction in enumerate((off, full, swap)):
+                self.hist[i, j] += np.bincount(base + prediction[region], minlength=324).reshape(18, 18)
+
+    def report(self):
+        output = dict(changed=self.changed, fixed=self.fixed, hurt=self.hurt)
+        for label, subset in zip(('all', 'mixed_columns'), self.hist):
+            output[label] = {}
+            for mode, hist in zip(('off', 'full', 'swap'), subset):
+                tp = hist.diagonal()
+                union = hist.sum(0) + hist.sum(1) - tp
+                scores = np.divide(100. * tp, union, where=union > 0,
+                                   out=np.full(18, np.nan))
+                def mean(group):
+                    values = scores[list(group)]
+                    return float(np.nanmean(values)) if np.isfinite(values).any() else None
+                output[label][mode] = dict(miou=mean(range(17)), vru=mean(VRU),
+                                           scores=[float(s) if np.isfinite(s) else None
+                                                   for s in scores[:17]])
+        return output
+
+
+def forecast_slots(predicted, labels, legacy_on_2s=False):
+    """Select by seconds, never by slot number across different protocols."""
+    predicted, labels = list(predicted), list(labels)
+    if legacy_on_2s and predicted == LEGACY and labels == P0:
+        times = SHARED
+    elif not legacy_on_2s and predicted == labels and predicted in (P0, LEGACY):
+        times = predicted
+    else:
+        raise ValueError(f'Incompatible prediction/label times: {predicted}, {labels}')
+    return times, [(predicted.index(t), labels.index(t)) for t in times]
+
+
+def full_run(row):
+    # Archived reports predate metadata counts and used exactly 4,818 anchors.
+    total = row.get('dataset_size', 4818 if 'horizons_sec' not in row else None)
+    return row['samples'] > 0 and row['samples'] == total
+
+
+def time_label(scores):
+    return {3: 't/1/2s', 4: 't/1/2/3s', 5: 't/0.5/1/1.5/2s'}[len(scores)]
+
+
 def paired(base, candidate):
     for key in ('samples', 'anchors', 'forecast_history'):
         if base[key] != candidate[key]:
             raise ValueError(f'Different evaluation protocol: {key}')
     old, new = (np.array(row['scores']) for row in (base, candidate))
-    if old.shape != (4, 17) or new.shape != old.shape:
-        raise ValueError('Expected current and three future scores for 17 classes')
+    a, b = (list(r.get('horizons_sec', LEGACY)) for r in (base, candidate))
+    if (a not in (P0, LEGACY, SHARED) or b not in (P0, LEGACY, SHARED)
+            or old.shape != (len(a) + 1, 17) or new.shape != (len(b) + 1, 17)):
+        raise ValueError('Invalid score shape or forecast times')
+    if a != b:
+        if a != SHARED or b != P0:
+            raise ValueError('Incompatible forecast horizons')
+        print('Legacy comparison restricted to current, +1 s and +2 s.')
+        new = new[[0] + [1 + b.index(t) for t in a]]
     return old, new
+
+
+def compare_vru(base, candidate):
+    """Unrounded class changes at the exact same times and anchors."""
+    old, new = paired(base, candidate)
+    rows = []
+    for t, a, b in zip([0.] + list(base['horizons_sec']), old, new):
+        delta = b[list(VRU)] - a[list(VRU)]
+        rows.append(dict(time=t, ep10=a[list(VRU)].tolist(), next=b[list(VRU)].tolist(),
+                         delta=delta.tolist(), vru_delta=float(delta.mean()),
+                         miou_delta=float((b-a).mean())))
+    return rows
 
 
 def surface_counts(pred, gt, visible):
@@ -45,8 +136,8 @@ def guard_study(base, candidate):
     errors = 100 * counts[:,:,0] / counts[:,:,1]
     print('current interior-to-free / free-to-occupied / remaining static errors (%)')
     print('height', errors[0], 'guard', errors[1])
-    if base['samples'] != 4818:
-        print('Screening subset only. Full 4818 evaluation required.')
+    if not (full_run(base) and full_run(candidate)):
+        print('Screening subset only. Evaluate the entire matched split.')
         return None
     delta = new - old
     passed = bool(np.isfinite(delta).all() and delta[0].mean() > 0
@@ -76,7 +167,7 @@ def print_deltas(name, old, new):
         delta = new[:, cols] - old[:, cols]
         count = np.isfinite(delta).sum(1)
         mean = np.nansum(delta, axis=1) / np.where(count, count, np.nan)
-        print(name, group, 't/1/2/3s', mean.round(4), 'classes', count)
+        print(name, group, time_label(old), mean.round(4), 'classes', count)
 
 
 def study(lite, surface, current, prior, global_view):
@@ -106,7 +197,7 @@ def static_study(reports):
                            and delta[11:].mean() > 0. and full['params'] <= other['params'])
         if name in ('pooled', 'off') and not delta[11:].mean() > 0:
             print('No positive current static6 evidence against', name)
-    if full['samples'] != 4818 or 'ep10' not in reports or 'v2' not in reports:
+    if not full_run(full) or 'ep10' not in reports or 'v2' not in reports:
         print('Static screening only. No full current-frame conclusion.')
         return None
     if 'anchor' in reports and 'center' in reports:
@@ -137,7 +228,7 @@ def tracks(reports):
             row = reports[name]
             print(name, 'params,p50_ms,p95_ms,peak_mib', row['params'], row['p50_ms'],
                   row['p95_ms'], row['peak_mib'])
-    if full['samples'] != 4818 or 'ep10' not in reports:
+    if not full_run(full) or 'ep10' not in reports:
         print('Diagnostic only. Use compare 0 for the complete gate.')
         return None
     print('Precision and size vs V2')
@@ -154,15 +245,15 @@ def compare(base, candidate, require_speed=True):
                         ('mobile8', [2, 3, 4, 5, 6, 7, 9, 10]),
                         ('bike/moto/ped', [2, 6, 7])]:
         delta = new[:, cols].mean(1) - old[:, cols].mean(1)
-        print(group, 'delta t/1/2/3s', delta.round(4), 'future mean', delta[1:].mean())
+        print(group, 'delta', time_label(old), delta.round(4), 'future mean', delta[1:].mean())
         if not np.isfinite(delta).all() or (delta < 0).any() or delta[1:].mean() <= 0:
             failed.append(group)
     if candidate['params'] > base['params']:
         failed.append('parameters')
     if require_speed and not (0 < candidate['p50_ms'] < base['p50_ms']):
         failed.append('median latency')
-    if base['samples'] != 4818:
-        print('Screening subset only. Full 4818 evaluation required.')
+    if not (full_run(base) and full_run(candidate)):
+        print('Screening subset only. Evaluate the entire matched split.')
         return False
     if failed:
         print('Failed:', ', '.join(failed))
@@ -170,6 +261,13 @@ def compare(base, candidate, require_speed=True):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--vru']:
+        base, candidate = (json.loads(Path(f).read_text()) for f in sys.argv[2:])
+        print('Frames', base['samples'], 'full validation', full_run(base) and full_run(candidate))
+        print('Next minus ep10, IoU points. t / bicycle / motorcycle / pedestrian / VRU / mIoU')
+        for row in compare_vru(base, candidate):
+            print(row['time'], np.round([*row['delta'], row['vru_delta'], row['miou_delta']], 4))
+        sys.exit(0)
     if sys.argv[1:2] == ['--guards']:
         result = guard_study(*(json.loads(Path(p).read_text()) for p in sys.argv[2:]))
         sys.exit(1 if result is False else 0)

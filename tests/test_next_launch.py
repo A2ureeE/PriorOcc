@@ -1,0 +1,145 @@
+"""Exercise the actual shell entry points without access to a GPU or data."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture()
+def launch(tmp_path):
+    tools = tmp_path / 'tools'
+    tools.mkdir()
+    for name in ('full', 'next'):
+        shutil.copy(ROOT / f'tools/run_4d_{name}.sh', tools)
+    fake = tmp_path / 'python_stub'
+    fake.write_text("""#!/usr/bin/env bash
+echo "$@"
+if [[ "$1" == tools/check_4d_next.py && -n "$REJECT" ]]; then exit 9; fi
+if [[ "$1" == tools/train.py && "$2" == *final-p1.py ]]; then echo ok > "$WORK_DIR/epoch_8.pth"; fi
+""")
+    fake.chmod(0o755)
+    (tmp_path / 'init.pth').write_bytes(b'ok')
+    wd = tmp_path / 'work'
+    wd.mkdir()
+    data = tmp_path / 'data/nuscenes'
+    data.mkdir(parents=True)
+    for split in ('train', 'val'):
+        for suffix in ('', '_2s'):
+            (data / f'bevdetv2-nuscenes_infos_{split}_forecast{suffix}.pkl').write_bytes(b'ok')
+
+    def run(*args, name='next', reject='', expected=0):
+        env = dict(os.environ, PYTHON=str(fake), INIT='init.pth', WORK_DIR='work', REJECT=reject)
+        result = subprocess.run(['bash', str(tools / f'run_4d_{name}.sh'), *args],
+                                capture_output=True, text=True, env=env)
+        assert result.returncode == expected, result.stderr
+        return result.stdout
+    return run
+
+
+def test_next_launch_once_and_fail_before_training(launch, tmp_path):
+    assert 'tools/train.py' not in launch()
+    assert 'tools/train.py' not in launch('train', reject='1', expected=9)
+    out = launch('train')
+    assert out.count('tools/train.py') == out.count('tools/check_4d_next.py') == 1
+    assert 'priorocc-4d-next.py' in out and 'load_from=init.pth' in out
+    folder = tmp_path / 'work'
+    (folder / 'epoch_2.pth').write_bytes(b'ok')
+    launch('train', expected=1)
+    launch('resume', expected=1)
+    (folder / 'epoch_2_ema.pth').write_bytes(b'ok')
+    out = launch('resume')
+    assert '--resume-from work/epoch_2.pth' in out
+    assert 'custom_hooks.0.resume=work/epoch_2_ema.pth' in out
+    out = launch('eval', '6', 'work/epoch_2_ema.pth')
+    assert '--limit 6' in out and '--forecast-history' in out
+    assert 'tools/train.py' not in out
+    launch('eval', '-1', expected=1)
+    for ext in ('.pth', '_ema.pth'):
+        (folder / ('epoch_3' + ext)).write_bytes(b'ok')
+    launch('resume', expected=1)
+    assert 'work/epoch_3_ema.pth' in launch('eval')
+    assert '--voxel-audit' in launch('eval')
+    comparison = launch('vru', '200')
+    assert '--legacy-on-2s' in comparison and '--vru ' in comparison
+    assert comparison.count('eval_b_baseline.py') == 2 and 'train.py' not in comparison
+    assert '--verify-reuse' in launch('verify')
+    assert '--reuse --profile' in launch('stream')
+    assert '--voxel-control off' in launch('voxel-off', '50')
+    assert '--voxel-control swap' in launch('voxel-swap', '50')
+
+
+def test_full_launch_uses_separate_legacy_configs_and_indices(launch, tmp_path):
+    for f in (tmp_path / 'data/nuscenes').glob('*_2s.pkl'):
+        f.unlink()
+    launch('prepare', name='full')
+    out = launch('train', name='full')
+    assert out.count('tools/train.py') == 2
+    assert 'final-p1.py' in out and 'final-p1-depth.py' in out
+    assert '--resume-from work/epoch_8.pth' in out
+    assert 'runner.max_epochs=8' in out and 'runner.max_epochs=10' in out
+    launch('train', name='full', expected=1)
+    assert launch('resume', name='full').count('tools/train.py') == 1
+    assert '--forecast-history' not in launch('eval', '1', 'init.pth', name='full')
+    launch('train', expected=1)
+
+
+def test_preflight_only_allows_missing_predictor_for_warm_start(tmp_path):
+    import runpy
+    import torch
+
+    load = runpy.run_path(str(ROOT / 'tools/check_4d_next.py'))['load_weights']
+    model = torch.nn.Module()
+    model.encoder = torch.nn.Linear(2, 3)
+    model.forecaster = torch.nn.Linear(3, 4)
+    weights = {'module.' + k: v for k, v in model.state_dict().items()
+               if not k.startswith('forecaster.')}
+    ckpt = tmp_path / 'init.pth'
+    torch.save(dict(state_dict=weights), ckpt)
+    load(model, ckpt, False)
+    with pytest.raises(ValueError):
+        load(model, ckpt, True)
+    del weights['module.encoder.bias']
+    torch.save(dict(state_dict=weights), ckpt)
+    with pytest.raises(ValueError):
+        load(model, ckpt, False)
+    torch.save(dict(state_dict=model.state_dict(), optimizer={}), ckpt)
+    load(model, ckpt, True)
+
+
+def test_real_preflight_checks_gradients_and_never_steps_weights():
+    import runpy
+    import torch
+
+    check = runpy.run_path(str(ROOT / 'tools/check_4d_next.py'))['check_batch']
+
+    class MiniBatch(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.module = torch.nn.Module()
+            self.module.forecaster = torch.nn.Module()
+            self.module.forecaster.trunk = torch.nn.Sequential(torch.nn.Linear(2, 4))
+
+        def train_step(self, batch, optimizer):
+            assert optimizer is None
+            stats = dict(surface_coverage=.1, match_mass=1, forecast_metres=1)
+            for t in (.5, 1, 1.5, 2):
+                stats[f'loss_occ_future_{t}s'] = stats[f'loss_prior_{t}s'] = 1.
+            return dict(loss=self.module.forecaster.trunk(batch).sum(), log_vars=stats)
+
+    model = MiniBatch()
+    old = model.module.forecaster.trunk[-1].weight.detach().clone()
+    check(model, torch.ones(1, 2))
+    torch.testing.assert_close(model.module.forecaster.trunk[-1].weight, old)
+    model.zero_grad()
+    with pytest.raises(RuntimeError, match='Disconnected'):
+        check(model, torch.zeros(1, 2))
+    with pytest.raises(FloatingPointError):
+        check(model, torch.full((1, 2), float('nan')))
+    model.zero_grad()
+    model.module.transport = torch.nn.Linear(2, 1)
+    with pytest.raises(RuntimeError, match='Disconnected semantic parameter'):
+        check(model, torch.ones(1, 2))

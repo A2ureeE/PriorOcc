@@ -1,38 +1,20 @@
 #!/usr/bin/env python
-"""Create 4D forecast info pkl files from existing BEVDet info pkls.
+"""Build nuScenes forecasts from BEVDet train/val info files.
 
-Reads bevdetv2-nuscenes_infos_{train,val}.pkl and produces
-bevdetv2-nuscenes_infos_{train,val}_forecast.pkl with a 'forecast' dict
-attached to each info entry.
-
-nuScenes keyframes are 2 Hz, so 1/2/3 s future horizons correspond to
-+2/+4/+6 keyframe offsets (not +1/+2/+3).
-
-The forecast dict contains:
-  - history_indices: [idx_t2, idx_t1, idx_t] (indices into sorted infos)
-  - history_tokens: [token_t2, token_t1, token_t]
-  - future_indices: [idx_t2s, idx_t4s, idx_t6s] (+2/+4/+6 keyframes)
-  - future_tokens: [token_t2s, token_t4s, token_t6s]
-  - horizons_sec: [1.0, 2.0, 3.0]
-  - future_occ_paths: [dir_t2s, dir_t4s, dir_t6s] (containing labels.npz)
-
-Invalid anchors (missing history/future, cross-scene, bad timestamp,
-missing GT files) get forecast=None. All entries are preserved so that
-index-based lookups in get_adj_info() and evaluate() remain valid.
-
-Usage:
-    python tools/create_4d_forecast_infos.py --root-path data/nuscenes
-    python tools/create_4d_forecast_infos.py --root-path data/nuscenes --max-samples 20
-    python tools/create_4d_forecast_infos.py --root-path data/nuscenes --verify-only
+At 2 Hz the input is [-1, -0.5, 0] s. Future keyframes +1/+2/+3/+4
+give +0.5/+1/+1.5/+2 s. Save these to *_forecast_2s.pkl. Use --legacy
+only for archived runs expecting *_forecast.pkl and +1/+2/+3 s.
+Keep rejected frames so a valid anchor can still look up its history.
 """
 
 import os
 import argparse
 import pickle
 
-FUTURE_OFFSETS = [2, 4, 6]
+FUTURE_OFFSETS = (1, 2, 3, 4)
+LEGACY_OFFSETS = (2, 4, 6)
 HISTORY_OFFSETS = [2, 1]
-HORIZONS_SEC = [1.0, 2.0, 3.0]
+HORIZONS_SEC = [offset / 2 for offset in FUTURE_OFFSETS]
 TIMESTAMP_TOL_SEC = 0.3
 
 
@@ -56,7 +38,7 @@ def resolve_occ_path(occ_path, root_path):
     return None
 
 
-def build_forecast(infos, anchor_idx, root_path, stats):
+def build_forecast(infos, anchor_idx, root_path, stats, offsets=FUTURE_OFFSETS):
     """Build forecast dict for a single anchor frame.
 
     Args:
@@ -64,6 +46,7 @@ def build_forecast(infos, anchor_idx, root_path, stats):
         anchor_idx: Index of the anchor (current) frame.
         root_path: Data root path for occ_path remapping.
         stats: Dict for accumulating rejection statistics.
+        offsets: Positive keyframe offsets on the 2 Hz timeline.
 
     Returns:
         forecast dict if valid, None if invalid.
@@ -83,6 +66,11 @@ def build_forecast(infos, anchor_idx, root_path, stats):
         if h_info['scene_token'] != anchor_scene:
             stats['no_history'] += 1
             return None
+        if offsets != LEGACY_OFFSETS:
+            age = (anchor_ts - h_info['timestamp']) / 1e6
+            if abs(age - offset / 2) > TIMESTAMP_TOL_SEC:
+                stats['ts_mismatch'] += 1
+                return None
         history_indices.append(h_idx)
         history_tokens.append(h_info['token'])
 
@@ -93,7 +81,7 @@ def build_forecast(infos, anchor_idx, root_path, stats):
     future_tokens = []
     future_occ_paths = []
 
-    for i, offset in enumerate(FUTURE_OFFSETS):
+    for offset in offsets:
         f_idx = anchor_idx + offset
         if f_idx >= len(infos):
             stats['cross_scene'] += 1
@@ -106,7 +94,7 @@ def build_forecast(infos, anchor_idx, root_path, stats):
             return None
 
         dt_sec = (f_info['timestamp'] - anchor_ts) / 1e6
-        if abs(dt_sec - HORIZONS_SEC[i]) > TIMESTAMP_TOL_SEC:
+        if abs(dt_sec - offset / 2) > TIMESTAMP_TOL_SEC:
             stats['ts_mismatch'] += 1
             return None
 
@@ -124,12 +112,12 @@ def build_forecast(infos, anchor_idx, root_path, stats):
         'history_tokens': history_tokens,
         'future_indices': future_indices,
         'future_tokens': future_tokens,
-        'horizons_sec': list(HORIZONS_SEC),
+        'horizons_sec': [offset / 2 for offset in offsets],
         'future_occ_paths': future_occ_paths,
     }
 
 
-def verify_forecast_pkl(forecast_pkl):
+def verify_forecast_pkl(forecast_pkl, offsets=FUTURE_OFFSETS):
     """Verify a forecast pkl: check all forecast dicts are internally consistent."""
     with open(forecast_pkl, 'rb') as f:
         dataset = pickle.load(f)
@@ -142,50 +130,42 @@ def verify_forecast_pkl(forecast_pkl):
             continue
         valid += 1
 
-        assert len(fc['history_indices']) == 3, \
-            f"history_indices len != 3 at idx {idx}"
-        assert fc['history_indices'][2] == idx, \
-            f"history_indices[2] != anchor idx at idx {idx}"
-        for h_idx, h_token in zip(fc['history_indices'], fc['history_tokens']):
-            assert 0 <= h_idx < len(infos), \
-                f"history index out of bounds at idx {idx}"
-            assert infos[h_idx]['scene_token'] == info['scene_token'], \
-                f"history cross-scene at idx {idx}"
-            assert infos[h_idx]['token'] == h_token, \
-                f"history token mismatch at idx {idx}"
-
-        assert len(fc['future_indices']) == 3, \
-            f"future_indices len != 3 at idx {idx}"
-        for i, (f_idx, f_token) in enumerate(
-                zip(fc['future_indices'], fc['future_tokens'])):
-            assert 0 <= f_idx < len(infos), \
-                f"future index out of bounds at idx {idx}"
-            assert infos[f_idx]['scene_token'] == info['scene_token'], \
-                f"future cross-scene at idx {idx}"
-            assert infos[f_idx]['token'] == f_token, \
-                f"future token mismatch at idx {idx}"
-            labels_path = os.path.join(fc['future_occ_paths'][i], 'labels.npz')
-            assert os.path.exists(labels_path), \
-                f"future occ missing: {labels_path} at idx {idx}"
-
-        assert fc['horizons_sec'] == [1.0, 2.0, 3.0], \
-            f"horizons_sec mismatch at idx {idx}"
+        assert fc['horizons_sec'] == [o / 2 for o in offsets], idx
+        assert fc['history_indices'] == [idx - 2, idx - 1, idx], idx
+        assert fc['future_indices'] == [idx + o for o in offsets], idx
+        for side in ('history', 'future'):
+            indices = fc[side + '_indices']
+            assert len(indices) == len(fc[side + '_tokens']), idx
+            for pos, token in zip(indices, fc[side + '_tokens']):
+                assert 0 <= pos < len(infos), idx
+                frame = infos[pos]
+                assert frame['scene_token'] == info['scene_token'], idx
+                assert frame['token'] == token, idx
+                if side == 'future' or offsets != LEGACY_OFFSETS:
+                    dt = (frame['timestamp'] - info['timestamp']) / 1e6
+                    assert abs(dt - (pos - idx) / 2) <= TIMESTAMP_TOL_SEC, idx
+        assert len(fc['future_occ_paths']) == len(offsets), idx
+        for pos, folder in zip(fc['future_indices'], fc['future_occ_paths']):
+            expected = resolve_occ_path(infos[pos]['occ_path'], os.path.dirname(forecast_pkl))
+            assert expected and os.path.samefile(folder, expected), idx
 
     print(f'  {os.path.basename(forecast_pkl)}: '
           f'{valid} valid / {len(infos)} total anchors')
 
 
 def create_forecast_infos(root_path, extra_tag, version,
-                           max_samples=None, verify_only=False):
+                           max_samples=None, verify_only=False, legacy=False):
     """Create forecast info pkl files from existing BEVDet info pkls."""
     dataroot = root_path if root_path.endswith('/') else root_path + '/'
 
+    offsets = LEGACY_OFFSETS if legacy else FUTURE_OFFSETS
+    suffix = '_forecast.pkl' if legacy else '_forecast_2s.pkl'
     if verify_only:
         for split in ['train', 'val']:
             forecast_pkl = os.path.join(
-                dataroot, f'{extra_tag}_infos_{split}_forecast.pkl')
+                dataroot, f'{extra_tag}_infos_{split}{suffix}')
             if os.path.exists(forecast_pkl):
-                verify_forecast_pkl(forecast_pkl)
+                verify_forecast_pkl(forecast_pkl, offsets)
             else:
                 print(f'Skipping {split}: {forecast_pkl} not found')
         return
@@ -193,7 +173,7 @@ def create_forecast_infos(root_path, extra_tag, version,
     for split in ['train', 'val']:
         input_pkl = os.path.join(dataroot, f'{extra_tag}_infos_{split}.pkl')
         output_pkl = os.path.join(
-            dataroot, f'{extra_tag}_infos_{split}_forecast.pkl')
+            dataroot, f'{extra_tag}_infos_{split}{suffix}')
 
         if not os.path.exists(input_pkl):
             print(f'Skipping {split}: {input_pkl} not found')
@@ -214,7 +194,7 @@ def create_forecast_infos(root_path, extra_tag, version,
 
         valid_count = 0
         for idx, info in enumerate(infos):
-            forecast = build_forecast(infos, idx, root_path, stats)
+            forecast = build_forecast(infos, idx, root_path, stats, offsets)
             if forecast is not None:
                 valid_count += 1
                 if max_samples is not None and valid_count > max_samples:
@@ -234,6 +214,8 @@ def create_forecast_infos(root_path, extra_tag, version,
               f'ts_mismatch={stats["ts_mismatch"]}, '
               f'missing_occ={stats["missing_occ"]}')
 
+        if not legacy:
+            dataset.setdefault('metadata', {})['forecast_valid_total'] = valid_count
         with open(output_pkl, 'wb') as f:
             pickle.dump(dataset, f)
         print(f'  Saved: {output_pkl}')
@@ -241,9 +223,9 @@ def create_forecast_infos(root_path, extra_tag, version,
     print('\n--- Verification ---')
     for split in ['train', 'val']:
         forecast_pkl = os.path.join(
-            dataroot, f'{extra_tag}_infos_{split}_forecast.pkl')
+            dataroot, f'{extra_tag}_infos_{split}{suffix}')
         if os.path.exists(forecast_pkl):
-            verify_forecast_pkl(forecast_pkl)
+            verify_forecast_pkl(forecast_pkl, offsets)
 
 
 if __name__ == '__main__':
@@ -259,7 +241,9 @@ if __name__ == '__main__':
     parser.add_argument('--max-samples', type=int, default=None,
                         help='Limit valid forecast anchors for debugging')
     parser.add_argument('--verify-only', action='store_true',
-                        help='Only verify existing _forecast.pkl without writing')
+                        help='Only verify the selected metadata without writing')
+    parser.add_argument('--legacy', action='store_true',
+                        help='Select archived 1/2/3 s horizons and filenames')
     args = parser.parse_args()
 
     create_forecast_infos(
@@ -267,5 +251,5 @@ if __name__ == '__main__':
         extra_tag=args.extra_tag,
         version=args.version,
         max_samples=args.max_samples,
-        verify_only=args.verify_only,
+        verify_only=args.verify_only, legacy=args.legacy,
     )

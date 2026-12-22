@@ -1,0 +1,101 @@
+#!/usr/bin/env bash
+# Single GPU. Check and train exactly one Next model. Never sweep or auto-evaluate.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PYTHONPATH="$PWD:${PYTHONPATH:-}"
+py="${PYTHON:-python}"
+wd="${WORK_DIR:-work_dirs/priorocc_4d_next}"
+init="${INIT:-released_ckpts/final-p1-depth_phase2_ep10_ema.pth}"
+cfg=projects/configs/priorocc/priorocc-4d-next.py
+prefix=data/nuscenes/bevdetv2-nuscenes_infos
+mode="${1:-help}"
+
+fail() { echo "$*" >&2; exit 1; }
+require_file() { [[ -s "$1" ]] || fail "Missing or empty file $1"; }
+prepare_next() {
+    local train="${prefix}_train_forecast_2s.pkl" val="${prefix}_val_forecast_2s.pkl"
+    if [[ ! -e "$train" && ! -e "$val" ]]; then
+        require_file "${prefix}_train.pkl"
+        require_file "${prefix}_val.pkl"
+        "$py" tools/create_4d_forecast_infos.py --root-path data/nuscenes
+    fi
+    require_file "$train"
+    require_file "$val"
+}
+check_next() {
+    require_file "$1"
+    prepare_next
+    "$py" tools/check_4d_next.py "$cfg" "$@"
+}
+case "$mode" in
+    help|-h|--help)
+        echo "Usage: bash tools/run_4d_next.sh prepare | check | train | resume | eval [limit=0] [checkpoint]"
+        echo "Optional: vru [limit=0] | verify [limit=8] | stream [limit=300] | voxel-off [limit] | voxel-swap [limit]"
+        echo "Config $cfg, init $init, output $wd"
+        echo "One GPU, batch 1, 3 epochs, no automatic evaluation. check runs one backward pass."
+        ;;
+    prepare) prepare_next ;;
+    check) check_next "$init" ;;
+    train)
+        if [[ -e "$wd/latest.pth" ]] || compgen -G "$wd/epoch_*.pth" >/dev/null; then
+            fail "Checkpoints already exist in $wd. Use resume or a different WORK_DIR."
+        fi
+        check_next "$init"
+        exec "$py" tools/train.py "$cfg" --seed 0 --gpu-id 0 --work-dir "$wd" \
+            --cfg-options device=cuda "load_from=$init"
+        ;;
+    resume)
+        for epoch in 3 2 1; do
+            base="$wd/epoch_${epoch}"
+            if [[ -e "$base.pth" || -e "${base}_ema.pth" ]]; then
+                require_file "$base.pth"
+                require_file "${base}_ema.pth"
+                [[ "$epoch" != 3 ]] || fail "Training is complete. Use eval."
+                check_next "$base.pth" --resume
+                exec "$py" tools/train.py "$cfg" --seed 0 --gpu-id 0 --work-dir "$wd" \
+                    --resume-from "$base.pth" --cfg-options device=cuda load_from=None \
+                    "custom_hooks.0.resume=${base}_ema.pth"
+            fi
+        done
+        fail "No saved training epoch in $wd"
+        ;;
+    vru)
+        # Explicit paired evaluation only. Both checkpoints use the new anchors.
+        limit="${2:-0}"
+        ckpt="${3:-$wd/epoch_3_ema.pth}"
+        require_file "$init"
+        require_file "$ckpt"
+        bash tools/run_4d_next.sh eval "$limit" "$ckpt"
+        "$py" tools/eval/eval_b_baseline.py "$init" --legacy-on-2s --limit "$limit" \
+            --cfg projects/configs/priorocc/priorocc-4d-r50-final-p1-depth.py \
+            --report "$wd/ep10_shared_${limit}.json"
+        exec "$py" tools/eval/check_4d.py --vru "$wd/ep10_shared_${limit}.json" \
+            "$wd/$(basename "$ckpt" .pth)_eval_${limit}.json"
+        ;;
+    eval|verify|stream|voxel-off|voxel-swap)
+        default=0
+        if [[ "$mode" == verify ]]; then default=8; fi
+        if [[ "$mode" == stream ]]; then default=300; fi
+        limit="${2:-$default}"
+        [[ "$limit" =~ ^(0|[1-9][0-9]*)$ ]] || fail "Expected a nonnegative integer limit"
+        ckpt="${3:-$wd/epoch_3_ema.pth}"
+        require_file "$ckpt"
+        require_file "${prefix}_val_forecast_2s.pkl"
+        mkdir -p "$wd"
+        args=(--forecast-history --surface-metrics)
+        case "$mode" in
+            eval) args+=(--voxel-audit) ;;
+            verify)
+                [[ "$limit" != 1 ]] || fail "Verification needs overlapping frames"
+                args+=(--verify-reuse) ;;
+            stream)
+                args+=(--reuse --profile)
+                if (( limit > 0 && limit <= 10 )); then args+=(--warmup 0); fi ;;
+            voxel-off) args+=(--voxel-control off) ;;
+            voxel-swap) args+=(--voxel-control swap) ;;
+        esac
+        exec "$py" tools/eval/eval_b_baseline.py "$ckpt" --cfg "$cfg" --limit "$limit" \
+            "${args[@]}" --report "$wd/$(basename "$ckpt" .pth)_${mode}_${limit}.json"
+        ;;
+    *) fail "Unknown command $mode. Use help." ;;
+esac

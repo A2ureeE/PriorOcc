@@ -17,13 +17,14 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
     Extends NuScenesDatasetOccpancy to:
     - Expose the ``forecast`` dict (future_occ_paths, tokens, horizons)
       via ``get_data_info``.
-    - Evaluate per-horizon mIoU (1s/2s/3s) and average.
+    - Evaluate per-horizon mIoU and average.
     - Evaluate multimodal forecasts: deployed (semantic mode selection)
       mIoU plus best-of-K oracle mIoU and mode-selection accuracy.
     """
 
     def __init__(self, *args, filter_invalid_forecast=True,
-                 use_forecast_history=False, **kwargs):
+                 use_forecast_history=False, expected_horizons=None, **kwargs):
+        self.expected_horizons = expected_horizons
         # Opt in so old checkpoints can still reproduce their evaluation.
         self.use_forecast_history = use_forecast_history
         self.filter_invalid_forecast = filter_invalid_forecast
@@ -42,6 +43,12 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
                 info for info in data_infos
                 if info.get('forecast', None) is not None
             ]
+        if self.expected_horizons is not None:
+            for info in data_infos:
+                fc = info.get('forecast') or {}
+                if (tuple(fc.get('horizons_sec', ())) != tuple(self.expected_horizons)
+                        or len(fc.get('future_occ_paths', ())) != len(self.expected_horizons)):
+                    raise ValueError(f"Wrong forecast time grid in {ann_file}. Regenerate metadata.")
         return data_infos
 
     def get_adj_info(self, info, index):
@@ -111,6 +118,7 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
                 f"{len(self.data_infos)} dataset samples; prediction/GT "
                 f"alignment would be ambiguous.")
 
+        horizons = self.data_infos[0]['forecast']['horizons_sec']
         # Multimodal detection: first result exposing all-mode predictions.
         has_modes = bool(occ_results) and all(
             isinstance(r, dict) and 'occ_future_modes' in r
@@ -139,7 +147,11 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
                     f"Missing forecast metadata for eval sample index {i}")
 
             future_paths = forecast.get('future_occ_paths', [])
-            if len(future_paths) < num_future:
+            if (list(result.get('horizons_sec', horizons)) != list(horizons)
+                    or list(forecast['horizons_sec']) != list(horizons)
+                    or len(result['occ_future']) != len(horizons)):
+                raise RuntimeError(f'Forecast time grid mismatch at sample {i}')
+            if len(future_paths) != num_future:
                 raise RuntimeError(
                     f"Forecast sample index {i} has {len(future_paths)} "
                     f"future paths, expected {num_future}")
@@ -155,8 +167,8 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
                 occ_labels = np.load(label_file)
                 future_gts.append((
                     occ_labels['semantics'],
-                    occ_labels['mask_lidar'],
-                    occ_labels['mask_camera']))
+                    occ_labels['mask_lidar'].astype(bool),
+                    occ_labels['mask_camera'].astype(bool)))
 
             # ---- deployed (semantic mode selection) predictions ----
             for k in range(num_future):
@@ -197,11 +209,6 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
 
         eval_results = {}
         miou_values = []
-        if len(self.data_infos) > 0:
-            horizons = self.data_infos[0].get(
-                'forecast', {}).get('horizons_sec', [1, 2, 3])
-        else:
-            horizons = [1, 2, 3]
 
         for k in range(num_future):
             miou = metrics[k].count_miou()['mIoU']

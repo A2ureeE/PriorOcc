@@ -55,7 +55,7 @@ class FPN_LSS(nn.Module):
                 nn.ReLU(inplace=True)
             )
 
-    def forward(self, feats):
+    def forward(self, feats, return_context=False):
         """
         Args:
             feats: List[Tensor,] multi-level features
@@ -69,9 +69,10 @@ class FPN_LSS(nn.Module):
         x1 = self.up(x1)    # (B, C3, H, W)
         x1 = torch.cat([x2, x1], dim=1)     # (B, C1+C3, H, W)
         x = self.conv(x1)   # (B, C', H, W)
+        context = x  # Share this pre-upsampling scale with the Next residual head.
         if self.extra_upsample:
             x = self.up2(x)     # (B, C_out, 2*H, 2*W)
-        return x
+        return (x, context) if return_context else x
 
 
 @NECKS.register_module()

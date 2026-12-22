@@ -151,3 +151,13 @@ def test_trajectory_prior_rejects_impostor_of_different_class():
     assert blind[0, 0, 2, 30, 36, 0] < -.1
     # Same first step, less long-horizon extrapolation.
     assert blind[0, 2, 2, 30, 41, 0].abs() < 12 / 40
+
+
+def test_half_second_track_uses_seconds_and_damps_only_after_one_second():
+    rigid = grids()[:, :1].expand(-1, 4, -1, -1, -1)
+    for damped in (False, True):
+        off = motion.destination_offsets(maps(), rigid, .4, damped=damped, step_seconds=.5)
+        times = torch.tensor([.5, 1., 1.5, 2.])
+        if damped:
+            times[2:] = 2 - torch.exp(1 - times[2:])
+        torch.testing.assert_close(off[0, :, 2, 30, 30, 0], -6 * times / 40)

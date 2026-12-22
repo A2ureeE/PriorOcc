@@ -1,5 +1,7 @@
 # PriorOcc-4D 创新版训练启动指南（SMP + 连续性补洞 + SDP）
 
+> 下面记录归档方案。当前主模型见 [4D-next 单卡指南](doc/priorocc_4d_next.md)，用 `bash tools/run_4d_next.sh train` 启动。
+
 本指南针对**新配置** `projects/configs/priorocc/priorocc-4d-r50-smp-sdp-holefill.py`
 （在已审计 baseline `priorocc-4d-r50-stgdm-scmf.py` 上开启三项创新）。
 方法与公式见 [`PRIOROCC_4D_INNOVATIONS_README.md`](PRIOROCC_4D_INNOVATIONS_README.md)；
@@ -50,7 +52,7 @@ python tools/generate_2d_seg_labels.py \
     --split trainval --device cuda:0
 
 # (3) 生成 4D 预测 info（串联历史/未来帧 + 定位 labels.npz）
-python tools/create_4d_forecast_infos.py --root-path data/nuscenes
+python tools/create_4d_forecast_infos.py --root-path data/nuscenes --legacy
 #   mini 调试： --version v1.0-mini --max-samples 8
 #   仅校验已生成的： --verify-only
 ```

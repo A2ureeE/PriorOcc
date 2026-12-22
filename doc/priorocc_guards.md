@@ -33,7 +33,7 @@
 在 Linux 项目根目录，使用原数据与 ep10 初始化权重。新工作目录可避免覆盖已有实验。
 
 ```bash
-export WORK_DIR=work_dirs/priorocc_guard_eval
+export WORK_DIR=work_dirs/priorocc_guard_eval_2s
 bash tools/run_tracks.sh guard-experiment 0
 ```
 
@@ -41,4 +41,4 @@ bash tools/run_tracks.sh guard-experiment 0
 
 当前帧单独统计三个固定分母的错误率。静态内部定义为至少一条轴两侧都有同类可见真值的静态体素，统计其中预测为空的比例。另统计真空体素被误填的比例、其余可见静态体素的分类错误率。每个体素只计一次，不依赖训练时的锚点和模型预测来选分母。
 
-内部通过条件为同一批 4818 个锚点、当前总体和静态六类 mIoU 提升、内部漏空率下降、其余两个错误率不升、各未来时刻总体和各时刻移动八类 mIoU 不降、参数量不增。脚本另记录推理中位耗时。单次通过仍不能证明 SOTA。
+内部通过条件为P0 完整验证集上的同一批有效锚点、当前总体和静态六类 mIoU 提升、内部漏空率下降、其余两个错误率不升、各未来时刻总体和各时刻移动八类 mIoU 不降、参数量不增。脚本另记录推理中位耗时。单次通过仍不能证明 SOTA。
