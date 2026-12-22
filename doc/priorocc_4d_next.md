@@ -2,6 +2,40 @@
 
 **主指标为当前帧 3D mIoU。** 本次更新的[深度与类别联合分配、边界监督和训练保护](joint_3d.md)都在同一套 Next 中。建议只训练 Next 一次。选择过去 1 秒三帧，在同一组前置语义上同时做当前帧历史融合和未来运动预测。使用 [Cam4DOcc 官方代码](https://github.com/haomo-ai/Cam4DOcc) 的三帧观测和四帧未来设置，时间点可见[论文](https://openaccess.thecvf.com/content/CVPR2024/papers/Ma_Cam4DOcc_Benchmark_for_Camera-Only_4D_Occupancy_Forecasting_in_Autonomous_Driving_CVPR_2024_paper.pdf)。仍用 Occ3D 的网格、语义类别、相机掩码和每个未来时刻的自车坐标系，不能直接对比论文成绩。
 
+## 在 AutoDL 上准备 nuScenes
+
+先进入仓库根目录并激活已有的 `flash` 环境。脚本从只读的公共数据中找 nuScenes 分卷，训练数据默认放在高速盘 `/root/autodl-tmp/data/nuscenes`，并创建仓库的 `data/nuscenes` 软链接。如已有目录或链接指向不同位置，脚本会停止。可用 `--data-root` 指定现有数据集根目录。
+
+~~~bash
+conda activate flash
+python tools/prepare_nuscenes_next.py --autodl --stage list
+python tools/prepare_nuscenes_next.py --autodl
+~~~
+
+第一条 Python 命令只列出实际找到的包、目标目录和挂载状态。脚本查找 `/root/autodl-pub/nuScenes` 和 `/autodl-pub/data/nuScenes` 下文件名带 trainval 的分卷。如果所在地区的目录命名不同，在控制台「公开数据」搜索 nuScenes，复制实际路径并替代 `--autodl`，同时指定 `--data-root /root/autodl-tmp/data/nuscenes`。可传多个 tar、tgz、zip 文件或包含压缩包的目录。
+
+**需要已有的 Occ3D 标签和离线先验模型。** 若 `gts/scene-xxxx/<token>/labels.npz` 已放在目标根目录下，脚本会复用。若单独存放，可追加压缩包路径或名为 `gts` 的目录。首次生成先验会读取本地 Hugging Face 缓存中的 `nvidia/segformer-b2-finetuned-cityscapes-1024-1024`，也可传含模型、配置和图像处理器的本地目录。先验齐全时跳过模型加载。下面的两个输入路径为示例。
+
+~~~bash
+python tools/prepare_nuscenes_next.py --autodl /root/autodl-fs/data/occ3d/gts.zip \
+    --model /root/autodl-fs/models/segformer-b2-cityscapes
+~~~
+
+默认保留 nuScenes 元数据、基础地图、六路相机和 LIDAR_TOP 关键帧、Occ3D 标签以及包中已有的 `seg_2d_labels`。跳过雷达、sweeps、CAN bus、地图扩展和归档中的 PKL。生成 train/val 的 3D 和 2 秒 4D 索引。检查标签和样本覆盖后，只对有效训练样本的当前帧生成六路 PNG。深度、语义表面等监督在训练时在线计算。全程不会下载模型、数据或启动训练。
+
+| 需要做的事 | 用法 |
+| --- | --- |
+| 估算解压增量 | 追加 `--dry-run`。会顺序读取压缩包，耗时较长，不写文件。估算不含新生成的先验和索引 |
+| 只解压部分文件 | 追加 `--stage extract --parts meta cameras lidar`。还可选 `occ`、`priors` |
+| 无卡准备数据和索引 | 追加 `--stage index`，完成后在 GPU 实例运行 `python tools/prepare_nuscenes_next.py --stage priors` |
+| 检查已准备好的数据 | `python tools/prepare_nuscenes_next.py --stage verify`，不加载模型 |
+| 断点续跑 | 重复原命令。归档按路径、大小、修改时间及已提取文件大小复用，PNG 检查格式、尺寸与校验信息。不同大小的同名文件会报错 |
+| 重建旧索引 | 确认本地索引可信后加 `--rebuild`，保留已有 PNG |
+
+同一地区跨实例保存数据时，可在控制台「文件存储」初始化对应地区，已有实例重新开关机，确认 `/root/autodl-fs` 挂载且容量足够。要直接写到共享存储，在首次运行时加 `--data-root /root/autodl-fs/data/nuscenes`。训练频繁读小文件，建议保留高速盘默认目录。脚本不会自动复制第二份数据。
+
+参见 [AutoDL 公开数据](https://www.autodl.com/docs/public_data/)、[实例目录](https://www.autodl.com/docs/env/) 和 [文件存储](https://www.autodl.com/docs/fs/)。
+
 ## 在租用的 Linux 上启动
 
 在含本次改动的仓库根目录使用已有的 flash 环境。需要仓库要求的 MMDetection3D 源码目录、MMCV 和编译好的 BEVPoolv2。数据放在 `data/nuscenes/` 下，沿用原有 BEVDet train/val 信息、相机、Occ3D 标签、训练用 LiDAR 和 `seg_2d_labels/`。默认权重为 `released_ckpts/final-p1-depth_phase2_ep10_ema.pth`。仅加载可信来源的权重和索引。
