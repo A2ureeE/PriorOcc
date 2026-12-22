@@ -7,7 +7,7 @@ MOBILE = (2, 3, 4, 5, 6, 7, 9, 10)
 STATIC = (11, 12, 13, 14, 15, 16)
 
 
-def surface_ce(seg, surface, pseudo, pseudo_weight=0.25):
+def surface_ce(seg, surface, pseudo, pseudo_weight=0.25, second=None):
     """Use the nearest measured label, falling back to a weak teacher.
 
     Average pseudo-label CE inside each unanchored patch. Work at feature
@@ -27,6 +27,13 @@ def surface_ce(seg, surface, pseudo, pseudo_weight=0.25):
     logp = seg.float().log_softmax(1).permute(0, 2, 3, 1)
     measured = surface != 255
     gt_ce = -logp.gather(-1, surface.masked_fill(~measured, 0)[..., None])[..., 0]
+    if second is not None:
+        farther, label = second
+        label = label.reshape_as(surface).long()
+        paired = measured & (label >= 0) & (label < c)
+        far_logp = farther.float().log_softmax(1).permute(0, 2, 3, 1)
+        far_ce = -far_logp.gather(-1, label.masked_fill(~paired, 0)[..., None])[..., 0]
+        gt_ce = torch.where(paired, .5 * (gt_ce + far_ce), gt_ce)
     weak_ce = -logp.gather(-1, target.masked_fill(~valid, 0))
     # Normalize by patch area, so one valid pseudo pixel is not a full vote.
     weak_ce = (weak_ce * valid).mean(-1)

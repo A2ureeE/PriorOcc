@@ -15,6 +15,7 @@ class PriorOcc4DLite(BEVDepth4DOCC):
     """Pre-lift semantic injection with a shared 3D and 4D decoder."""
 
     semantic_context = False
+    current_only = False
 
     def __init__(self, use_ego=True, direct_prior=True, change_extra=0.,
                  track_gain=0., damped=False, class_history=True, surface_labels=False,
@@ -113,7 +114,7 @@ class PriorOcc4DLite(BEVDepth4DOCC):
 
     def forward_train(self, points=None, img_metas=None, img_inputs=None,
                       **kwargs):
-        if any(kwargs[key].size(1) != self.num_future
+        if not self.current_only and any(kwargs[key].size(1) != self.num_future
                for key in ('future_voxel_semantics', 'future_mask_camera')):
             raise ValueError('Future label count does not match the prediction time grid')
         bev, depth, seg, motion = self._encode(img_inputs)
@@ -130,10 +131,14 @@ class PriorOcc4DLite(BEVDepth4DOCC):
                 self.forecaster.cell_size / mass.sum().clamp_min(1e-6))
         if 'gt_depth' in kwargs:
             losses['loss_depth'] = self.img_view_transformer.get_depth_loss(
-                kwargs['gt_depth'], depth)
+                kwargs['gt_depth'], depth, **({'surface_pairs': kwargs['gt_surface_pairs']}
+                                              if self.semantic_context else {}))
         # Only supervise the key image. Gradients to both history frames
         # still flow through the joint temporal BEV encoder.
-        if self.surface_labels:
+        future_source = logits
+        if self.semantic_context and self.surface_labels:
+            future_source = self._surface_training(seg, motion, logits, kwargs, losses)
+        elif self.surface_labels:
             seg_cfg = self.semantic_injector.loss_2d_seg or {}
             losses['loss_2d_seg'] = seg_cfg.get('loss_weight', 1.) * surface_ce(
                 seg, kwargs['gt_surface'], kwargs['gt_semantic_2d_history'][:, 0])
@@ -141,7 +146,7 @@ class PriorOcc4DLite(BEVDepth4DOCC):
         elif 'gt_semantic_2d_history' in kwargs:
             losses.update(semantic_ce(self.semantic_injector, seg,
                                       kwargs['gt_semantic_2d_history'][:, 0]))
-        if self.align_weight or self.transport_weight:
+        if self.align_weight or (self.transport_weight and not self.current_only):
             # This is the actual depth-weighted, camera-derived class mass,
             # before concatenation with the learned BEV or any residual.
             categories = tuple(range(17)) if self.semantic_context else MOBILE
@@ -152,23 +157,23 @@ class PriorOcc4DLite(BEVDepth4DOCC):
             if self.align_weight:
                 losses['loss_prior_current'] = self.align_weight * alignment_loss(
                     evidence, target, visible, present)
-        if self.static_weight:
-            name = 'loss_prior_surface' if self.semantic_context else 'loss_prior_static'
-            surface_categories = tuple(range(17)) if self.semantic_context else tuple(range(11, 17))
-            losses[name] = self.static_weight * static_surface_loss(
-                seg, logits, kwargs['gt_surface'], kwargs['gt_surface_index'], surface_categories)
+        if self.static_weight and not self.semantic_context:
+            losses['loss_prior_static'] = self.static_weight * static_surface_loss(
+                seg, logits, kwargs['gt_surface'], kwargs['gt_surface_index'])
         if self.hole_weight or self.free_weight:
             losses.update(surface_guards(
                 seg, logits, kwargs['voxel_semantics'], kwargs['mask_camera'],
                 kwargs['gt_surface'], kwargs['gt_surface_index'],
                 kwargs.get('gt_free_index'), self.hole_weight, self.free_weight))
+        if self.current_only:
+            return losses
         weights = change_weights(
             img_inputs, kwargs['voxel_semantics'], kwargs['mask_camera'],
             kwargs['future_voxel_semantics'], self.forecaster.cell_size,
             self.change_extra, step_seconds=self.forecaster.step_seconds)
         self.occ_head.dynamic_boost_active = True
         try:
-            forecasts = self._forecast(bev, logits, motion, return_grid=True)
+            forecasts = self._forecast(bev, future_source, motion, return_grid=True)
             for k, (future, grid) in enumerate(forecasts):
                 horizon = f'{self.horizons_sec[k]:g}s'
                 if self.transport_weight:
@@ -197,12 +202,14 @@ class PriorOcc4DLite(BEVDepth4DOCC):
         else:
             logits = self._decode(bev, motion)
         labels = [logits.argmax(-1).to(torch.uint8)]
-        for future in self._forecast(bev, logits, motion):
-            labels.append(future.argmax(-1).to(torch.uint8))
+        only_current = self.current_only or kwargs.get('current_only', False)
+        if not only_current:
+            for future in self._forecast(bev, logits, motion):
+                labels.append(future.argmax(-1).to(torch.uint8))
         result = torch.stack(labels + audit).cpu().numpy()
         output = dict(occ_current=list(result[0]),
                       occ_future=[list(frame) for frame in result[1:len(labels)]],
-                      horizons_sec=self.horizons_sec)
+                      horizons_sec=[] if only_current else self.horizons_sec)
         if audit:
             output.update(voxel_off=list(result[-2]), voxel_swap=list(result[-1]))
         return output

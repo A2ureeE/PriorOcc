@@ -50,20 +50,24 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
         def __call__(self, x, return_raw):
             return x, x[:, 1:], x[:, 1:]
 
+    ray = importlib.import_module('_history_test.ray_coupling')
+
     class Lift:
         grid_config = dict(x=[-40, 40, .4], y=[-40, 40, .4], z=[-1, 5.4, 6.4])
         collapse_z = True
         out_channels = 1
 
-        def __call__(self, view, sem_logits, pool_semantics, return_geometry=False):
+        def __call__(self, view, sem_logits, pool_semantics, return_geometry=False,
+                     ray_order=None, ray_sign=1.):
             assert pool_semantics
             b, _, h, w = sem_logits.shape
             depth = sem_logits.new_zeros((b, 2, h, w))
             depth[:, 0] = 1.
             values = torch.cat((view[0][:, 0, :1], sem_logits), 1), depth, None
-            if return_geometry:
-                return (*values, sem_logits.new_zeros((b, 1, 2, h, w, 3)))
-            return values
+            points = sem_logits.new_zeros((b, 1, 2, h, w, 3)) if return_geometry else None
+            assignment = ray.couple(depth, sem_logits.softmax(1),
+                                    ray_sign * ray_order(view[0][:, 0, :1]))
+            return values[0], depth, points, assignment
 
         def get_mlp_input(self, *args):
             return None
@@ -97,6 +101,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
     patch('_next.detectors.bevdet_occ', NS(BEVDepth4DOCC=Base))
     patch('_next.model_utils.ego_residual', sys.modules[predict.__module__])
     patch('_next.model_utils.semantic_history', history)
+    patch('_next.model_utils.ray_coupling', ray)
     patch('_next.model_utils.voxel_contrast', importlib.import_module('_history_test.voxel_contrast'))
     patch('_next.model_utils.semantic_injector', NS(semantic_ce=None))
     patch('_next.model_utils.prior_supervision', importlib.import_module('_history_test.prior_supervision'))
@@ -125,8 +130,10 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
     surface = torch.full((2, 1, 25, 49), 11, dtype=torch.long)
     kwargs = dict(voxel_semantics=gt, mask_camera=torch.ones_like(gt), gt_surface=surface,
                   gt_surface_index=torch.zeros_like(surface), gt_semantic_2d_history=surface[:, None],
-                  gt_free_index=torch.zeros_like(surface)[..., None],
+                  gt_surface_pairs=torch.full((*surface.shape, 4), -1, dtype=torch.long),
+                  gt_free_index=torch.full_like(surface, -1)[..., None],
                   future_voxel_semantics=future, future_mask_camera=torch.ones_like(future))
+    model.gradient_audit = {}
     losses = model.forward_train(img_inputs=inputs, **kwargs)
     assert losses['match_mass'] > 0 and losses['forecast_metres'] > 0
     assert {'loss_prior_current', 'loss_prior_surface', 'loss_semantic_overlap'} <= losses.keys()
@@ -134,6 +141,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
         assert f'loss_occ_future_{t}s' in losses and f'loss_prior_{t}s' in losses
     sum(v for k, v in losses.items() if k.startswith('loss')).backward()
     assert all(x.grad is not None and torch.isfinite(x.grad).all() for x in f)
+    assert 'conflicts' in model.gradient_audit and 'loss_boundary' in losses
     for name, param in model.named_parameters():
         assert param.grad is not None and torch.isfinite(param.grad).all(), name
     with torch.no_grad():
@@ -143,6 +151,21 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
     assert result['horizons_sec'] == [.5, 1., 1.5, 2.] and len(result['occ_future']) == 4
     torch.testing.assert_close(captured[0], captured[1])
     assert (captured[0][:, 1:, 12, 24] > 0).all()
+
+    # Current-frame training and eval can run without future labels or decoding.
+    model.current_only = True
+    model.train().zero_grad()
+    now = model.forward_train(img_inputs=inputs, **{k:v for k,v in kwargs.items()
+                                                   if not k.startswith('future_')})
+    assert 'loss_boundary' in now and not any('future' in k for k in now)
+    sum(v for k, v in now.items() if k.startswith('loss')).backward()
+    assert model.semantic_bev.weight.grad.abs().sum() > 0
+    assert model.forecaster.trunk[-1].weight.grad is None
+    with torch.no_grad():
+        just_current = model.eval().simple_test(None, None, img=inputs)
+    assert not just_current['horizons_sec'] and not just_current['occ_future']
+    assert (just_current['occ_current'][0] == result['occ_current'][0]).all()
+    model.current_only = False
 
     # New window t+1 reuses t and t-.5. The classifier still runs anew.
     window = importlib.import_module('_history_test.image_cache').SemanticBEVWindow()
@@ -258,7 +281,7 @@ def test_shared_motion_learns_from_forecast_and_current_without_flow_labels():
         assert torch.isfinite(x.grad).all()
     full = predict(hidden=48, steps=4, step_seconds=.5, semantic_context=True)
     total = sum(v.numel() for v in list(model.parameters()) + list(full.parameters())) + 17
-    assert total <= 89592
+    assert total + (64 + 1)*17 + 17*64 <= 89592
 
 
 def test_distant_speckle_and_same_class_distractor_do_not_drive_the_scene():

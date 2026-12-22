@@ -1,0 +1,260 @@
+"""3D attribution, measured endpoints, and the shared BEVPool operator."""
+import ast
+from pathlib import Path
+import runpy
+from types import SimpleNamespace
+
+import torch
+from torch.nn import functional as F
+
+PLUGIN = Path(__file__).resolve().parents[1] / 'projects/mmdet3d_plugin'
+ray = SimpleNamespace(**runpy.run_path(str(PLUGIN / 'models/model_utils/ray_coupling.py')))
+surfaces = SimpleNamespace(**runpy.run_path(str(PLUGIN / 'datasets/pipelines/surface_targets.py')))
+
+
+def test_depth_and_class_marginals_and_single_depth_limit():
+    torch.manual_seed(10)
+    d = torch.randn(5, 88, 4, 6).softmax(1)
+    q = torch.randn(5, 17, 4, 6).softmax(1)
+    order = torch.randn_like(q) * 10
+    a, b = ray.couple(d, q, order)
+    joint = d[:, :, None] * q[:, None] * (1 + a[:, :, None] * b[:, None])
+    assert joint.min() >= 0
+    torch.testing.assert_close(joint.sum(1), q)
+    torch.testing.assert_close(joint.sum(2), d)
+    assert not torch.equal(joint, d[:, :, None] * q[:, None])
+    assert ray.couple(d, q, order * 0).tilt.count_nonzero() == 0
+    d.zero_()
+    d[:, 21] = 1.
+    a, b = ray.couple(d, q, order)
+    assert not (a * d).any()
+    assert not ray.couple(d, q, torch.ones_like(q)).tilt.abs().gt(1e-6).any()
+
+
+def test_no_hallucinated_far_target_from_same_pixel_or_unknown_occluder():
+    # Each patch sees several returns at different pixels, or the same ray.
+    coords = torch.tensor([[0., 0., 2.], [0., 0., 6.], [1., 0., 3.], [1., 0., 4.],
+                           [2., 1., 5.], [4., 0., 2.], [4., 0., 3.], [5., 1., 2.1]])
+    c = torch.tensor([7, 4, 255, 4, 11, 6, 11, 7])
+    ids = torch.arange(len(c))
+    args = ((4, 8), 4, [1., 9., .5])
+    _, first = surfaces.nearest_surface(coords, c, *args, ids)
+    out = surfaces.surface_pairs(coords, c, ids, first, *args)
+    assert out.tolist() == [[[2, 8, 11, 4], [2, -1, -1, -1]]]
+    empty = surfaces.surface_pairs(coords[:0], c[:0], ids[:0], first.fill_(-1), *args)
+    assert (empty == -1).all()
+    target = F.one_hot(torch.tensor([2, 2]), 16).float()
+    d = ray.mixed_depth(target, out)
+    assert d[0, 2] == d[0, 8] == .5
+    torch.testing.assert_close(d[1], target[1])
+    torch.testing.assert_close(d.sum(1), torch.ones(2))
+
+
+def test_endpoint_swapping_and_geometry_have_distinct_supervision():
+    volume = torch.zeros(1, 4, 1, 1, 18, requires_grad=True)
+    seg = torch.zeros(1, 17, 1, 1, requires_grad=True)
+    d = torch.full((1, 2, 1, 1), .5)
+    order = torch.zeros_like(seg, requires_grad=True)
+    y = torch.tensor([[[[7]]]])
+    idx = torch.zeros_like(y)
+    pairs = torch.tensor([[[[[0, 1, 11, 1]]]]])
+    free = torch.tensor([[[[[2, -1, -1]]]]])
+    def score():
+        assignment = ray.couple(d, seg.softmax(1), order)
+        near, far = [ray.conditional_logits(seg, assignment, i) for i in pairs.unbind(-1)[:2]]
+        return ray.boundary_objective(near, far, volume, y, idx, pairs, free)
+    loss, counts = score()
+    assert counts['surface_pairs'] == counts['free_pairs'] == 1
+    loss.backward()
+    assert order.grad[0, 7] > 0 and order.grad[0, 11] < 0
+    assert volume.grad[0, 0, 0, 0, 7] < 0 and volume.grad[0, 1, 0, 0, 11] < 0
+    assert volume.grad[0, 2, 0, 0, 7] > 0 and volume.grad[0, 2, 0, 0, 17] < 0
+    assert not volume.grad[0, 3].any()
+    with torch.no_grad():
+        order.sub_(order.grad)
+        volume.sub_(volume.grad)
+        after, counts = score()
+        assert after < loss and counts['ray_order_correct'] == counts['voxel_order_correct'] == 1
+        y.fill_(255)
+        pairs.fill_(-1)
+        assert score()[0] == 0
+
+
+def test_gradient_projection_is_local_deduplicated_and_future_only():
+    volume = torch.zeros(2, 3, 1, 1, 18)
+    volume[..., 7] = 2
+    volume.requires_grad_()
+    ids = torch.tensor([[0, 0, 1, 2], [0, -1, 1, 2]])
+    labels = torch.full_like(ids, 7)
+    visible = torch.ones(2, 3, 1, 1, dtype=torch.bool)
+    visible[:, 1] = False
+    gt = torch.full_like(visible, 7, dtype=torch.long)
+    gt[1, 0] = 4
+    image = torch.zeros(2, 17, 1, 4)
+    image[:, 7] = 2
+    image[1, 7, 0, 3] = 0
+    audit = {}
+    x, count = ray.forecast_source(volume, image, labels, ids, gt, visible, audit)
+    assert count == 2
+    motion = torch.tensor(3., requires_grad=True)
+    future = (x[..., 7] - x[..., 17]) * motion
+    future[0, 2] *= -1
+    loss = future.sum() - volume[..., 7].sum()
+    loss.backward()
+    assert motion.grad == 8 and audit['conflicts'] == 1
+    assert volume.grad[0, :, 0, 0, 7].tolist() == [-1, 2, -4]
+    assert volume.grad[0, :, 0, 0, 17].tolist() == [0, -3, 3]
+    assert (volume.grad[1, :, 0, 0, 7] == 2).all()
+
+
+def test_real_bev_pool_factorization_matches_dense_oracle_and_gradients():
+    # Execute the project's CPU autograd implementation and the exact neck
+    # method. Isolate the CUDA framework imports and mock only sorting.
+    op = runpy.run_path(str(PLUGIN/'ops/bev_pool_v2/bev_pool_cpu.py'))['bev_pool_v2_cpu']
+    env = dict(torch=torch, bev_pool_v2=op)
+    neck = PLUGIN/'models/necks/view_transformer.py'
+    fn = next(n for n in ast.walk(ast.parse(neck.read_text()))
+              if isinstance(n, ast.FunctionDef) and n.name == 'voxel_pooling_v2')
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(neck), 'exec'), env)
+    indices = torch.arange(4)
+    module = SimpleNamespace(grid_size=[2, 1, 1], collapse_z=True,
+                             voxel_pooling_prepare_v2=lambda _: (
+                                 torch.tensor([0, 0, 1, 1]), indices, indices % 2, None, None))
+    p = torch.tensor([[[[.7, .3]], [[.3, .7]]]], requires_grad=True)
+    q = torch.randn(1, 17, 1, 2).softmax(1).requires_grad_()
+    order = torch.randn_like(q, requires_grad=True)
+    feat = torch.cat([torch.ones(1, 3, 1, 2), q], 1)
+    assoc = ray.couple(p, q, order)
+    out = env['voxel_pooling_v2'](module, None, p[:, None], feat[:, None], assoc)
+    expected = (p[:, :, None] * q[:, None] *
+                (1 + assoc.rank[:, :, None] * assoc.tilt[:, None])).sum(-1).permute(0, 2, 3, 1)
+    torch.testing.assert_close(out[:, 3:], expected)
+    torch.testing.assert_close(out[:, :3], torch.ones_like(out[:, :3]))
+    for actual, oracle in zip(torch.autograd.grad(out[:, 3:].square().sum(), (p, q, order), retain_graph=True),
+                              torch.autograd.grad(expected.square().sum(), (p, q, order))):
+        torch.testing.assert_close(actual, oracle)
+
+
+def test_3d_confusion_separates_geometry_from_wrong_class():
+    import numpy as np
+    report = runpy.run_path(str(PLUGIN.parents[1] / 'tools/eval/check_4d.py'))['current_report']
+    cm = np.zeros((18, 18), dtype=np.int64)
+    cm[7, 7], cm[7, 2], cm[7, 17], cm[17, 7], cm[17, 17] = 4, 1, 2, 3, 100
+    r = report(cm)
+    assert (r['binary_iou'], r['class_accuracy_at_hits']) == (50., 80.)
+    assert (r['missed_occupied'], r['false_occupied'], r['wrong_class']) == (2, 3, 1)
+    assert r['miou'] == 20. and r['static6'] is None
+    assert report(cm * 0)['binary_iou'] is None
+
+
+def test_interfaces_use_both_sides_once_and_never_cross_unknown_or_wrap():
+    import numpy as np
+    metric = runpy.run_path(str(PLUGIN.parents[1] / 'tools/eval/check_4d.py'))['interface_histograms']
+    gt = np.array([7, 7, 11, 7, 17, 255, 4, 17, 17])[:, None, None]
+    mask = np.ones_like(gt, dtype=bool)
+    mask[6] = False
+    out = gt.copy()
+    out[3] = 17
+    semantic, occupancy = metric(gt, mask, out)
+    assert semantic.sum() == 3 and semantic[7, 17] == 1 and semantic[11, 11] == 1
+    assert occupancy.sum() == 2 and occupancy[7, 17] == occupancy[17, 17] == 1
+
+
+def test_training_data_patches_are_private_to_next(monkeypatch):
+    import sys
+    path = PLUGIN / 'datasets/nuscenes_4d_forecast_dataset.py'
+    class Parent:
+        def __init__(self, **kwargs):
+            self.pipeline = kwargs['pipeline']
+    monkeypatch.setitem(sys.modules, 'mmdet3d.datasets.builder', SimpleNamespace(
+        DATASETS=SimpleNamespace(register_module=lambda:lambda x:x)))
+    monkeypatch.setitem(sys.modules, '_data.datasets.nuscenes_dataset_occ',
+                        SimpleNamespace(NuScenesDatasetOccpancy=Parent))
+    monkeypatch.setitem(sys.modules, '_data.core.evaluation.occ_metrics',
+                        SimpleNamespace(Metric_mIoU=None))
+    ds = runpy.run_path(str(path), run_name='_data.datasets.forecast')['NuScenes4DOccForecastDataset']
+    base = runpy.run_path(str(PLUGIN.parent/'configs/priorocc/priorocc-4d-r50-lite.py'))
+    pipeline = base['train_pipeline']
+    obj = ds(pipeline=pipeline, paired_surfaces=True)
+    assert 'gt_surface_pairs' in obj.pipeline[-1]['keys']
+    assert 'gt_free_index' in obj.pipeline[-1]['keys']
+    assert 'gt_surface_pairs' not in pipeline[-1]['keys']
+    assert [p.get('paired_surfaces') for p in obj.pipeline if p['type']=='PointToMultiViewDepth'] == [True]
+
+
+def test_same_3d_inputs_can_be_reclassified_without_mass_changes():
+    # Two camera pixels occupy one XY column. Swap only their conditional
+    # ordering and verify that XYZ receives the same correction as BEV.
+    contrast = runpy.run_path(str(PLUGIN/'models/model_utils/voxel_contrast.py'))['height_contrast']
+    pts = torch.zeros(1, 1, 4, 1, 1, 3)
+    pts[0, 0, :, 0, 0, 2] = torch.tensor([.5, 1.5, 2.5, 3.5])
+    grid = dict(x=[-1.,1.,2.], y=[-1.,1.,2.], z=[0.,4.,4.])
+    p = torch.tensor([.5, .5, 0, 0]).view(1,4,1,1)
+    q = torch.zeros(1,17,1,1)
+    q[0, [7,11]] = .5
+    order = torch.zeros_like(q)
+    order[:, 7], order[:, 11] = -2., 2.
+    _, values = contrast(pts, p, q, q, grid, 4, ray.couple(p, q, order))
+    assert values[0, 7] > 0 > values[1, 7] and values[1, 11] > 0 > values[0, 11]
+    assert not values[2:].any()
+
+
+def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatch):
+    """Run the real evaluation loop with one fake data item and network."""
+    import json
+    import sys
+    import numpy as np
+    from types import ModuleType
+
+    root = PLUGIN.parents[1]
+    t = np.arange(18, dtype=np.uint8).reshape(3, 3, 2)
+    np.savez(tmp_path/'labels.npz', semantics=t, mask_camera=np.ones_like(t),
+             mask_lidar=np.ones_like(t))
+    class Data:
+        metadata = {}
+        data_infos = [dict(token='frame', occ_path=str(tmp_path))]
+        def __len__(self):
+            return 1
+    class Spec(dict):
+        __getattr__ = dict.__getitem__
+        __setattr__ = dict.__setitem__
+    cfg = Spec(model=Spec(type='PriorOcc4DNext'), data=Spec(test=Spec(
+        ann_file='data/example_val_forecast_2s.pkl')))
+    def dataset(spec):
+        assert spec.ann_file.endswith('example_val.pkl')
+        assert not spec.filter_invalid_forecast and not spec.expected_horizons
+        assert cfg.model.current_only
+        return Data()
+    class Net(torch.nn.Module):
+        def cuda(self):
+            return self
+        def forward(self, voxel_audit, **kwargs):
+            assert voxel_audit
+            return dict(occ_current=[t], voxel_off=[t], voxel_swap=[t], occ_future=[])
+    def stub(name, **keys):
+        m = ModuleType(name)
+        m.__dict__.update(keys)
+        monkeypatch.setitem(sys.modules, name, m)
+    metric_path = PLUGIN/'core/evaluation/occ_metrics.py'
+    cls = next(m for m in ast.parse(metric_path.read_text()).body
+               if isinstance(m, ast.ClassDef) and m.name=='Metric_mIoU')
+    env = dict(np=np)
+    exec(compile(ast.Module(body=[cls], type_ignores=[]), str(metric_path), 'exec'), env)
+    stub('projects', __path__=[])
+    stub('projects.mmdet3d_plugin', __path__=[])
+    stub('projects.mmdet3d_plugin.core.evaluation.occ_metrics', Metric_mIoU=env['Metric_mIoU'])
+    stub('projects.mmdet3d_plugin.models.model_utils.image_cache', ImageWindow=None, SemanticBEVWindow=None)
+    stub('mmcv', Config=Spec(fromfile=lambda _:cfg))
+    stub('mmcv.parallel', MMDataParallel=lambda net,**kw:net, collate=lambda:None)
+    stub('mmcv.runner', load_checkpoint=lambda *args, **kwargs:None)
+    stub('mmdet3d.models', build_model=lambda *args,**kw:Net())
+    stub('mmdet3d.datasets', build_dataset=dataset)
+    monkeypatch.setattr(torch.utils.data, 'DataLoader', lambda *args,**kw:[{}])
+    report = tmp_path/'3d.json'
+    monkeypatch.setattr(sys, 'argv', ['eval', 'net.pth', '--current-only', '--voxel-audit',
+                                     '--surface-metrics', '--ray-control', 'reverse', '--report', str(report)])
+    runpy.run_path(str(root/'tools/eval/eval_b_baseline.py'))
+    result = json.loads(report.read_text())
+    assert result['current_3d']['miou'] == 100. and result['samples'] == 1
+    assert result['horizons_sec'] == [] and result['ray_control'] == 'reverse'
+    assert 'occupied_free_boundary' in result['current_3d']

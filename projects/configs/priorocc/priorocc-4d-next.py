@@ -12,7 +12,7 @@ model = dict(
     track_gain=1., damped=False)
 
 # Warm-start shared layers from ep10. The new residual head starts at zero.
-data = dict(samples_per_gpu=1, workers_per_gpu=2)
+data = dict(samples_per_gpu=1, workers_per_gpu=2, train=dict(paired_surfaces=True))
 runner = dict(max_epochs=3)
 lr_config = dict(step=[2], warmup_iters=200)
 checkpoint_config = dict(interval=1, max_keep_ckpts=2)

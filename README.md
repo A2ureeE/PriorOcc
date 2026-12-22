@@ -6,7 +6,7 @@
 bash tools/run_4d_next.sh train
 ~~~
 
-三帧相机观测覆盖过去 1 秒。2D 语义参与深度估计、体素分类、历史对齐和未来预测。17 个非空类别共享关联网络，当前占用与未来 0.5、1、1.5、2 秒预测共用历史匹配。沿用 Occ3D 标签和评测。真实 mIoU、VRU 提升和 4090 速度尚待实测。
+**优先评估 3D。** 训练后用 `bash tools/run_4d_next.sh 3d` 评估原始验证集，统计当前帧 mIoU、二值占用、类别混淆、VRU 和边界。2D 语义与深度联合分配，同时用于当前帧 BEV、XYZ 分类和三帧历史匹配。4D 预测 0.5、1、1.5、2 秒。当前帧评测使用过去 1 秒图像，无需未来标签。详见[原理与可证伪实验](doc/joint_3d.md)。尚无 nuScenes 提分或 4090 实测结果。
 
 **历史资料**　下文为归档架构及其结果。旧 [完整版](tools/run_4d_full.sh)、[P0](doc/priorocc_4d_lite.md)、[Prior](doc/priorocc_prior.md)、[Track](doc/priorocc_track.md) 和 [Guard](doc/priorocc_guards.md) 仅供复核。训练 Next 无需复现它们。
 

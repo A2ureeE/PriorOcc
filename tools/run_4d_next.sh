@@ -30,6 +30,7 @@ check_next() {
 case "$mode" in
     help|-h|--help)
         echo "Usage: bash tools/run_4d_next.sh prepare | check | train | resume | eval [limit=0] [checkpoint]"
+        echo "3D full val: 3d [limit=0] [checkpoint]. Optional controls: 3d-independent, 3d-reverse"
         echo "Optional: vru [limit=0] | verify [limit=8] | stream [limit=300] | voxel-off [limit] | voxel-swap [limit]"
         echo "Config $cfg, init $init, output $wd"
         echo "One GPU, batch 1, 3 epochs, no automatic evaluation. check runs one backward pass."
@@ -72,7 +73,7 @@ case "$mode" in
         exec "$py" tools/eval/check_4d.py --vru "$wd/ep10_shared_${limit}.json" \
             "$wd/$(basename "$ckpt" .pth)_eval_${limit}.json"
         ;;
-    eval|verify|stream|voxel-off|voxel-swap)
+    3d|3d-independent|3d-reverse|eval|verify|stream|voxel-off|voxel-swap)
         default=0
         if [[ "$mode" == verify ]]; then default=8; fi
         if [[ "$mode" == stream ]]; then default=300; fi
@@ -80,9 +81,15 @@ case "$mode" in
         [[ "$limit" =~ ^(0|[1-9][0-9]*)$ ]] || fail "Expected a nonnegative integer limit"
         ckpt="${3:-$wd/epoch_3_ema.pth}"
         require_file "$ckpt"
-        require_file "${prefix}_val_forecast_2s.pkl"
+        if [[ "$mode" == 3d* ]]; then
+            require_file "${prefix}_val.pkl"
+            args=(--current-only --surface-metrics --voxel-audit)
+            if [[ "$mode" != 3d ]]; then args+=(--ray-control "${mode#3d-}"); fi
+        else
+            require_file "${prefix}_val_forecast_2s.pkl"
+            args=(--forecast-history --surface-metrics)
+        fi
         mkdir -p "$wd"
-        args=(--forecast-history --surface-metrics)
         case "$mode" in
             eval) args+=(--voxel-audit) ;;
             verify)

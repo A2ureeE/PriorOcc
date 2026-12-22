@@ -13,7 +13,7 @@ from mmdet3d.core.bbox import LiDARInstance3DBoxes
 from mmdet3d.datasets.builder import PIPELINES
 from torchvision.transforms.functional import rotate
 
-from .surface_targets import free_probes, nearest_surface, point_classes
+from .surface_targets import free_probes, nearest_surface, point_classes, surface_pairs
 
 
 def mmlabNormalize(img):
@@ -405,7 +405,8 @@ class LoadAnnotationsBEVDepth(object):
 
 @PIPELINES.register_module()
 class PointToMultiViewDepth(object):
-    def __init__(self, grid_config, downsample=1, surface_stride=None):
+    def __init__(self, grid_config, downsample=1, surface_stride=None, paired_surfaces=False):
+        self.paired_surfaces = paired_surfaces
         self.surface_stride = surface_stride
         self.downsample = downsample
         self.grid_config = grid_config
@@ -445,7 +446,7 @@ class PointToMultiViewDepth(object):
         imgs, sensor2egos, ego2globals, intrins = results['img_inputs'][:4]
         post_rots, post_trans, bda = results['img_inputs'][4:]
         depth_map_list = []
-        surfaces, surface_indices = [], []
+        surfaces, surface_indices, pairs = [], [], []
         for cid in range(len(results['cam_names'])):
             cam_name = results['cam_names'][cid]    # CAM_TYPE
             # 猜测liadr和cam不是严格同步的，因此lidar_ego和cam_ego可能会不一致.
@@ -513,6 +514,10 @@ class PointToMultiViewDepth(object):
                     self.grid_config['depth'], indices=point_ids)
                 surfaces.append(label)
                 surface_indices.append(index)
+                if self.paired_surfaces:
+                    pairs.append(surface_pairs(points_img, classes, voxels, index,
+                                               imgs.shape[-2:], self.surface_stride,
+                                               self.grid_config['depth']))
         if self.surface_stride:
             results['gt_surface'] = torch.stack(surfaces)
             # Only the nearest return per feature patch can supervise this ray.
@@ -523,6 +528,8 @@ class PointToMultiViewDepth(object):
             winners[valid] = voxels[selected]
             winners[~valid] = -1
             results['gt_surface_index'] = winners
+            if self.paired_surfaces:
+                results['gt_surface_pairs'] = torch.stack(pairs)
             probes = free_probes(points_lidar.tensor[selected, :3], lidar2lidarego,
                                  bda, results['voxel_semantics'],
                                  results['mask_camera'], self.grid_config)

@@ -14,6 +14,47 @@ SHARED = [1., 2.]
 VRU = (2, 6, 7)
 
 
+def interface_histograms(target, visible, prediction):
+    """Both sides of 6-connected true boundaries, never across unknown space."""
+    seen = visible.astype(bool) & (target >= 0) & (target < 18)
+    result = np.zeros((2, *target.shape), dtype=bool)
+    for axis in range(target.ndim):
+        left, right = [slice(None)] * target.ndim, [slice(None)] * target.ndim
+        left[axis], right[axis] = slice(None, -1), slice(1, None)
+        l, r = tuple(left), tuple(right)
+        diff = seen[l] & seen[r] & (target[l] != target[r])
+        empty = (target[l] == 17) | (target[r] == 17)
+        for region, boundary in zip(result, (diff & ~empty, diff & empty)):
+            region[l] |= boundary
+            region[r] |= boundary
+    return np.stack([np.bincount(18 * target[m].astype(np.int64) + prediction[m],
+                                 minlength=324).reshape(18, 18) for m in result])
+
+
+def current_report(hist):
+    """Disjoint 3D error counts on the camera mask. Rows are GT."""
+    hist = np.asarray(hist, dtype=np.int64)
+    if hist.shape != (18, 18):
+        raise ValueError('Expected 17 occupied classes followed by free')
+    tp = np.diag(hist)
+    union = hist.sum(0) + hist.sum(1) - tp
+    iou = np.divide(100. * tp, union, where=union > 0, out=np.full(18, np.nan))
+    def group(selected):
+        scores = iou[list(selected)]
+        return float(np.nanmean(scores)) if np.isfinite(scores).any() else None
+    hit = int(hist[:17, :17].sum())
+    correct = int(tp[:17].sum())
+    miss = int(hist[:17, 17].sum())
+    false = int(hist[17, :17].sum())
+    denom = hit + miss + false
+    return dict(miou=group(range(17)), vru=group(VRU), static6=group(range(11, 17)),
+                binary_iou=100.*hit/denom if denom else None,
+                occupied_recall=100.*hit/(hit + miss) if hit + miss else None,
+                class_accuracy_at_hits=100.*correct/hit if hit else None,
+                missed_occupied=miss, false_occupied=false, wrong_class=hit-correct,
+                histogram=hist.tolist())
+
+
 class VoxelAudit:
     """Same input, same current head. Include visible free space in both masks."""
 

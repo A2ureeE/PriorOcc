@@ -2,7 +2,7 @@ import os, sys, argparse, time, json, hashlib, numpy as np, torch
 from pathlib import Path
 from functools import partial
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.eval.check_4d import forecast_slots, surface_counts, VoxelAudit, VRU
+from tools.eval.check_4d import forecast_slots, surface_counts, VoxelAudit, VRU, current_report, interface_histograms
 from mmcv import Config
 from mmcv.parallel import MMDataParallel, collate
 from mmcv.runner import load_checkpoint
@@ -14,6 +14,10 @@ from mmdet3d.datasets import build_dataset
 from projects.mmdet3d_plugin.core.evaluation.occ_metrics import Metric_mIoU
 ap=argparse.ArgumentParser(); ap.add_argument('ckpt'); ap.add_argument('--limit',type=int,default=0)
 ap.add_argument('--cfg',default='projects/configs/priorocc/priorocc-4d-r50-smp-sdp-holefill-nodepth.py')
+ap.add_argument('--current-only', action='store_true',
+                help='Next on every original validation frame without reading future labels')
+ap.add_argument('--ray-control', choices=['independent', 'reverse'],
+                help='Fixed-weight depth/class association intervention for 3D evaluation')
 ap.add_argument('--forecast-history', action='store_true',
                 help='Use pre-filter history tokens for legacy baselines too')
 ap.add_argument('--legacy-on-2s', action='store_true',
@@ -48,6 +52,17 @@ if a.reuse and a.verify_reuse:
     ap.error('Verify reuse separately from streaming inference')
 cfg=Config.fromfile(a.cfg); cfg.data.test.test_mode=True
 is_compact = cfg.model.type in ('PriorOcc4DLite', 'PriorOcc4DNext')
+if a.current_only:
+    if cfg.model.type != 'PriorOcc4DNext' or any((a.legacy_on_2s, a.verify_reuse, a.reuse)):
+        ap.error('Full current-frame evaluation requires Next and no streaming controls')
+    cfg.model.current_only = True
+    cfg.data.test.ann_file = cfg.data.test.ann_file.replace('_forecast_2s.pkl', '.pkl')
+    cfg.data.test.filter_invalid_forecast = False
+    cfg.data.test.use_forecast_history = False
+    cfg.data.test.expected_horizons = None
+    a.forecast_history = False
+if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
+    ap.error('Ray interventions require full current-frame evaluation with semantics')
 if a.legacy_on_2s:
     if is_compact:
         ap.error('--legacy-on-2s is only for archived models')
@@ -94,6 +109,8 @@ if a.shift_prior and (a.no_direct_prior or a.ego_only or not is_compact):
 ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu', strict=bool(a.report or a.verify_reuse or a.reuse))
+if a.ray_control:
+    model.ray_sign = 0. if a.ray_control == 'independent' else -1.
 if a.voxel_control == 'swap':
     model.swap_height_evidence = True
 if a.shift_prior:
@@ -127,9 +144,13 @@ def unwrap(x):
 M=lambda: Metric_mIoU(num_classes=18,use_lidar_mask=False,use_image_mask=True)
 if a.surface_metrics:
     counts = np.zeros(6, dtype=np.int64)
-gt_times = list(ds.data_infos[0]['forecast']['horizons_sec'])
-pred_times = list(model.module.horizons_sec)
-horizons, slots = forecast_slots(pred_times, gt_times, a.legacy_on_2s)
+if a.current_only:
+    horizons, slots = [], []
+    interfaces = np.zeros((2, 18, 18), dtype=np.int64)
+else:
+    gt_times = list(ds.data_infos[0]['forecast']['horizons_sec'])
+    pred_times = list(model.module.horizons_sec)
+    horizons, slots = forecast_slots(pred_times, gt_times, a.legacy_on_2s)
 cur_m=M(); fut_m=[M() for _ in horizons]; b_m=[M() for _ in horizons]
 n=0
 elapsed = []
@@ -157,13 +178,19 @@ with torch.no_grad():
                     raise RuntimeError(f'Image reuse changed sample {idxs[j]} at {([0.] + pred_times)[t]:g}s')
         info=ds.data_infos[idxs[j]]
         cur=unwrap(res['occ_current']).astype(np.uint8)
-        gt=np.load(os.path.join(info['occ_path'],'labels.npz'))
-        cur_m.add_batch(cur,gt['semantics'],gt['mask_lidar'].astype(bool),gt['mask_camera'].astype(bool))
+        with np.load(os.path.join(info['occ_path'],'labels.npz')) as gt:
+            truth, seen = gt['semantics'], gt['mask_camera'].astype(bool)
+            cur_m.add_batch(cur, truth, gt['mask_lidar'].astype(bool), seen)
         if audit:
-            audit.update(gt['semantics'], gt['mask_camera'], unwrap(res['voxel_off']),
-                         cur, unwrap(res['voxel_swap']))
+            audit.update(truth, seen, unwrap(res['voxel_off']), cur, unwrap(res['voxel_swap']))
         if a.surface_metrics:
-            counts += surface_counts(cur, gt['semantics'], gt['mask_camera'])
+            counts += surface_counts(cur, truth, seen)
+        if a.current_only:
+            interfaces += interface_histograms(truth, seen, cur)
+            if res.get('occ_future'):
+                raise RuntimeError('The 3D-only path unexpectedly ran forecasting')
+            n += 1
+            continue
         fc=info.get('forecast',None)
         if isinstance(res,dict) and 'occ_future' in res and fc is not None:
             if (list(fc['horizons_sec']) != gt_times or list(res['horizons_sec']) != pred_times
@@ -175,6 +202,7 @@ with torch.no_grad():
                 fs=fg['semantics']; ml=fg['mask_lidar'].astype(bool); mc=fg['mask_camera'].astype(bool)
                 fut_m[k].add_batch(fp,fs,ml,mc)
                 b_m[k].add_batch(cur,fs,ml,mc)
+                fg.close()
             n+=1
 print(f'\n==== B-baseline eval on {n} samples ckpt={os.path.basename(a.ckpt)} ====')
 print('=== CURRENT-frame (model) ==='); cur_m.count_miou()
@@ -184,16 +212,25 @@ for k, horizon in enumerate(horizons):
     print(f'=== FUTURE {horizon:g}s (B-freeze-model-current) ==='); b_m[k].count_miou()
 
 def summary(metrics):
+    if not metrics:
+        return np.empty((0, 17))
     return np.stack([m.per_class_iu(m.hist)[:17] for m in metrics]) * 100
 
 if n != len(idxs) or not n:
     raise RuntimeError(f'Only {n}/{len(idxs)} examples have forecasts')
+current = current_report(cur_m.hist)
+print('CURRENT_3D', {k:v for k,v in current.items() if k != 'histogram'})
+if a.current_only:
+    for name, hist in zip(('semantic_boundary', 'occupied_free_boundary'), interfaces):
+        current[name] = current_report(hist)
+        print('CURRENT_3D', name, {k:v for k,v in current[name].items() if k != 'histogram'})
 future, frozen = summary(fut_m), summary(b_m)
-print('FUTURE_MEAN', round(np.nanmean(np.nanmean(future, axis=1)), 3))
-# Report the original grouping and the eight mobile categories separately.
-for group, ids in [('DYN10', list(range(1, 11))), ('MOBILE8', [2,3,4,5,6,7,9,10])]:
-    print(group, 'IoU', np.nanmean(future[:, ids], axis=1).round(3),
-          'DELTA_VS_COPY', np.nanmean((future - frozen)[:, ids], axis=1).round(3))
+if horizons:
+    print('FUTURE_MEAN', round(np.nanmean(np.nanmean(future, axis=1)), 3))
+    # Report the original grouping and the eight mobile categories separately.
+    for group, ids in [('DYN10', list(range(1, 11))), ('MOBILE8', [2,3,4,5,6,7,9,10])]:
+        print(group, 'IoU', np.nanmean(future[:, ids], axis=1).round(3),
+              'DELTA_VS_COPY', np.nanmean((future - frozen)[:, ids], axis=1).round(3))
 vru_scores = summary([cur_m, *fut_m])[:, list(VRU)]
 vru_delta = (future - frozen)[:, list(VRU)]
 print('VRU bicycle/motorcycle/pedestrian, times', [0.] + horizons)
@@ -222,6 +259,7 @@ if a.report:
     tokens = '\n'.join(ds.data_infos[i]['token'] for i in idxs)
     report = dict(samples=n, reuse_hits=window.hits if window else None,
                   reuse_lookups=window.lookups if window else None, dataset_size=ds.metadata.get('forecast_valid_total', N),
+                  current_3d=current, ray_control=a.ray_control, current_only=a.current_only,
                   horizons_sec=horizons, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
                   anonymous_history=a.anonymous_history, height_control=a.height_control,
                   voxel_control=a.voxel_control, voxel_audit=audit.report() if audit else None,

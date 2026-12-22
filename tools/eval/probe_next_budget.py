@@ -27,8 +27,12 @@ def main():
     transport = importlib.import_module('_prior_probe.semantic_history').SemanticTransport(
         [.5, 1., 1.5, 2.], .4)
     n = sum(v.numel() for v in transport.parameters())
-    print('Next transport', n, 'height gains', 17, 'combined with residual',
-          n + 17 + sum(v.numel() for v in heads[1].parameters()))
+    order = torch.nn.Conv2d(64, 17, 1)
+    bev_adapter = torch.nn.Conv2d(17, 64, 1, bias=False)
+    layers = (transport, order, bev_adapter, heads[1])
+    print('Next transport', n, 'height gains', 17, 'semantic lifts',
+          sum(v.numel() for layer in (order, bev_adapter) for v in layer.parameters()),
+          'combined with residual', 17 + sum(v.numel() for layer in layers for v in layer.parameters()))
     data = [[], []]
     for i in range(40):
         for j in (i % 2, 1 - i % 2):

@@ -63,6 +63,12 @@ def test_next_launch_once_and_fail_before_training(launch, tmp_path):
     launch('resume', expected=1)
     assert 'work/epoch_3_ema.pth' in launch('eval')
     assert '--voxel-audit' in launch('eval')
+    launch('3d', expected=1)
+    (tmp_path / 'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
+    out = launch('3d')
+    assert '--current-only' in out and '--forecast-history' not in out
+    assert '--ray-control independent' in launch('3d-independent')
+    assert '--ray-control reverse' in launch('3d-reverse')
     comparison = launch('vru', '200')
     assert '--legacy-on-2s' in comparison and '--vru ' in comparison
     assert comparison.count('eval_b_baseline.py') == 2 and 'train.py' not in comparison

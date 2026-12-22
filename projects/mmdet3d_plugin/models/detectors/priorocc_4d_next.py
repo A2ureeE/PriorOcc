@@ -4,6 +4,8 @@ from mmdet3d.models import DETECTORS
 
 from .priorocc_4d_lite import PriorOcc4DLite
 from ..model_utils.voxel_contrast import height_contrast, reclassify, semantic_overlap, swap_heights
+from ..model_utils.prior_supervision import static_surface_loss, surface_ce
+from ..model_utils.ray_coupling import boundary_objective, conditional_logits, forecast_source
 from ..model_utils.semantic_history import frame_geometry, SemanticTransport
 
 
@@ -14,13 +16,23 @@ class PriorOcc4DNext(PriorOcc4DLite):
     semantic_context = True
 
     def __init__(self, track_gain=1., damped=False, forecast_hidden=48,
-                 use_height_contrast=True, overlap_weight=.075, **kwargs):
+                 use_height_contrast=True, overlap_weight=.075, current_only=False,
+                 protect_surface=True, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden, **kwargs)
         self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
         self.use_height_contrast = use_height_contrast and self.direct_prior
         self.overlap_weight = overlap_weight
         self.swap_height_evidence = False
+        self.current_only = current_only
+        self.protect_surface = protect_surface
+        self.gradient_audit = None
+        self.ray_sign = 1.
+        channels = self.img_view_transformer.out_channels
+        self.ray_order = torch.nn.Conv2d(channels, 17, 1)
+        self.semantic_bev = torch.nn.Conv2d(17, channels, 1, bias=False)
+        for param in (*self.ray_order.parameters(), *self.semantic_bev.parameters()):
+            torch.nn.init.zeros_(param)
         # Zero start preserves the pretrained classifier. Keep the same
         # parameter layout for inference-time counterfactuals.
         self.xyz_gain = torch.nn.Parameter(torch.zeros(17))
@@ -34,16 +46,18 @@ class PriorOcc4DNext(PriorOcc4DLite):
         flat, seg, raw = self.semantic_injector(x.flatten(0, 1), return_raw=True)
         vt = self.img_view_transformer
         view = [flat.reshape_as(x), *geometry, vt.get_mlp_input(*geometry)]
-        if key and self.use_height_contrast:
-            lifted, depth, _, points = vt(view, sem_logits=seg, pool_semantics=True,
-                                          return_geometry=True)
-            mass = lifted[:, vt.out_channels:]
-            evidence = height_contrast(points, depth, seg.softmax(1), mass,
-                                       vt.grid_config, self.occ_head.Dz)
+        evidence = association = None
+        if self.direct_prior:
+            lifted, depth, points, association = vt(
+                view, sem_logits=seg, pool_semantics=True, ray_order=self.ray_order,
+                ray_sign=self.ray_sign, return_geometry=key and self.use_height_contrast)
+            if key and self.use_height_contrast:
+                evidence = height_contrast(points, depth, seg.softmax(1),
+                                           lifted[:, vt.out_channels:], vt.grid_config,
+                                           self.occ_head.Dz, association)
         else:
-            lifted, depth, _ = vt(view, sem_logits=seg, pool_semantics=self.direct_prior)
-            evidence = None
-        return lifted, depth, raw, evidence
+            lifted, depth, _ = vt(view, sem_logits=seg)
+        return lifted, depth, (raw, association), evidence
 
     def _encode(self, inputs, image_window=None):
         images, geometry, frame_to_key, poses = frame_geometry(inputs)
@@ -57,7 +71,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
                 lifted, depth, raw, evidence = image_window.lift(
                     self, image, geometry[i], i, self._project)
             if i == 0:
-                key_depth, key_seg, key_evidence = depth, raw, evidence
+                key_seg, assignment = raw
+                key_depth, key_evidence = depth, evidence
             else:
                 lifted = self.shift_feature(lifted, [frame_to_key[:, 0], frame_to_key[:, i]], bda)
             features.append(lifted[:, :channels])
@@ -69,12 +84,17 @@ class PriorOcc4DNext(PriorOcc4DLite):
         if self.forecaster.track_gain:
             matches = self.transport(features, priors)
             features, temporal = self.transport.fuse(features, priors, matches)
+        # The current 3D encoder sees the joint distribution even if the
+        # trajectory module has no match. Empty columns have no residual.
+        if self.direct_prior:
+            features[0] = features[0] + self.semantic_bev(priors[0])
         levels = self.img_bev_encoder_backbone(torch.cat(features, dim=1))
         bev, context = self.img_bev_encoder_neck(levels, return_context=True)
         if not self.direct_prior:
             empty = bev.new_zeros(bev.size(0), key_seg.size(1), *bev.shape[-2:])
             priors = [empty, empty]
-        motion = (priors, poses[:, 2], poses[:, 0], bda, matches, (context, temporal), key_evidence)
+        motion = (priors, poses[:, 2], poses[:, 0], bda, matches, (context, temporal),
+                  key_evidence, assignment)
         return bev, key_depth, key_seg, motion
 
     def _decode(self, bev, motion, audit=None):
@@ -99,3 +119,33 @@ class PriorOcc4DNext(PriorOcc4DLite):
             losses['loss_semantic_overlap'] = self.overlap_weight * semantic_overlap(
                 logits, labels, mask)
         return losses
+
+    def _surface_training(self, seg, motion, logits, batch, losses):
+        pairs = batch['gt_surface_pairs']
+        surface, index = batch['gt_surface'], batch['gt_surface_index']
+        near_depth, far_depth, far_label, far_index = pairs.unbind(-1)
+        near = conditional_logits(seg, motion[7], near_depth)
+        far = conditional_logits(seg, motion[7], far_depth)
+        seg_cfg = self.semantic_injector.loss_2d_seg or {}
+        losses['loss_2d_seg'] = seg_cfg.get('loss_weight', 1.) * surface_ce(
+            near, surface, batch['gt_semantic_2d_history'][:, 0], second=(far, far_label))
+        losses['surface_coverage'] = (surface != 255).float().mean()
+        b = logits.shape[0]
+        # Concatenate endpoints within each batch item, never across scenes.
+        images = torch.cat((near.reshape(b, -1, *near.shape[1:]),
+                            far.reshape(b, -1, *far.shape[1:])), 1).flatten(0, 1)
+        labels = torch.cat((surface, far_label), 1)
+        indices = torch.cat((index, far_index), 1)
+        losses['loss_prior_surface'] = self.static_weight * static_surface_loss(
+            images, logits, labels, indices, tuple(range(17)))
+        boundary, diagnostics = boundary_objective(
+            near, far, logits, surface, index, pairs, batch['gt_free_index'])
+        losses['loss_boundary'] = self.static_weight * boundary
+        losses.update(diagnostics)
+        if self.current_only or not self.protect_surface:
+            return logits
+        source, count = forecast_source(
+            logits, images, labels, indices, batch['voxel_semantics'],
+            batch['mask_camera'], self.gradient_audit)
+        losses['protected_sites'] = logits.new_tensor(float(count))
+        return source

@@ -18,6 +18,7 @@
 | 我想… | 用这个 |
 |---|---|
 | 启动 4D-next 主模型 | `bash tools/run_4d_next.sh train`，自动运行 `check_4d_next.py` |
+| 评估当前 3D 占用 | `bash tools/run_4d_next.sh 3d` 使用原始验证集，不读未来标签 |
 | 复现旧完整版 | `bash tools/run_4d_full.sh help`，SCMF + PCF 的 1/2/3 秒协议 |
 | 独立检查历史语义匹配 | `python tools/eval/probe_next.py --steps 60 --batches 24 --seed 50103000`，CPU 合成场景 |
 | 生成训练所需的 info / 伪标签 | `create_data_bevdet.py`、`generate_2d_seg_labels.py`、`create_4d_forecast_infos.py` |

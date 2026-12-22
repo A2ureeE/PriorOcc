@@ -2,7 +2,7 @@
 import torch
 
 
-def height_contrast(points, depth, semantic, column, grid, levels):
+def height_contrast(points, depth, semantic, column, grid, levels, association=None):
     """Gather a bounded number of high-mass samples from each key-frame ray.
 
     points: [B,N,D,h,w,3] in augmented ego metres, before BEV pooling.
@@ -26,6 +26,10 @@ def height_contrast(points, depth, semantic, column, grid, levels):
     ids = (((batch * nx + x) * ny + y) * levels + z).masked_fill(~valid, 0)
     ids, inverse = torch.unique(ids.flatten(), return_inverse=True)
     rays = semantic.float().permute(0, 2, 3, 1).reshape(b, n, 1, h, w, classes)
+    if association is not None:
+        rank = association.rank.reshape(b, n, d, h, w).gather(2, idx)
+        tilt = association.tilt.permute(0, 2, 3, 1).reshape(b, n, 1, h, w, classes)
+        rays = rays * (1 + rank[..., None] * tilt)
     # Remove the depth noise floor. A uniform ray has no resolved surface.
     weights = (prob - 1. / d).clamp_min(0) * valid
     evidence = (rays * weights[..., None]).reshape(-1, classes)

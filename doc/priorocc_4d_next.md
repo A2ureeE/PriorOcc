@@ -1,6 +1,6 @@
 # PriorOcc4D-next 单卡指南
 
-建议只训练 Next 一次。选择过去 1 秒三帧，在同一组前置语义上同时做当前帧历史融合和未来运动预测。使用 [Cam4DOcc 官方代码](https://github.com/haomo-ai/Cam4DOcc) 的三帧观测和四帧未来设置，时间点可见[论文](https://openaccess.thecvf.com/content/CVPR2024/papers/Ma_Cam4DOcc_Benchmark_for_Camera-Only_4D_Occupancy_Forecasting_in_Autonomous_Driving_CVPR_2024_paper.pdf)。仍用 Occ3D 的网格、语义类别、相机掩码和每个未来时刻的自车坐标系，不能直接对比论文成绩。
+**主指标为当前帧 3D mIoU。** 本次更新的[深度与类别联合分配、边界监督和训练保护](joint_3d.md)都在同一套 Next 中。建议只训练 Next 一次。选择过去 1 秒三帧，在同一组前置语义上同时做当前帧历史融合和未来运动预测。使用 [Cam4DOcc 官方代码](https://github.com/haomo-ai/Cam4DOcc) 的三帧观测和四帧未来设置，时间点可见[论文](https://openaccess.thecvf.com/content/CVPR2024/papers/Ma_Cam4DOcc_Benchmark_for_Camera-Only_4D_Occupancy_Forecasting_in_Autonomous_Driving_CVPR_2024_paper.pdf)。仍用 Occ3D 的网格、语义类别、相机掩码和每个未来时刻的自车坐标系，不能直接对比论文成绩。
 
 ## 在租用的 Linux 上启动
 
@@ -20,7 +20,8 @@ bash tools/run_4d_next.sh train
 | 只准备 2 秒索引，无需训练 | `bash tools/run_4d_next.sh prepare` |
 | 仅检查一批，正常训练会自动做 | `bash tools/run_4d_next.sh check` |
 | 从已有完整轮次继续，恢复优化器和配对 EMA | `bash tools/run_4d_next.sh resume` |
-| 评估第 3 轮 EMA，默认全量 | `bash tools/run_4d_next.sh eval` |
+| 首先评估第 3 轮 EMA 的当前帧 3D，原始验证集 | `bash tools/run_4d_next.sh 3d` |
+| 评估 4D，默认使用满足预测条件的验证集子集 | `bash tools/run_4d_next.sh eval` |
 | 按需只评 100 帧或指定检查点 | `bash tools/run_4d_next.sh eval 100 work_dirs/priorocc_4d_next/epoch_2_ema.pth` |
 
 输出默认在 `work_dirs/priorocc_4d_next/`。用环境变量 `INIT` 指定初始 ep10 EMA 路径，用 `WORK_DIR` 指定输出目录，后续命令保持相同目录。已有检查点时 `train` 会退出。每轮保存，轮中中断只能从上一完整轮次继续。评测另外启动，训练不会自动跑多组对照。无参数时只显示帮助。
@@ -35,7 +36,7 @@ bash tools/run_4d_next.sh train
 
 **能否让同一份相机语义证据同时决定体素属于什么、过去哪个位置值得信任，以及未来该向哪里移动？** 旧 PCF 以局部窗口搜索，方向相反的候选可能抵消。原 Track 依赖每类预设速度尺度和中间帧支持。Next 主路径移除了这两套匹配器。
 
-1. **从相机到高度。** 2D 类别分布先进入图像特征与深度分支。每个相机利用其他相机的类别高度分布校准深度，17 类随深度一起投影，用实测表面纠正训练伪标签。推理只读相机、标定和已有位姿。
+1. **从相机到高度。** 2D 类别分布先进入图像特征与深度分支。每个相机利用其他相机的类别高度分布校准深度，17 类以保持两侧边缘分布的联合概率投影。用实测表面纠正训练伪标签，复用同一图像块中不同像素的近远两类表面，增加前后类别交换对照和表面与已确认空闲点对照。推理只读相机、标定和已有位姿。
 2. **从整柱到体素。** [高度校正](../projects/mmdet3d_plugin/models/model_utils/voxel_contrast.py) 复用射线几何，每条射线只取四个高概率深度点。比较具体高度和整个 BEV 柱的类别分布，以深度支持和类别间隔降低不可靠证据的权重。17 个可学习增益从零开始。校正固定最大非空分数和空闲分数，只在非空类间重排。整体训练仍可改变占用几何。当前帧引入 0.075 倍宏平均对数软 IoU 损失，只有可见且有真值的非空类进入平均。
 3. **从两帧历史找对应。** [共享匹配网络](../projects/mmdet3d_plugin/models/model_utils/semantic_history.py) 在自车对齐后从每个非空类取最多 32 个峰，再用局部语义质心细化坐标。分别搜索两帧历史同类候选，每个样本上限为 34,816 个候选对。双向匹配结合图像特征、语义分布、时间差和位移，允许无匹配。用全类别共享的可学习尺度惩罚远距离巧合，没有固定搜索半径。离散选峰不求导，匹配分数和连续运动参与反向传播。
 4. **让历史和未来共用证据。** 融合局部状态和全场景加权汇总，学习两次匹配的可信度、静止与运动的相对权重及加速度。以置信度加权拟合速度，用两段观测的分歧和同位置语义支持抑制抖动。历史特征从匹配位置读取，按证据与原特征融合，参与当前 BEV 编码。一帧缺失仍能利用另一帧。缺乏两帧匹配时保留原自车对齐输入。
@@ -56,7 +57,7 @@ bash tools/run_4d_next.sh vru 200
 
 ## 参数和实际成本
 
-`python tools/eval/probe_next_budget.py` 统计四步残差头 83,064 个参数，匹配、运动和历史融合 3,399 个，加上高度校正 17 个，共 86,480 个。P0 残差头为 89,592 个。复用 FPN 上采样前的 512×100×100 特征，残差头卷积从 2.089 降至 1.519 GMAC，输入拼接张量从 44.25 降至 20.94 MiB。这里未计算新增的语义匹配、历史重采样、17 类运输和稀疏体素校正，无法由此推算整体速度或显存。
+`python tools/eval/probe_next_budget.py` 统计四步残差头 83,064 个参数，匹配、运动和历史融合 3,399 个，加上高度校正 17 个，另有深度类别分配 1,105 个和当前帧语义投影 1,088 个，共 88,673 个。P0 残差头为 89,592 个。复用 FPN 上采样前的 512×100×100 特征，残差头卷积从 2.089 降至 1.519 GMAC，输入拼接张量从 44.25 降至 20.94 MiB。这里未计算新增的 17 通道池化、当前语义投影、语义匹配、历史重采样、17 类运输和稀疏体素校正，无法由此推算整体速度或显存。
 
 `bash tools/run_4d_next.sh verify 8` 逐体素核对缓存输出，`bash tools/run_4d_next.sh stream 300` 用连续样本测时。固定模型、精度和数据流时，最多复用前两帧局部 BEV，像素和几何完全相同才命中。常规评测关闭缓存。
 
@@ -66,6 +67,7 @@ bash tools/run_4d_next.sh vru 200
 python -m pytest -q tests
 python tools/eval/probe_next.py --steps 60 --batches 24 --seed 50103000
 python tools/eval/probe_voxel_contrast.py
+python tools/eval/probe_3d_assignment.py
 ~~~
 
 [合成结果](next_cpu_results.txt) 中每种情形有 96 个样本，40×64 网格、两层高度、静止自车、理想当前分类、相同的零残差。测试只隔离语义运输。以未来类别图训练共享运动模块 60 步，不用真实运动标签。三类分别为自行车、摩托车、行人。不同情形复用相同随机起点，不能合并为独立样本。`old_track` 是旧稀疏规则，与 ep10 的 PCF 不同。`init` 和 `learned` 是同一模块训练前后。`wrong_ids` 只循环替换历史中这三个类别的身份，其他输入和权重固定。

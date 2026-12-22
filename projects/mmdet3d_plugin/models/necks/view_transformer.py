@@ -235,7 +235,7 @@ class LSSViewTransformer(BaseModule):
         self.interval_starts = interval_starts.int().contiguous()
         self.interval_lengths = interval_lengths.int().contiguous()
 
-    def voxel_pooling_v2(self, coor, depth, feat):
+    def voxel_pooling_v2(self, coor, depth, feat, association=None):
         """
         Args:
             coor: (B, N, D, fH, fW, 3)
@@ -271,6 +271,17 @@ class LSSViewTransformer(BaseModule):
         bev_feat = bev_pool_v2(depth, feat, ranks_depth, ranks_feat, ranks_bev,
                                bev_feat_shape, interval_starts,
                                interval_lengths)    # (B, C, Dz, Dy, Dx)
+        if association is not None:
+            # Second separable term shares exactly the same geometry and
+            # sorted points. Only 17 class channels need a correction.
+            b, n, d, h, w = depth.shape
+            tilt = association.tilt.reshape(b, n, 17, h, w).permute(0, 1, 3, 4, 2)
+            correction = bev_pool_v2(
+                depth * association.rank.reshape_as(depth), feat[..., -17:] * tilt,
+                ranks_depth, ranks_feat, ranks_bev, (*bev_feat_shape[:-1], 17),
+                interval_starts, interval_lengths)
+            updated = (bev_feat[:, -17:] + correction).clamp_min(0)
+            bev_feat = torch.cat((bev_feat[:, :-17], updated), dim=1)
         # collapse Z
         if self.collapse_z:
             bev_feat = torch.cat(bev_feat.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
@@ -355,7 +366,8 @@ class LSSViewTransformer(BaseModule):
             self.init_acceleration_v2(coor)
             self.initial_flag = False
 
-    def view_transform_core(self, input, depth, tran_feat, static_prior=None, return_geometry=False):
+    def view_transform_core(self, input, depth, tran_feat, static_prior=None,
+                            return_geometry=False, ray_order=None, ray_sign=1.):
         """
         Args:
             input (list(torch.tensor)):
@@ -375,7 +387,7 @@ class LSSViewTransformer(BaseModule):
         B, N, C, H, W = input[0].shape
 
         # Lift-Splat
-        if return_geometry and self.accelerate:
+        if (return_geometry or ray_order is not None) and self.accelerate:
             raise ValueError('Returning sample coordinates requires live projection')
         if self.accelerate:
             feat = tran_feat.view(B, N, tran_feat.size(1), H, W)      # (B, N, C, fH, fW)
@@ -398,9 +410,16 @@ class LSSViewTransformer(BaseModule):
                                          self.grid_config['z'], self.height_strength,
                                          anonymous=self.anonymous_height,
                                          all_classes=self.all_height_classes)
+            association = None
+            if ray_order is not None:
+                from ..model_utils.ray_coupling import couple
+                score = ray_order(tran_feat[:, :self.out_channels]) * ray_sign
+                association = couple(depth, tran_feat[:, self.out_channels:], score)
             bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
-                tran_feat.view(B, N, tran_feat.size(1), H, W))      # (B, C*Dz(=1), Dy, Dx)
+                tran_feat.view(B, N, tran_feat.size(1), H, W), association)
+        if ray_order is not None:
+            return bev_feat, depth, coor if return_geometry else None, association
         if return_geometry:
             return bev_feat, depth, coor
         return bev_feat, depth
@@ -511,7 +530,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         return mlp_input
 
     def forward(self, input, stereo_metas=None, sem_logits=None,
-                pool_semantics=False, return_geometry=False):
+                pool_semantics=False, return_geometry=False, ray_order=None, ray_sign=1.):
         """
         Args:
             input (list(torch.tensor)):
@@ -546,6 +565,12 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             # Share geometry, sorting, pooling and depth gradients with LSS.
             # The last K channels contain the depth-weighted class masses.
             tran_feat = torch.cat((tran_feat, sem_prob), dim=1)
+        if ray_order is not None:
+            if not pool_semantics or sem_prob.size(1) != 17:
+                raise ValueError('Depth/class coupling requires 17 pooled semantic channels')
+            return self.view_transform_core(input, depth, tran_feat,
+                                            sem_prob if self.height_strength else None,
+                                            return_geometry, ray_order, ray_sign)
         if return_geometry:
             bev_feat, depth, points = self.view_transform_core(
                 input, depth, tran_feat, sem_prob if self.height_strength else None,
@@ -602,7 +627,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         return gt_depths.float()
 
     @force_fp32()
-    def get_depth_loss(self, depth_labels, depth_preds):
+    def get_depth_loss(self, depth_labels, depth_preds, surface_pairs=None):
         """
         Args:
             depth_labels: (B, N_views, img_h, img_w)
@@ -614,6 +639,9 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         # (B*N_views, D, fH, fW) --> (B*N_views, fH, fW, D) --> (B*N_views*fH*fW, D)
         depth_preds = depth_preds.permute(0, 2, 3,
                                           1).contiguous().view(-1, self.D)
+        if surface_pairs is not None:
+            from ..model_utils.ray_coupling import mixed_depth
+            depth_labels = mixed_depth(depth_labels, surface_pairs)
         fg_mask = torch.max(depth_labels, dim=1).values > 0.0
         depth_labels = depth_labels[fg_mask]
         depth_preds = depth_preds[fg_mask]

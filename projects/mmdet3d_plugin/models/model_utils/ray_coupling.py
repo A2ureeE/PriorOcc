@@ -1,0 +1,145 @@
+"""Depth/class association with fixed marginals, used before temporal fusion."""
+from typing import NamedTuple
+
+import torch
+import torch.nn.functional as F
+
+
+class Assignment(NamedTuple):
+    rank: torch.Tensor   # [BN,D,h,w] centred ordinal depth
+    tilt: torch.Tensor   # [BN,C,h,w] centred class preference
+
+
+def couple(depth, semantic, order):
+    """J(d,c) = p(d) q(c) (1 + rank(d) tilt(c)), without a D x C volume.
+
+    The expected sign of comparing d with a second draw from p is centred
+    under p. Centre the bounded preference under q too. Both factors have
+    absolute value <= 1. This preserves each marginal *before* grid clipping.
+    """
+    p = depth.float()
+    rank = (2 * p.cumsum(1) - p - 1).clamp(-1, 1)
+    bounded = order.float().tanh()
+    mean = (semantic.float() * bounded).sum(1, keepdim=True)
+    return Assignment(rank, (bounded - mean) / (1 + mean.abs()))
+
+
+def conditional_logits(seg, assignment, bins):
+    """Read only the labelled depths. Unknown bins retain the image prior."""
+    ranks = assignment.rank
+    bins = bins.reshape(len(seg), 1, *seg.shape[-2:]).long()
+    valid = (bins >= 0) & (bins < ranks.size(1))
+    rank = ranks.gather(1, bins.masked_fill(~valid, 0)) * valid
+    return seg.float() + (1 + rank * assignment.tilt).clamp_min(1e-6).log()
+
+
+def mixed_depth(target, pairs):
+    """Each annotated endpoint receives one vote in a mixed feature patch."""
+    near, far, _, _ = pairs.reshape(-1, 4).long().unbind(-1)
+    valid = (near >= 0) & (far > near) & (far < target.size(1))
+    # Retain the original depth target if the z-buffer does not agree.
+    valid &= target.gather(1, near.clamp(0, target.size(1)-1)[:, None])[:, 0] > 0
+    vote = .5 * valid.to(target.dtype)[:, None]
+    return (target * (1 - vote)).scatter_add(1, far.masked_fill(~valid, 0)[:, None], vote)
+
+
+def gather_voxels(logits, index):
+    flat = logits.flatten(1, 3)
+    ids = index.long().reshape(len(logits), -1).clamp(0, flat.size(1)-1)
+    return flat.gather(1, ids[..., None].expand(-1, -1, flat.size(-1))).float()
+
+
+def _margin(scores, label, other):
+    y = label.clamp(0, 17).long()[..., None]
+    alt = other.clamp(0, 17).long()[..., None]
+    return (scores.gather(-1, y) - scores.gather(-1, alt)).squeeze(-1)
+
+
+def boundary_objective(near_logits, far_logits, volume, surface, index, pairs, free):
+    """Test the measured assignment against swapping its labels.
+
+    Each pair compares the same two classes and locations. Class frequency
+    and a class-independent depth bias cancel in the odds. A second,
+    geometric comparison uses GT-confirmed free probes before the hit.
+    """
+    b = len(volume)
+    y = surface.reshape(b, -1).long()
+    far_bin, other, far_idx = pairs.reshape(b, -1, 4).long()[..., 1:].unbind(-1)
+    valid = (index.reshape(b, -1) >= 0) & (y >= 0) & (y < 17)
+    mask = valid & (far_bin >= 0) & (far_idx >= 0) & (other >= 0) & (other < 17) & (y != other)
+    # Unknown labels are never indexed as classes.
+    y = y.masked_fill(~valid, 0)
+    other = other.masked_fill(~mask, 0)
+    def patches(t):
+        return t.permute(0, 2, 3, 1).reshape(b, -1, 17)
+    a = gather_voxels(volume, index)
+    z = gather_voxels(volume, far_idx)
+    m2 = _margin(patches(near_logits), y, other) + _margin(patches(far_logits), other, y)
+    m3 = _margin(a, y, other) + _margin(z, other, y)
+    pair_count = mask.sum().float()
+    order = ((F.softplus(-m2) + F.softplus(-m3)) * mask).sum() * .5
+    # The current surface should be more occupied than measured empty
+    # points, even when both locations have the same category prior.
+    free = free.reshape(b, y.size(1), -1)
+    valid_free = (free >= 0) & valid[..., None]
+    empty = gather_voxels(volume, free).reshape(*free.shape, 18)
+    free_label = torch.full_like(y, 17)
+    pos = _margin(a, y, free_label)
+    neg = _margin(empty, y[..., None], free_label[..., None])
+    geometry = (F.softplus(neg - pos[..., None]) * valid_free).sum()
+    n = valid_free.sum().float()
+    # A singleton pair has the same denominator floor as one image.
+    loss = (order / pair_count.clamp_min(b) + geometry / n.clamp_min(b))
+    loss = loss / ((pair_count > 0).float() + (n > 0).float()).clamp_min(1)
+    metrics = dict(surface_pairs=pair_count.detach(), free_pairs=n.detach(),
+                   ray_order_correct=((m2.detach() > 0) & mask).sum().float(),
+                   voxel_order_correct=((m3.detach() > 0) & mask).sum().float())
+    return loss, metrics
+
+
+def project_future(grad, ids, labels):
+    """Minimum local change enforcing g_true <= g_free for gradient descent.
+
+    ids are unique flattened [B,X,Y,Z] indices. Preserve the gradient sum,
+    other classes and all unprotected sites. Never mutate the caller's grad.
+    """
+    fg = ids * 18 + labels
+    bg = ids * 18 + 17
+    g = grad.reshape(-1)
+    excess = .5 * (g[fg] - g[bg]).clamp_min(0)
+    out = g.clone()
+    out[fg] = g[fg] - excess
+    out[bg] = g[bg] + excess
+    return out.reshape_as(grad)
+
+
+def forecast_source(logits, image_scores, labels, indices, gt, visible, audit=None):
+    """Protect only confirmed, currently correct image/voxel surface hits.
+
+    This view is consumed solely by the future classifier. Current losses
+    and gradients into the trajectory and residual paths are unchanged.
+    """
+    b = len(logits)
+    with torch.no_grad():
+        index = indices.reshape(b, -1).long()
+        y = labels.reshape(b, -1).long()
+        count = gt[0].numel()
+        valid = (index >= 0) & (index < count) & (y >= 0) & (y < 17)
+        ids = index.clamp(0, count-1) + torch.arange(b, device=index.device)[:, None] * count
+        valid &= visible.reshape(-1).bool()[ids] & (gt.reshape(-1)[ids] == y)
+        top = image_scores.detach().topk(2, dim=1).values
+        valid &= (top[:, 0] > top[:, 1]).reshape(b, -1)
+        valid &= image_scores.argmax(1).reshape(b, -1) == y
+        valid &= gather_voxels(logits, index).argmax(-1) == y
+        ids = ids[valid].unique()
+        y = gt.reshape(-1)[ids].long()
+    source = logits.view_as(logits)
+    if source.requires_grad:
+        def protect(g):
+            if audit is not None:
+                rows = g.reshape(-1, 18)[ids]
+                conflict = rows.gather(1, y[:, None]).squeeze(-1) > rows[:, 17]
+                audit.update(protected=ids.numel(), conflicts=conflict.sum().detach())
+            return project_future(g, ids, y)
+        source.register_hook(protect)
+    return source, ids.numel()

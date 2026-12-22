@@ -23,7 +23,19 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
     """
 
     def __init__(self, *args, filter_invalid_forecast=True,
-                 use_forecast_history=False, expected_horizons=None, **kwargs):
+                 use_forecast_history=False, expected_horizons=None,
+                 paired_surfaces=False, **kwargs):
+        if paired_surfaces:
+            # Patch a copy of the inherited train pipeline only. The
+            # inference dataset must never construct surface labels.
+            if kwargs.get('test_mode', False):
+                raise ValueError('Paired surface targets are training-only')
+            pipeline = [dict(t) for t in kwargs['pipeline']]
+            lift, = [t for t in pipeline if t['type'] == 'PointToMultiViewDepth']
+            collect, = [t for t in pipeline if t['type'] == 'Collect3D']
+            lift['paired_surfaces'] = True
+            collect['keys'] = [*collect['keys'], 'gt_surface_pairs']
+            kwargs['pipeline'] = pipeline
         self.expected_horizons = expected_horizons
         # Opt in so old checkpoints can still reproduce their evaluation.
         self.use_forecast_history = use_forecast_history

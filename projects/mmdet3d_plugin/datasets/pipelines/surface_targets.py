@@ -63,3 +63,47 @@ def free_probes(xyz, lidar_to_ego, bda, labels, visible, grid, distances=(.8, 1.
     cls, idx = _point_lookup(probes.reshape(-1, 3), lidar_to_ego, bda,
                              labels, visible, grid)
     return idx.masked_fill(cls != 17, -1).view_as(scale).masked_fill(scale <= 0, -1)
+
+
+def surface_pairs(uvd, classes, voxels, winner, size, stride, depth_bounds):
+    """Training only. Two *pixels* in one patch, never two hits on one pixel.
+
+    The old nearest return stays primary. Among the z-buffered pixels of
+    that patch take the closest other visible class in a farther depth bin.
+    Output [near bin, far bin, far class, far XYZ index]. Missing is -1.
+    """
+    h, w = size
+    lo, hi, step = depth_bounds
+    u, v = uvd[:, :2].round().long().unbind(1)
+    z = uvd[:, 2]
+    valid = (u >= 0) & (u < w) & (v >= 0) & (v < h) & (z >= lo) & (z < hi)
+    point = torch.where(valid)[0]
+    pixel = v * w + u
+    patch = v.div(stride, rounding_mode='floor') * (w // stride) + u.div(
+        stride, rounding_mode='floor')
+    bins = ((z - lo) / step).floor().long()
+    result = winner.new_full((*winner.shape, 4), -1)
+    if not point.numel():
+        return result
+
+    def closest(key, ids):
+        order = (key[ids].double() * (hi + 1.) + z[ids].double()).argsort()
+        ids = ids[order]
+        first = torch.ones_like(ids, dtype=torch.bool)
+        first[1:] = key[ids[1:]] != key[ids[:-1]]
+        return ids[first]
+
+    # Do not discard invalid classes before z-buffering: an unknown
+    # foreground pixel must still occlude its background return.
+    point = closest(pixel, point)
+    primary = winner.flatten()
+    known = (primary >= 0) & (classes[primary.clamp_min(0)] < 17)
+    result[..., 0].view(-1)[known] = bins[primary[known]]
+    near = primary[patch[point]]
+    other = ((near >= 0) & (classes[near] < 17) & (classes[point] < 17) &
+             (classes[near] != classes[point]) & (bins[point] > bins[near]) &
+             (pixel[point] != pixel[near]) & (voxels[point] >= 0))
+    far = closest(patch, point[other])
+    result.view(-1, 4)[patch[far], 1:] = torch.stack(
+        (bins[far], classes[far], voxels[far]), -1)
+    return result

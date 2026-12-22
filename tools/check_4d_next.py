@@ -14,7 +14,7 @@ def load_weights(model, path, resume):
     weights = {k[7:] if k.startswith('module.') else k: v for k, v in weights.items()}
     missing, extra = model.load_state_dict(weights, strict=False)
     missing = [k for k in missing if not k.endswith('num_batches_tracked')]
-    bad = [k for k in missing if resume or not (k.startswith(('forecaster.', 'transport.')) or k == 'xyz_gain')]
+    bad = [k for k in missing if resume or not (k.startswith(('forecaster.', 'transport.', 'ray_order.', 'semantic_bev.')) or k == 'xyz_gain')]
     if bad or (resume and (extra or 'optimizer' not in checkpoint)):
         raise ValueError(f'Incompatible checkpoint, missing {bad[:10]}, extra {extra[:10]}')
     print(f'Loaded {len(weights) - len(extra)} tensors, '
@@ -23,6 +23,8 @@ def load_weights(model, path, resume):
 
 def check_batch(model, batch):
     model.train()
+    if hasattr(model.module, 'gradient_audit'):
+        model.module.gradient_audit = {}
     output = model.train_step(batch, None)
     stats = output['log_vars']
     for t in (0.5, 1, 1.5, 2):
@@ -41,12 +43,18 @@ def check_batch(model, batch):
     # A single frame may contain no usable motion or height votes. A
     # zero gradient is legal in that case. No graph connection is not.
     for name, parameter in model.module.named_parameters():
-        if (name.startswith('transport.') or name == 'xyz_gain') and parameter.requires_grad:
+        if (name.startswith(('transport.', 'ray_order.', 'semantic_bev.')) or name == 'xyz_gain') and parameter.requires_grad:
             if parameter.grad is None:
                 raise RuntimeError(f'Disconnected semantic parameter {name}')
     norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 5.)
     if not torch.isfinite(norm):
         raise FloatingPointError('Non-finite training gradients')
+    audit = getattr(model.module, 'gradient_audit', None)
+    if audit is not None:
+        if 'conflicts' not in audit or 'loss_boundary' not in stats:
+            raise RuntimeError('Missing Next surface loss or future-gradient hook')
+        print(f"3D surface pairs={stats['surface_pairs']:.0f} free pairs={stats['free_pairs']:.0f} "
+              f"protected={audit['protected']} conflicts={int(audit['conflicts'])}")
     print(f'loss={loss.item():.4f} grad_norm={norm.item():.4f} '
           f'surface_coverage={stats["surface_coverage"]:.4f} '
           f'match_mass={stats["match_mass"]:.3f} forecast_metres={stats["forecast_metres"]:.3f}')
