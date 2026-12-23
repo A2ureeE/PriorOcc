@@ -112,7 +112,8 @@ def radial_mass(column, offset):
     return (samples*ratio[:, None]).sum(0, keepdim=True)
 
 
-def lift(points, p, q, context, association, raw=False, passage=None, offset=(0., 0.)):
+def lift(points, p, q, context, association, raw=False, passage=None, offset=(0., 0.),
+         joint_sides=False):
     """Two separable terms using the repository's CPU BEVPoolv2 operator."""
     xyz = points.view(-1, 3)
     ijk = ((xyz - xyz.new_tensor([-28., 0., -1.])) /
@@ -146,7 +147,12 @@ def lift(points, p, q, context, association, raw=False, passage=None, offset=(0.
             if passage == 'surface':
                 code = torch.zeros_like(semantic)
             else:
-                code = sim.ray.passage_code(reduce(sim.ray.surface_sides(p), q), passage == 'balancedgeo')
+                sides = reduce(sim.ray.surface_sides(p), q)
+                if joint_sides:
+                    # Apply the same linear signed window to J(d,c) as to p(d).
+                    sides = sides + reduce(sim.ray.surface_sides(p * association.rank),
+                                           q * association.tilt)
+                code = sim.ray.passage_code(sides, passage == 'balancedgeo')
         elif passage in ('signed', 'unsigned', 'direction', 'extent', 'rootsigned', 'rootdirection',
                          'masssigned', 'massdirection'):
             # An occluded bin carries context only. No occupied/free label
@@ -245,7 +251,8 @@ def train_order(seeds, perturbed):
 
 @torch.no_grad()
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
-            dense=False, depth_filter=None):
+            dense=False, depth_filter=None, prior_filter=None, order_sign=1., joint_sides=False,
+            within_cell=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
@@ -278,10 +285,14 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
             q = q.mean((-1, -2), keepdim=True).expand_as(q).contiguous()
         if depth_filter is not None:
             p = depth_filter(p, q)
+        if prior_filter is not None:
+            q = (q.log() + prior_filter(q)).softmax(1)
         registration = mode.split('-')[1] if '-' in mode else ''
         if registration in ('register', 'regional', 'spatial', 'adaptive', 'sharpen', 'align'):
             q = sim.ray.register_semantics(p, q, registration)
-        assoc, offsets = sim.ray.subcell_split(p, q)
+        assoc, offsets = sim.ray.subcell_split(p, q, sign=order_sign)
+        if within_cell is not None:
+            assoc = sim.ray._split(p, q, within_cell(seed, noise))
         if 'opposite' in mode:
             offsets = tuple(-value for value in offsets)
         if 'learned' in mode:
@@ -290,7 +301,8 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
         if 'independent' in mode:
             assoc = None
         passage = registration if mode in PASSAGE_MODES else None
-        feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode, passage=passage, offset=offset)
+        feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode, passage=passage,
+                            offset=offset, joint_sides=joint_sides)
         if mode == 'subcell-root-lean':
             feat[:, 2:] = sim.ray.surface_amplitude(feat[:, 2:])
         if not mode.endswith('-lean'):
@@ -342,7 +354,7 @@ class Readout(nn.Module):
         return vox.reclassify(score, evidence, self.gain)
 
 
-def fit(data, seed, steps, grouped=False, stratified=False):
+def fit(data, seed, steps, grouped=False, stratified=False, monitor=None):
     torch.manual_seed(seed)
     net = Readout(height=data.height is not None, width=data.features.size(-1), grouped=grouped)
     # Use core tensor operations so CPU-only installs need no optimizer extras.
@@ -373,6 +385,8 @@ def fit(data, seed, steps, grouped=False, stratified=False):
                 v.lerp_(w.grad.square(), .001)
                 lr = (.02 if w is net.gain else .004) * (1 - .999**step)**.5/(1-.9**step)
                 w.addcdiv_(m, v.sqrt()+1e-8, value=-lr)
+            if monitor is not None:
+                monitor(net, step)
     return net.eval()
 
 

@@ -191,6 +191,30 @@ def local_order(depth, semantic):
     return _local_moments(depth, semantic, False)[0]
 
 
+def subcell_preference(depth, semantic):
+    """Farther minus nearer probability for a class vs the rest of its cell.
+
+    Inputs [..., sites, bins] and [..., sites, classes] are nonnegative.
+    Semantic mass weights sites. Ignore sites with no depth. Within one
+    site use the product distribution. The antisymmetric comparison of
+    a class with itself vanishes, so one pooled depth CDF suffices.
+    """
+    if depth.shape[:-1] != semantic.shape[:-1] or depth.ndim < 2:
+        raise ValueError('Expected aligned spatial sites for depth and semantics')
+    p, q = depth.float(), semantic.float()
+    mass = p.sum(-1, keepdim=True)
+    p = p / mass.clamp_min(1e-12)
+    q = q * (mass > 0)
+    q = q / q.sum((-2, -1), keepdim=True).clamp_min(1e-12)
+    pooled = (p * q.sum(-1, keepdim=True)).sum(-2)
+    rank = 2*pooled.cumsum(-1) - pooled - pooled.sum(-1, keepdim=True)
+    site = (p * rank.unsqueeze(-2)).sum(-1, keepdim=True)
+    cross = (q * site).sum(-2)
+    freq = q.sum(-2)
+    denom = freq * (freq.sum(-1, keepdim=True) - freq)
+    return torch.where(denom > 1e-7, cross / denom.clamp_min(1e-7), 0.).clamp(-1., 1.)
+
+
 def subcell_split(depth, semantic, sign=1.):
     """Share one neighbourhood comparison for class and angular assignment."""
     preference, offsets = _local_moments(depth, semantic, True)
