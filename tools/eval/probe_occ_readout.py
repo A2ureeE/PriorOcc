@@ -109,7 +109,7 @@ def perturb(p, q, seed):
 
 def distort(q, seed, kind):
     """Independent evaluation corruptions. The estimator never sees these offsets."""
-    if kind not in ('drift', 'local', 'bias', 'jitter'):
+    if kind not in ('drift', 'local', 'bias', 'jitter', 'warp'):
         return q
     rng = torch.Generator().manual_seed(62039 + seed)
     if kind == 'bias':
@@ -126,6 +126,10 @@ def distort(q, seed, kind):
         lag += int(lag >= 4)
         delta = torch.tensor([lag % 3 - 1., lag // 3 - 1.])
     amount = 1. if kind != 'local' else torch.where(u < w//2, 1., -1.)
+    if kind == 'warp':
+        # A smooth, spatially varying displacement, independent in both axes.
+        field = 2*torch.rand((1, 2, 2, 3), generator=rng) - 1
+        delta = F.interpolate(field, (h, w), mode='bilinear', align_corners=True)[0]
     grid = torch.stack(((u+amount*delta[0]+.5)*2/w-1, (v+amount*delta[1]+.5)*2/h-1), -1)
     return F.grid_sample(q, grid[None], align_corners=False, padding_mode='border')
 
@@ -157,12 +161,16 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None):
             p, q, offset = perturb(p, q, seed)
             origin = points + F.pad(offset, (0, 1))
         ids, labels = visible_targets(s, offset)
-        q = distort(q, seed, noise)
+        if noise == 'shared':
+            # Shared calibration error is invisible to a relative alignment.
+            p, q = (distort(x, seed, 'drift') for x in (p, q))
+        else:
+            q = distort(q, seed, noise)
         if 'anonymous' in mode or noise == 'anonymous':
             # Preserve the class histogram while destroying spatial alignment.
             q = q.mean((-1, -2), keepdim=True).expand_as(q).contiguous()
         registration = mode.split('-')[1] if '-' in mode else ''
-        if registration in ('register', 'regional', 'sharpen', 'align'):
+        if registration in ('register', 'regional', 'spatial', 'adaptive', 'sharpen', 'align'):
             q = sim.ray.register_semantics(p, q, registration)
         assoc, offsets = sim.ray.subcell_split(p, q)
         if 'opposite' in mode:
@@ -320,7 +328,10 @@ def summarize(paths, output):
     for suffix in ('', '-lean'):
         for ref, candidate in (('', 'register'), ('', 'sharpen'), ('', 'align'),
                                ('sharpen', 'register'), ('align', 'register'),
-                               ('', 'regional'), ('register', 'regional'), ('sharpen', 'regional')):
+                               ('', 'regional'), ('register', 'regional'), ('sharpen', 'regional'),
+                               ('', 'spatial'), ('align', 'spatial'), ('spatial', 'regional'),
+                               ('', 'adaptive'), ('regional', 'adaptive'), ('sharpen', 'adaptive'),
+                               ('register', 'adaptive'), ('spatial', 'adaptive')):
             comparisons.append(('subcell' + ('-' + ref if ref else '') + suffix,
                                 'subcell-' + candidate + suffix))
     with output.open('w', newline='') as f:
@@ -354,7 +365,8 @@ def main():
                              'subcell-learned-lean', 'subcell-opposite-lean',
                              'subcell-register-lean', 'subcell-align-lean', 'subcell-sharpen-lean',
                              'subcell-register', 'subcell-align', 'subcell-sharpen',
-                             'subcell-regional', 'subcell-regional-lean'])
+                             'subcell-regional', 'subcell-regional-lean', 'subcell-spatial',
+                             'subcell-adaptive'])
     ap.add_argument('--train', type=int, default=48)
     ap.add_argument('--train-start', type=int, default=0)
     ap.add_argument('--perturbed', action='store_true',
@@ -364,7 +376,7 @@ def main():
     ap.add_argument('--steps', type=int, default=400)
     ap.add_argument('--seeds', type=int, default=3)
     ap.add_argument('--noise', choices=['clean', 'blur', 'shift', 'anonymous', 'jitter', 'drift',
-                                        'local', 'bias'], nargs='+', default=['clean'])
+                                        'local', 'bias', 'warp', 'shared'], nargs='+', default=['clean'])
     ap.add_argument('--output', type=Path)
     ap.add_argument('--summarize', type=Path, nargs='+', help='Make paired CSV from compatible result archives')
     args = ap.parse_args()

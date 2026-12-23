@@ -52,7 +52,7 @@ def test_sparse_evidence_and_constant_inputs_cannot_manufacture_alignment():
         ray.register_semantics(p, q, 'unknown')
 
 
-@pytest.mark.parametrize('mode', ['register', 'regional', 'align', 'sharpen'])
+@pytest.mark.parametrize('mode', ['register', 'regional', 'spatial', 'adaptive', 'align', 'sharpen'])
 def test_signed_contrast_never_erases_soft_labels_or_their_gradients(mode):
     torch.manual_seed(51)
     p = torch.randn(2, 11, 7, 8, requires_grad=True)
@@ -65,7 +65,7 @@ def test_signed_contrast_never_erases_soft_labels_or_their_gradients(mode):
     assert p.grad is None
 
 
-@pytest.mark.parametrize('mode', ['register', 'regional'])
+@pytest.mark.parametrize('mode', ['register', 'regional', 'adaptive'])
 def test_real_lift_uses_the_same_prior_in_height_pool_and_supervision(monkeypatch, mode):
     # Extract the real forward method to avoid importing the CUDA extensions.
     path = MODELS / 'necks/view_transformer.py'
@@ -115,3 +115,25 @@ def test_regional_consensus_recovers_opposing_offsets_away_from_the_seam():
     assert (out - q).abs().sum() < (obs - q).abs().sum()
     torch.testing.assert_close(ray.register_semantics(p[..., :1], q[..., :1], 'regional'),
                                ray.register_semantics(p[..., :1], q[..., :1], 'sharpen'))
+
+
+def test_restoration_responds_to_class_uncertainty_per_camera():
+    p, q, _ = displaced_views()
+    clean = q[:1]
+    diffuse = clean * .15 + .85/17
+    batch = torch.cat((clean, diffuse))
+    depth = p[:1].expand(2, -1, -1, -1)
+    out = ray.register_semantics(depth, batch, 'adaptive')
+    torch.testing.assert_close(out[:1], ray.register_semantics(p[:1], clean, 'spatial'))
+    torch.testing.assert_close(out[1:], ray.register_semantics(p[:1], diffuse, 'regional'))
+    assert not torch.allclose(out[1:], diffuse)
+
+
+def test_static_temporal_control_with_identical_history():
+    script = ROOT / 'tools/eval/probe_registration_history.py'
+    probe = SimpleNamespace(**runpy.run_path(str(script)))
+    matcher = probe.Temporal([.5, 1., 1.5, 2.], .4).eval()
+    a, b = probe.probe(61, matcher, ['adaptive'], ['clean', 'jitter'])
+    assert a['history_delta_m'] == a['proposal_delta_m'] == 0.
+    assert a['support'] == a['reference_support'] > 0
+    assert b['history_delta_m'] > 0 and b['reference_support'] == a['support']

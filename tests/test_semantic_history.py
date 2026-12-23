@@ -29,7 +29,7 @@ def sample():
 
 @pytest.mark.parametrize('local,lean,registration', [
     (False, False, None), (True, False, None), (True, True, None),
-    (True, False, 'register'), (True, False, 'regional')])
+    (True, False, 'register'), (True, False, 'regional'), (True, False, 'adaptive')])
 def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch, local, lean, registration):
     """Only replace the camera projection, encoder and classifier dependencies."""
     import runpy
@@ -49,6 +49,10 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
         model_args.update(lean_cfg['model'])
     if registration:
         model_args['prior_registration'] = registration
+    if registration == 'adaptive':
+        cfg = runpy.run_path(str(configs / 'priorocc-4d-next-register.py'))
+        assert cfg['_base_'] == ['./priorocc-4d-next-subcell.py']
+        assert cfg['model']['prior_registration'] == registration
 
     boost = model_args['occ_head']['dynamic_class_boost']
     assert boost == 1.

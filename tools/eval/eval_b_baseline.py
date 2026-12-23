@@ -43,6 +43,8 @@ ap.add_argument('--shift-prior', action='store_true',
                 help='Roll all front-end semantic logits by half a view before fusion and lifting')
 ap.add_argument('--flat-prior', action='store_true',
                 help='Replace each view’s spatial semantic logits with their channel-wise spatial means')
+ap.add_argument('--registration-control', choices=['off', 'align', 'sharpen', 'spatial', 'regional'],
+                help='Isolate per-camera semantic registration at fixed weights')
 ap.add_argument('--ego-only', action='store_true',
                 help='Zero learned corrections for the Lite rigid motion baseline')
 ap.add_argument('--reuse', action='store_true',
@@ -67,6 +69,11 @@ if a.current_only:
     a.forecast_history = False
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
+if a.registration_control and (cfg.model.type != 'PriorOcc4DNext' or
+        cfg.model.get('prior_registration') != 'adaptive' or any((
+            a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
+            a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse, a.flat_prior))):
+    ap.error('Measure registration alone on the register variant')
 if a.flat_prior and (cfg.model.type != 'PriorOcc4DNext' or any((
         a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
         a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse))):
@@ -123,7 +130,10 @@ if a.shift_prior and (a.no_direct_prior or a.ego_only or not is_compact):
 ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu',
-                strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control or a.flat_prior))
+                strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control
+                            or a.flat_prior or a.registration_control))
+if a.registration_control:
+    model.prior_registration = None if a.registration_control == 'off' else a.registration_control
 if a.flat_prior:
     if not model.semantic_injector.spatial_prior:
         ap.error('The supplied model already averages spatial priors')
@@ -321,6 +331,9 @@ if a.report:
                   semantic_split=local or view.get('semantic_split', False),
                   order_from_prior=local, subcell=subcell,
                   flat_prior=a.flat_prior,
+                  registration_control=a.registration_control,
+                  prior_registration=(None if a.registration_control == 'off' or a.no_direct_prior
+                                      or a.ego_only else a.registration_control or cfg.model.get('prior_registration')),
                   height_contrast=(cfg.model.type == 'PriorOcc4DNext' and
                                    cfg.model.get('use_height_contrast', True) and
                                    cfg.model.get('direct_prior', True)),

@@ -136,3 +136,14 @@ def test_reversing_offsets_and_changing_order_are_distinct_interventions():
     torch.testing.assert_close(fixed.features, learned.features)
     torch.testing.assert_close(fixed.target, reverse.target)
     assert not torch.equal(fixed.features[:, :2], reverse.features[:, :2])
+
+
+@pytest.mark.parametrize('kind', ['warp', 'local', 'bias', 'jitter', 'drift', 'shared'])
+def test_corrupted_inputs_never_move_the_reference_voxels(kind):
+    a = study.prepare([23], 'subcell', 'clean', perturbed=True)
+    b = study.prepare([23], 'subcell-adaptive', kind, perturbed=True)
+    torch.testing.assert_close(a.target, b.target)
+    torch.testing.assert_close(a.col, b.col)
+    if kind != 'shared':
+        torch.testing.assert_close(a.features[:, :2], b.features[:, :2])
+    assert not torch.equal(a.features[:, 2:], b.features[:, 2:])

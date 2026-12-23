@@ -323,7 +323,8 @@ def test_same_3d_inputs_can_be_reclassified_without_mass_changes(assign):
     assert not values[2:].any()
 
 
-@pytest.mark.parametrize('control', ['reverse', 'off', 'shift', 'local', 'subcell', 'center', 'flat'])
+@pytest.mark.parametrize('control', ['reverse', 'off', 'shift', 'local', 'subcell', 'center', 'flat',
+                                     'reg-off', 'reg-spatial'])
 def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatch, control):
     """Run the real evaluation loop with one fake data item and network."""
     import json
@@ -349,6 +350,8 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     using_local = control in ('subcell', 'center')
     cfg.model.img_view_transformer = Spec(order_from_prior=using_local, subcell=placed)
     cfg.model.use_height_contrast = control != 'flat'
+    if control.startswith('reg-'):
+        cfg.model.prior_registration = 'adaptive'
     def dataset(spec):
         assert spec.ann_file.endswith('example_val.pkl')
         assert not spec.filter_invalid_forecast and not spec.expected_horizons
@@ -359,11 +362,13 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     class Net(torch.nn.Module):
         img_view_transformer = Spec(depth_net=depth_net, order_from_prior=using_local, subcell=placed)
         semantic_injector = Spec(spatial_prior=True)
+        prior_registration = cfg.model.get('prior_registration')
         def cuda(self):
             return self
         def forward(self, voxel_audit=False, **kwargs):
             assert voxel_audit == (control != 'flat')
             assert self.semantic_injector.spatial_prior == (control != 'flat')
+            assert self.prior_registration == ('spatial' if control == 'reg-spatial' else None)
             assert self.img_view_transformer.order_from_prior == (using_local or control == 'local')
             assert self.img_view_transformer.subcell == (control == 'subcell')
             assert depth_net.use_semantic_gating == (control != 'off')
@@ -398,6 +403,8 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     report = tmp_path/'3d.json'
     flag = '--sgdm-control' if control in ('off', 'shift') else '--ray-control'
     flags = ['--flat-prior'] if control == 'flat' else ['--voxel-audit', flag, control]
+    if control.startswith('reg-'):
+        flags = ['--voxel-audit', '--registration-control', control[4:]]
     monkeypatch.setattr(sys, 'argv', ['eval', 'net.pth', '--current-only',
                                      '--surface-metrics', *flags, '--report', str(report)])
     runpy.run_path(str(root/'tools/eval/eval_b_baseline.py'))
@@ -407,6 +414,7 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     assert result['horizons_sec'] == []
     assert result['ray_control'] == (control if '--ray-control' in flags else None)
     assert result['flat_prior'] == (control == 'flat')
+    assert result['prior_registration'] == ('spatial' if control == 'reg-spatial' else None)
     assert result['height_contrast'] == (control != 'flat')
     assert result['order_from_prior'] == (using_local or control == 'local')
     assert result['subcell'] == (control == 'subcell')

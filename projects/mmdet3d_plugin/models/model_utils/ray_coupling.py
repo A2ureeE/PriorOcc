@@ -65,14 +65,15 @@ def _window_correlation(a, b, h, w):
 
 def register_semantics(depth, semantic, mode='register'):
     """Resample each prior before lifting. Return a class distribution per ray."""
-    if mode not in ('register', 'regional', 'align', 'sharpen'):
+    if mode not in ('register', 'regional', 'spatial', 'adaptive', 'align', 'sharpen'):
         raise ValueError('Unknown semantic registration mode')
     q = semantic.float()
     if mode != 'sharpen':
-        lag = semantic_lag(depth, q, regional=mode == 'regional')
+        regional = mode in ('regional', 'spatial', 'adaptive')
+        lag = semantic_lag(depth, q, regional=regional)
         n, c, h, w = q.shape
         padded = F.pad(q, (1, 1, 1, 1), mode='replicate')
-        if mode == 'regional':
+        if regional:
             tiles = padded.unfold(2, 3, 1).unfold(3, 3, 1)
             kernel = lag.reshape(n, 1, 3, 3, h, w).permute(0, 1, 4, 5, 2, 3)
             q = (tiles * kernel).sum((-1, -2))
@@ -82,13 +83,24 @@ def register_semantics(depth, semantic, mode='register'):
         # Some convolution backends introduce tiny negative values even
         # with nonnegative inputs. Remove them before computing local means.
         q = q.float().contiguous().clamp_min(0.)
-        if mode == 'align':
+        if mode in ('align', 'spatial'):
             return q / q.sum(1, keepdim=True).clamp_min(1e-12)
     # Invert one local averaging step. Use the positive continuation q^2/m
     # when m > q. It matches 2q-m in value and derivative at m=q and keeps
     # low-probability classes trainable instead of clipping them to zero.
     mean = F.avg_pool2d(q, 3, 1, 1, count_include_pad=False)
     restored = torch.where(q >= mean, 2*q - mean, q.square() / mean.clamp_min(1e-12))
+    if mode == 'adaptive':
+        # Compare within-ray class variance with squared inter-ray contrast
+        # averaged over the two image axes. Only extrapolate excess ambiguity.
+        with torch.no_grad():
+            def total(x):
+                return x.sum((1, 2, 3), keepdim=True)
+            uncertainty = total(q * (1 - q))
+            contrast = .5 * (total((q[..., 1:] - q[..., :-1]).square()) +
+                             total((q[..., 1:, :] - q[..., :-1, :]).square()))
+            amount = (uncertainty / contrast.clamp_min(1e-6) - 1.).clamp(0., 1.)
+        restored = torch.lerp(q, restored, amount)
     return restored / restored.sum(1, keepdim=True).clamp_min(1e-12)
 
 

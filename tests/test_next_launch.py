@@ -80,7 +80,7 @@ def test_next_launch_once_and_fail_before_training(launch, tmp_path):
 
 def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
     (tmp_path / 'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
-    for variant in ('split', 'no-sgdm', 'split-no-sgdm', 'local', 'subcell', 'subcell-lean'):
+    for variant in ('split', 'no-sgdm', 'split-no-sgdm', 'local', 'subcell', 'subcell-lean', 'register'):
         monkeypatch.setenv('NEXT_VARIANT', variant)
         out = launch('train')
         assert out.count('tools/train.py') == 1
@@ -108,6 +108,14 @@ def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
         assert '--surface-metrics' in out and 'priorocc-4d-next-subcell-lean.py' in out
     for mode in ('voxel-off', 'voxel-swap'):
         launch(mode, '8', 'init.pth', expected=1)
+    launch('3d-reg-off', '8', 'init.pth', expected=1)
+    monkeypatch.setenv('NEXT_VARIANT', 'register')
+    for mode in ('3d-reg-off', '3d-reg-align', '3d-reg-sharpen', '3d-reg-spatial',
+                 '3d-reg-regional', 'eval-reg-off'):
+        out = launch(mode, '8', 'init.pth')
+        assert '--registration-control ' + mode.split('-')[-1] in out
+        assert '--voxel-audit' in out and 'priorocc-4d-next-register.py' in out
+        assert ('--current-only' in out) == mode.startswith('3d')
     monkeypatch.setenv('NEXT_VARIANT', 'typo')
     launch('train', expected=1)
 
