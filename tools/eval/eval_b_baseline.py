@@ -3,6 +3,7 @@ from pathlib import Path
 from functools import partial
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval.check_4d import forecast_slots, surface_counts, VoxelAudit, VRU, current_report, interface_histograms
+from tools.eval.check_4d import pedestrian_ranges
 from mmcv import Config
 from mmcv.parallel import MMDataParallel, collate
 from mmcv.runner import load_checkpoint
@@ -212,6 +213,7 @@ if a.surface_metrics:
 if a.current_only:
     horizons, slots = [], []
     interfaces = np.zeros((2, 18, 18), dtype=np.int64)
+    pedestrian_bins = np.zeros((3, 18, 18), dtype=np.int64)
     scene_histograms = {}
     previous_hist = np.zeros((18, 18), dtype=np.int64)
 else:
@@ -264,6 +266,7 @@ with torch.no_grad():
                     scene_histograms.setdefault(scene_id, np.zeros_like(hist))[:] += hist - previous_hist
                     previous_hist = hist.copy()
             interfaces += interface_histograms(truth, seen, cur)
+            pedestrian_bins += pedestrian_ranges(truth, seen, cur)
             if res.get('occ_future'):
                 raise RuntimeError('The 3D-only path unexpectedly ran forecasting')
             n += 1
@@ -298,6 +301,10 @@ if n != len(idxs) or not n:
 current = current_report(cur_m.hist)
 print('CURRENT_3D', {k:v for k,v in current.items() if k != 'histogram'})
 if a.current_only:
+    current['pedestrian_by_radius_m'] = {
+        key: current_report(hist)['pedestrian']
+        for key, hist in zip(('under20', '20to30', '30plus'), pedestrian_bins)}
+    print('PEDESTRIAN_BY_RADIUS', current['pedestrian_by_radius_m'])
     for name, hist in zip(('semantic_boundary', 'occupied_free_boundary'), interfaces):
         current[name] = current_report(hist)
         print('CURRENT_3D', name, {k:v for k,v in current[name].items() if k != 'histogram'})
@@ -342,7 +349,7 @@ if a.report:
                   order_from_prior=local, subcell=subcell,
                   flat_prior=a.flat_prior,
                   passage_control=a.passage_control,
-                  root_prior=cfg.model.get('root_prior', False) and not (a.no_direct_prior or a.ego_only),
+                  surface_readout=None if a.no_direct_prior or a.ego_only else cfg.model.get('surface_readout'),
                   passage=(None if a.passage_control == 'off' or a.no_direct_prior or a.ego_only
                            else a.passage_control or cfg.model.get('passage')),
                   registration_control=a.registration_control,
@@ -352,6 +359,7 @@ if a.report:
                                    cfg.model.get('use_height_contrast', True) and
                                    cfg.model.get('direct_prior', True)),
                   horizons_sec=horizons, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
+                  future_pedestrians=[current_report(m.hist)['pedestrian'] for m in fut_m],
                   anonymous_history=a.anonymous_history, height_control=a.height_control,
                   voxel_control=a.voxel_control, voxel_audit=audit.report() if audit else None,
                   vru_classes=['bicycle', 'motorcycle', 'pedestrian'],

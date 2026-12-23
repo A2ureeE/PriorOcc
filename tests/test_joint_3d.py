@@ -312,8 +312,26 @@ def test_3d_confusion_separates_geometry_from_wrong_class():
     r = report(cm)
     assert (r['binary_iou'], r['class_accuracy_at_hits']) == (50., 80.)
     assert (r['missed_occupied'], r['false_occupied'], r['wrong_class']) == (2, 3, 1)
+    assert r['pedestrian'] == dict(iou=40., precision=400./7, recall=400./7, tp=4, fp=3, fn=3,
+                                   from_free=3, to_free=2)
+    assert report(cm * 0)['pedestrian']['precision'] is None
     assert r['miou'] == 20. and r['static6'] is None
     assert report(cm * 0)['binary_iou'] is None
+
+
+def test_pedestrians_by_radius_ignore_masked_and_invalid_voxels():
+    import numpy as np
+    ranges = runpy.run_path(str(PLUGIN.parents[1] / 'tools/eval/check_4d.py'))['pedestrian_ranges']
+    truth = np.full((200, 200, 1), 17, dtype=np.uint8)
+    seen = np.ones_like(truth)
+    pred = truth.copy()
+    truth[[100, 150, 195], 100, 0] = 7
+    pred[[100, 175, 195, 198], 100, 0] = 7
+    seen[195, 100, 0] = 0
+    truth[198, 100, 0] = 255
+    h = ranges(truth, seen, pred)
+    assert h.sum() == 3
+    assert h[0, 7, 7] == h[1, 7, 17] == h[2, 17, 7] == 1
 
 
 def test_interfaces_use_both_sides_once_and_never_cross_unknown_or_wrap():

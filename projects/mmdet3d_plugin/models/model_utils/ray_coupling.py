@@ -33,6 +33,17 @@ def surface_amplitude(prior):
     return (prior.float().clamp_min(0) + 1e-4).sqrt() - .01
 
 
+def class_surface(prior):
+    """Balance channels over XY while keeping the shape of each hit map.
+
+    The floor bounds the gain at eight for very rare or absent classes.
+    Neither the signed side context nor temporal probabilities are scaled.
+    """
+    p = prior.float()
+    power = p.square().mean((-2, -1), keepdim=True)
+    return p * (.08 * torch.rsqrt(power + 1e-4))
+
+
 def passage_code(mass, geometry_only=False):
     """Replace 'others' by the total. The omitted value is recoverable."""
     rest = torch.zeros_like(mass[:, 1:]) if geometry_only else mass[:, 1:]

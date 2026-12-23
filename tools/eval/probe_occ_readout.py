@@ -28,7 +28,7 @@ GRID = dict(x=[-28., 28., .4], y=[0., 40., .4], z=[-1., 5.4, 6.4])
 NFEAT = 19
 PASSAGE = ('repeat', 'distance', 'marginal', 'passage', 'unbounded', 'behind', 'radial',
            'histogram', 'two', 'signed', 'unsigned', 'direction', 'extent', 'rootsigned', 'rootdirection',
-           'masssigned', 'massdirection')
+           'masssigned', 'massdirection', 'balanced', 'surface', 'fixed', 'balancedgeo')
 PASSAGE_MODES = ['subcell-' + kind + '-lean' for kind in PASSAGE]
 
 
@@ -61,7 +61,7 @@ def visible_targets(s, offset=(0., 0.), sample_seed=None):
     return ids, target[ids]
 
 
-def volume_targets(seed, offset, varied=False):
+def volume_targets(seed, offset, varied=False, instances=False):
     """Score all voxel centres inside the view, including occluded interiors.
 
     No held-out ray depths, predicted estimates or distance samples define
@@ -76,12 +76,18 @@ def volume_targets(seed, offset, varied=False):
     ids = torch.where(mask.flatten())[0]
     x, y, z = x[mask], y[mask], z[mask]
     target = torch.full_like(ids, 17)
+    owner = torch.zeros_like(ids) if instances else None
     target[z == 0] = torch.where(x[z == 0].abs() < 5, 11, 13)
     target[y >= 38.8] = 15
     boxes = sorted(sim.oriented_objects(seed, varied), key=lambda b: -b[4])
-    for label, w, h, length, front, centre, c, s in boxes:
+    for i, (label, w, h, length, front, centre, c, s) in enumerate(boxes, 1):
         u, v = c*(x-centre)+s*(y-front), c*(y-front)-s*(x-centre)
-        target[(u.abs() <= .5*w) & (v >= 0) & (v < length) & (z <= h)] = label
+        inside = (u.abs() <= .5*w) & (v >= 0) & (v < length) & (z <= h)
+        target[inside] = label
+        if instances:
+            owner[inside] = i if label == 7 else 0
+    if instances:
+        return ids, target, owner
     return ids, target
 
 
@@ -135,6 +141,12 @@ def lift(points, p, q, context, association, raw=False, passage=None, offset=(0.
             code = torch.zeros_like(semantic)
         elif passage == 'radial':
             code = sim.ray.passage_code(radial_mass(column, offset))
+        elif passage in ('balanced', 'surface', 'fixed', 'balancedgeo'):
+            semantic = 2 * semantic if passage == 'fixed' else sim.ray.class_surface(semantic)
+            if passage == 'surface':
+                code = torch.zeros_like(semantic)
+            else:
+                code = sim.ray.passage_code(reduce(sim.ray.surface_sides(p), q), passage == 'balancedgeo')
         elif passage in ('signed', 'unsigned', 'direction', 'extent', 'rootsigned', 'rootdirection',
                          'masssigned', 'massdirection'):
             # An occluded bin carries context only. No occupied/free label
@@ -328,16 +340,27 @@ class Readout(nn.Module):
         return vox.reclassify(score, evidence, self.gain)
 
 
-def fit(data, seed, steps, grouped=False):
+def fit(data, seed, steps, grouped=False, stratified=False):
     torch.manual_seed(seed)
     net = Readout(height=data.height is not None, width=data.features.size(-1), grouped=grouped)
     # Use core tensor operations so CPU-only installs need no optimizer extras.
     params = list(net.parameters())
     moments = [(torch.zeros_like(w), torch.zeros_like(w)) for w in params]
-    counts = torch.bincount(data.target[:, 1], minlength=18).float()
+    sizes = torch.bincount(data.target[:, 1], minlength=18)
+    counts = sizes.float()
     weights = (counts.max() / counts.clamp_min(1)).sqrt()
+    if stratified:
+        # Sampling class c with probability proportional to sqrt(n_c),
+        # then a uniform row, targets the same full-data weighted mean.
+        pool = data.target[:, 1].argsort()
+        start = sizes.cumsum(0) - sizes
+        weights = None
     for step in range(1, steps+1):
-        rows = torch.randint(len(data.col), (1024,))
+        if stratified:
+            cls = torch.multinomial(counts.sqrt(), 1024, replacement=True)
+            rows = pool[start[cls] + (torch.rand(1024)*counts[cls]).long().minimum(sizes[cls]-1)]
+        else:
+            rows = torch.randint(len(data.col), (1024,))
         score = net(data, rows)
         loss = F.cross_entropy(score, data.target[rows, 1], weight=weights)
         net.zero_grad()
@@ -352,10 +375,19 @@ def fit(data, seed, steps, grouped=False):
 
 
 @torch.no_grad()
-def evaluate(net, data, disable_height=False):
+def evaluate(net, data, disable_height=False, range_reports=None, pedestrian_rows=None):
     pred = torch.cat([net(data, rows, disable_height).argmax(1)
                       for rows in torch.arange(len(data.col)).split(16384)])
     pairs = data.target[:, 1]*18 + pred
+    if pedestrian_rows is not None:
+        pedestrian_rows.append((pred[data.target[:, 1] == 7] == 7).numpy())
+    if range_reports is not None:
+        forward = data.col % (NY+2) - 1
+        band = (forward >= 50).long() + (forward >= 75).long()
+        by_range = np.stack([torch.bincount(x, minlength=3*324).view(3, 18, 18).numpy()
+                             for x in (band*324 + pairs).split(data.counts)])
+        range_reports.append(by_range)
+        return by_range.sum(1)
     return np.stack([torch.bincount(v, minlength=324).view(18, 18).numpy()
                      for v in pairs.split(data.counts)])
 
@@ -377,7 +409,13 @@ def metrics(hist):
     hit = hist[..., :17, :17].sum((-2, -1))
     miss = hist[..., :17, 17].sum(-1)
     false = hist[..., 17, :17].sum(-1)
+    ped = tp[..., 7]
+    predicted = hist[..., :, 7].sum(-1)
+    support = hist[..., 7, :].sum(-1)
     return dict(miou=iou.mean(-1), geometry=100*hit/np.maximum(hit+miss+false, 1),
+                ped_precision=100*ped/np.maximum(predicted, 1), ped_recall=100*ped/np.maximum(support, 1),
+                ped_tp=ped, ped_fp=predicted-ped, ped_fn=support-ped,
+                ped_from_free=hist[..., 17, 7], ped_to_free=hist[..., 7, 17],
                 recall=100*hit/np.maximum(hit+miss, 1), precision=100*hit/np.maximum(hit+false, 1),
                 missed=miss, false_fill=false, wrong_class=hit-tp[..., :17].sum(-1),
                 **dict(zip(NAMES, np.moveaxis(iou, -1, 0))))
@@ -398,14 +436,16 @@ def paired_metrics(base, candidate, draws=2048):
         hit = h[..., :17, :17].sum((-2, -1))
         union = h.sum(-2)[..., active] + h.sum(-1)[..., active] - tp
         occupied = hit + h[..., :17, 17].sum(-1) + h[..., 17, :17].sum(-1)
-        num = counts @ np.concatenate([tp, hit[..., None]], axis=-1).astype(float)
-        den = counts @ np.concatenate([union, occupied[..., None]], axis=-1).astype(float)
+        ped = h[..., 7, 7]
+        num = counts @ np.concatenate([tp, np.stack((hit, ped, ped), -1)], axis=-1).astype(float)
+        den = counts @ np.concatenate([union, np.stack((occupied, h[..., :, 7].sum(-1),
+                                                       h[..., 7, :].sum(-1)), -1)], axis=-1).astype(float)
         sample = (100*num/np.maximum(den, 1)).mean(axis=0)
-        return metrics(h.sum(1)), np.column_stack((sample[:, :-1].mean(1), sample[:, -1], sample[:, :-1]))
+        return metrics(h.sum(1)), np.column_stack((sample[:, :len(NAMES)].mean(1), sample))
     a, xs = collect(base)
     b, ys = collect(candidate)
     bounds = np.quantile(ys-xs, [.025, .975], axis=0)
-    interval = dict(zip(('miou', 'geometry', *NAMES), bounds.T.tolist()))
+    interval = dict(zip(('miou', *NAMES, 'geometry', 'ped_precision', 'ped_recall'), bounds.T.tolist()))
     return {k: dict(before=float(a[k].mean()), after=float(b[k].mean()),
                     delta=float((b[k]-a[k]).mean()), seeds=(b[k]-a[k]).tolist(),
                     interval=interval.get(k))
@@ -420,7 +460,8 @@ def summarize(paths, output):
             spec = json.loads(str(archive['args']))
             keys = tuple(spec[k] for k in ('train', 'test', 'steps', 'seeds', 'start')) + (
                 spec.get('train_start', 0), spec.get('perturbed', False), spec.get('random_free', False),
-                spec.get('grouped', False), spec.get('volume', False), spec.get('dense', False))
+                spec.get('grouped', False), spec.get('volume', False), spec.get('dense', False),
+                spec.get('stratified', False))
             if protocol is not None and keys != protocol:
                 raise ValueError('Incompatible training or evaluation protocol')
             protocol = keys
@@ -465,6 +506,9 @@ def summarize(paths, output):
     comparisons.append(('subcell-lean', 'subcell-root-lean'))
     comparisons.extend([('subcell-rootdirection-lean', 'subcell-rootsigned-lean'),
                         ('subcell-rootsigned-lean:geometry', 'subcell-rootsigned-lean')])
+    for mode in ('lean', 'root-lean', 'signed-lean', 'rootsigned-lean', 'surface-lean',
+                 'balancedgeo-lean', 'fixed-lean'):
+        comparisons.append(('subcell-' + mode, 'subcell-balanced-lean'))
     for mode in ('lean', 'signed-lean', 'rootsigned-lean', 'massdirection-lean', 'masssigned-lean:geometry'):
         comparisons.append(('subcell-' + mode, 'subcell-masssigned-lean'))
     for suffix in ('', '-lean'):
@@ -517,6 +561,10 @@ def main():
                     help='Train and score all in-frustum voxel centres with analytic solid labels')
     ap.add_argument('--dense', action='store_true',
                     help='Train and test with non-zero depth and semantic tails, also in clean scenes')
+    ap.add_argument('--stratified', action='store_true',
+                    help='Reduce minibatch count noise by sampling from the weighted training distribution')
+    ap.add_argument('--ranges', action='store_true',
+                    help='Report <20m, 20-30m and >=30m by forward grid coordinate')
     ap.add_argument('--side-audit', action='store_true',
                     help='Also evaluate trained signed weights with only side class identity removed')
     ap.add_argument('--train', type=int, default=48)
@@ -547,14 +595,18 @@ def main():
     for mode in args.modes:
         train = prepare(train_ids, mode, 'clean', args.perturbed, order_net, args.random_free,
                         args.volume, args.dense)
-        nets = [fit(train, seed, args.steps, args.grouped) for seed in range(args.seeds)]
+        nets = [fit(train, seed, args.steps, args.grouped, args.stratified) for seed in range(args.seeds)]
         del train
         for noise in args.noise:
             test = prepare(range(args.start, args.start+args.test), mode, noise, args.perturbed, order_net,
                            args.random_free, args.volume, args.dense)
             for disable in ((False, True) if test.height is not None else (False,)):
                 key = f'{mode}/{noise}/' + ('off' if disable else 'on')
-                data = np.stack([evaluate(net, test, disable) for net in nets])
+                bands = [] if args.ranges else None
+                data = np.stack([evaluate(net, test, disable, bands) for net in nets])
+                if bands is not None:
+                    for suffix, hist in zip(('near', 'middle', 'far'), np.stack(bands).transpose(2, 0, 1, 3, 4)):
+                        results[key.replace('/'+noise+'/', '/'+noise+'_'+suffix+'/')] = hist
                 results[key] = data
                 values = metrics(data.sum(1))
                 print(key, 'mIoU', values['miou'].round(3), 'mean',

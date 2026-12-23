@@ -14,6 +14,16 @@ SHARED = [1., 2.]
 VRU = (2, 6, 7)
 
 
+def pedestrian_ranges(target, visible, prediction, resolution=.4):
+    """Occ3D ego-centred horizontal distance. Only count pedestrian pairs."""
+    valid = visible.astype(bool) & (target >= 0) & (target < 18)
+    x, y, z = np.where(valid & ((target == 7) | (prediction == 7)))
+    radius = resolution * np.hypot(x + .5 - target.shape[0]/2, y + .5 - target.shape[1]/2)
+    group = np.searchsorted([20., 30.], radius, side='right')
+    codes = group*324 + 18*target[x, y, z].astype(np.int64) + prediction[x, y, z]
+    return np.bincount(codes, minlength=3*324).reshape(3, 18, 18)
+
+
 def interface_histograms(target, visible, prediction):
     """Both sides of 6-connected true boundaries, never across unknown space."""
     seen = visible.astype(bool) & (target >= 0) & (target < 18)
@@ -47,7 +57,14 @@ def current_report(hist):
     miss = int(hist[:17, 17].sum())
     false = int(hist[17, :17].sum())
     denom = hit + miss + false
+    ped_tp = int(tp[7])
+    support, predicted = int(hist[7].sum()), int(hist[:, 7].sum())
+    ped = dict(iou=group([7]), precision=100.*ped_tp/predicted if predicted else None,
+               recall=100.*ped_tp/support if support else None, tp=ped_tp,
+               fp=predicted-ped_tp, fn=support-ped_tp,
+               from_free=int(hist[17, 7]), to_free=int(hist[7, 17]))
     return dict(miou=group(range(17)), vru=group(VRU), static6=group(range(11, 17)),
+                pedestrian=ped,
                 binary_iou=100.*hit/denom if denom else None,
                 occupied_recall=100.*hit/(hit + miss) if hit + miss else None,
                 class_accuracy_at_hits=100.*correct/hit if hit else None,
@@ -158,8 +175,8 @@ def paired_current(base, candidate, draws=4096):
         union = (h.sum(1) + h.sum(2))[:, :17] - tp
         occupied = h[:, :17, :17].sum((1, 2))
         seen = h.sum((1, 2)) - h[:, 17, 17]
-        numerator = weights @ np.column_stack((tp, occupied))
-        denom = weights @ np.column_stack((union, seen))
+        numerator = weights @ np.column_stack((tp, occupied, tp[:, 7], tp[:, 7]))
+        denom = weights @ np.column_stack((union, seen, h[:, :, 7].sum(1), h[:, 7, :].sum(1)))
         iou = np.divide(100.*numerator, denom, out=np.full_like(denom, np.nan), where=denom > 0)
         def average(cols):
             values = iou[:, cols]
@@ -167,7 +184,8 @@ def paired_current(base, candidate, draws=4096):
             return np.nansum(values, 1) / np.where(support, support, np.nan)
         return h.sum(-1), dict(miou=average(slice(17)), binary_iou=iou[:, 17],
                                static6=average(slice(11, 17)), vru=average(list(VRU)),
-                               pedestrian=iou[:, 7], car=iou[:, 4], truck=iou[:, 10])
+                               pedestrian=iou[:, 7], car=iou[:, 4], truck=iou[:, 10],
+                               pedestrian_precision=iou[:, 18], pedestrian_recall=iou[:, 19])
     labels, old = score(base)
     other_labels, new = score(candidate)
     if not np.array_equal(labels, other_labels):

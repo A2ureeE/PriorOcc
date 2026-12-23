@@ -30,7 +30,7 @@ def sample():
 @pytest.mark.parametrize('local,lean,registration,passage_mode', [
     (False, False, None, None), (True, False, None, None), (True, True, None, None),
     (True, False, 'register', None), (True, False, 'regional', None), (True, False, 'adaptive', None),
-    (True, True, None, 'signed'), (True, True, None, 'distance')])
+    (True, True, None, 'signed'), (True, True, None, 'distance'), (True, True, None, 'balanced')])
 def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         monkeypatch, local, lean, registration, passage_mode):
     """Only replace the camera projection, encoder and classifier dependencies."""
@@ -51,7 +51,13 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         model_args.update(lean_cfg['model'])
     if registration:
         model_args['prior_registration'] = registration
-    if passage_mode:
+    balanced = passage_mode == 'balanced'
+    if balanced:
+        cfg = runpy.run_path(str(configs / 'priorocc-4d-next-balanced.py'))
+        assert cfg['_base_'] == ['./priorocc-4d-next-subcell-lean.py']
+        model_args.update(cfg['model'])
+        passage_mode = 'signed'
+    elif passage_mode:
         root_cfg = runpy.run_path(str(configs / 'priorocc-4d-next-root.py'))
         assert root_cfg['_base_'] == ['./priorocc-4d-next-subcell-lean.py']
         model_args.update(root_cfg['model'])
@@ -161,8 +167,9 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
             model.semantic_bev.weight.fill_(.1)
         base = model._semantic_residual(prior, None)
         torch.testing.assert_close(base, model._semantic_residual(prior, prior*0))
-        assert model.root_prior
-        torch.testing.assert_close(base, model.semantic_bev(ray.surface_amplitude(prior)))
+        assert model.surface_readout == ('balanced' if balanced else 'root')
+        transform = ray.class_surface if balanced else ray.surface_amplitude
+        torch.testing.assert_close(base, model.semantic_bev(transform(prior)))
         diff = model._semantic_residual(prior, prior) - base
         torch.testing.assert_close(diff[:, 0], -diff[:, 1])
         assert diff[:, 0].min() > 0

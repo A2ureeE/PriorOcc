@@ -114,6 +114,51 @@ def test_amplitude_and_fixed_weight_audit_keep_hits_and_signed_geometry():
     torch.testing.assert_close(signed.features, geometry.features)
 
 
+def test_class_surface_preserves_local_ratios_without_mixing_scenes():
+    p = torch.zeros(2, 17, 8, 10)
+    p[0, 7, 0, :2] = torch.tensor([.002, .0005])
+    p[1, 7] = .3
+    p.requires_grad_()
+    y = study.sim.ray.class_surface(p)
+    torch.testing.assert_close(y[0, 7, 0, 0], 4*y[0, 7, 0, 1])
+    assert (y <= 8*p).all() and not y[:, :7].any()
+    torch.testing.assert_close(y[0:1], study.sim.ray.class_surface(p[0:1]))
+    y[0].sum().backward()
+    assert not p.grad[1].any() and torch.isfinite(p.grad).all()
+
+
+def test_pedestrian_breakdown_and_distance_bins():
+    h = np.zeros((1, 2, 18, 18), dtype=int)
+    h[..., 7, 7], h[..., 7, 17], h[..., 7, 4] = 4, 2, 4
+    h[..., 17, 7], h[..., 6, 7] = 1, 3
+    m = study.paired_metrics(h, h, draws=8)
+    assert m['ped_precision']['before'] == 50 and m['ped_recall']['before'] == 40
+    assert m['ped_fp']['before'] == 8 and m['ped_from_free']['before'] == 2
+    assert m['ped_fn']['before'] == 12 and m['ped_to_free']['before'] == 4
+    data = study.prepare([6, 7], 'subcell-balanced-lean', 'clean', volume=True, dense=True)
+    net = study.fit(data, 1, 2, grouped=True, stratified=True)
+    buckets = []
+    h1 = study.evaluate(net, data, range_reports=buckets)
+    h2 = study.evaluate(net, data)
+    np.testing.assert_array_equal(h1, h2)
+    assert buckets[0].shape == (2, 3, 18, 18)
+    assert (buckets[0].sum((-1,-2)) > 0).all()
+
+
+def test_instance_coverage_respects_depth_order_and_scene_ids(monkeypatch):
+    coverage = runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                  'tools/eval/probe_pedestrian_coverage.py'))['coverage']
+    boxes = [(7, 1., 1.8, 1., 10., 0.), (4, 2., 1.3, 4., 9., 0.)]
+    monkeypatch.setitem(study.sim.oriented_objects.__globals__, 'objects', lambda seed: boxes)
+    ids, labels, owner = study.volume_targets(2, (0., 0.), instances=True)
+    assert torch.equal(labels == 7, owner > 0)
+    assert (owner[ids % study.NZ <= 5] == 0).all()
+    assert (owner > 0).any()
+    people = np.array([[10, 1, 5], [10, 1, 6], [11, 1, 50], [11, 2, 85]])
+    result = list(coverage(people, np.array([False, True, False, True])))
+    assert result == [(10, 1, 2.4, 2, 1), (11, 1, 20.2, 1, 0), (11, 2, 34.2, 1, 1)]
+
+
 def test_volume_targets_score_interior_and_free_with_no_observation(monkeypatch):
     target = study.volume_targets
     # A wide box blocks all the central rays to the smaller car.
