@@ -30,7 +30,7 @@ def sample():
 @pytest.mark.parametrize('local,lean,registration,passage_mode', [
     (False, False, None, None), (True, False, None, None), (True, True, None, None),
     (True, False, 'register', None), (True, False, 'regional', None), (True, False, 'adaptive', None),
-    (True, True, None, 'marginal'), (True, True, None, 'distance')])
+    (True, True, None, 'signed'), (True, True, None, 'distance')])
 def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         monkeypatch, local, lean, registration, passage_mode):
     """Only replace the camera projection, encoder and classifier dependencies."""

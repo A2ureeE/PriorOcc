@@ -248,7 +248,7 @@ class LSSViewTransformer(BaseModule):
         """
         if passage is not None and (association is None or not self.collapse_z or
                                     int(self.grid_size[2]) != 1 or
-                                    passage not in ('joint', 'distance', 'marginal')):
+                                    passage not in ('signed', 'distance', 'front')):
             raise ValueError('Passage requires coupled semantic pooling into a single BEV plane')
         ranks_bev, ranks_depth, ranks_feat, \
             interval_starts, interval_lengths = \
@@ -292,15 +292,12 @@ class LSSViewTransformer(BaseModule):
             updated = (bev_feat[:, -17:] + correction).clamp_min(0)
             pieces = [bev_feat[:, :-17], updated]
             if passage is not None:
-                from ..model_utils.ray_coupling import next_surface, passage_code
-                def ahead(x):
-                    return next_surface(x.flatten(0, 1)).reshape_as(x)
-                # Same sorted frustum. A visible class farther along this ray
-                # is evidence of passage here, never an extra surface hit.
-                reached = pool_classes(ahead(depth), classes)
-                if passage != 'marginal':
-                    reached = reached + pool_classes(ahead(ordered), preference)
-                pieces.append(passage_code(reached.clamp_min(0), passage == 'distance'))
+                from ..model_utils.ray_coupling import next_surface, passage_code, surface_sides
+                # Reuse sorted points. Only the surface term gets an order
+                # correction. The signed side information must survive pooling.
+                weights = next_surface if passage == 'front' else surface_sides
+                sides = pool_classes(weights(depth.flatten(0, 1)).reshape_as(depth), classes)
+                pieces.append(passage_code(sides, passage == 'distance'))
             bev_feat = torch.cat(pieces, dim=1)
         # collapse Z
         if self.collapse_z:

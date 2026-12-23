@@ -33,7 +33,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.passage = passage if self.direct_prior else None
         if self.passage is not None and (channels % 2 or not getattr(
                 self.img_view_transformer, 'order_from_prior', False) or
-                self.passage not in ('joint', 'marginal', 'distance')):
+                self.passage not in ('signed', 'front', 'distance')):
             raise ValueError('Passage needs a local assignment and an even number of channels')
         self.ray_order = None
         if not getattr(self.img_view_transformer, 'order_from_prior', False):

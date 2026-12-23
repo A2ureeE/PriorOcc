@@ -45,8 +45,8 @@ ap.add_argument('--flat-prior', action='store_true',
                 help='Replace each view’s spatial semantic logits with their channel-wise spatial means')
 ap.add_argument('--registration-control', choices=['off', 'align', 'sharpen', 'spatial', 'regional'],
                 help='Isolate per-camera semantic registration at fixed weights')
-ap.add_argument('--passage-control', choices=['off', 'distance', 'joint'],
-                help='Remove passage, keep only its strength or include class/depth ordering')
+ap.add_argument('--passage-control', choices=['off', 'distance', 'front'],
+                help='Remove side evidence, keep only signed geometry or keep only the visible side')
 ap.add_argument('--ego-only', action='store_true',
                 help='Zero learned corrections for the Lite rigid motion baseline')
 ap.add_argument('--reuse', action='store_true',
@@ -72,7 +72,7 @@ if a.current_only:
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
 if a.passage_control and (cfg.model.type != 'PriorOcc4DNext' or
-        cfg.model.get('passage') != 'marginal' or any((
+        cfg.model.get('passage') != 'signed' or any((
             a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
             a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse, a.flat_prior,
             a.registration_control, a.anonymous_history, a.voxel_audit))):

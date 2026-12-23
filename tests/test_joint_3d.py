@@ -211,7 +211,7 @@ def test_real_bev_pool_factorization_matches_dense_oracle_and_gradients(assign):
         torch.testing.assert_close(actual, oracle)
 
 
-@pytest.mark.parametrize('mode', ['joint', 'marginal', 'distance'])
+@pytest.mark.parametrize('mode', ['signed', 'front', 'distance'])
 def test_passage_matches_dense_joint_before_pool_and_in_backward(monkeypatch, mode):
     import sys
     monkeypatch.setitem(sys.modules, '_pass.models.model_utils.ray_coupling', ray)
@@ -237,14 +237,18 @@ def test_passage_matches_dense_joint_before_pool_and_in_backward(monkeypatch, mo
     out = pool(*inputs, passage=mode)
     torch.testing.assert_close(out[:, :19], pool(*inputs))
     joint = p[:, :, None] * q[:, None]
-    if mode != 'marginal':
-        joint = joint * (1 + assoc.rank[:, :, None] * assoc.tilt[:, None])
     mass = torch.stack([joint[:, i+1:i+5].sum((0, 1, 3, 4)) for i in range(7)], 1)
+    if mode != 'front':
+        mass -= torch.stack([joint[:, max(0, i-4):i].sum((0, 1, 3, 4)) for i in range(7)], 1)
     rest = mass[1:] if mode != 'distance' else torch.zeros_like(mass[1:])
     expected = torch.cat((mass.sum(0, keepdim=True), rest), 0) / 4
     code = out[0, 19:, 0]
     torch.testing.assert_close(code, expected)
-    assert code[:, -1].count_nonzero() == 0
+    assert code[0, 0] > 0
+    if mode == 'front':
+        assert code[:, -1].count_nonzero() == 0
+    else:
+        assert code[0, -1] < 0
     for a, b in zip(torch.autograd.grad(code.square().sum(), (p, q), retain_graph=True),
                     torch.autograd.grad(expected.square().sum(), (p, q))):
         torch.testing.assert_close(a, b, atol=2e-6, rtol=1e-5)
@@ -366,7 +370,7 @@ def test_same_3d_inputs_can_be_reclassified_without_mass_changes(assign):
 
 
 @pytest.mark.parametrize('control', ['reverse', 'off', 'shift', 'local', 'subcell', 'center', 'flat',
-                                     'reg-off', 'reg-spatial', 'pass-off', 'pass-distance', 'pass-joint'])
+                                     'reg-off', 'reg-spatial', 'pass-off', 'pass-distance', 'pass-front'])
 def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatch, control):
     """Run the real evaluation loop with one fake data item and network."""
     import json
@@ -394,7 +398,7 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     audit = control != 'flat' and not control.startswith('pass-')
     cfg.model.use_height_contrast = audit
     if control.startswith('pass-'):
-        cfg.model.passage = 'marginal'
+        cfg.model.passage = 'signed'
     if control.startswith('reg-'):
         cfg.model.prior_registration = 'adaptive'
     def dataset(spec):

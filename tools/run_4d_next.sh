@@ -37,7 +37,7 @@ case "$mode" in
         echo "Usage: bash tools/run_4d_next.sh prepare | check | train | resume | eval [limit=0] [checkpoint]"
         echo "3D full val: 3d [limit=0] [checkpoint]. Optional controls: 3d-independent, 3d-reverse"
         echo "Select NEXT_VARIANT=base (default), split, local, subcell, subcell-lean, register, passage, distance, no-sgdm or split-no-sgdm."
-        echo "For passage use {3d,eval}-pass-{off,distance,joint} with fixed weights. Train distance separately for a matched control."
+        echo "For passage use {3d,eval}-pass-{off,distance,front} with fixed weights. Train distance separately for a matched control."
         echo "For register, 3d-reg-{off,align,sharpen,spatial,regional} or eval-reg-off use fixed weights."
         echo "subcell-lean skips final XYZ correction. 3d-flat-prior and eval-flat-prior erase 2D spatial layout."
         echo "At fixed weights: 3d-subcell enables within-cell placement, 3d-center disables it."
@@ -87,7 +87,7 @@ case "$mode" in
         ;;
     3d|3d-independent|3d-reverse|3d-local|3d-subcell|3d-center|3d-sgdm-off|3d-sgdm-shift|3d-flat-prior|\
     3d-reg-off|3d-reg-align|3d-reg-sharpen|3d-reg-spatial|3d-reg-regional|eval-reg-off|\
-    3d-pass-off|3d-pass-distance|3d-pass-joint|eval-pass-off|eval-pass-distance|eval-pass-joint|\
+    3d-pass-off|3d-pass-distance|3d-pass-front|eval-pass-off|eval-pass-distance|eval-pass-front|\
     eval|eval-sgdm-off|eval-sgdm-shift|eval-flat-prior|verify|stream|voxel-off|voxel-swap)
         default=0
         if [[ "$mode" == verify ]]; then default=8; fi
