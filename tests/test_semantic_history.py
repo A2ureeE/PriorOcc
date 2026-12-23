@@ -27,8 +27,8 @@ def sample():
     return features, priors
 
 
-@pytest.mark.parametrize('local', [False, True])
-def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch, local):
+@pytest.mark.parametrize('local,lean', [(False, False), (True, False), (True, True)])
+def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch, local, lean):
     """Only replace the camera projection, encoder and classifier dependencies."""
     import runpy
     from types import SimpleNamespace as NS
@@ -41,6 +41,10 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
     for suffix in ('r50-lite', 'r50-prior', 'r50-height', 'next'):
         cfg = runpy.run_path(str(configs / f'priorocc-4d-{suffix}.py'))
         model_args.update(cfg['model'])
+    if lean:
+        lean_cfg = runpy.run_path(str(configs / 'priorocc-4d-next-subcell-lean.py'))
+        assert lean_cfg['_base_'] == ['./priorocc-4d-next-subcell.py']
+        model_args.update(lean_cfg['model'])
 
     boost = model_args['occ_head']['dynamic_class_boost']
     assert boost == 1.
@@ -63,6 +67,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
         def __call__(self, view, sem_logits, pool_semantics, return_geometry=False,
                      ray_order=None, ray_sign=1.):
             assert pool_semantics
+            assert not (lean and return_geometry)
             b, _, h, w = sem_logits.shape
             depth = sem_logits.new_zeros((b, 2, h, w))
             depth[:, 0] = 1.
@@ -116,6 +121,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
     patch('_next.detectors.priorocc_4d_lite', NS(PriorOcc4DLite=lite['PriorOcc4DLite']))
     detector = runpy.run_path(str(d / 'priorocc_4d_next.py'), run_name='_next.detectors.next')
     model = detector[model_args['type']](**model_args)
+    assert model.xyz_gain.requires_grad == (not lean)
     assert any(k.startswith('ray_order.') for k in model.state_dict()) != local
     f, p = sample()
     images = [torch.cat((x, c), 1).unsqueeze(1) for x, c in zip(f, p)]
@@ -151,11 +157,17 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
     assert all(x.grad is not None and torch.isfinite(x.grad).all() for x in f)
     assert 'conflicts' in model.gradient_audit and 'loss_boundary' in losses
     for name, param in model.named_parameters():
+        if lean and name == 'xyz_gain':
+            assert param.grad is None
+            continue
         assert param.grad is not None and torch.isfinite(param.grad).all(), name
     with torch.no_grad():
-        result = model.eval().simple_test(None, None, img=inputs, voxel_audit=True)
-    assert (result['occ_current'][0] == result['voxel_off'][0]).all()
-    assert (result['occ_current'][0] == result['voxel_swap'][0]).all()
+        result = model.eval().simple_test(None, None, img=inputs, voxel_audit=not lean)
+    if lean:
+        assert 'voxel_off' not in result and 'voxel_swap' not in result
+    else:
+        assert (result['occ_current'][0] == result['voxel_off'][0]).all()
+        assert (result['occ_current'][0] == result['voxel_swap'][0]).all()
     assert result['horizons_sec'] == [.5, 1., 1.5, 2.] and len(result['occ_future']) == 4
     torch.testing.assert_close(captured[0], captured[1])
     assert (captured[0][:, 1:, 12, 24] > 0).all()

@@ -38,7 +38,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         torch.nn.init.zeros_(self.semantic_bev.weight)
         # Zero start preserves the pretrained classifier. Keep the same
         # parameter layout for inference-time counterfactuals.
-        self.xyz_gain = torch.nn.Parameter(torch.zeros(17))
+        self.xyz_gain = torch.nn.Parameter(torch.zeros(17), requires_grad=self.use_height_contrast)
         if self.horizons_sec != [0.5, 1., 1.5, 2.]:
             raise ValueError('Next requires four 2 Hz targets')
 

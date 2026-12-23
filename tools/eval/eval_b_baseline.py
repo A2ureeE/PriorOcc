@@ -41,6 +41,8 @@ ap.add_argument('--no-tracks', action='store_true',
                 help='Disable only class motion proposals on a track checkpoint')
 ap.add_argument('--shift-prior', action='store_true',
                 help='Roll all front-end semantic logits by half a view before fusion and lifting')
+ap.add_argument('--flat-prior', action='store_true',
+                help='Replace each view’s spatial semantic logits with their channel-wise spatial means')
 ap.add_argument('--ego-only', action='store_true',
                 help='Zero learned corrections for the Lite rigid motion baseline')
 ap.add_argument('--reuse', action='store_true',
@@ -65,6 +67,10 @@ if a.current_only:
     a.forecast_history = False
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
+if a.flat_prior and (cfg.model.type != 'PriorOcc4DNext' or any((
+        a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
+        a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse))):
+    ap.error('Measure front-end spatial semantics separately on intact Next')
 if a.sgdm_control and (cfg.model.type != 'PriorOcc4DNext' or any((
         a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
         a.ego_only, a.no_tracks, a.anonymous_history, a.reuse, a.verify_reuse))):
@@ -86,6 +92,8 @@ if a.height_control:
     else:
         vt.anonymous_height = True
 audit = VoxelAudit() if a.voxel_audit else None
+if (audit or a.voxel_control) and not cfg.model.get('use_height_contrast', True):
+    ap.error('This model has no final XYZ correction to audit or modify')
 if audit and (cfg.model.type != 'PriorOcc4DNext' or a.voxel_control or a.no_direct_prior
               or a.ego_only or a.verify_reuse or a.profile):
     ap.error('Audit requires unprofiled Next inference without another voxel control')
@@ -115,7 +123,12 @@ if a.shift_prior and (a.no_direct_prior or a.ego_only or not is_compact):
 ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu',
-                strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control))
+                strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control or a.flat_prior))
+if a.flat_prior:
+    if not model.semantic_injector.spatial_prior:
+        ap.error('The supplied model already averages spatial priors')
+    model.semantic_injector.spatial_prior = False
+    print('FLAT_PRIOR per-view mean logits before fusion and lifting')
 if a.sgdm_control:
     net = model.img_view_transformer.depth_net
     if not net.use_semantic_gating or net.use_bidirectional_sgdm:
@@ -295,6 +308,10 @@ if a.report:
                   sgdm_control=a.sgdm_control,
                   semantic_split=local or view.get('semantic_split', False),
                   order_from_prior=local, subcell=subcell,
+                  flat_prior=a.flat_prior,
+                  height_contrast=(cfg.model.type == 'PriorOcc4DNext' and
+                                   cfg.model.get('use_height_contrast', True) and
+                                   cfg.model.get('direct_prior', True)),
                   horizons_sec=horizons, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
                   anonymous_history=a.anonymous_history, height_control=a.height_control,
                   voxel_control=a.voxel_control, voxel_audit=audit.report() if audit else None,

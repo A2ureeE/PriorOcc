@@ -6,7 +6,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
 case "${NEXT_VARIANT:-base}" in
     base) suffix="" ;;
-    split|no-sgdm|split-no-sgdm|local|subcell) suffix="-$NEXT_VARIANT" ;;
+    split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean) suffix="-$NEXT_VARIANT" ;;
     *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
 esac
 wd="${WORK_DIR:-work_dirs/priorocc_4d_next$suffix}"
@@ -36,7 +36,8 @@ case "$mode" in
     help|-h|--help)
         echo "Usage: bash tools/run_4d_next.sh prepare | check | train | resume | eval [limit=0] [checkpoint]"
         echo "3D full val: 3d [limit=0] [checkpoint]. Optional controls: 3d-independent, 3d-reverse"
-        echo "Select NEXT_VARIANT=base (default), split, local, subcell, no-sgdm or split-no-sgdm."
+        echo "Select NEXT_VARIANT=base (default), split, local, subcell, subcell-lean, no-sgdm or split-no-sgdm."
+        echo "subcell-lean skips final XYZ correction. 3d-flat-prior and eval-flat-prior erase 2D spatial layout."
         echo "At fixed weights: 3d-subcell enables within-cell placement, 3d-center disables it."
         echo "Use 3d-local to test local order at fixed learned Next weights."
         echo "Fixed-weight controls on a gated model: 3d-sgdm-off, 3d-sgdm-shift, eval-sgdm-off, eval-sgdm-shift"
@@ -82,7 +83,7 @@ case "$mode" in
         exec "$py" tools/eval/check_4d.py --vru "$wd/ep10_shared_${limit}.json" \
             "$wd/$(basename "$ckpt" .pth)_eval_${limit}.json"
         ;;
-    3d|3d-independent|3d-reverse|3d-local|3d-subcell|3d-center|3d-sgdm-off|3d-sgdm-shift|eval|eval-sgdm-off|eval-sgdm-shift|verify|stream|voxel-off|voxel-swap)
+    3d|3d-independent|3d-reverse|3d-local|3d-subcell|3d-center|3d-sgdm-off|3d-sgdm-shift|3d-flat-prior|eval|eval-sgdm-off|eval-sgdm-shift|eval-flat-prior|verify|stream|voxel-off|voxel-swap)
         default=0
         if [[ "$mode" == verify ]]; then default=8; fi
         if [[ "$mode" == stream ]]; then default=300; fi
@@ -92,15 +93,20 @@ case "$mode" in
         require_file "$ckpt"
         if [[ "$mode" == 3d* ]]; then
             require_file "${prefix}_val.pkl"
-            args=(--current-only --surface-metrics --voxel-audit)
+            args=(--current-only --surface-metrics)
         else
             require_file "${prefix}_val_forecast_2s.pkl"
             args=(--forecast-history --surface-metrics)
         fi
+        if [[ "$suffix" == -subcell-lean ]]; then
+            [[ "$mode" != voxel-* ]] || fail "This variant has no final XYZ correction"
+        elif [[ "$mode" == 3d* || "$mode" == eval* ]]; then
+            args+=(--voxel-audit)
+        fi
         mkdir -p "$wd"
         case "$mode" in
             3d-independent|3d-reverse|3d-local|3d-subcell|3d-center) args+=(--ray-control "${mode#3d-}") ;;
-            eval|eval-sgdm-*) args+=(--voxel-audit) ;;
+            3d-flat-prior|eval-flat-prior) args+=(--flat-prior) ;;
             verify)
                 [[ "$limit" != 1 ]] || fail "Verification needs overlapping frames"
                 args+=(--verify-reuse) ;;

@@ -80,7 +80,7 @@ def test_next_launch_once_and_fail_before_training(launch, tmp_path):
 
 def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
     (tmp_path / 'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
-    for variant in ('split', 'no-sgdm', 'split-no-sgdm', 'local', 'subcell'):
+    for variant in ('split', 'no-sgdm', 'split-no-sgdm', 'local', 'subcell', 'subcell-lean'):
         monkeypatch.setenv('NEXT_VARIANT', variant)
         out = launch('train')
         assert out.count('tools/train.py') == 1
@@ -100,6 +100,14 @@ def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
             assert '--shift-prior' not in out and '--no-direct-prior' not in out
             assert ('--current-only' in out) == (mode == '3d')
             assert f'init_{mode}-sgdm-{test}_8.json' in out
+    monkeypatch.setenv('NEXT_VARIANT', 'subcell-lean')
+    for mode in ('3d', '3d-center', '3d-independent', 'eval', '3d-flat-prior', 'eval-flat-prior'):
+        out = launch(mode, '8', 'init.pth')
+        assert '--voxel-audit' not in out
+        assert ('--flat-prior' in out) == mode.endswith('-flat-prior')
+        assert '--surface-metrics' in out and 'priorocc-4d-next-subcell-lean.py' in out
+    for mode in ('voxel-off', 'voxel-swap'):
+        launch(mode, '8', 'init.pth', expected=1)
     monkeypatch.setenv('NEXT_VARIANT', 'typo')
     launch('train', expected=1)
 
