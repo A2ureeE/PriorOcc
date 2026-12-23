@@ -28,14 +28,14 @@ GRID = dict(x=[-28., 28., .4], y=[0., 40., .4], z=[-1., 5.4, 6.4])
 NFEAT = 19
 
 
-def visible_targets(s):
+def visible_targets(s, offset=(0., 0.)):
     """Nearest visible surfaces and samples in front. Never label behind a hit."""
     x, y, d = sim.X[s.test_pixels], sim.Y[s.test_pixels], s.test_depth
     def project(z):
-        i = ((z*x + 28.)/.4).floor().long()
-        j = (z/.4).floor().long()
+        i = ((z*x + offset[0] + 28.)/.4).floor().long()
+        j = ((z + offset[1])/.4).floor().long()
         k = ((2.6 - z*y)/.4).floor().long()
-        valid = (i >= 0) & (i < NX) & (j >= 0) & (j < NY) & (k >= 0) & (k < NZ)
+        valid = (z > 0) & (i >= 0) & (i < NX) & (j >= 0) & (j < NY) & (k >= 0) & (k < NZ)
         return (((i*NY + j)*NZ + k).masked_fill(~valid, -1))
     hits, inv = project(d).unique(return_inverse=True)
     count = torch.bincount(17*inv+s.y, minlength=len(hits)*17).view(-1, 17)
@@ -94,21 +94,55 @@ def joint_height_evidence(*inputs):
     return ids, ratio * (pooled.sum(1, keepdim=True) > 0)
 
 
+def perturb(p, q, seed):
+    """Vary camera-to-grid phase, depth error and semantic blur in all fits."""
+    rng = torch.Generator().manual_seed(843105 + seed)
+    offset = .4 * torch.rand(2, generator=rng) - .2
+    bias = torch.randint(-1, 2, (1, 1, sim.H, sim.W), generator=rng)
+    index = torch.arange(sim.D)[None, :, None, None] + bias
+    blurred = torch.zeros_like(p)
+    for delta, weight in ((-1, .25), (0, .5), (1, .25)):
+        blurred.scatter_add_(1, (index + delta).clamp(0, sim.D-1), p * weight)
+    q = .5 * q + .5 * F.avg_pool2d(q, 3, 1, 1, count_include_pad=False)
+    return blurred, q, offset
+
+
+def train_order(seeds, perturbed):
+    """Use the existing supervised convolutional control on training scenes only."""
+    scenes = []
+    for seed in seeds:
+        s = sim.scene(seed)
+        if perturbed:
+            p, q, _ = perturb(s.p[None], s.q[None], seed)
+            s.p, s.q = p[0], q[0]
+        scenes.append(s)
+    return sim.train(scenes, steps=300)[-1].eval()
+
+
 @torch.no_grad()
-def prepare(seeds, mode, noise):
+def prepare(seeds, mode, noise, perturbed=False, order_net=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
     joint = mode.endswith('-joint')
     for j, seed in enumerate(seeds):
         s = sim.scene(seed)
-        ids, labels = visible_targets(s)
         p, q = sim.inputs([s], noise)
+        origin = points
+        offset = (0., 0.)
+        if perturbed:
+            p, q, offset = perturb(p, q, seed)
+            origin = points + F.pad(offset, (0, 1))
+        ids, labels = visible_targets(s, offset)
         if 'anonymous' in mode or noise == 'anonymous':
             # Preserve the class histogram while destroying spatial alignment.
             q = q.mean((-1, -2), keepdim=True).expand_as(q).contiguous()
         assoc, offsets = sim.ray.subcell_split(p, q)
-        xyz = sim.ray.place_within_cell(points, offsets) if mode.startswith('subcell') else points
+        if 'opposite' in mode:
+            offsets = tuple(-value for value in offsets)
+        if 'learned' in mode:
+            assoc = sim.ray.ordered_split(p, q, order_net(torch.cat((p, q), dim=1)))
+        xyz = sim.ray.place_within_cell(origin, offsets) if mode.startswith('subcell') else origin
         if 'independent' in mode:
             assoc = None
         feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode)
@@ -230,7 +264,7 @@ def summarize(paths, output):
         with np.load(path, allow_pickle=False) as archive:
             spec = json.loads(str(archive['args']))
             keys = tuple(spec[k] for k in ('train', 'test', 'steps', 'seeds', 'start')) + (
-                spec.get('train_start', 0),)
+                spec.get('train_start', 0), spec.get('perturbed', False))
             if protocol is not None and keys != protocol:
                 raise ValueError('Incompatible training or evaluation protocol')
             protocol = keys
@@ -250,7 +284,11 @@ def summarize(paths, output):
                    ('subcell-lean', 'subcell-raw-lean'), ('center-lean', 'subcell-raw-lean'),
                    ('center-raw-lean', 'subcell-raw-lean'),
                    ('subcell-anonymous-lean', 'subcell-lean'),
-                   ('subcell-independent-raw-lean', 'subcell-raw-lean')]
+                   ('subcell-independent-raw-lean', 'subcell-raw-lean'),
+                   ('center-learned-lean', 'subcell-learned-lean'),
+                   ('center-learned-lean', 'subcell-lean'),
+                   ('subcell-learned-lean', 'subcell-lean'),
+                   ('subcell-opposite-lean', 'subcell-lean')]
     with output.open('w', newline='') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(['noise', 'base', 'candidate', 'metric', 'before', 'after', 'delta',
@@ -278,9 +316,12 @@ def main():
                              'center-lean', 'subcell-lean', 'subcell-independent-lean',
                              'subcell-independent', 'subcell-independent-joint',
                              'subcell-raw-lean', 'center-raw-lean', 'subcell-independent-raw-lean',
-                             'subcell-anonymous-lean'])
+                             'subcell-anonymous-lean', 'center-learned-lean',
+                             'subcell-learned-lean', 'subcell-opposite-lean'])
     ap.add_argument('--train', type=int, default=48)
     ap.add_argument('--train-start', type=int, default=0)
+    ap.add_argument('--perturbed', action='store_true',
+                    help='Perturb depth, semantics and camera translation at train and test time')
     ap.add_argument('--test', type=int, default=64)
     ap.add_argument('--start', type=int, default=5000)
     ap.add_argument('--steps', type=int, default=400)
@@ -299,12 +340,14 @@ def main():
         ap.error('Require positive counts and disjoint training/validation scenes')
     torch.set_num_threads(1)
     results = {}
+    train_ids = range(args.train_start, args.train_start+args.train)
+    order_net = train_order(train_ids, args.perturbed) if any('learned' in m for m in args.modes) else None
     for mode in args.modes:
-        train = prepare(range(args.train_start, args.train_start+args.train), mode, 'clean')
+        train = prepare(train_ids, mode, 'clean', args.perturbed, order_net)
         nets = [fit(train, seed, args.steps) for seed in range(args.seeds)]
         del train
         for noise in args.noise:
-            test = prepare(range(args.start, args.start+args.test), mode, noise)
+            test = prepare(range(args.start, args.start+args.test), mode, noise, args.perturbed, order_net)
             for disable in ((False, True) if test.height is not None else (False,)):
                 key = f'{mode}/{noise}/' + ('off' if disable else 'on')
                 data = np.stack([evaluate(net, test, disable) for net in nets])

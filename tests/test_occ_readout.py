@@ -97,3 +97,42 @@ def test_paired_resampling_uses_whole_scenes_and_checks_labels():
     np.testing.assert_allclose(result['miou']['seeds'], [30./9]*2)
     with pytest.raises(ValueError, match='Mismatched'):
         study.paired_metrics(h, candidate[::-1] * 2)
+
+
+def test_perturbation_is_paired_and_preserves_class_and_depth_normalization():
+    sim = study.sim
+    p, q = sim.inputs([sim.scene(57)], 'clean')
+    noisy, blurred, offset = study.perturb(p, q, 57)
+    assert (offset.abs() <= .2).all() and not torch.equal(p, noisy)
+    assert not torch.equal(q, blurred)
+    torch.testing.assert_close(noisy.sum(1), p.sum(1))
+    torch.testing.assert_close(blurred.sum(1), q.sum(1))
+    base = study.prepare([57], 'center-lean', 'clean', perturbed=True)
+    candidate = study.prepare([57], 'subcell-lean', 'clean', perturbed=True)
+    torch.testing.assert_close(base.col, candidate.col)
+    torch.testing.assert_close(base.target, candidate.target)
+    assert not torch.equal(base.features, candidate.features)
+
+
+def test_collapsed_ray_has_no_placement_information():
+    sim = study.sim
+    p, q = sim.inputs([sim.scene(97)], 'clean')
+    p = torch.zeros_like(p).scatter_(1, p.argmax(1, keepdim=True), 1.)
+    a, offsets = sim.ray.subcell_split(p, q)
+    points, context = study.frustum()
+    moved = sim.ray.place_within_cell(points, offsets)
+    torch.testing.assert_close(points[0][p > 0], moved[0][p > 0], rtol=0, atol=0)
+    fixed, _ = study.lift(points, p, q, context, None)
+    placed, _ = study.lift(moved, p, q, context, a)
+    torch.testing.assert_close(fixed, placed, rtol=1e-5, atol=3e-6)
+
+
+def test_reversing_offsets_and_changing_order_are_distinct_interventions():
+    def zeros(inputs):
+        return torch.zeros_like(inputs[:, -17:])
+    fixed = study.prepare([3], 'subcell-independent-lean', 'clean')
+    learned = study.prepare([3], 'subcell-learned-lean', 'clean', order_net=zeros)
+    reverse = study.prepare([3], 'subcell-opposite-lean', 'clean')
+    torch.testing.assert_close(fixed.features, learned.features)
+    torch.testing.assert_close(fixed.target, reverse.target)
+    assert not torch.equal(fixed.features[:, :2], reverse.features[:, :2])
