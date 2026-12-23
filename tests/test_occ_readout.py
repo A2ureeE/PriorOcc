@@ -1,0 +1,99 @@
+"""Guard the CPU study against target leakage and axis/metric mistakes."""
+from pathlib import Path
+import runpy
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import torch
+import torch.nn.functional as F
+
+
+study = SimpleNamespace(**runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                           'tools/eval/probe_occ_readout.py')))
+
+
+def test_surface_outranks_free_conflicting_labels_are_unknown():
+    # Three almost horizontal rays hit the same voxel at 10m or 10.8m.
+    # The nearest voxel is also sampled as free on the longer ray.
+    pixels = torch.zeros_like(study.sim.X, dtype=torch.bool)
+    pixels[40, 176:179] = True
+    s = SimpleNamespace(test_pixels=pixels, test_depth=torch.tensor([10.1, 10.1, 10.9]),
+                        y=torch.tensor([4, 4, 10]))
+    ids, labels = study.visible_targets(s)
+    assert (labels == 4).sum() == (labels == 10).sum() == 1
+    assert (labels == 17).any()
+    assert (ids // study.NZ % study.NY).max() == 27
+    s.y[0] = 7
+    tied, _ = study.visible_targets(s)
+    assert not torch.isin(ids[labels == 4], tied).any()
+
+
+def test_factorized_projection_matches_explicit_joint():
+    sim = study.sim
+    s = sim.scene(51)
+    assert (torch.bincount(s.cell) == 24).all()
+    p, q = sim.inputs([s], 'clean')
+    a, offsets = sim.ray.subcell_split(p, q)
+    points, context = study.frustum()
+    points = sim.ray.place_within_cell(points, offsets)
+    features, column = study.lift(points, p, q, context, a)
+    d, v, u = torch.where(p[0] > 0)
+    joint = p[0, d, v, u, None] * q[0, :, v, u].T * (
+        1 + a.rank[0, d, v, u, None] * a.tilt[0, :, v, u].T)
+    xyz = points[0, 0, d, v, u]
+    x, y, z = ((xyz + xyz.new_tensor([28, 0, 1])) / .4).floor().long().T
+    valid = (x >= 0) & (x < study.NX) & (y >= 0) & (y < study.NY) & (z >= 0) & (z < study.NZ)
+    expected = torch.zeros(study.NY, study.NX, 17)
+    expected.index_put_((y[valid], x[valid]), joint[valid], accumulate=True)
+    torch.testing.assert_close(column[0].permute(1, 2, 0), expected, atol=3e-6, rtol=1e-5)
+    torch.testing.assert_close(features[:, 0], column.sum(1), atol=5e-6, rtol=1e-5)
+
+
+def test_sparse_classifier_matches_dense_and_targets_are_fixed():
+    data = study.prepare([7, 8], 'subcell-lean', 'clean')
+    control = study.prepare([7, 8], 'center-independent', 'shift')
+    assert data.height is None and control.height is not None
+    torch.testing.assert_close(data.col, control.col)
+    torch.testing.assert_close(data.target, control.target)
+    net = study.Readout(height=False)
+    nx, ny, nf = study.NX, study.NY, study.NFEAT
+    image = data.features.view(2, nx+2, ny+2, nf).permute(0, 3, 2, 1)
+    first = net.layers[0]
+    weight = first.weight.view(-1, 3, 3, nf).permute(0, 3, 2, 1)
+    hidden = F.conv2d(image, weight, first.bias).permute(0, 3, 2, 1)
+    rows = torch.arange(0, len(data.col), 9)
+    bx, y = data.col[rows] // (ny+2), data.col[rows] % (ny+2) - 1
+    x, b = bx % (nx+2) - 1, bx // (nx+2)
+    dense = net.layers[1:](hidden[b, x, y]).view(len(rows), study.NZ, 18)
+    expected = dense[torch.arange(len(rows)), data.target[rows, 0]]
+    torch.testing.assert_close(net(data, rows), expected)
+
+
+def test_semantic_interventions_leave_geometry_intact():
+    observed = study.prepare([9], 'subcell-lean', 'clean')
+    raw = study.prepare([9], 'subcell-raw-lean', 'clean')
+    blind = study.prepare([9], 'subcell-anonymous-lean', 'clean')
+    erased = study.prepare([9], 'subcell-lean', 'anonymous')
+    torch.testing.assert_close(blind.features, erased.features)
+    for other in (raw, blind):
+        torch.testing.assert_close(other.features[:, :2], observed.features[:, :2])
+        assert not torch.equal(other.features[:, 2:], observed.features[:, 2:])
+    weight = raw.features[:, 2:].sum(1, keepdim=True).clamp_min(1.)
+    torch.testing.assert_close(raw.features[:, 2:] / weight, observed.features[:, 2:])
+
+
+def test_paired_resampling_uses_whole_scenes_and_checks_labels():
+    h = np.zeros((2, 3, 18, 18), dtype=np.int64)
+    h[..., 4, 4], h[..., 17, 4], h[..., 4, 17] = 4, 3, 1
+    m = study.metrics(h.sum(1))
+    np.testing.assert_allclose(m['geometry'], 50.)
+    np.testing.assert_allclose(m['recall'], 80.)
+    np.testing.assert_allclose(m['miou'], 50. / 9)
+    candidate = h.copy()
+    candidate[..., 17, 17], candidate[..., 17, 4] = 3, 0
+    result = study.paired_metrics(h, candidate, draws=16)
+    np.testing.assert_allclose(result['geometry']['interval'], [30, 30])
+    np.testing.assert_allclose(result['miou']['seeds'], [30./9]*2)
+    with pytest.raises(ValueError, match='Mismatched'):
+        study.paired_metrics(h, candidate[::-1] * 2)

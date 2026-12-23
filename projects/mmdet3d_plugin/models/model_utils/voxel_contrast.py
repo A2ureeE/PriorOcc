@@ -2,7 +2,7 @@
 import torch
 
 
-def height_contrast(points, depth, semantic, column, grid, levels, association=None):
+def sparse_height_mass(points, depth, semantic, column, grid, levels, association=None):
     """Gather a bounded number of high-mass samples from each key-frame ray.
 
     points: [B,N,D,h,w,3] in augmented ego metres, before BEV pooling.
@@ -34,6 +34,13 @@ def height_contrast(points, depth, semantic, column, grid, levels, association=N
     weights = (prob - 1. / d).clamp_min(0) * valid
     evidence = (rays * weights[..., None]).reshape(-1, classes)
     pooled = evidence.new_zeros(ids.numel(), classes).index_add(0, inverse, evidence)
+    return ids, pooled
+
+
+def height_contrast(points, depth, semantic, column, grid, levels, association=None):
+    """Contrast each supported height with its pooled semantic column."""
+    ids, pooled = sparse_height_mass(points, depth, semantic, column, grid, levels, association)
+    classes = pooled.size(1)
     total = pooled.sum(1, keepdim=True)
     local = pooled / total.clamp_min(1e-6)
     col = ids // levels

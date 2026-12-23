@@ -76,7 +76,8 @@ def scene(seed, reverse=False):
     c, d, y = CELL[test], bins[test], label[test]
     mixed = (histogram(c, y, C).gt(0).sum(0) > 1) & (histogram(c, d, D).gt(0).sum(0) > 1)
     ids = voxels(X[test], Y[test], z[test])
-    return SimpleNamespace(p=p, q=q, cell=c, d=d, y=y, mixed=mixed.flatten()[c], ids=ids)
+    return SimpleNamespace(p=p, q=q, cell=c, d=d, y=y, mixed=mixed.flatten()[c], ids=ids,
+                           test_pixels=test, test_depth=z[test])
 
 
 def inputs(batch, noise):
