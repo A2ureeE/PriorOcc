@@ -283,6 +283,50 @@ def mixed_depth(target, pairs):
     return (target * (1 - vote)).scatter_add(1, far.masked_fill(~valid, 0)[:, None], vote)
 
 
+def surface_depth_targets(counts, pairs, mode='regions'):
+    """Distribute the two semantic votes over actual returns on either side.
+
+    Each patch contains one nearest hit per observed pixel. The first
+    different class at a farther depth starts the second interval. Unknown
+    primary labels keep the original nearest hit. Empty patches stay empty.
+    """
+    counts = counts.float()
+    near, far, cls, _ = pairs.reshape(-1, 4).long().unbind(1)
+    if counts.ndim != 2 or len(counts) != len(near):
+        raise ValueError('Expected one pair per depth histogram')
+    present = counts > 0
+    first = present.long().argmax(1)
+    nearest = torch.zeros_like(counts).scatter_(1, first[:, None], 1.) * present.any(1, keepdim=True)
+    if mode == 'pairs':
+        return mixed_depth(nearest, pairs)
+    if mode not in ('regions', 'returns'):
+        raise ValueError('Unknown depth target')
+    valid = (near == first) & present.any(1)
+    def normalized(x):
+        return x / x.sum(1, keepdim=True).clamp_min(1)
+    target = normalized(counts)
+    if mode == 'regions':
+        two = (far > near) & (far < counts.size(1)) & (cls >= 0) & (cls < 17)
+        two &= present.gather(1, far.clamp(0, counts.size(1)-1)[:, None])[:, 0]
+        left = counts * (torch.arange(counts.size(1), device=counts.device) < far[:, None])
+        split = .5 * (normalized(left) + normalized(counts-left))
+        target = torch.where(two[:, None], split, target)
+    return torch.where(valid[:, None], target, nearest)
+
+
+def patch_depth_counts(depth, stride, bounds, bins):
+    """Histogram the existing z-buffer without a pixel x depth tensor."""
+    lo, hi, step = bounds
+    b, n, h, w = depth.shape
+    if h % stride or w % stride:
+        raise ValueError('Stride must divide the depth image')
+    rows = depth.reshape(b*n, h//stride, stride, w//stride, stride).transpose(2, 3)
+    z = rows.reshape(-1, stride*stride).float()
+    d = ((z-lo)/step).floor().long()
+    valid = (z >= lo) & (z < hi) & (d >= 0) & (d < bins)
+    return z.new_zeros(len(d), bins).scatter_add_(1, d.clamp(0, bins-1), valid.float())
+
+
 def gather_voxels(logits, index):
     flat = logits.flatten(1, 3)
     ids = index.long().reshape(len(logits), -1).clamp(0, flat.size(1)-1)

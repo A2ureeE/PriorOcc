@@ -118,6 +118,11 @@ def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
         assert ('--current-only' in out) == mode.startswith('3d')
     monkeypatch.setenv('NEXT_VARIANT', 'typo')
     launch('train', expected=1)
+    for target in ('returns', 'regions'):
+        monkeypatch.setenv('NEXT_VARIANT', target)
+        assert launch('train').count(f'priorocc-4d-next-{target}.py') == 2
+        assert '--voxel-audit' not in launch('3d', '8', 'init.pth')
+        assert '--passage-control off' in launch('eval-pass-off', '8', 'init.pth')
 
 
 def test_full_launch_uses_separate_legacy_configs_and_indices(launch, tmp_path):

@@ -245,7 +245,7 @@ def train_order(seeds, perturbed):
 
 @torch.no_grad()
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
-            dense=False):
+            dense=False, depth_filter=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
@@ -276,6 +276,8 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
         if 'anonymous' in mode or noise == 'anonymous':
             # Preserve the class histogram while destroying spatial alignment.
             q = q.mean((-1, -2), keepdim=True).expand_as(q).contiguous()
+        if depth_filter is not None:
+            p = depth_filter(p, q)
         registration = mode.split('-')[1] if '-' in mode else ''
         if registration in ('register', 'regional', 'spatial', 'adaptive', 'sharpen', 'align'):
             q = sim.ray.register_semantics(p, q, registration)

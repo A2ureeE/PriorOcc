@@ -509,7 +509,7 @@ class LSSViewTransformer(BaseModule):
 class LSSViewTransformerBEVDepth(LSSViewTransformer):
     def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
                  height_strength=0., anonymous_height=False, all_height_classes=False,
-                 order_from_prior=False, subcell=False, **kwargs):
+                 order_from_prior=False, subcell=False, depth_target='pairs', **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
         if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
             raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
@@ -518,6 +518,9 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         self.all_height_classes = all_height_classes
         self.order_from_prior = order_from_prior
         self.subcell = subcell
+        if depth_target not in ('pairs', 'returns', 'regions') or (depth_target != 'pairs' and self.sid):
+            raise ValueError('Surface histograms require uniformly spaced depth bins')
+        self.depth_target = depth_target
         if subcell and not (order_from_prior and self.center_bins):
             raise ValueError('Subcell placement requires local order and centred linear rays')
         if order_from_prior and not self.semantic_split:
@@ -685,13 +688,20 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         Returns:
 
         """
-        depth_labels = self.get_downsampled_gt_depth(depth_labels)      # (B*N_views*fH*fW, D)
+        if self.depth_target == 'pairs':
+            depth_labels = self.get_downsampled_gt_depth(depth_labels)
+            if surface_pairs is not None:
+                from ..model_utils.ray_coupling import mixed_depth
+                depth_labels = mixed_depth(depth_labels, surface_pairs)
+        else:
+            if surface_pairs is None:
+                raise ValueError('Surface histogram supervision requires paired surface metadata')
+            from ..model_utils.ray_coupling import patch_depth_counts, surface_depth_targets
+            counts = patch_depth_counts(depth_labels, self.downsample, self.grid_config['depth'], self.D)
+            depth_labels = surface_depth_targets(counts, surface_pairs, self.depth_target)
         # (B*N_views, D, fH, fW) --> (B*N_views, fH, fW, D) --> (B*N_views*fH*fW, D)
         depth_preds = depth_preds.permute(0, 2, 3,
                                           1).contiguous().view(-1, self.D)
-        if surface_pairs is not None:
-            from ..model_utils.ray_coupling import mixed_depth
-            depth_labels = mixed_depth(depth_labels, surface_pairs)
         fg_mask = torch.max(depth_labels, dim=1).values > 0.0
         depth_labels = depth_labels[fg_mask]
         depth_preds = depth_preds[fg_mask]

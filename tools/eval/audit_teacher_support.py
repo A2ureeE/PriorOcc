@@ -49,6 +49,24 @@ def audit(near, pairs, pseudo, cls, depth=(1., 45., .5)):
     return result
 
 
+def depth_support(depth, pairs, near, cls, bounds, ray):
+    """Count patches where changing the target would actually change a gradient."""
+    stride = depth.size(-1) // near.size(-1)
+    if stride * near.size(-2) != depth.size(-2) or stride * near.size(-1) != depth.size(-1):
+        raise ValueError('Depth and projected surfaces must share a grid')
+    bins = round((bounds[1] - bounds[0]) / bounds[2])
+    counts = ray.patch_depth_counts(depth[None], stride, bounds, bins)
+    regions = ray.surface_depth_targets(counts, pairs)
+    original = ray.surface_depth_targets(counts, pairs, 'pairs')
+    plain = ray.surface_depth_targets(counts, pairs, 'returns')
+    different = (regions - plain).abs().sum(1) > 1e-5
+    selected = ((near == cls) | (pairs[..., 2] == cls)).flatten()
+    return Counter(depth_observed=int(counts.sum(1).gt(0).sum()),
+                   depth_changed_from_pairs=int((regions-original).abs().sum(1).gt(1e-5).sum()),
+                   depth_changed_from_returns=int(different.sum()),
+                   class_depth_changed_from_returns=int((different & selected).sum()))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', default='projects/configs/priorocc/priorocc-4d-next.py')
@@ -62,6 +80,7 @@ def main():
     from mmcv.parallel import DataContainer
     from mmdet3d.datasets import build_dataset
     import projects.mmdet3d_plugin  # noqa: F401
+    from projects.mmdet3d_plugin.models.model_utils import ray_coupling
 
     def tensor(value):
         return torch.as_tensor(value.data if isinstance(value, DataContainer) else value)
@@ -81,8 +100,11 @@ def main():
         sample = dataset[i]
         png = tensor(sample['gt_semantic_2d_history'])[0]
         empty += int((png == 255).flatten(1).all(1).sum())
-        totals.update(audit(tensor(sample['gt_surface']), tensor(sample['gt_surface_pairs']),
-                            png, args.class_id, cfg.grid_config['depth']))
+        near, pairs = tensor(sample['gt_surface']), tensor(sample['gt_surface_pairs'])
+        bounds = cfg.grid_config['depth']
+        totals.update(audit(near, pairs, png, args.class_id, bounds))
+        totals.update(depth_support(tensor(sample['gt_depth']), pairs, near,
+                                    args.class_id, bounds, ray_coupling))
     weight = totals['measured_ce_mass'] + totals['pseudo_ce_mass']
     print(json.dumps(dict(frames=len(indices), class_id=args.class_id, ignored_views=empty,
                           measured_positive_share=totals['measured_ce_mass']/weight if weight else None,
