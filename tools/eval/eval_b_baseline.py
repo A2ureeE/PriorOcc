@@ -192,6 +192,8 @@ if a.surface_metrics:
 if a.current_only:
     horizons, slots = [], []
     interfaces = np.zeros((2, 18, 18), dtype=np.int64)
+    scene_histograms = {}
+    previous_hist = np.zeros((18, 18), dtype=np.int64)
 else:
     gt_times = list(ds.data_infos[0]['forecast']['horizons_sec'])
     pred_times = list(model.module.horizons_sec)
@@ -231,6 +233,16 @@ with torch.no_grad():
         if a.surface_metrics:
             counts += surface_counts(cur, truth, seen)
         if a.current_only:
+            if a.report and scene_histograms is not None:
+                # Count each driving scene once in the paired resampling.
+                scene_id = info.get('scene_token') or next(
+                    (part for part in Path(info['occ_path']).parts if part.startswith('scene-')), None)
+                if scene_id is None:
+                    scene_histograms = None  # Never substitute individual frames.
+                else:
+                    hist = np.asarray(cur_m.hist, dtype=np.int64)
+                    scene_histograms.setdefault(scene_id, np.zeros_like(hist))[:] += hist - previous_hist
+                    previous_hist = hist.copy()
             interfaces += interface_histograms(truth, seen, cur)
             if res.get('occ_future'):
                 raise RuntimeError('The 3D-only path unexpectedly ran forecasting')
@@ -326,4 +338,6 @@ if a.report:
                   p50_ms=float(np.median(elapsed)) if elapsed else None)
     if a.surface_metrics:
         report['surface_counts'] = counts.tolist()
+    if a.current_only and scene_histograms:
+        report['scene_histograms'] = {k: v.tolist() for k, v in scene_histograms.items()}
     Path(a.report).write_text(json.dumps(report))

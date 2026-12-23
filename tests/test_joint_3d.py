@@ -337,7 +337,7 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
              mask_lidar=np.ones_like(t))
     class Data:
         metadata = {}
-        data_infos = [dict(token='frame', occ_path=str(tmp_path))]
+        data_infos = [dict(token='frame', scene_token='drive', occ_path=str(tmp_path))]
         def __len__(self):
             return 1
     class Spec(dict):
@@ -403,6 +403,7 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     runpy.run_path(str(root/'tools/eval/eval_b_baseline.py'))
     result = json.loads(report.read_text())
     assert result['current_3d']['miou'] == 100. and result['samples'] == 1
+    assert result['scene_histograms']['drive'] == result['current_3d']['histogram']
     assert result['horizons_sec'] == []
     assert result['ray_control'] == (control if '--ray-control' in flags else None)
     assert result['flat_prior'] == (control == 'flat')
@@ -411,3 +412,27 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     assert result['subcell'] == (control == 'subcell')
     assert result['sgdm_control'] == (control if flag == '--sgdm-control' else None)
     assert 'occupied_free_boundary' in result['current_3d']
+
+
+def test_current_pairing_resamples_scenes_and_rejects_mismatched_reports():
+    import numpy as np
+    checks = runpy.run_path(str(PLUGIN.parents[1] / 'tools/eval/check_4d.py'))
+    paired = checks['paired_current']
+    h = np.eye(18, dtype=np.int64) * 9
+    def report(hist):
+        return dict(current_only=True, anchors='same', samples=4, dataset_size=6,
+                    forecast_history=False, scene_histograms={'b': hist, 'a': hist*3},
+                    current_3d=checks['current_report'](hist*4))
+    wrong = h.copy()
+    wrong[7, 7], wrong[7, 17] = 0, 9
+    a, b = report(wrong), report(h)
+    out = paired(a, b, draws=64)
+    assert out['scenes'] == 2 and not out['full']
+    np.testing.assert_allclose(out['metrics']['miou']['scene_ci95'], [100/17]*2)
+    assert out['metrics']['pedestrian']['delta'] == 100
+    with pytest.raises(ValueError, match='anchors'):
+        paired(a, dict(b, anchors='other'))
+    with pytest.raises(ValueError, match='totals'):
+        paired(a, dict(b, current_3d=a['current_3d']))
+    with pytest.raises(ValueError, match='ground truth'):
+        paired(a, report(2*h))

@@ -136,6 +136,55 @@ def paired(base, candidate):
     return old, new
 
 
+def paired_current(base, candidate, draws=4096):
+    """Pair current-only reports by anchor and bootstrap entire driving scenes."""
+    for field in ('samples', 'anchors', 'forecast_history', 'dataset_size'):
+        if field not in base or field not in candidate or base[field] != candidate[field]:
+            raise ValueError('Unmatched 3D evaluation field ' + field)
+    if not all(row.get('current_only') and row.get('scene_histograms') for row in (base, candidate)):
+        raise ValueError('Need two 3D reports with scene IDs')
+    scenes = sorted(base['scene_histograms'])
+    n = len(scenes)
+    if n < 2 or scenes != sorted(candidate['scene_histograms']):
+        raise ValueError('Need at least two identical scene sets to resample')
+    weights = np.random.default_rng(2026).multinomial(n, np.full(n, 1./n), size=draws)
+    weights = np.vstack((np.ones(n), weights))
+    def score(row):
+        h = np.array([row['scene_histograms'][key] for key in scenes], dtype=np.int64)
+        if h.shape != (n, 18, 18) or np.any(h < 0) or not np.array_equal(
+                h.sum(0), row['current_3d']['histogram']):
+            raise ValueError('Invalid scene totals')
+        tp = h.diagonal(axis1=1, axis2=2)[:, :17]
+        union = (h.sum(1) + h.sum(2))[:, :17] - tp
+        occupied = h[:, :17, :17].sum((1, 2))
+        seen = h.sum((1, 2)) - h[:, 17, 17]
+        numerator = weights @ np.column_stack((tp, occupied))
+        denom = weights @ np.column_stack((union, seen))
+        iou = np.divide(100.*numerator, denom, out=np.full_like(denom, np.nan), where=denom > 0)
+        def average(cols):
+            values = iou[:, cols]
+            support = np.isfinite(values).sum(1)
+            return np.nansum(values, 1) / np.where(support, support, np.nan)
+        return h.sum(-1), dict(miou=average(slice(17)), binary_iou=iou[:, 17],
+                               static6=average(slice(11, 17)), vru=average(list(VRU)),
+                               pedestrian=iou[:, 7], car=iou[:, 4], truck=iou[:, 10])
+    labels, old = score(base)
+    other_labels, new = score(candidate)
+    if not np.array_equal(labels, other_labels):
+        raise ValueError('Mismatched ground truth by scene')
+    result = dict(scenes=n, samples=base['samples'], full=full_run(base) and full_run(candidate),
+                  draws=draws, metrics={})
+    for name in old:
+        delta = new[name] - old[name]
+        valid = delta[1:][np.isfinite(delta[1:])]
+        if np.isfinite(delta[0]):
+            result['metrics'][name] = dict(
+                before=float(old[name][0]), after=float(new[name][0]), delta=float(delta[0]),
+                valid_draws=len(valid),
+                scene_ci95=np.quantile(valid, [.025, .975]).tolist() if len(valid) else None)
+    return result
+
+
 def compare_vru(base, candidate):
     """Unrounded class changes at the exact same times and anchors."""
     old, new = paired(base, candidate)
@@ -302,6 +351,12 @@ def compare(base, candidate, require_speed=True):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--paired-3d']:
+        if len(sys.argv) != 4:
+            sys.exit('Use --paired-3d BASE.json CANDIDATE.json')
+        rows = [json.loads(Path(p).read_text()) for p in sys.argv[2:]]
+        print(json.dumps(paired_current(*rows), indent=2))
+        sys.exit(0)
     if sys.argv[1:2] == ['--vru']:
         base, candidate = (json.loads(Path(f).read_text()) for f in sys.argv[2:])
         print('Frames', base['samples'], 'full validation', full_run(base) and full_run(candidate))
