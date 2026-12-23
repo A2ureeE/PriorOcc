@@ -1,0 +1,227 @@
+"""Recover depth/class correspondence without supplying the ordering.
+
+CPU pinhole simulation. Depth, semantic and validation pixels are disjoint.
+The marginals use simulated measurements, not an image network. No Occ3D
+benchmark scores. Only the small comparison heads are trained.
+"""
+import argparse
+import json
+from pathlib import Path
+import runpy
+from types import SimpleNamespace
+
+import torch
+import torch.nn.functional as F
+
+
+ray = SimpleNamespace(**runpy.run_path(str(Path(__file__).resolve().parents[2] /
+                                          'projects/mmdet3d_plugin/models/model_utils/ray_coupling.py')))
+H, W, D, C = 16, 44, 88, 17
+U, V = torch.meshgrid(torch.arange(W * 8), torch.arange(H * 8), indexing='xy')
+X = (2 * U + .5 - 351.5) / 530
+Y = (2 * V + .5 - 81.5) / 530
+X = torch.where(X == 0, 1e-7, X)
+Y = torch.where(Y == 0, 1e-7, Y)
+CELL = (V // 8) * W + U // 8
+
+
+def render(seed, reverse=False):
+    """First visible surface of axis-aligned boxes, road and distant wall."""
+    import random
+    rng = random.Random(seed)
+    ground = 1.6 / Y
+    mask = (ground > 0) & (ground < 39)
+    z = torch.where(mask, ground, 39.)
+    label = torch.where(mask, torch.where((X*z).abs() < 5, 11, 13), 15)
+    sizes = [(4, 1.9, 1.6, 4.), (7, .55, 1.8, .55), (10, 2.5, 3.4, 7.),
+             (1, 2.4, .85, .55), (16, 3., 5., 3.), (6, .8, 1.4, 1.8)]
+    for _ in range(19):
+        cls, w, h, length = rng.choice(sizes)
+        front = rng.uniform(5, 37)
+        center = rng.uniform(-.64, .64) * front
+        x1, x2 = (center - .5*w) / X, (center + .5*w) / X
+        y1, y2 = (1.6 - h) / Y, 1.6 / Y
+        entry = torch.maximum(torch.minimum(x1, x2), torch.minimum(y1, y2)).clamp_min(front)
+        exit_z = torch.minimum(torch.maximum(x1, x2), torch.maximum(y1, y2)).clamp_max(front + length)
+        hit = (entry < z) & (entry < exit_z)
+        z[hit], label[hit] = entry[hit], cls
+    if reverse:
+        # Exchange class identities while keeping the complete geometry fixed.
+        label = C - 1 - label
+    return z, label
+
+
+def histogram(cell, value, bins):
+    count = torch.bincount(cell * bins + value, minlength=H*W*bins).view(H*W, bins)
+    return count.T.reshape(bins, H, W).float()
+
+
+def voxels(x, y, z):
+    xyz = torch.stack((z*x + 40, z + 40, 2.6 - z*y), -1)
+    i, j, k = (xyz / .4).floor().long().unbind(-1)
+    good = (i >= 0) & (i < 200) & (j >= 0) & (j < 200) & (k >= 0) & (k < 16)
+    return ((i * 200 + j) * 16 + k).masked_fill(~good, -1)
+
+
+def scene(seed, reverse=False):
+    z, label = render(seed, reverse)
+    bins = ((z - 1.) / .5).floor().long()
+    rng = torch.Generator().manual_seed(seed + 99173)
+    # Stratify by feature cell. No pixel contributes to two streams.
+    perm = torch.rand(H, W, 64, generator=rng).argsort(-1)
+    part = perm.view(H, W, 8, 8).transpose(1, 2).reshape_as(CELL)
+    dep, sem, test = part < 20, (part >= 20) & (part < 40), part >= 40
+    p = histogram(CELL[dep], bins[dep], D) / 20
+    q = histogram(CELL[sem], label[sem], C) / 20
+    c, d, y = CELL[test], bins[test], label[test]
+    mixed = (histogram(c, y, C).gt(0).sum(0) > 1) & (histogram(c, d, D).gt(0).sum(0) > 1)
+    ids = voxels(X[test], Y[test], z[test])
+    return SimpleNamespace(p=p, q=q, cell=c, d=d, y=y, mixed=mixed.flatten()[c], ids=ids)
+
+
+def inputs(batch, noise):
+    p, q = (torch.stack([getattr(s, key) for s in batch]) for key in ('p', 'q'))
+    if noise == 'blur':
+        p, q = (.5 * x + .5 * F.avg_pool2d(x, 3, 1, 1, count_include_pad=False)
+                for x in (p, q))
+    if noise == 'shift':
+        q = torch.cat((q[..., :1], q[..., :-1]), -1)
+    return p, q
+
+
+def train(scenes, steps=200):
+    """Linear and nonlinear predictors trained on identical marginal maps."""
+    torch.manual_seed(7)
+    heads = [torch.nn.Conv2d(D+C, C, k, padding=k//2) for k in (1, 3)]
+    for net in heads:
+        torch.nn.init.zeros_(net.weight)
+        torch.nn.init.zeros_(net.bias)
+    heads.append(torch.nn.Sequential(torch.nn.Conv2d(D+C, 24, 3, padding=1),
+                                     torch.nn.ReLU(), torch.nn.Conv2d(24, C, 1)))
+    # Adam with no optimizer dependencies beyond core torch.
+    moments = [(torch.zeros_like(x), torch.zeros_like(x)) for x in heads[-1].parameters()]
+    for step in range(steps):
+        batch = [scenes[i] for i in torch.randint(len(scenes), (4,))]
+        p, q = inputs(batch, 'clean')
+        # Training labels only, from the reserved pixels of the training scenes.
+        i = torch.arange(len(batch))[:, None]
+        c, d, y, mixed = [torch.stack([getattr(s, k) for s in batch])
+                          for k in ('cell', 'd', 'y', 'mixed')]
+        for net in heads:
+            score = net(torch.cat((p, q), 1))
+            r, t = ray.ordered_split(p, q, score)
+            factor = 1 + r.flatten(2)[i, d, c] * t.flatten(2)[i, y, c]
+            # q is fixed. Unsupported labels contribute no identifiable order.
+            valid = mixed & (q.flatten(2)[i, y, c] > 0) & (p.flatten(2)[i, d, c] > 0)
+            loss = -factor[valid].clamp_min(1e-6).log().mean()
+            net.zero_grad()
+            loss.backward()
+            with torch.no_grad():
+                if net is heads[-1]:
+                    for param, (m, v) in zip(net.parameters(), moments):
+                        m.lerp_(param.grad, .1)
+                        v.lerp_(param.grad.square(), .001)
+                        lr = .003 * (1 - .999**(step+1))**.5 / (1 - .9**(step+1))
+                        param.addcdiv_(m, v.sqrt() + 1e-8, value=-lr)
+                else:
+                    for param in net.parameters():
+                        param.add_(param.grad, alpha=-1.)
+    return heads
+
+
+def projection(p, s):
+    """Project the same nonzero depth bins with cell-centred rays for all modes."""
+    d, v, u = torch.where(p > 0)
+    ids = voxels((16*u + 7.5 - 351.5)/530, (16*v + 7.5 - 81.5)/530, 1.25 + .5*d)
+    # One class per held-out voxel. Exclude ties and off-grid labels.
+    unique, index = torch.unique(s.ids, return_inverse=True)
+    counts = torch.bincount(index * C + s.y, minlength=len(unique)*C).view(-1, C)
+    top = counts.topk(2, 1)
+    good = (unique >= 0) & (top.values[:, 0] > top.values[:, 1])
+    pos = torch.searchsorted(unique, ids).clamp_max(len(unique)-1)
+    hit = (unique[pos] == ids) & good[pos]
+    return d[hit], v[hit], u[hit], pos[hit], top.indices[:, 0], good.sum()
+
+
+def score(p, q, s, projected, assignment):
+    r, t = assignment
+    loc, depth = s.cell, s.d
+    posterior = q.flatten(1)[:, loc] * (1 + t.flatten(1)[:, loc] * r.flatten(1)[depth, loc])
+    correct = posterior.argmax(0) == s.y
+    d, v, u, pos, truth, total = projected
+    values = p[d, v, u] * q[:, v, u] * (1 + r[d, v, u] * t[:, v, u])
+    grid = values.new_zeros(len(truth), C).index_add_(0, pos, values.T)
+    unique = pos.unique()
+    right = grid[unique].argmax(1) == truth[unique]
+    return [len(correct), int(correct.sum()), int(s.mixed.sum()), int(correct[s.mixed].sum()),
+            int(total), len(unique), int(right.sum())]
+
+
+@torch.no_grad()
+def evaluate(scenes, heads, noise):
+    p, q = inputs(scenes, noise)
+    x = torch.cat((p, q), 1)
+    modes = {'independent': ray.couple(p, q, q*0),
+             'point': ray.ordered_split(p, q, heads[0](x)),
+             'context': ray.ordered_split(p, q, heads[1](x)),
+             'nonlinear': ray.ordered_split(p, q, heads[2](x)),
+             'local': ray.local_split(p, q),
+             'inverse': ray.local_split(p, q, -1)}
+    results = {name: [] for name in modes}
+    for i, s in enumerate(scenes):
+        proj = projection(p[i], s)
+        for name, (r, t) in modes.items():
+            results[name].append(score(p[i], q[i], s, proj, (r[i], t[i])))
+    return {name: torch.tensor(rows, dtype=torch.float64) for name, rows in results.items()}
+
+
+def paired(rows, base, draws=4096):
+    """Resample whole matched scenes, keeping count denominators in each draw."""
+    if not torch.equal(rows[:, [0, 2, 4, 5]], base[:, [0, 2, 4, 5]]):
+        raise ValueError('Expected identical evaluated pixels and voxel support')
+    rng = torch.Generator().manual_seed(813)
+    ix = torch.randint(len(rows), (draws, len(rows)), generator=rng)
+    results = {}
+    for metric, num, den in [('mixed', 3, 2), ('covered', 6, 5), ('all_voxels', 6, 4)]:
+        delta = 100 * (rows[:, num] - base[:, num])
+        counts = rows[:, den]
+        ratio = delta[ix].sum(1) / counts[ix].sum(1)
+        lo, hi = torch.quantile(ratio, ratio.new_tensor([.025, .975])).tolist()
+        results[metric] = [float(delta.sum()/counts.sum()), lo, hi]
+    return results
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--scenes', type=int, default=64)
+    parser.add_argument('--steps', type=int, default=200)
+    parser.add_argument('--start', type=int, default=2000)
+    parser.add_argument('--output', type=Path)
+    args = parser.parse_args()
+    torch.set_num_threads(1)
+    if not 1 <= args.scenes <= 1000 or args.steps <= 0 or args.start < 64:
+        parser.error('Require 1..1000 scenes, positive steps and --start >= 64')
+    heads = train([scene(i) for i in range(64)], args.steps)
+    seeds = range(args.start, args.start + args.scenes)
+    test = [scene(i) for i in seeds]
+    report = dict(steps=args.steps, seeds=list(seeds), results={})
+    for key in ('clean', 'blur', 'shift', 'permuted'):
+        batch = test if key != 'permuted' else [scene(i, True) for i in seeds]
+        chunks = [evaluate(batch[i:i+16], heads, key) for i in range(0, len(batch), 16)]
+        result = {k: torch.cat([chunk[k] for chunk in chunks]) for k in chunks[0]}
+        report['results'][key] = {}
+        print(key, 'all pixels / mixed pixels / voxel coverage / accuracy on covered / correct among all voxels (%)')
+        for name, rows in result.items():
+            n, a, m, b, count, hit, right = rows.sum(0)
+            stats = paired(result['local'], rows)
+            report['results'][key][name] = dict(rows=rows.int().tolist(), local_delta_pp=stats)
+            print(f'{name:12}', ' '.join(f'{100*x:7.3f}' for x in
+                                        (a/n, b/m, hit/count, right/hit, right/count)),
+                  'local delta on covered voxels, 95% CI:', [round(v, 3) for v in stats['covered']])
+    if args.output:
+        args.output.parent.mkdir(exist_ok=True, parents=True)
+        args.output.write_text(json.dumps(report, allow_nan=False))
+
+
+if __name__ == '__main__':
+    main()

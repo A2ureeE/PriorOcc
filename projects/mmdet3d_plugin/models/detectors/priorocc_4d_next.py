@@ -29,10 +29,13 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.gradient_audit = None
         self.ray_sign = 1.
         channels = self.img_view_transformer.out_channels
-        self.ray_order = torch.nn.Conv2d(channels, 17, 1)
+        self.ray_order = None
+        if not getattr(self.img_view_transformer, 'order_from_prior', False):
+            self.ray_order = torch.nn.Conv2d(channels, 17, 1)
+            torch.nn.init.zeros_(self.ray_order.weight)
+            torch.nn.init.zeros_(self.ray_order.bias)
         self.semantic_bev = torch.nn.Conv2d(17, channels, 1, bias=False)
-        for param in (*self.ray_order.parameters(), *self.semantic_bev.parameters()):
-            torch.nn.init.zeros_(param)
+        torch.nn.init.zeros_(self.semantic_bev.weight)
         # Zero start preserves the pretrained classifier. Keep the same
         # parameter layout for inference-time counterfactuals.
         self.xyz_gain = torch.nn.Parameter(torch.zeros(17))

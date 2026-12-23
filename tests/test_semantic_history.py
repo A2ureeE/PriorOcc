@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 import types
 
+import pytest
 import torch
 import torch.nn.functional as F
 
@@ -26,7 +27,8 @@ def sample():
     return features, priors
 
 
-def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch):
+@pytest.mark.parametrize('local', [False, True])
+def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch, local):
     """Only replace the camera projection, encoder and classifier dependencies."""
     import runpy
     from types import SimpleNamespace as NS
@@ -53,6 +55,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
     ray = importlib.import_module('_history_test.ray_coupling')
 
     class Lift:
+        order_from_prior = local
         grid_config = dict(x=[-40, 40, .4], y=[-40, 40, .4], z=[-1, 5.4, 6.4])
         collapse_z = True
         out_channels = 1
@@ -65,8 +68,12 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
             depth[:, 0] = 1.
             values = torch.cat((view[0][:, 0, :1], sem_logits), 1), depth, None
             points = sem_logits.new_zeros((b, 1, 2, h, w, 3)) if return_geometry else None
-            assignment = ray.couple(depth, sem_logits.softmax(1),
-                                    ray_sign * ray_order(view[0][:, 0, :1]))
+            if local:
+                assert ray_order is None
+                assignment = ray.local_split(depth, sem_logits.softmax(1), ray_sign)
+            else:
+                assignment = ray.couple(depth, sem_logits.softmax(1),
+                                        ray_sign * ray_order(view[0][:, 0, :1]))
             return values[0], depth, points, assignment
 
         def get_mlp_input(self, *args):
@@ -109,6 +116,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch)
     patch('_next.detectors.priorocc_4d_lite', NS(PriorOcc4DLite=lite['PriorOcc4DLite']))
     detector = runpy.run_path(str(d / 'priorocc_4d_next.py'), run_name='_next.detectors.next')
     model = detector[model_args['type']](**model_args)
+    assert any(k.startswith('ray_order.') for k in model.state_dict()) != local
     f, p = sample()
     images = [torch.cat((x, c), 1).unsqueeze(1) for x, c in zip(f, p)]
     poses = torch.eye(4).repeat(2, 3, 1, 1)

@@ -10,6 +10,38 @@ class Assignment(NamedTuple):
     tilt: torch.Tensor   # [BN,C,h,w] centred class preference
 
 
+def local_order(depth, semantic):
+    """Infer signed class ownership from four adjacent rays in one view.
+
+    a_ij = P(D_j > D_i) - P(D_j < D_i), b_ijc = q_jc - q_ic.
+    With two disjoint layers mixed in different proportions, a_ij is
+    exactly the change in far mass. Then b_ijc = +/- a_ij for the two
+    classes. Their normalized agreement is bounded by 2|ab| <= a²+b².
+    No padding votes, hard depth selection or D x C intermediate.
+    """
+    p, q = depth.float(), semantic.float()
+    rank = 2 * p.cumsum(1) - p - 1
+    # A pair shares one contribution at both endpoints. Antisymmetry
+    # removes the self-comparisons in the difference of depth maps.
+    cross = energy = 0.
+    for axis in (-2, -1):
+        left, right = (slice(None, -1), slice(1, None))
+        i = (..., left, slice(None)) if axis == -2 else (..., left)
+        j = (..., right, slice(None)) if axis == -2 else (..., right)
+        dp = p[j] - p[i]
+        a = ((rank[i] + rank[j]) * dp).sum(1, keepdim=True) * .5
+        b = q[j] - q[i]
+        # Both signs reverse at the other endpoint, so both sums agree.
+        def both(edge):
+            pads = (0, 0) if axis == -2 else ()
+            return F.pad(edge, pads + (0, 1)) + F.pad(edge, pads + (1, 0))
+        cross = cross + both(2 * a * b)
+        energy = energy + both(a.square() + b.square())
+    # Near-uniform predictions must not give a strong order to tiny noise.
+    # One uniform class share per difference, two differences on four edges.
+    return cross / (energy + 8. / q.size(1)**2)
+
+
 def ordered_split(depth, semantic, order):
     """Match near/far semantic mass to ordered depth bins in O(C + D).
 
@@ -20,11 +52,20 @@ def ordered_split(depth, semantic, order):
     Subtracting q[c] leaves one separable correction, so the original
     two pooling calls and all consumers of Assignment can be reused.
     """
+    return _split(depth, semantic, order.float().tanh())
+
+
+def local_split(depth, semantic, sign=1.):
+    """No learned order head. Preserve the existing separable pooling API."""
+    return _split(depth, semantic, sign * local_order(depth, semantic))
+
+
+def _split(depth, semantic, preference):
     p, q = depth.float(), semantic.float()
     # Normalize in fp32 even when the softmax was computed in mixed precision.
     p = p / p.sum(1, keepdim=True).clamp_min(1e-12)
     # Signed coordinates u = 2s-1, m = 2b-1. Keep both sides nonempty.
-    u = (1 - 2e-4) * order.float().tanh()
+    u = (1 - 2e-4) * preference
     m = (q * u).sum(1, keepdim=True) / q.sum(1, keepdim=True).clamp_min(1e-12)
     var = 1 - m.square()
     # Plackett copula of depth CDF and near mass (1-b), odds ratio 100.

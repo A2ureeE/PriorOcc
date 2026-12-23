@@ -16,7 +16,7 @@ ap=argparse.ArgumentParser(); ap.add_argument('ckpt'); ap.add_argument('--limit'
 ap.add_argument('--cfg',default='projects/configs/priorocc/priorocc-4d-r50-smp-sdp-holefill-nodepth.py')
 ap.add_argument('--current-only', action='store_true',
                 help='Next on every original validation frame without reading future labels')
-ap.add_argument('--ray-control', choices=['independent', 'reverse'],
+ap.add_argument('--ray-control', choices=['independent', 'reverse', 'local'],
                 help='Fixed-weight depth/class association intervention for 3D evaluation')
 ap.add_argument('--sgdm-control', choices=['off', 'shift'],
                 help='Bypass SGDM or shift only its semantic input after loading Next')
@@ -115,7 +115,7 @@ if a.shift_prior and (a.no_direct_prior or a.ego_only or not is_compact):
 ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu',
-                strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control))
+                strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control))
 if a.sgdm_control:
     net = model.img_view_transformer.depth_net
     if not net.use_semantic_gating or net.use_bidirectional_sgdm:
@@ -128,7 +128,12 @@ if a.sgdm_control:
             return x, sem.roll(sem.size(-1) // 2, dims=-1)
         net.semantic_gating.register_forward_pre_hook(shift_gate)
     print('SGDM_CONTROL', a.sgdm_control)
-if a.ray_control:
+if a.ray_control == 'local':
+    if model.img_view_transformer.order_from_prior:
+        ap.error('This model already uses local order')
+    model.img_view_transformer.order_from_prior = True
+    model.img_view_transformer.semantic_split = True
+elif a.ray_control:
     model.ray_sign = 0. if a.ray_control == 'independent' else -1.
 if a.voxel_control == 'swap':
     model.swap_height_evidence = True
@@ -280,7 +285,8 @@ if a.report:
                   reuse_lookups=window.lookups if window else None, dataset_size=ds.metadata.get('forecast_valid_total', N),
                   current_3d=current, ray_control=a.ray_control, current_only=a.current_only,
                   sgdm_control=a.sgdm_control,
-                  semantic_split=cfg.model.get('img_view_transformer', {}).get('semantic_split', False),
+                  semantic_split=a.ray_control == 'local' or cfg.model.get('img_view_transformer', {}).get('semantic_split', False),
+                  order_from_prior=a.ray_control == 'local' or cfg.model.get('img_view_transformer', {}).get('order_from_prior', False),
                   horizons_sec=horizons, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
                   anonymous_history=a.anonymous_history, height_control=a.height_control,
                   voxel_control=a.voxel_control, voxel_audit=audit.report() if audit else None,

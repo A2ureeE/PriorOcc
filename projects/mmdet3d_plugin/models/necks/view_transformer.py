@@ -369,7 +369,8 @@ class LSSViewTransformer(BaseModule):
             self.initial_flag = False
 
     def view_transform_core(self, input, depth, tran_feat, static_prior=None,
-                            return_geometry=False, ray_order=None, ray_sign=1.):
+                            return_geometry=False, ray_order=None, ray_sign=1.,
+                            order_from_prior=False):
         """
         Args:
             input (list(torch.tensor)):
@@ -389,7 +390,8 @@ class LSSViewTransformer(BaseModule):
         B, N, C, H, W = input[0].shape
 
         # Lift-Splat
-        if (return_geometry or ray_order is not None) and self.accelerate:
+        joint = order_from_prior or ray_order is not None
+        if (return_geometry or joint) and self.accelerate:
             raise ValueError('Returning sample coordinates requires live projection')
         if self.accelerate:
             feat = tran_feat.view(B, N, tran_feat.size(1), H, W)      # (B, N, C, fH, fW)
@@ -413,7 +415,10 @@ class LSSViewTransformer(BaseModule):
                                          anonymous=self.anonymous_height,
                                          all_classes=self.all_height_classes)
             association = None
-            if ray_order is not None:
+            if order_from_prior:
+                from ..model_utils.ray_coupling import local_split
+                association = local_split(depth, tran_feat[:, self.out_channels:], ray_sign)
+            elif ray_order is not None:
                 from ..model_utils.ray_coupling import couple, ordered_split
                 score = ray_order(tran_feat[:, :self.out_channels]) * ray_sign
                 assign = ordered_split if self.semantic_split else couple
@@ -421,7 +426,7 @@ class LSSViewTransformer(BaseModule):
             bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
                 tran_feat.view(B, N, tran_feat.size(1), H, W), association)
-        if ray_order is not None:
+        if joint:
             return bev_feat, depth, coor if return_geometry else None, association
         if return_geometry:
             return bev_feat, depth, coor
@@ -482,13 +487,17 @@ class LSSViewTransformer(BaseModule):
 @NECKS.register_module()
 class LSSViewTransformerBEVDepth(LSSViewTransformer):
     def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
-                 height_strength=0., anonymous_height=False, all_height_classes=False, **kwargs):
+                 height_strength=0., anonymous_height=False, all_height_classes=False,
+                 order_from_prior=False, **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
         if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
             raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
         self.height_strength = height_strength
         self.anonymous_height = anonymous_height
         self.all_height_classes = all_height_classes
+        self.order_from_prior = order_from_prior
+        if order_from_prior and not self.semantic_split:
+            raise ValueError('Local class order requires semantic_split=True')
         self.loss_depth_weight = loss_depth_weight
         self.depth_net = DepthNet(
             in_channels=self.in_channels,
@@ -568,12 +577,13 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             # Share geometry, sorting, pooling and depth gradients with LSS.
             # The last K channels contain the depth-weighted class masses.
             tran_feat = torch.cat((tran_feat, sem_prob), dim=1)
-        if ray_order is not None:
+        local = self.order_from_prior and pool_semantics
+        if local or ray_order is not None:
             if not pool_semantics or sem_prob.size(1) != 17:
                 raise ValueError('Depth/class coupling requires 17 pooled semantic channels')
             return self.view_transform_core(input, depth, tran_feat,
                                             sem_prob if self.height_strength else None,
-                                            return_geometry, ray_order, ray_sign)
+                                            return_geometry, ray_order, ray_sign, local)
         if return_geometry:
             bev_feat, depth, points = self.view_transform_core(
                 input, depth, tran_feat, sem_prob if self.height_strength else None,
