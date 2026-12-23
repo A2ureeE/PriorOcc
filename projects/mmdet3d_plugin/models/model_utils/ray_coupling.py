@@ -10,6 +10,34 @@ class Assignment(NamedTuple):
     tilt: torch.Tensor   # [BN,C,h,w] centred class preference
 
 
+def ordered_split(depth, semantic, order):
+    """Match near/far semantic mass to ordered depth bins in O(C + D).
+
+    Let s[c] be the probability that class c belongs on the far side,
+    b = E_q[s] the far mass, and f[d] the far share of depth bin d.
+    The conditional class probabilities are
+        q[c] * (f[d] s[c]/b + (1-f[d]) (1-s[c])/(1-b)).
+    Subtracting q[c] leaves one separable correction, so the original
+    two pooling calls and all consumers of Assignment can be reused.
+    """
+    p, q = depth.float(), semantic.float()
+    # Normalize in fp32 even when the softmax was computed in mixed precision.
+    p = p / p.sum(1, keepdim=True).clamp_min(1e-12)
+    # Signed coordinates u = 2s-1, m = 2b-1. Keep both sides nonempty.
+    u = (1 - 2e-4) * order.float().tanh()
+    m = (q * u).sum(1, keepdim=True) / q.sum(1, keepdim=True).clamp_min(1e-12)
+    var = 1 - m.square()
+    # Plackett copula of depth CDF and near mass (1-b), odds ratio 100.
+    # Rationalize its secant across a bin to get 2f-1 without dividing
+    # by tiny bin probabilities or taking a hard quantile's gradient.
+    e = 1. / (100. - 1.)
+    hi = p.cumsum(1) - .5 + (.5 + e) * m
+    lo = hi - p
+    z = e * (1 + e) * var
+    signed = (hi + lo) / ((hi.square() + z).sqrt() + (lo.square() + z).sqrt())
+    return Assignment(signed - m, (u - m) / var)
+
+
 def couple(depth, semantic, order):
     """J(d,c) = p(d) q(c) (1 + rank(d) tilt(c)), without a D x C volume.
 

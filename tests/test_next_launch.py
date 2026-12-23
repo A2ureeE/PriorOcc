@@ -78,6 +78,27 @@ def test_next_launch_once_and_fail_before_training(launch, tmp_path):
     assert '--voxel-control swap' in launch('voxel-swap', '50')
 
 
+def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
+    (tmp_path / 'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
+    for variant in ('split', 'no-sgdm', 'split-no-sgdm'):
+        monkeypatch.setenv('NEXT_VARIANT', variant)
+        out = launch('train')
+        assert out.count('tools/train.py') == 1
+        assert out.count(f'priorocc-4d-next-{variant}.py') == 2
+        if 'no-sgdm' in variant:
+            launch('3d-sgdm-off', '8', 'init.pth', expected=1)
+    monkeypatch.setenv('NEXT_VARIANT', 'split')
+    for mode in ('3d', 'eval'):
+        for test in ('shift', 'off'):
+            out = launch(f'{mode}-sgdm-{test}', '8', 'init.pth')
+            assert f'--sgdm-control {test}' in out and '--ray-control' not in out
+            assert '--shift-prior' not in out and '--no-direct-prior' not in out
+            assert ('--current-only' in out) == (mode == '3d')
+            assert f'init_{mode}-sgdm-{test}_8.json' in out
+    monkeypatch.setenv('NEXT_VARIANT', 'typo')
+    launch('train', expected=1)
+
+
 def test_full_launch_uses_separate_legacy_configs_and_indices(launch, tmp_path):
     for f in (tmp_path / 'data/nuscenes').glob('*_2s.pkl'):
         f.unlink()

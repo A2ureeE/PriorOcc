@@ -45,6 +45,7 @@ class LSSViewTransformer(BaseModule):
         sid=False,
         collapse_z=True,
         center_bins=False,
+        semantic_split=False,
     ):
         super(LSSViewTransformer, self).__init__()
         self.grid_config = grid_config
@@ -52,6 +53,7 @@ class LSSViewTransformer(BaseModule):
         self.create_grid_infos(**grid_config)
         self.sid = sid
         self.center_bins = center_bins
+        self.semantic_split = semantic_split
         if center_bins and (sid or any(n % downsample for n in input_size)):
             raise ValueError('Centered rays require integral patches and linear depth bins')
         self.frustum = self.create_frustum(grid_config['depth'],
@@ -412,9 +414,10 @@ class LSSViewTransformer(BaseModule):
                                          all_classes=self.all_height_classes)
             association = None
             if ray_order is not None:
-                from ..model_utils.ray_coupling import couple
+                from ..model_utils.ray_coupling import couple, ordered_split
                 score = ray_order(tran_feat[:, :self.out_channels]) * ray_sign
-                association = couple(depth, tran_feat[:, self.out_channels:], score)
+                assign = ordered_split if self.semantic_split else couple
+                association = assign(depth, tran_feat[:, self.out_channels:], score)
             bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
                 tran_feat.view(B, N, tran_feat.size(1), H, W), association)

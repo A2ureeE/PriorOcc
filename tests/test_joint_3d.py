@@ -4,6 +4,7 @@ from pathlib import Path
 import runpy
 from types import SimpleNamespace
 
+import pytest
 import torch
 from torch.nn import functional as F
 
@@ -31,6 +32,78 @@ def test_depth_and_class_marginals_and_single_depth_limit():
     assert not ray.couple(d, q, torch.ones_like(q)).tilt.abs().gt(1e-6).any()
 
 
+def test_ordered_split_matches_plackett_cdf_and_preserves_marginals():
+    # Independent double-precision CDF oracle, with no secant factorization.
+    torch.manual_seed(22)
+    p = torch.randn(9, 88, 2, 3).softmax(1)
+    q = torch.randn(9, 17, 2, 3).softmax(1)
+    order = torch.randn_like(q)
+    r, t = ray.ordered_split(p, q, order)
+    joint = p[:, :, None] * q[:, None] * (1 + r[:, :, None] * t[:, None])
+    s = .5 + .4999 * order.double().tanh()
+    q64 = q.double() / q.double().sum(1, keepdim=True)
+    b = (q64 * s).sum(1, keepdim=True)
+    a = 1 - b
+    x = p.double().cumsum(1) / p.double().sum(1, keepdim=True)
+    v = 1 + 99 * (x + a)
+    cdf = (v - (v.square() - 4 * 100 * 99 * x * a).sqrt()) / (2 * 99)
+    near = cdf - F.pad(cdf[:, :-1], (0, 0, 0, 0, 1, 0))
+    oracle = (near[:, :, None] * (q64 * (1 - s) / a)[:, None] +
+              (p.double() - near)[:, :, None] * (q64 * s / b)[:, None])
+    torch.testing.assert_close(joint, oracle.float(), rtol=1e-5, atol=2e-7)
+    torch.testing.assert_close(joint.sum(1), q)
+    torch.testing.assert_close(joint.sum(2), p)
+    assert joint.min() >= 0
+    assert ray.ordered_split(p, q, 0 * order).tilt.count_nonzero() == 0
+
+
+def test_ordered_split_sparse_depth_saturation_and_backward():
+    torch.manual_seed(11)
+    d = (12 * torch.randn(32, 88, 2, 2)).requires_grad_()
+    seg = (12 * torch.randn(32, 17, 2, 2)).requires_grad_()
+    order = (12 * torch.randn_like(seg)).requires_grad_()
+    p, q = d.softmax(1), seg.softmax(1)
+    r, t = ray.ordered_split(p, q, order)
+    joint = p[:, :, None] * q[:, None] * (1 + r[:, :, None] * t[:, None])
+    assert joint.min() >= 0
+    torch.testing.assert_close(joint.sum(1), q, atol=1e-6, rtol=1e-5)
+    torch.testing.assert_close(joint.sum(2), p, atol=1e-6, rtol=1e-5)
+    joint.square().sum().backward()
+    for x in (d, seg, order):
+        assert x.grad.isfinite().all() and x.grad.abs().sum() > 0
+    single = torch.zeros_like(p)
+    single[:, 3] = 1.
+    a = ray.ordered_split(single, q, order)
+    labels = torch.full_like(single[:, 0], 3)
+    logits = ray.conditional_logits(seg, a, labels)
+    torch.testing.assert_close(logits.softmax(1), q, atol=1e-6, rtol=1e-5)
+    torch.testing.assert_close(ray.conditional_logits(seg, a, -labels), seg)
+
+
+def test_real_sgdm_is_invariant_to_within_group_permutations(monkeypatch):
+    import sys
+    monkeypatch.setitem(sys.modules, 'mmcv.cnn', SimpleNamespace(build_conv_layer=None))
+    monkeypatch.setitem(sys.modules, 'mmdet.models.backbones.resnet', SimpleNamespace(BasicBlock=None))
+    cls = runpy.run_path(str(PLUGIN/'models/model_utils/depthnet.py'))['SemanticGatingModule']
+    torch.manual_seed(0)
+    gate = cls(256, 17).eval()
+    assert sum(w.numel() for w in gate.parameters()) == 54336
+    x = torch.rand(6, 256, 16, 44)
+    logits = torch.zeros(6, 17, 16, 44)
+    for i, label in enumerate((4, 7, 11, 13)):
+        logits[:, label, :, i::4] = 6.
+    with torch.no_grad():
+        ref = gate(x, logits)
+        for i, j in ((0, 1), (2, 3), (0, 2)):
+            swap = logits.clone()
+            swap[..., i::4], swap[..., j::4] = logits[..., j::4], logits[..., i::4]
+            delta = (ref - gate(x, swap)).abs().max()
+            if (i, j) == (0, 2):
+                assert delta > .1
+            else:
+                assert delta < 1e-6
+
+
 def test_no_hallucinated_far_target_from_same_pixel_or_unknown_occluder():
     # Each patch sees several returns at different pixels, or the same ray.
     coords = torch.tensor([[0., 0., 2.], [0., 0., 6.], [1., 0., 3.], [1., 0., 4.],
@@ -50,7 +123,8 @@ def test_no_hallucinated_far_target_from_same_pixel_or_unknown_occluder():
     torch.testing.assert_close(d.sum(1), torch.ones(2))
 
 
-def test_endpoint_swapping_and_geometry_have_distinct_supervision():
+@pytest.mark.parametrize('assign', [ray.couple, ray.ordered_split])
+def test_endpoint_swapping_and_geometry_have_distinct_supervision(assign):
     volume = torch.zeros(1, 4, 1, 1, 18, requires_grad=True)
     seg = torch.zeros(1, 17, 1, 1, requires_grad=True)
     d = torch.full((1, 2, 1, 1), .5)
@@ -60,7 +134,7 @@ def test_endpoint_swapping_and_geometry_have_distinct_supervision():
     pairs = torch.tensor([[[[[0, 1, 11, 1]]]]])
     free = torch.tensor([[[[[2, -1, -1]]]]])
     def score():
-        assignment = ray.couple(d, seg.softmax(1), order)
+        assignment = assign(d, seg.softmax(1), order)
         near, far = [ray.conditional_logits(seg, assignment, i) for i in pairs.unbind(-1)[:2]]
         return ray.boundary_objective(near, far, volume, y, idx, pairs, free)
     loss, counts = score()
@@ -107,7 +181,8 @@ def test_gradient_projection_is_local_deduplicated_and_future_only():
     assert (volume.grad[1, :, 0, 0, 7] == 2).all()
 
 
-def test_real_bev_pool_factorization_matches_dense_oracle_and_gradients():
+@pytest.mark.parametrize('assign', [ray.couple, ray.ordered_split])
+def test_real_bev_pool_factorization_matches_dense_oracle_and_gradients(assign):
     # Execute the project's CPU autograd implementation and the exact neck
     # method. Isolate the CUDA framework imports and mock only sorting.
     op = runpy.run_path(str(PLUGIN/'ops/bev_pool_v2/bev_pool_cpu.py'))['bev_pool_v2_cpu']
@@ -124,7 +199,7 @@ def test_real_bev_pool_factorization_matches_dense_oracle_and_gradients():
     q = torch.randn(1, 17, 1, 2).softmax(1).requires_grad_()
     order = torch.randn_like(q, requires_grad=True)
     feat = torch.cat([torch.ones(1, 3, 1, 2), q], 1)
-    assoc = ray.couple(p, q, order)
+    assoc = assign(p, q, order)
     out = env['voxel_pooling_v2'](module, None, p[:, None], feat[:, None], assoc)
     expected = (p[:, :, None] * q[:, None] *
                 (1 + assoc.rank[:, :, None] * assoc.tilt[:, None])).sum(-1).permute(0, 2, 3, 1)
@@ -133,6 +208,46 @@ def test_real_bev_pool_factorization_matches_dense_oracle_and_gradients():
     for actual, oracle in zip(torch.autograd.grad(out[:, 3:].square().sum(), (p, q, order), retain_graph=True),
                               torch.autograd.grad(expected.square().sum(), (p, q, order))):
         torch.testing.assert_close(actual, oracle)
+
+
+def test_next_variants_route_real_view_transform_without_changing_front_prior(monkeypatch):
+    import sys
+    configs = PLUGIN.parent / 'configs/priorocc'
+    def load_view(path):
+        cfg = runpy.run_path(str(path))
+        vt = {} if path.name == 'priorocc-r50.py' else load_view(path.parent / cfg['_base_'][0])
+        for key, value in cfg['model'].get('img_view_transformer', {}).items():
+            if key == 'depthnet_cfg':
+                vt.setdefault(key, {}).update(value)
+            else:
+                vt[key] = value
+        return vt
+
+    monkeypatch.setitem(sys.modules, '_split.models.model_utils.ray_coupling', ray)
+    env = dict(torch=torch, __package__='_split.models.necks')
+    path = PLUGIN / 'models/necks/view_transformer.py'
+    fn = next(n for n in ast.walk(ast.parse(path.read_text()))
+              if isinstance(n, ast.FunctionDef) and n.name == 'view_transform_core')
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(path), 'exec'), env)
+    depth = torch.full((1, 2, 1, 1), .5)
+    feat = torch.zeros(1, 18, 1, 1)
+    feat[:, [8, 12]] = .5
+    score = torch.zeros_like(feat[:, 1:])
+    score[:, 7], score[:, 11] = -10., 10.
+    for suffix in ('', '-split', '-no-sgdm', '-split-no-sgdm'):
+        vt = load_view(configs / f'priorocc-4d-next{suffix}.py')
+        net = vt['depthnet_cfg']
+        assert net['use_semantic_depth_prior'] and not net['use_bidirectional_sgdm']
+        assert net['use_semantic_gating'] == ('no-sgdm' not in suffix)
+        module = SimpleNamespace(D=2, accelerate=False, out_channels=1,
+                                 semantic_split=vt.get('semantic_split', False),
+                                 get_ego_coor=lambda: None,
+                                 voxel_pooling_v2=lambda xyz, p, x, a: None)
+        _, p, _, a = env['view_transform_core'](
+            module, [feat[:, None]], depth, feat, ray_order=lambda x: score)
+        assert torch.equal(p, depth)
+        prob = .5 * (1 + a.rank[:, 0] * a.tilt[:, 7])
+        assert prob.item() == pytest.approx(.909009 if 'split' in suffix else .75, abs=1e-6)
 
 
 def test_3d_confusion_separates_geometry_from_wrong_class():
@@ -182,7 +297,8 @@ def test_training_data_patches_are_private_to_next(monkeypatch):
     assert [p.get('paired_surfaces') for p in obj.pipeline if p['type']=='PointToMultiViewDepth'] == [True]
 
 
-def test_same_3d_inputs_can_be_reclassified_without_mass_changes():
+@pytest.mark.parametrize('assign', [ray.couple, ray.ordered_split])
+def test_same_3d_inputs_can_be_reclassified_without_mass_changes(assign):
     # Two camera pixels occupy one XY column. Swap only their conditional
     # ordering and verify that XYZ receives the same correction as BEV.
     contrast = runpy.run_path(str(PLUGIN/'models/model_utils/voxel_contrast.py'))['height_contrast']
@@ -194,12 +310,13 @@ def test_same_3d_inputs_can_be_reclassified_without_mass_changes():
     q[0, [7,11]] = .5
     order = torch.zeros_like(q)
     order[:, 7], order[:, 11] = -2., 2.
-    _, values = contrast(pts, p, q, q, grid, 4, ray.couple(p, q, order))
+    _, values = contrast(pts, p, q, q, grid, 4, assign(p, q, order))
     assert values[0, 7] > 0 > values[1, 7] and values[1, 11] > 0 > values[0, 11]
     assert not values[2:].any()
 
 
-def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatch):
+@pytest.mark.parametrize('control', ['reverse', 'off', 'shift'])
+def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatch, control):
     """Run the real evaluation loop with one fake data item and network."""
     import json
     import sys
@@ -225,11 +342,23 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
         assert not spec.filter_invalid_forecast and not spec.expected_horizons
         assert cfg.model.current_only
         return Data()
+    gate = torch.nn.Bilinear(4, 4, 1)
+    depth_net = Spec(use_semantic_gating=True, use_bidirectional_sgdm=False, semantic_gating=gate)
     class Net(torch.nn.Module):
+        img_view_transformer = Spec(depth_net=depth_net)
         def cuda(self):
             return self
         def forward(self, voxel_audit, **kwargs):
             assert voxel_audit
+            assert depth_net.use_semantic_gating == (control != 'off')
+            x = torch.ones(1, 4)
+            sem = torch.arange(4.).reshape_as(x)
+            captured = []
+            gate.register_forward_pre_hook(lambda m, inputs: captured.append(inputs))
+            gate(x, sem)
+            assert torch.equal(captured[0][0], x)
+            assert torch.equal(captured[0][1], sem.roll(2, -1) if control == 'shift' else sem)
+            assert sem.tolist() == [[0., 1., 2., 3.]]
             return dict(occ_current=[t], voxel_off=[t], voxel_swap=[t], occ_future=[])
     def stub(name, **keys):
         m = ModuleType(name)
@@ -251,10 +380,13 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     stub('mmdet3d.datasets', build_dataset=dataset)
     monkeypatch.setattr(torch.utils.data, 'DataLoader', lambda *args,**kw:[{}])
     report = tmp_path/'3d.json'
+    flag = '--ray-control' if control == 'reverse' else '--sgdm-control'
     monkeypatch.setattr(sys, 'argv', ['eval', 'net.pth', '--current-only', '--voxel-audit',
-                                     '--surface-metrics', '--ray-control', 'reverse', '--report', str(report)])
+                                     '--surface-metrics', flag, control, '--report', str(report)])
     runpy.run_path(str(root/'tools/eval/eval_b_baseline.py'))
     result = json.loads(report.read_text())
     assert result['current_3d']['miou'] == 100. and result['samples'] == 1
-    assert result['horizons_sec'] == [] and result['ray_control'] == 'reverse'
+    assert result['horizons_sec'] == []
+    assert result['ray_control'] == ('reverse' if control == 'reverse' else None)
+    assert result['sgdm_control'] == (control if control != 'reverse' else None)
     assert 'occupied_free_boundary' in result['current_3d']

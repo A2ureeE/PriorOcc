@@ -18,6 +18,8 @@ ap.add_argument('--current-only', action='store_true',
                 help='Next on every original validation frame without reading future labels')
 ap.add_argument('--ray-control', choices=['independent', 'reverse'],
                 help='Fixed-weight depth/class association intervention for 3D evaluation')
+ap.add_argument('--sgdm-control', choices=['off', 'shift'],
+                help='Bypass SGDM or shift only its semantic input after loading Next')
 ap.add_argument('--forecast-history', action='store_true',
                 help='Use pre-filter history tokens for legacy baselines too')
 ap.add_argument('--legacy-on-2s', action='store_true',
@@ -63,6 +65,10 @@ if a.current_only:
     a.forecast_history = False
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
+if a.sgdm_control and (cfg.model.type != 'PriorOcc4DNext' or any((
+        a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
+        a.ego_only, a.no_tracks, a.anonymous_history, a.reuse, a.verify_reuse))):
+    ap.error('Measure SGDM separately on the intact Next model')
 if a.legacy_on_2s:
     if is_compact:
         ap.error('--legacy-on-2s is only for archived models')
@@ -108,7 +114,20 @@ if a.shift_prior and (a.no_direct_prior or a.ego_only or not is_compact):
     ap.error('Shift the intact Lite or Next model separately from other ablations')
 ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
-load_checkpoint(model, a.ckpt, map_location='cpu', strict=bool(a.report or a.verify_reuse or a.reuse))
+load_checkpoint(model, a.ckpt, map_location='cpu',
+                strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control))
+if a.sgdm_control:
+    net = model.img_view_transformer.depth_net
+    if not net.use_semantic_gating or net.use_bidirectional_sgdm:
+        ap.error('SGDM intervention requires a trained unidirectional gate')
+    if a.sgdm_control == 'off':
+        net.use_semantic_gating = False
+    else:
+        def shift_gate(module, inputs):
+            x, sem = inputs
+            return x, sem.roll(sem.size(-1) // 2, dims=-1)
+        net.semantic_gating.register_forward_pre_hook(shift_gate)
+    print('SGDM_CONTROL', a.sgdm_control)
 if a.ray_control:
     model.ray_sign = 0. if a.ray_control == 'independent' else -1.
 if a.voxel_control == 'swap':
@@ -260,6 +279,8 @@ if a.report:
     report = dict(samples=n, reuse_hits=window.hits if window else None,
                   reuse_lookups=window.lookups if window else None, dataset_size=ds.metadata.get('forecast_valid_total', N),
                   current_3d=current, ray_control=a.ray_control, current_only=a.current_only,
+                  sgdm_control=a.sgdm_control,
+                  semantic_split=cfg.model.get('img_view_transformer', {}).get('semantic_split', False),
                   horizons_sec=horizons, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
                   anonymous_history=a.anonymous_history, height_control=a.height_control,
                   voxel_control=a.voxel_control, voxel_audit=audit.report() if audit else None,

@@ -4,9 +4,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
-wd="${WORK_DIR:-work_dirs/priorocc_4d_next}"
+case "${NEXT_VARIANT:-base}" in
+    base) suffix="" ;;
+    split|no-sgdm|split-no-sgdm) suffix="-$NEXT_VARIANT" ;;
+    *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
+esac
+wd="${WORK_DIR:-work_dirs/priorocc_4d_next$suffix}"
 init="${INIT:-released_ckpts/final-p1-depth_phase2_ep10_ema.pth}"
-cfg=projects/configs/priorocc/priorocc-4d-next.py
+cfg="projects/configs/priorocc/priorocc-4d-next$suffix.py"
 prefix=data/nuscenes/bevdetv2-nuscenes_infos
 mode="${1:-help}"
 
@@ -31,6 +36,8 @@ case "$mode" in
     help|-h|--help)
         echo "Usage: bash tools/run_4d_next.sh prepare | check | train | resume | eval [limit=0] [checkpoint]"
         echo "3D full val: 3d [limit=0] [checkpoint]. Optional controls: 3d-independent, 3d-reverse"
+        echo "Select one NEXT_VARIANT=base (default), split, no-sgdm or split-no-sgdm for all commands."
+        echo "Fixed-weight controls on a gated model: 3d-sgdm-off, 3d-sgdm-shift, eval-sgdm-off, eval-sgdm-shift"
         echo "Optional: vru [limit=0] | verify [limit=8] | stream [limit=300] | voxel-off [limit] | voxel-swap [limit]"
         echo "Config $cfg, init $init, output $wd"
         echo "One GPU, batch 1, 3 epochs, no automatic evaluation. check runs one backward pass."
@@ -73,7 +80,7 @@ case "$mode" in
         exec "$py" tools/eval/check_4d.py --vru "$wd/ep10_shared_${limit}.json" \
             "$wd/$(basename "$ckpt" .pth)_eval_${limit}.json"
         ;;
-    3d|3d-independent|3d-reverse|eval|verify|stream|voxel-off|voxel-swap)
+    3d|3d-independent|3d-reverse|3d-sgdm-off|3d-sgdm-shift|eval|eval-sgdm-off|eval-sgdm-shift|verify|stream|voxel-off|voxel-swap)
         default=0
         if [[ "$mode" == verify ]]; then default=8; fi
         if [[ "$mode" == stream ]]; then default=300; fi
@@ -84,14 +91,14 @@ case "$mode" in
         if [[ "$mode" == 3d* ]]; then
             require_file "${prefix}_val.pkl"
             args=(--current-only --surface-metrics --voxel-audit)
-            if [[ "$mode" != 3d ]]; then args+=(--ray-control "${mode#3d-}"); fi
         else
             require_file "${prefix}_val_forecast_2s.pkl"
             args=(--forecast-history --surface-metrics)
         fi
         mkdir -p "$wd"
         case "$mode" in
-            eval) args+=(--voxel-audit) ;;
+            3d-independent|3d-reverse) args+=(--ray-control "${mode#3d-}") ;;
+            eval|eval-sgdm-*) args+=(--voxel-audit) ;;
             verify)
                 [[ "$limit" != 1 ]] || fail "Verification needs overlapping frames"
                 args+=(--verify-reuse) ;;
@@ -101,6 +108,10 @@ case "$mode" in
             voxel-off) args+=(--voxel-control off) ;;
             voxel-swap) args+=(--voxel-control swap) ;;
         esac
+        if [[ "$mode" == *-sgdm-* ]]; then
+            [[ "$suffix" != *-no-sgdm ]] || fail "This variant has no SGDM"
+            args+=(--sgdm-control "${mode##*-}")
+        fi
         exec "$py" tools/eval/eval_b_baseline.py "$ckpt" --cfg "$cfg" --limit "$limit" \
             "${args[@]}" --report "$wd/$(basename "$ckpt" .pth)_${mode}_${limit}.json"
         ;;
