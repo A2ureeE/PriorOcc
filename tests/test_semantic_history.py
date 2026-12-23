@@ -27,8 +27,10 @@ def sample():
     return features, priors
 
 
-@pytest.mark.parametrize('local,lean', [(False, False), (True, False), (True, True)])
-def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch, local, lean):
+@pytest.mark.parametrize('local,lean,registration', [
+    (False, False, None), (True, False, None), (True, True, None),
+    (True, False, 'register'), (True, False, 'regional')])
+def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch, local, lean, registration):
     """Only replace the camera projection, encoder and classifier dependencies."""
     import runpy
     from types import SimpleNamespace as NS
@@ -45,6 +47,8 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
         lean_cfg = runpy.run_path(str(configs / 'priorocc-4d-next-subcell-lean.py'))
         assert lean_cfg['_base_'] == ['./priorocc-4d-next-subcell.py']
         model_args.update(lean_cfg['model'])
+    if registration:
+        model_args['prior_registration'] = registration
 
     boost = model_args['occ_head']['dynamic_class_boost']
     assert boost == 1.
@@ -65,14 +69,20 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
         out_channels = 1
 
         def __call__(self, view, sem_logits, pool_semantics, return_geometry=False,
-                     ray_order=None, ray_sign=1.):
+                     ray_order=None, ray_sign=1., prior_registration=None):
             assert pool_semantics
+            assert prior_registration == registration
             assert not (lean and return_geometry)
             b, _, h, w = sem_logits.shape
             depth = sem_logits.new_zeros((b, 2, h, w))
             depth[:, 0] = 1.
             values = torch.cat((view[0][:, 0, :1], sem_logits), 1), depth, None
             points = sem_logits.new_zeros((b, 1, 2, h, w, 3)) if return_geometry else None
+            if prior_registration:
+                weights = ray.register_semantics(depth, (sem_logits*16).softmax(1), prior_registration)
+                prior = weights * view[0][:, 0, :1]
+                feat = torch.cat((view[0][:, 0, :1], prior), 1)
+                return feat, depth, points, ray.local_split(depth, weights, ray_sign), weights
             if local:
                 assert ray_order is None
                 assignment = ray.local_split(depth, sem_logits.softmax(1), ray_sign)

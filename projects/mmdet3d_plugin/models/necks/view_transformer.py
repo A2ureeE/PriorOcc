@@ -549,7 +549,8 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         return mlp_input
 
     def forward(self, input, stereo_metas=None, sem_logits=None,
-                pool_semantics=False, return_geometry=False, ray_order=None, ray_sign=1.):
+                pool_semantics=False, return_geometry=False, ray_order=None, ray_sign=1.,
+                prior_registration=None):
         """
         Args:
             input (list(torch.tensor)):
@@ -558,6 +559,8 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             stereo_metas: None or dict{...}
             sem_logits: (B*N_views, C_sem, fH, fW) or None
             pool_semantics: append C_sem class masses after the BEV features.
+            prior_registration: optional per-view calibration of the pooled
+                prior. Also return its probability map for key-frame losses.
         Returns:
             bev_feat: (B, C, Dy, Dx)
             depth: (B*N, D, fH, fW)
@@ -579,7 +582,13 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         
         if self.height_strength and sem_logits is None:
             raise ValueError('Height correction requires image semantics')
-        sem_prob = sem_logits.softmax(1) if pool_semantics or self.height_strength else None
+        if prior_registration is not None:
+            if not (pool_semantics and self.order_from_prior and sem_logits is not None):
+                raise ValueError('Registration requires a locally ordered semantic projection')
+            from ..model_utils.ray_coupling import register_semantics
+            sem_prob = register_semantics(depth, sem_logits.float().softmax(1), prior_registration)
+        else:
+            sem_prob = sem_logits.softmax(1) if pool_semantics or self.height_strength else None
         if pool_semantics:
             # Share geometry, sorting, pooling and depth gradients with LSS.
             # The last K channels contain the depth-weighted class masses.
@@ -588,9 +597,10 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         if local or ray_order is not None:
             if not pool_semantics or sem_prob.size(1) != 17:
                 raise ValueError('Depth/class coupling requires 17 pooled semantic channels')
-            return self.view_transform_core(input, depth, tran_feat,
-                                            sem_prob if self.height_strength else None,
-                                            return_geometry, ray_order, ray_sign, local, self.subcell)
+            lifted = self.view_transform_core(input, depth, tran_feat,
+                                              sem_prob if self.height_strength else None,
+                                              return_geometry, ray_order, ray_sign, local, self.subcell)
+            return (*lifted, sem_prob) if prior_registration is not None else lifted
         if return_geometry:
             bev_feat, depth, points = self.view_transform_core(
                 input, depth, tran_feat, sem_prob if self.height_strength else None,

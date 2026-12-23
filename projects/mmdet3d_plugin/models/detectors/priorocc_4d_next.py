@@ -17,11 +17,12 @@ class PriorOcc4DNext(PriorOcc4DLite):
 
     def __init__(self, track_gain=1., damped=False, forecast_hidden=48,
                  use_height_contrast=True, overlap_weight=.075, current_only=False,
-                 protect_surface=True, **kwargs):
+                 protect_surface=True, prior_registration=None, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden, **kwargs)
         self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
         self.use_height_contrast = use_height_contrast and self.direct_prior
+        self.prior_registration = prior_registration
         self.overlap_weight = overlap_weight
         self.swap_height_evidence = False
         self.current_only = current_only
@@ -51,11 +52,18 @@ class PriorOcc4DNext(PriorOcc4DLite):
         view = [flat.reshape_as(x), *geometry, vt.get_mlp_input(*geometry)]
         evidence = association = None
         if self.direct_prior:
-            lifted, depth, points, association = vt(
+            opts = {} if self.prior_registration is None else dict(prior_registration=self.prior_registration)
+            projection = vt(
                 view, sem_logits=seg, pool_semantics=True, ray_order=self.ray_order,
-                ray_sign=self.ray_sign, return_geometry=key and self.use_height_contrast)
+                ray_sign=self.ray_sign, return_geometry=key and self.use_height_contrast, **opts)
+            lifted, depth, points, association = projection[:4]
+            if key and self.prior_registration is not None:
+                # Height votes and the measured conditional image loss must
+                # use the very same distribution as both BEVPool terms.
+                raw = projection[4].clamp_min(1e-12).log()
             if key and self.use_height_contrast:
-                evidence = height_contrast(points, depth, seg.softmax(1),
+                prior = seg.softmax(1) if self.prior_registration is None else projection[4]
+                evidence = height_contrast(points, depth, prior,
                                            lifted[:, vt.out_channels:], vt.grid_config,
                                            self.occ_head.Dz, association)
         else:

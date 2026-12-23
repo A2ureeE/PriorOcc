@@ -10,6 +10,88 @@ class Assignment(NamedTuple):
     tilt: torch.Tensor   # [BN,C,h,w] centred class preference
 
 
+@torch.no_grad()
+def semantic_lag(depth, semantic, regional=False):
+    """Estimate distributions over 3x3 source offsets within each camera.
+
+    Depth is ordered, so compare neighbouring CDFs. Class IDs are nominal,
+    so compare probability vectors directly. Only common interior edges vote.
+    Stop gradients through the shift estimate, never through the observations
+    being resampled. A uniform or unsupported signal leaves the prior alone.
+    """
+    n, _, h, w = depth.shape
+    identity = depth.new_zeros(n, 9, dtype=torch.float32)
+    identity[:, 4] = 1.
+    if min(h, w) < 5:
+        return identity[:, :, None, None].expand(-1, -1, h, w) if regional else identity
+
+    def jumps(x):
+        corner = x[..., :-1, :-1]
+        return torch.stack([(corner - t).square().sum(1)
+                            for t in (x[..., 1:, :-1], x[..., :-1, 1:])], dim=1)
+
+    def unit(x):
+        return F.normalize(x - x.mean(-1, keepdim=True), dim=-1, eps=1e-6)
+
+    geometry = jumps(depth.float().cumsum(1))[..., 1:-1, 1:-1].flatten(2)
+    # unfold only two scalar edge maps, never the depth or class channels.
+    classes = F.unfold(jumps(semantic.float()), 3).view(n, 2, 9, -1)
+    corr = (unit(geometry)[:, :, None] * unit(classes)).sum(-1).mean(1)
+    if regional:
+        local = _window_correlation(geometry, classes, h-3, w-3)
+        # Shrink the noisy local estimate toward the whole-camera correlation.
+        corr = .5 * (corr[:, :, None, None] + F.pad(local, (1, 2, 1, 2), mode='replicate'))
+        identity = identity[:, :, None, None]
+    weights = (32. * (corr + .05 * identity)).softmax(1)
+    return torch.where(corr.amax(1, keepdim=True) > .15, weights, identity)
+
+
+def _window_correlation(a, b, h, w):
+    """Same centered edge statistic in overlapping 17x17 windows."""
+    n = a.size(0)
+    stats = torch.cat((a, a.square(), b.flatten(1, 2), b.square().flatten(1, 2),
+                       (a[:, :, None] * b).flatten(1, 2)), 1).view(n, -1, h, w)
+    # Separable box means avoid materialising patches of depth distributions.
+    x = F.avg_pool2d(stats, (1, 17), 1, (0, 8), count_include_pad=False)
+    x = F.avg_pool2d(x, (17, 1), 1, (8, 0), count_include_pad=False)
+    ma, aa, mb, bb, ab = x.split((2, 2, 18, 18, 18), 1)
+    def pair(t):
+        return t.reshape(n, 2, 9, h, w)
+    cov = pair(ab) - ma[:, :, None] * pair(mb)
+    var = (aa - ma.square()).clamp_min(0)[:, :, None] * pair((bb - mb.square()).clamp_min(0))
+    corr = torch.where(var > 1e-10, cov / var.clamp_min(1e-10).sqrt(), 0.)
+    return corr.clamp(-1., 1.).mean(1)
+
+
+def register_semantics(depth, semantic, mode='register'):
+    """Resample each prior before lifting. Return a class distribution per ray."""
+    if mode not in ('register', 'regional', 'align', 'sharpen'):
+        raise ValueError('Unknown semantic registration mode')
+    q = semantic.float()
+    if mode != 'sharpen':
+        lag = semantic_lag(depth, q, regional=mode == 'regional')
+        n, c, h, w = q.shape
+        padded = F.pad(q, (1, 1, 1, 1), mode='replicate')
+        if mode == 'regional':
+            tiles = padded.unfold(2, 3, 1).unfold(3, 3, 1)
+            kernel = lag.reshape(n, 1, 3, 3, h, w).permute(0, 1, 4, 5, 2, 3)
+            q = (tiles * kernel).sum((-1, -2))
+        else:
+            # Share a kernel across classes, independently for each camera.
+            q = F.conv2d(padded.transpose(0, 1), lag.view(n, 1, 3, 3), groups=n).transpose(0, 1)
+        # Some convolution backends introduce tiny negative values even
+        # with nonnegative inputs. Remove them before computing local means.
+        q = q.float().contiguous().clamp_min(0.)
+        if mode == 'align':
+            return q / q.sum(1, keepdim=True).clamp_min(1e-12)
+    # Invert one local averaging step. Use the positive continuation q^2/m
+    # when m > q. It matches 2q-m in value and derivative at m=q and keeps
+    # low-probability classes trainable instead of clipping them to zero.
+    mean = F.avg_pool2d(q, 3, 1, 1, count_include_pad=False)
+    restored = torch.where(q >= mean, 2*q - mean, q.square() / mean.clamp_min(1e-12))
+    return restored / restored.sum(1, keepdim=True).clamp_min(1e-12)
+
+
 def _local_moments(depth, semantic, positions):
     """Infer signed class ownership from four adjacent rays in one view.
 

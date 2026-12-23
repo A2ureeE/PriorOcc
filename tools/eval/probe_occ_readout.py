@@ -107,6 +107,29 @@ def perturb(p, q, seed):
     return blurred, q, offset
 
 
+def distort(q, seed, kind):
+    """Independent evaluation corruptions. The estimator never sees these offsets."""
+    if kind not in ('drift', 'local', 'bias', 'jitter'):
+        return q
+    rng = torch.Generator().manual_seed(62039 + seed)
+    if kind == 'bias':
+        # Miscalibrated class odds and an anisotropic, horizontal-only blur.
+        q = .65*q + .35*F.avg_pool2d(q, (1, 3), 1, (0, 1), count_include_pad=False)
+        gain = torch.randn((1, q.size(1), 1, 1), generator=rng).mul(.5).exp()
+        return F.normalize(q*gain, p=1, dim=1)
+    h, w = q.shape[-2:]
+    v, u = torch.meshgrid(torch.arange(h), torch.arange(w), indexing='ij')
+    delta = torch.rand(2, generator=rng)*2-1
+    if kind == 'jitter':
+        # Discrete horizontal, vertical or diagonal shifts of either sign.
+        lag = int(torch.randint(8, (), generator=rng))
+        lag += int(lag >= 4)
+        delta = torch.tensor([lag % 3 - 1., lag // 3 - 1.])
+    amount = 1. if kind != 'local' else torch.where(u < w//2, 1., -1.)
+    grid = torch.stack(((u+amount*delta[0]+.5)*2/w-1, (v+amount*delta[1]+.5)*2/h-1), -1)
+    return F.grid_sample(q, grid[None], align_corners=False, padding_mode='border')
+
+
 def train_order(seeds, perturbed):
     """Use the existing supervised convolutional control on training scenes only."""
     scenes = []
@@ -134,9 +157,13 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None):
             p, q, offset = perturb(p, q, seed)
             origin = points + F.pad(offset, (0, 1))
         ids, labels = visible_targets(s, offset)
+        q = distort(q, seed, noise)
         if 'anonymous' in mode or noise == 'anonymous':
             # Preserve the class histogram while destroying spatial alignment.
             q = q.mean((-1, -2), keepdim=True).expand_as(q).contiguous()
+        registration = mode.split('-')[1] if '-' in mode else ''
+        if registration in ('register', 'regional', 'sharpen', 'align'):
+            q = sim.ray.register_semantics(p, q, registration)
         assoc, offsets = sim.ray.subcell_split(p, q)
         if 'opposite' in mode:
             offsets = tuple(-value for value in offsets)
@@ -247,14 +274,15 @@ def paired_metrics(base, candidate, draws=2048):
         num = counts @ np.concatenate([tp, hit[..., None]], axis=-1).astype(float)
         den = counts @ np.concatenate([union, occupied[..., None]], axis=-1).astype(float)
         sample = (100*num/np.maximum(den, 1)).mean(axis=0)
-        return metrics(h.sum(1)), np.stack((sample[:, :-1].mean(1), sample[:, -1]), axis=1)
+        return metrics(h.sum(1)), np.column_stack((sample[:, :-1].mean(1), sample[:, -1], sample[:, :-1]))
     a, xs = collect(base)
     b, ys = collect(candidate)
     bounds = np.quantile(ys-xs, [.025, .975], axis=0)
+    interval = dict(zip(('miou', 'geometry', *NAMES), bounds.T.tolist()))
     return {k: dict(before=float(a[k].mean()), after=float(b[k].mean()),
                     delta=float((b[k]-a[k]).mean()), seeds=(b[k]-a[k]).tolist(),
-                    interval=bounds[:, i].tolist() if i < 2 else None)
-            for i, k in enumerate(a)}
+                    interval=interval.get(k))
+            for k in a}
 
 
 def summarize(paths, output):
@@ -289,6 +317,12 @@ def summarize(paths, output):
                    ('center-learned-lean', 'subcell-lean'),
                    ('subcell-learned-lean', 'subcell-lean'),
                    ('subcell-opposite-lean', 'subcell-lean')]
+    for suffix in ('', '-lean'):
+        for ref, candidate in (('', 'register'), ('', 'sharpen'), ('', 'align'),
+                               ('sharpen', 'register'), ('align', 'register'),
+                               ('', 'regional'), ('register', 'regional'), ('sharpen', 'regional')):
+            comparisons.append(('subcell' + ('-' + ref if ref else '') + suffix,
+                                'subcell-' + candidate + suffix))
     with output.open('w', newline='') as f:
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(['noise', 'base', 'candidate', 'metric', 'before', 'after', 'delta',
@@ -317,7 +351,10 @@ def main():
                              'subcell-independent', 'subcell-independent-joint',
                              'subcell-raw-lean', 'center-raw-lean', 'subcell-independent-raw-lean',
                              'subcell-anonymous-lean', 'center-learned-lean',
-                             'subcell-learned-lean', 'subcell-opposite-lean'])
+                             'subcell-learned-lean', 'subcell-opposite-lean',
+                             'subcell-register-lean', 'subcell-align-lean', 'subcell-sharpen-lean',
+                             'subcell-register', 'subcell-align', 'subcell-sharpen',
+                             'subcell-regional', 'subcell-regional-lean'])
     ap.add_argument('--train', type=int, default=48)
     ap.add_argument('--train-start', type=int, default=0)
     ap.add_argument('--perturbed', action='store_true',
@@ -326,7 +363,8 @@ def main():
     ap.add_argument('--start', type=int, default=5000)
     ap.add_argument('--steps', type=int, default=400)
     ap.add_argument('--seeds', type=int, default=3)
-    ap.add_argument('--noise', choices=['clean', 'blur', 'shift', 'anonymous'], nargs='+', default=['clean'])
+    ap.add_argument('--noise', choices=['clean', 'blur', 'shift', 'anonymous', 'jitter', 'drift',
+                                        'local', 'bias'], nargs='+', default=['clean'])
     ap.add_argument('--output', type=Path)
     ap.add_argument('--summarize', type=Path, nargs='+', help='Make paired CSV from compatible result archives')
     args = ap.parse_args()
