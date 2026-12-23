@@ -26,9 +26,13 @@ LABELS = (1, 4, 6, 7, 10, 11, 13, 15, 16)
 NX, NY, NZ = 140, 100, 16
 GRID = dict(x=[-28., 28., .4], y=[0., 40., .4], z=[-1., 5.4, 6.4])
 NFEAT = 19
+PASSAGE = ('repeat', 'distance', 'marginal', 'passage', 'unbounded', 'behind', 'radial',
+           'histogram', 'two', 'signed', 'unsigned', 'direction', 'extent', 'rootsigned', 'rootdirection',
+           'masssigned', 'massdirection')
+PASSAGE_MODES = ['subcell-' + kind + '-lean' for kind in PASSAGE]
 
 
-def visible_targets(s, offset=(0., 0.)):
+def visible_targets(s, offset=(0., 0.), sample_seed=None):
     """Nearest visible surfaces and samples in front. Never label behind a hit."""
     x, y, d = sim.X[s.test_pixels], sim.Y[s.test_pixels], s.test_depth
     def project(z):
@@ -41,7 +45,13 @@ def visible_targets(s, offset=(0., 0.)):
     count = torch.bincount(17*inv+s.y, minlength=len(hits)*17).view(-1, 17)
     top = count.topk(2, 1)
     target = torch.full((NX*NY*NZ,), 255, dtype=torch.long)
-    free = project(d - d.new_tensor([[.8], [1.6], [3.2], [6.4]]))
+    distances = d.new_tensor([[.8], [1.6], [3.2], [6.4]])
+    if sample_seed is not None:
+        # Sample independently within four continuous distance bands.
+        edges = d.new_tensor([.45, 1.15, 2.4, 4.8, 9.6])[:, None]
+        rng = torch.Generator().manual_seed(473029 + sample_seed)
+        distances = edges[:-1] + (edges[1:] - edges[:-1])*torch.rand(4, len(d), generator=rng)
+    free = project(d - distances)
     target[free[free >= 0]] = 17
     # If a voxel also received a surface hit, it cannot be a free target.
     target[hits[hits >= 0]] = 255
@@ -49,6 +59,30 @@ def visible_targets(s, offset=(0., 0.)):
     target[hits[good]] = top.indices[good, 0]
     ids = torch.where(target != 255)[0]
     return ids, target[ids]
+
+
+def volume_targets(seed, offset, varied=False):
+    """Score all voxel centres inside the view, including occluded interiors.
+
+    No held-out ray depths, predicted estimates or distance samples define
+    this mask. The ground lies at z=0. Resolve overlapping solids front-first.
+    """
+    x = .4*(torch.arange(NX)+.5)-28-offset[0]
+    y = .4*(torch.arange(NY)+.5)-offset[1]
+    z = .4*(torch.arange(NZ)-2)
+    x, y, z = torch.meshgrid(x, y, z, indexing='ij')
+    mask = ((z >= 0) & (y >= 4.) & (y < 39.2) & (x.abs()*530 < 352*y) &
+            ((1.6-z)*530 >= -82*y) & ((1.6-z)*530 < 174*y))
+    ids = torch.where(mask.flatten())[0]
+    x, y, z = x[mask], y[mask], z[mask]
+    target = torch.full_like(ids, 17)
+    target[z == 0] = torch.where(x[z == 0].abs() < 5, 11, 13)
+    target[y >= 38.8] = 15
+    boxes = sorted(sim.oriented_objects(seed, varied), key=lambda b: -b[4])
+    for label, w, h, length, front, centre, c, s in boxes:
+        u, v = c*(x-centre)+s*(y-front), c*(y-front)-s*(x-centre)
+        target[(u.abs() <= .5*w) & (v >= 0) & (v < length) & (z <= h)] = label
+    return ids, target
 
 
 def frustum():
@@ -59,22 +93,73 @@ def frustum():
     return xyz[None, None], torch.stack((torch.ones_like(y), y))[None]
 
 
-def lift(points, p, q, context, association, raw=False):
+def radial_mass(column, offset):
+    """Control using only the already pooled hit map and camera origin."""
+    y, x = torch.meshgrid(torch.arange(NY), torch.arange(NX), indexing='ij')
+    x, y = .4*(x+.5)-28, .4*(y+.5)
+    dy = .5 * torch.arange(1, 5)[:, None, None]
+    # Account for the change of horizontal cell width across depths.
+    ratio = 1 + dy / (y-offset[1]).clamp_min(.2)
+    source = offset[0] + (x-offset[0])*ratio
+    grid = torch.stack((source/28, (y+dy)/20-1), -1)
+    samples = F.grid_sample(column.expand(4, -1, -1, -1), grid, align_corners=False)
+    return (samples*ratio[:, None]).sum(0, keepdim=True)
+
+
+def lift(points, p, q, context, association, raw=False, passage=None, offset=(0., 0.)):
     """Two separable terms using the repository's CPU BEVPoolv2 operator."""
     xyz = points.view(-1, 3)
     ijk = ((xyz - xyz.new_tensor([-28., 0., -1.])) /
            xyz.new_tensor([.4, .4, 6.4])).floor().long()
     x, y, z = ijk.unbind(1)
-    live = torch.where((x >= 0) & (x < NX) & (y >= 0) & (y < NY) & (z == 0) & (p.flatten() > 0))[0]
+    valid = (x >= 0) & (x < NX) & (y >= 0) & (y < NY) & (z == 0)
+    # Vacant bins can have zero hit probability and nonzero through mass.
+    live = torch.where(valid if passage else valid & (p.flatten() > 0))[0]
     bev = y[live]*NX + x[live]
     def reduce(depth, feat):
         return pool(depth, feat.permute(0, 2, 3, 1), live, live % (sim.H*sim.W), bev,
                     (1, 1, NY, NX, feat.size(1)), None, None).squeeze(2)
     base = reduce(p, torch.cat((context, q), 1))
     column = base[:, 2:]
-    if association is not None:
+    if association is not None and passage != 'two':
         column = (column + reduce(p*association.rank, q*association.tilt)).clamp_min(0)
     semantic = column if raw else column / column.sum(1, keepdim=True).clamp_min(1.)
+    if passage is not None:
+        if passage not in PASSAGE or association is None:
+            raise ValueError('Expected a passage control and a coupled distribution')
+        def window(x):
+            if passage == 'behind':
+                return sim.ray.next_surface(x.flip(1)).flip(1)
+            return sim.ray.next_surface(x, sim.D if passage == 'unbounded' else 4)
+        if passage == 'repeat':
+            code = torch.zeros_like(semantic)
+        elif passage == 'radial':
+            code = sim.ray.passage_code(radial_mass(column, offset))
+        elif passage in ('signed', 'unsigned', 'direction', 'extent', 'rootsigned', 'rootdirection',
+                         'masssigned', 'massdirection'):
+            # An occluded bin carries context only. No occupied/free label
+            # is assigned by this transformation.
+            contrast = (window(p) + window(p.flip(1)).flip(1) if passage == 'unsigned'
+                        else sim.ray.surface_sides(p))
+            if passage == 'extent':
+                # Weak class agreement across a silhouette is evidence
+                # against carrying that class far behind the first return.
+                adjacent = F.avg_pool2d(q, (1, 5), 1, (0, 2), count_include_pad=False)
+                support = (q*adjacent).sum(1, keepdim=True)
+                contrast = window(p) - support * window(p.flip(1)).flip(1)
+            if passage.startswith('root'):
+                semantic = sim.ray.surface_amplitude(semantic)
+            if passage.startswith('mass'):
+                semantic = sim.ray.surface_amplitude(semantic * semantic.sum(1, keepdim=True))
+            code = sim.ray.passage_code(reduce(contrast, q), passage.endswith('direction'))
+        else:
+            mass = reduce(window(p), q)
+            if passage == 'histogram':
+                mass = mass.sum(1, keepdim=True)*q.mean((-2, -1), keepdim=True)
+            elif passage not in ('marginal', 'two'):
+                mass = mass + reduce(window(p*association.rank), q*association.tilt)
+            code = sim.ray.passage_code(mass.clamp_min(0), passage == 'distance')
+        semantic = torch.cat((semantic + code, semantic - code), 1)
     feat = torch.cat((base[:, :2], semantic), 1)
     return feat, column
 
@@ -147,25 +232,35 @@ def train_order(seeds, perturbed):
 
 
 @torch.no_grad()
-def prepare(seeds, mode, noise, perturbed=False, order_net=None):
+def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
+            dense=False):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
     joint = mode.endswith('-joint')
     for j, seed in enumerate(seeds):
-        s = sim.scene(seed)
+        s = sim.scene(seed, varied=noise == 'yaw')
         p, q = sim.inputs([s], noise)
         origin = points
         offset = (0., 0.)
         if perturbed:
             p, q, offset = perturb(p, q, seed)
             origin = points + F.pad(offset, (0, 1))
-        ids, labels = visible_targets(s, offset)
+        if volume:
+            if random_free:
+                raise ValueError('Volume labels do not use free sampling')
+            ids, labels = volume_targets(seed, offset, noise == 'yaw')
+        else:
+            ids, labels = visible_targets(s, offset, seed if random_free else None)
         if noise == 'shared':
             # Shared calibration error is invisible to a relative alignment.
             p, q = (distort(x, seed, 'drift') for x in (p, q))
         else:
             q = distort(q, seed, noise)
+        if noise == 'yaw' or dense:
+            # Match non-zero probability tails during training if requested.
+            p = .9*p + .05*p.mean((-2, -1), keepdim=True) + .05/sim.D
+            q = .95*q + .05/17
         if 'anonymous' in mode or noise == 'anonymous':
             # Preserve the class histogram while destroying spatial alignment.
             q = q.mean((-1, -2), keepdim=True).expand_as(q).contiguous()
@@ -180,7 +275,10 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None):
         xyz = sim.ray.place_within_cell(origin, offsets) if mode.startswith('subcell') else origin
         if 'independent' in mode:
             assoc = None
-        feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode)
+        passage = registration if mode in PASSAGE_MODES else None
+        feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode, passage=passage, offset=offset)
+        if mode == 'subcell-root-lean':
+            feat[:, 2:] = sim.ray.surface_amplitude(feat[:, 2:])
         if not mode.endswith('-lean'):
             project = joint_height_evidence if joint else vox.height_contrast
             evidence = project(xyz, p, q, column, GRID, NZ, assoc)
@@ -190,16 +288,17 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None):
         xy = ids // NZ
         columns.append((j*(NX+2) + xy//NY + 1)*(NY+2) + xy%NY + 1)
         targets.append(torch.stack((ids % NZ, labels), 1))
-    return SimpleNamespace(features=torch.cat(features).view(-1, NFEAT), col=torch.cat(columns),
+    return SimpleNamespace(features=torch.cat(features).flatten(0, 1), col=torch.cat(columns),
                            target=torch.cat(targets), height=torch.cat(heights) if heights else None, joint=joint,
                            counts=[len(x) for x in columns])
 
 
 class Readout(nn.Module):
     """Sparse evaluation of a reduced-width BEVOCCHead2D-style predictor."""
-    def __init__(self, height=True):
+    def __init__(self, height=True, width=NFEAT, grouped=False):
         super().__init__()
-        self.layers = nn.Sequential(nn.Linear(NFEAT*9, 32), nn.ReLU(),
+        self.grouped = grouped and width == NFEAT + 17
+        self.layers = nn.Sequential(nn.Linear((NFEAT if self.grouped else width)*9, 32), nn.ReLU(),
                                     nn.Linear(32, 64), nn.Softplus(), nn.Linear(64, NZ*18))
         self.gain = nn.Parameter(torch.zeros(17)) if height else None
         self.register_buffer('offsets', torch.tensor([i*(NY+2)+j for i in (-1, 0, 1)
@@ -208,8 +307,18 @@ class Readout(nn.Module):
     def forward(self, data, rows, disable_height=False):
         loc = data.col[rows]
         unique, inverse = loc.unique(return_inverse=True)
-        patch = data.features[unique[:, None] + self.offsets].flatten(1)
-        score = self.layers(patch).view(-1, NZ, 18)[inverse, data.target[rows, 0]]
+        patch = data.features[unique[:, None] + self.offsets]
+        if self.grouped:
+            # Each neuron sees both image features but only one 17-vector.
+            # With repeated hits the two halves implement the original head.
+            layer = self.layers[0]
+            halves = (patch[..., :NFEAT], torch.cat((patch[..., :2], patch[..., NFEAT:]), -1))
+            x = torch.cat([F.linear(chunk.flatten(1), w, b) for chunk, w, b in
+                           zip(halves, layer.weight.chunk(2), layer.bias.chunk(2))], 1)
+            x = self.layers[1:](x)
+        else:
+            x = self.layers(patch.flatten(1))
+        score = x.view(-1, NZ, 18)[inverse, data.target[rows, 0]]
         if disable_height or self.gain is None:
             return score
         if data.joint:
@@ -219,9 +328,9 @@ class Readout(nn.Module):
         return vox.reclassify(score, evidence, self.gain)
 
 
-def fit(data, seed, steps):
+def fit(data, seed, steps, grouped=False):
     torch.manual_seed(seed)
-    net = Readout(height=data.height is not None)
+    net = Readout(height=data.height is not None, width=data.features.size(-1), grouped=grouped)
     # Use core tensor operations so CPU-only installs need no optimizer extras.
     params = list(net.parameters())
     moments = [(torch.zeros_like(w), torch.zeros_like(w)) for w in params]
@@ -249,6 +358,16 @@ def evaluate(net, data, disable_height=False):
     pairs = data.target[:, 1]*18 + pred
     return np.stack([torch.bincount(v, minlength=324).view(18, 18).numpy()
                      for v in pairs.split(data.counts)])
+
+
+def erase_side_classes(data):
+    """In-place intervention on the signed pair, preserving total and hit map."""
+    if data.features.size(1) != NFEAT + 17:
+        raise ValueError('Expected an encoded semantic pair')
+    plus, minus = data.features[:, 2:].chunk(2, dim=1)
+    hit = .5 * (plus[:, 1:] + minus[:, 1:])
+    plus[:, 1:].copy_(hit)
+    minus[:, 1:].copy_(hit)
 
 
 def metrics(hist):
@@ -300,7 +419,8 @@ def summarize(paths, output):
         with np.load(path, allow_pickle=False) as archive:
             spec = json.loads(str(archive['args']))
             keys = tuple(spec[k] for k in ('train', 'test', 'steps', 'seeds', 'start')) + (
-                spec.get('train_start', 0), spec.get('perturbed', False))
+                spec.get('train_start', 0), spec.get('perturbed', False), spec.get('random_free', False),
+                spec.get('grouped', False), spec.get('volume', False), spec.get('dense', False))
             if protocol is not None and keys != protocol:
                 raise ValueError('Incompatible training or evaluation protocol')
             protocol = keys
@@ -325,6 +445,28 @@ def summarize(paths, output):
                    ('center-learned-lean', 'subcell-lean'),
                    ('subcell-learned-lean', 'subcell-lean'),
                    ('subcell-opposite-lean', 'subcell-lean')]
+    for other in PASSAGE_MODES:
+        if other != 'subcell-passage-lean':
+            comparisons.append((other, 'subcell-passage-lean'))
+    comparisons.extend([('subcell-repeat-lean', 'subcell-distance-lean'),
+                        ('subcell-lean', 'subcell-repeat-lean'), ('subcell-lean', 'subcell-passage-lean'),
+                        ('subcell-register', 'subcell-passage-lean')])
+    for mode in ('lean', 'distance-lean', 'two-lean', 'histogram-lean', 'radial-lean'):
+        comparisons.append(('subcell-' + mode, 'subcell-marginal-lean'))
+    for mode in ('lean', 'marginal-lean', 'direction-lean', 'unsigned-lean', 'distance-lean', 'behind-lean'):
+        comparisons.append(('subcell-' + mode, 'subcell-signed-lean'))
+    for mode in ('lean', 'marginal-lean'):
+        comparisons.append(('subcell-' + mode, 'subcell-behind-lean'))
+        comparisons.append(('subcell-' + mode, 'subcell-unsigned-lean'))
+    comparisons.append(('subcell-signed-lean:geometry', 'subcell-signed-lean'))
+    for label in ('extent', 'rootsigned'):
+        for mode in ('lean', 'signed-lean', 'root-lean'):
+            comparisons.append(('subcell-' + mode, 'subcell-' + label + '-lean'))
+    comparisons.append(('subcell-lean', 'subcell-root-lean'))
+    comparisons.extend([('subcell-rootdirection-lean', 'subcell-rootsigned-lean'),
+                        ('subcell-rootsigned-lean:geometry', 'subcell-rootsigned-lean')])
+    for mode in ('lean', 'signed-lean', 'rootsigned-lean', 'massdirection-lean', 'masssigned-lean:geometry'):
+        comparisons.append(('subcell-' + mode, 'subcell-masssigned-lean'))
     for suffix in ('', '-lean'):
         for ref, candidate in (('', 'register'), ('', 'sharpen'), ('', 'align'),
                                ('sharpen', 'register'), ('align', 'register'),
@@ -340,7 +482,7 @@ def summarize(paths, output):
                          'scene_ci025', 'scene_ci975', *['delta_seed_'+str(i) for i in range(protocol[3])]])
         for noise in sorted({key.split('/')[1] for key in results}):
             for ref, candidate in comparisons:
-                left = ref.split(':')[0] + '/' + noise + ('/off' if ':' in ref else '/on')
+                left = ref.split(':')[0] + '/' + noise + '/' + (ref.partition(':')[2] or 'on')
                 right = candidate + '/' + noise + '/on'
                 if left not in results or right not in results:
                     continue
@@ -366,7 +508,17 @@ def main():
                              'subcell-register-lean', 'subcell-align-lean', 'subcell-sharpen-lean',
                              'subcell-register', 'subcell-align', 'subcell-sharpen',
                              'subcell-regional', 'subcell-regional-lean', 'subcell-spatial',
-                             'subcell-adaptive'])
+                             'subcell-adaptive', 'subcell-root-lean', *PASSAGE_MODES])
+    ap.add_argument('--random-free', action='store_true',
+                    help='Sample continuous distances ahead of each held-out surface in train and test')
+    ap.add_argument('--grouped', action='store_true',
+                    help='Keep exactly the original 19 input features per neuron in all passage controls')
+    ap.add_argument('--volume', action='store_true',
+                    help='Train and score all in-frustum voxel centres with analytic solid labels')
+    ap.add_argument('--dense', action='store_true',
+                    help='Train and test with non-zero depth and semantic tails, also in clean scenes')
+    ap.add_argument('--side-audit', action='store_true',
+                    help='Also evaluate trained signed weights with only side class identity removed')
     ap.add_argument('--train', type=int, default=48)
     ap.add_argument('--train-start', type=int, default=0)
     ap.add_argument('--perturbed', action='store_true',
@@ -376,7 +528,7 @@ def main():
     ap.add_argument('--steps', type=int, default=400)
     ap.add_argument('--seeds', type=int, default=3)
     ap.add_argument('--noise', choices=['clean', 'blur', 'shift', 'anonymous', 'jitter', 'drift',
-                                        'local', 'bias', 'warp', 'shared'], nargs='+', default=['clean'])
+                                        'local', 'bias', 'warp', 'shared', 'yaw'], nargs='+', default=['clean'])
     ap.add_argument('--output', type=Path)
     ap.add_argument('--summarize', type=Path, nargs='+', help='Make paired CSV from compatible result archives')
     args = ap.parse_args()
@@ -393,11 +545,13 @@ def main():
     train_ids = range(args.train_start, args.train_start+args.train)
     order_net = train_order(train_ids, args.perturbed) if any('learned' in m for m in args.modes) else None
     for mode in args.modes:
-        train = prepare(train_ids, mode, 'clean', args.perturbed, order_net)
-        nets = [fit(train, seed, args.steps) for seed in range(args.seeds)]
+        train = prepare(train_ids, mode, 'clean', args.perturbed, order_net, args.random_free,
+                        args.volume, args.dense)
+        nets = [fit(train, seed, args.steps, args.grouped) for seed in range(args.seeds)]
         del train
         for noise in args.noise:
-            test = prepare(range(args.start, args.start+args.test), mode, noise, args.perturbed, order_net)
+            test = prepare(range(args.start, args.start+args.test), mode, noise, args.perturbed, order_net,
+                           args.random_free, args.volume, args.dense)
             for disable in ((False, True) if test.height is not None else (False,)):
                 key = f'{mode}/{noise}/' + ('off' if disable else 'on')
                 data = np.stack([evaluate(net, test, disable) for net in nets])
@@ -405,6 +559,11 @@ def main():
                 values = metrics(data.sum(1))
                 print(key, 'mIoU', values['miou'].round(3), 'mean',
                       {k: round(float(v.mean()), 3) for k, v in values.items()}, flush=True)
+            if args.side_audit and mode in ('subcell-signed-lean', 'subcell-rootsigned-lean', 'subcell-masssigned-lean'):
+                erase_side_classes(test)
+                key = f'{mode}/{noise}/geometry'
+                results[key] = np.stack([evaluate(net, test) for net in nets])
+                print(key, 'mIoU', metrics(results[key].sum(1))['miou'].round(3), flush=True)
             del test
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)

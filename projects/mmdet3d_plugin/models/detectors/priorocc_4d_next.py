@@ -5,7 +5,7 @@ from mmdet3d.models import DETECTORS
 from .priorocc_4d_lite import PriorOcc4DLite
 from ..model_utils.voxel_contrast import height_contrast, reclassify, semantic_overlap, swap_heights
 from ..model_utils.prior_supervision import static_surface_loss, surface_ce
-from ..model_utils.ray_coupling import boundary_objective, conditional_logits, forecast_source
+from ..model_utils.ray_coupling import boundary_objective, conditional_logits, forecast_source, surface_amplitude
 from ..model_utils.semantic_history import frame_geometry, SemanticTransport
 
 
@@ -17,7 +17,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
 
     def __init__(self, track_gain=1., damped=False, forecast_hidden=48,
                  use_height_contrast=True, overlap_weight=.075, current_only=False,
-                 protect_surface=True, prior_registration=None, passage=None, **kwargs):
+                 protect_surface=True, prior_registration=None, passage=None, root_prior=False, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden, **kwargs)
         self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
@@ -31,6 +31,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.ray_sign = 1.
         channels = self.img_view_transformer.out_channels
         self.passage = passage if self.direct_prior else None
+        self.root_prior = root_prior
         if self.passage is not None and (channels % 2 or not getattr(
                 self.img_view_transformer, 'order_from_prior', False) or
                 self.passage not in ('signed', 'front', 'distance')):
@@ -81,6 +82,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
         return lifted, depth, (raw, association, passage), evidence
 
     def _semantic_residual(self, prior, passage):
+        if self.root_prior:
+            prior = surface_amplitude(prior)
         if passage is None:
             return self.semantic_bev(prior)
         # The same C x 17 weights read two complementary views. With zero

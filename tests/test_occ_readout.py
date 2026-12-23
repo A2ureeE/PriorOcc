@@ -70,6 +70,65 @@ def test_sparse_classifier_matches_dense_and_targets_are_fixed():
     torch.testing.assert_close(net(data, rows), expected)
 
 
+def test_grouped_passage_budget_targets_and_repeat_match_original():
+    base, repeat, distance, passage = [
+        study.prepare([341], mode, 'yaw', perturbed=True, random_free=True)
+        for mode in ('subcell-lean', 'subcell-repeat-lean', 'subcell-distance-lean',
+                     'subcell-passage-lean')]
+    for other in (repeat, distance, passage):
+        torch.testing.assert_close(base.col, other.col)
+        torch.testing.assert_close(base.target, other.target)
+        torch.testing.assert_close(base.features[:, :2], other.features[:, :2])
+        a, b = other.features[:, 2:].chunk(2, dim=1)
+        torch.testing.assert_close((a+b)/2, base.features[:, 2:])
+    torch.testing.assert_close(distance.features[:, 2], passage.features[:, 2])
+    assert not torch.equal(passage.features, distance.features)
+    orig = study.Readout(height=False)
+    paired = study.Readout(height=False, width=36, grouped=True)
+    paired.load_state_dict(orig.state_dict(), strict=True)
+    rows = torch.arange(len(base.col))
+    torch.testing.assert_close(orig(base, rows), paired(repeat, rows))
+    assert (paired(passage, rows) - paired(distance, rows)).abs().max() > 1e-4
+
+
+def test_passage_excludes_hit_and_all_invisible_bins():
+    p = torch.zeros(1, 8, 1, 1)
+    p[:, 5] = 1.
+    assert study.sim.ray.next_surface(p).flatten().tolist() == [0., 1., 1., 1., 1., 0., 0., 0.]
+    assert not study.sim.ray.next_surface(p[:, 5:6]).any()
+    sides = study.sim.ray.surface_sides(p)
+    assert sides.flatten().tolist() == [0., 1., 1., 1., 1., 0., -1., -1.]
+    torch.testing.assert_close(study.sim.ray.surface_sides(p.flip(1)), -sides.flip(1))
+
+
+def test_amplitude_and_fixed_weight_audit_keep_hits_and_signed_geometry():
+    weak = torch.tensor([0., .01, 1.], requires_grad=True)
+    out = study.sim.ray.surface_amplitude(weak)
+    assert out[0] == 0 and out[1] > weak[1]
+    out.sum().backward()
+    assert torch.isfinite(weak.grad).all()
+    signed, geometry = [study.prepare([907], mode, 'clean', perturbed=True) for mode in
+                        ('subcell-rootsigned-lean', 'subcell-rootdirection-lean')]
+    assert not torch.equal(signed.features, geometry.features)
+    study.erase_side_classes(signed)
+    torch.testing.assert_close(signed.features, geometry.features)
+
+
+def test_volume_targets_score_interior_and_free_with_no_observation(monkeypatch):
+    target = study.volume_targets
+    # A wide box blocks all the central rays to the smaller car.
+    monkeypatch.setitem(study.sim.oriented_objects.__globals__, 'objects', lambda seed: [
+        (10, 4., 3., 3., 5., 0.), (4, 2., 1.6, 4., 12., 0.)])
+    ids, labels = target(0, (0., 0.))
+    def at(j, k):
+        return labels[ids == (70*study.NY+j)*study.NZ+k].item()
+    assert at(15, 4) == 10 and at(35, 4) == 4
+    assert at(25, 4) == 17 and at(25, 2) == 11
+    assert at(97, 4) == 15
+    other, _ = target(1, (0., 0.))
+    torch.testing.assert_close(ids, other)
+
+
 def test_semantic_interventions_leave_geometry_intact():
     observed = study.prepare([9], 'subcell-lean', 'clean')
     raw = study.prepare([9], 'subcell-raw-lean', 'clean')

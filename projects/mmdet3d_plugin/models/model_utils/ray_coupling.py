@@ -28,6 +28,11 @@ def surface_sides(depth):
     return next_surface(depth) - next_surface(depth.flip(1)).flip(1)
 
 
+def surface_amplitude(prior):
+    """Smooth square root for the classifier only. Empty stays zero."""
+    return (prior.float().clamp_min(0) + 1e-4).sqrt() - .01
+
+
 def passage_code(mass, geometry_only=False):
     """Replace 'others' by the total. The omitted value is recoverable."""
     rest = torch.zeros_like(mass[:, 1:]) if geometry_only else mass[:, 1:]

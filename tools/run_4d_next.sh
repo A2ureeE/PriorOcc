@@ -6,7 +6,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
 case "${NEXT_VARIANT:-base}" in
     base) suffix="" ;;
-    split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance) suffix="-$NEXT_VARIANT" ;;
+    split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance|root) suffix="-$NEXT_VARIANT" ;;
     *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
 esac
 wd="${WORK_DIR:-work_dirs/priorocc_4d_next$suffix}"
@@ -36,7 +36,7 @@ case "$mode" in
     help|-h|--help)
         echo "Usage: bash tools/run_4d_next.sh prepare | check | train | resume | eval [limit=0] [checkpoint]"
         echo "3D full val: 3d [limit=0] [checkpoint]. Optional controls: 3d-independent, 3d-reverse"
-        echo "Select NEXT_VARIANT=base (default), split, local, subcell, subcell-lean, register, passage, distance, no-sgdm or split-no-sgdm."
+        echo "Select NEXT_VARIANT=base (default), split, local, subcell, subcell-lean, register, passage, distance, root, no-sgdm or split-no-sgdm."
         echo "For passage use {3d,eval}-pass-{off,distance,front} with fixed weights. Train distance separately for a matched control."
         echo "For register, 3d-reg-{off,align,sharpen,spatial,regional} or eval-reg-off use fixed weights."
         echo "subcell-lean skips final XYZ correction. 3d-flat-prior and eval-flat-prior erase 2D spatial layout."
@@ -103,7 +103,7 @@ case "$mode" in
             require_file "${prefix}_val_forecast_2s.pkl"
             args=(--forecast-history --surface-metrics)
         fi
-        if [[ "$suffix" == -subcell-lean || "$suffix" == -passage || "$suffix" == -distance ]]; then
+        if [[ "$suffix" == -subcell-lean || "$suffix" == -passage || "$suffix" == -distance || "$suffix" == -root ]]; then
             [[ "$mode" != voxel-* ]] || fail "This variant has no final XYZ correction"
         elif [[ "$mode" == 3d* || "$mode" == eval* ]]; then
             args+=(--voxel-audit)

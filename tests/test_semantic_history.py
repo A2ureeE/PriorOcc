@@ -52,8 +52,11 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     if registration:
         model_args['prior_registration'] = registration
     if passage_mode:
+        root_cfg = runpy.run_path(str(configs / 'priorocc-4d-next-root.py'))
+        assert root_cfg['_base_'] == ['./priorocc-4d-next-subcell-lean.py']
+        model_args.update(root_cfg['model'])
         cfg = runpy.run_path(str(configs / 'priorocc-4d-next-passage.py'))
-        assert cfg['_base_'] == ['./priorocc-4d-next-subcell-lean.py']
+        assert cfg['_base_'] == ['./priorocc-4d-next-root.py']
         if passage_mode == 'distance':
             cfg = runpy.run_path(str(configs / 'priorocc-4d-next-distance.py'))
             assert cfg['_base_'] == ['./priorocc-4d-next-passage.py']
@@ -158,6 +161,8 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
             model.semantic_bev.weight.fill_(.1)
         base = model._semantic_residual(prior, None)
         torch.testing.assert_close(base, model._semantic_residual(prior, prior*0))
+        assert model.root_prior
+        torch.testing.assert_close(base, model.semantic_bev(ray.surface_amplitude(prior)))
         diff = model._semantic_residual(prior, prior) - base
         torch.testing.assert_close(diff[:, 0], -diff[:, 1])
         assert diff[:, 0].min() > 0

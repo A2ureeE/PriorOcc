@@ -25,20 +25,55 @@ Y = torch.where(Y == 0, 1e-7, Y)
 CELL = (V // 8) * W + U // 8
 
 
-def render(seed, reverse=False):
-    """First visible surface of axis-aligned boxes, road and distant wall."""
+def objects(seed):
+    """Scene description, independent of camera sampling."""
     import random
     rng = random.Random(seed)
-    ground = 1.6 / Y
-    mask = (ground > 0) & (ground < 39)
-    z = torch.where(mask, ground, 39.)
-    label = torch.where(mask, torch.where((X*z).abs() < 5, 11, 13), 15)
     sizes = [(4, 1.9, 1.6, 4.), (7, .55, 1.8, .55), (10, 2.5, 3.4, 7.),
              (1, 2.4, .85, .55), (16, 3., 5., 3.), (6, .8, 1.4, 1.8)]
     for _ in range(19):
         cls, w, h, length = rng.choice(sizes)
         front = rng.uniform(5, 37)
         center = rng.uniform(-.64, .64) * front
+        yield cls, w, h, length, front, center
+
+
+def oriented_objects(seed, varied):
+    import random
+    from math import sin, cos
+    shape_rng = random.Random(seed + 238107)
+    for cls, w, h, length, front, center in objects(seed):
+        yaw = 0.
+        if varied:
+            w *= shape_rng.uniform(.72, 1.3)
+            h *= shape_rng.uniform(.75, 1.3)
+            length *= shape_rng.uniform(.7, 1.35)
+            yaw = shape_rng.uniform(-1.1, 1.1)
+        yield cls, w, h, length, front, center, cos(yaw), sin(yaw)
+
+
+def render(seed, reverse=False, varied=False):
+    """First visible surface of boxes, road and distant wall."""
+    ground = 1.6 / Y
+    mask = (ground > 0) & (ground < 39)
+    z = torch.where(mask, ground, 39.)
+    label = torch.where(mask, torch.where((X*z).abs() < 5, 11, 13), 15)
+    for cls, w, h, length, front, center, c, s in oriented_objects(seed, varied):
+        if varied:
+            # Rotate the box about its front centre. Solve linear slab
+            # inequalities in camera depth, preserving the original ray.
+            def slab(u, a, low, high):
+                u = torch.where(u.abs() < 1e-7, 1e-7, u)
+                t, v = (a+low)/u, (a+high)/u
+                return torch.minimum(t, v), torch.maximum(t, v)
+            u0, u1 = slab(c*X+s, c*center+s*front, -.5*w, .5*w)
+            v0, v1 = slab(c-s*X, c*front-s*center, 0., length)
+            y0, y1 = slab(Y, 1.6, -h, 0.)
+            entry = torch.maximum(torch.maximum(u0, v0), y0)
+            exit_z = torch.minimum(torch.minimum(u1, v1), y1)
+            hit = (entry < z) & (entry < exit_z) & (entry > 1.)
+            z[hit], label[hit] = entry[hit], cls
+            continue
         x1, x2 = (center - .5*w) / X, (center + .5*w) / X
         y1, y2 = (1.6 - h) / Y, 1.6 / Y
         entry = torch.maximum(torch.minimum(x1, x2), torch.minimum(y1, y2)).clamp_min(front)
@@ -63,8 +98,8 @@ def voxels(x, y, z):
     return ((i * 200 + j) * 16 + k).masked_fill(~good, -1)
 
 
-def scene(seed, reverse=False):
-    z, label = render(seed, reverse)
+def scene(seed, reverse=False, varied=False):
+    z, label = render(seed, reverse, varied)
     bins = ((z - 1.) / .5).floor().long()
     rng = torch.Generator().manual_seed(seed + 99173)
     # Stratify by feature cell. No pixel contributes to two streams.

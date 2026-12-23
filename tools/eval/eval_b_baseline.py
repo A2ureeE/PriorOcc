@@ -342,6 +342,7 @@ if a.report:
                   order_from_prior=local, subcell=subcell,
                   flat_prior=a.flat_prior,
                   passage_control=a.passage_control,
+                  root_prior=cfg.model.get('root_prior', False) and not (a.no_direct_prior or a.ego_only),
                   passage=(None if a.passage_control == 'off' or a.no_direct_prior or a.ego_only
                            else a.passage_control or cfg.model.get('passage')),
                   registration_control=a.registration_control,
