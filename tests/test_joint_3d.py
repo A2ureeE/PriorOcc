@@ -211,6 +211,48 @@ def test_real_bev_pool_factorization_matches_dense_oracle_and_gradients(assign):
         torch.testing.assert_close(actual, oracle)
 
 
+@pytest.mark.parametrize('mode', ['joint', 'marginal', 'distance'])
+def test_passage_matches_dense_joint_before_pool_and_in_backward(monkeypatch, mode):
+    import sys
+    monkeypatch.setitem(sys.modules, '_pass.models.model_utils.ray_coupling', ray)
+    op = runpy.run_path(str(PLUGIN/'ops/bev_pool_v2/bev_pool_cpu.py'))['bev_pool_v2_cpu']
+    env = dict(torch=torch, bev_pool_v2=op, __package__='_pass.models.necks')
+    path = PLUGIN/'models/necks/view_transformer.py'
+    fn = next(n for n in ast.walk(ast.parse(path.read_text()))
+              if isinstance(n, ast.FunctionDef) and n.name == 'voxel_pooling_v2')
+    exec(compile(ast.Module(body=[fn], type_ignores=[]), str(path), 'exec'), env)
+    torch.manual_seed(522)
+    p = torch.randn(2, 7, 1, 2).softmax(1).requires_grad_()
+    q = torch.randn(2, 17, 1, 2).softmax(1).requires_grad_()
+    assoc = ray.local_split(p, q)
+    # Two cameras and two pixels per bin, with all four sharing each cell.
+    idx = torch.arange(28).view(2, 7, 2).transpose(0, 1).reshape(-1)
+    module = SimpleNamespace(grid_size=[7, 1, 1], collapse_z=True,
+                             voxel_pooling_prepare_v2=lambda _: (
+                                 torch.arange(7).repeat_interleave(4), idx,
+                                 idx // 14 * 2 + idx % 2, None, None))
+    feat = torch.cat((torch.ones_like(q[:, :2]), q), 1)
+    inputs = (module, None, p[None], feat[None], assoc)
+    pool = env['voxel_pooling_v2']
+    out = pool(*inputs, passage=mode)
+    torch.testing.assert_close(out[:, :19], pool(*inputs))
+    joint = p[:, :, None] * q[:, None]
+    if mode != 'marginal':
+        joint = joint * (1 + assoc.rank[:, :, None] * assoc.tilt[:, None])
+    mass = torch.stack([joint[:, i+1:i+5].sum((0, 1, 3, 4)) for i in range(7)], 1)
+    rest = mass[1:] if mode != 'distance' else torch.zeros_like(mass[1:])
+    expected = torch.cat((mass.sum(0, keepdim=True), rest), 0) / 4
+    code = out[0, 19:, 0]
+    torch.testing.assert_close(code, expected)
+    assert code[:, -1].count_nonzero() == 0
+    for a, b in zip(torch.autograd.grad(code.square().sum(), (p, q), retain_graph=True),
+                    torch.autograd.grad(expected.square().sum(), (p, q))):
+        torch.testing.assert_close(a, b, atol=2e-6, rtol=1e-5)
+    module.voxel_pooling_prepare_v2 = lambda _: (None,)*5
+    empty = pool(*inputs, passage=mode)
+    assert empty.shape == out.shape and not empty.any()
+
+
 def test_next_variants_route_real_view_transform_without_changing_front_prior(monkeypatch):
     import sys
     configs = PLUGIN.parent / 'configs/priorocc'
@@ -243,7 +285,7 @@ def test_next_variants_route_real_view_transform_without_changing_front_prior(mo
         module = SimpleNamespace(D=2, accelerate=False, out_channels=1,
                                  semantic_split=vt.get('semantic_split', False),
                                  get_ego_coor=lambda: torch.zeros(1, 1, 2, 1, 1, 3),
-                                 voxel_pooling_v2=lambda xyz, p, x, a: None)
+                                 voxel_pooling_v2=lambda xyz, p, x, a, passage: None)
         local = vt.get('order_from_prior', False)
         assert local == (suffix in ('-local', '-subcell'))
         subcell = vt.get('subcell', False)
@@ -324,7 +366,7 @@ def test_same_3d_inputs_can_be_reclassified_without_mass_changes(assign):
 
 
 @pytest.mark.parametrize('control', ['reverse', 'off', 'shift', 'local', 'subcell', 'center', 'flat',
-                                     'reg-off', 'reg-spatial'])
+                                     'reg-off', 'reg-spatial', 'pass-off', 'pass-distance', 'pass-joint'])
 def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatch, control):
     """Run the real evaluation loop with one fake data item and network."""
     import json
@@ -349,7 +391,10 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     placed = control == 'center'
     using_local = control in ('subcell', 'center')
     cfg.model.img_view_transformer = Spec(order_from_prior=using_local, subcell=placed)
-    cfg.model.use_height_contrast = control != 'flat'
+    audit = control != 'flat' and not control.startswith('pass-')
+    cfg.model.use_height_contrast = audit
+    if control.startswith('pass-'):
+        cfg.model.passage = 'marginal'
     if control.startswith('reg-'):
         cfg.model.prior_registration = 'adaptive'
     def dataset(spec):
@@ -366,7 +411,9 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
         def cuda(self):
             return self
         def forward(self, voxel_audit=False, **kwargs):
-            assert voxel_audit == (control != 'flat')
+            assert voxel_audit == audit
+            if control.startswith('pass-'):
+                assert self.passage == (None if control == 'pass-off' else control[5:])
             assert self.semantic_injector.spatial_prior == (control != 'flat')
             assert self.prior_registration == ('spatial' if control == 'reg-spatial' else None)
             assert self.img_view_transformer.order_from_prior == (using_local or control == 'local')
@@ -405,6 +452,8 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     flags = ['--flat-prior'] if control == 'flat' else ['--voxel-audit', flag, control]
     if control.startswith('reg-'):
         flags = ['--voxel-audit', '--registration-control', control[4:]]
+    if control.startswith('pass-'):
+        flags = ['--passage-control', control[5:]]
     monkeypatch.setattr(sys, 'argv', ['eval', 'net.pth', '--current-only',
                                      '--surface-metrics', *flags, '--report', str(report)])
     runpy.run_path(str(root/'tools/eval/eval_b_baseline.py'))
@@ -415,7 +464,10 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     assert result['ray_control'] == (control if '--ray-control' in flags else None)
     assert result['flat_prior'] == (control == 'flat')
     assert result['prior_registration'] == ('spatial' if control == 'reg-spatial' else None)
-    assert result['height_contrast'] == (control != 'flat')
+    assert result['height_contrast'] == audit
+    if control.startswith('pass-'):
+        assert result['passage_control'] == control[5:]
+        assert result['passage'] == (None if control == 'pass-off' else control[5:])
     assert result['order_from_prior'] == (using_local or control == 'local')
     assert result['subcell'] == (control == 'subcell')
     assert result['sgdm_control'] == (control if flag == '--sgdm-control' else None)

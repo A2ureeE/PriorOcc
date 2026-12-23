@@ -45,6 +45,8 @@ ap.add_argument('--flat-prior', action='store_true',
                 help='Replace each view’s spatial semantic logits with their channel-wise spatial means')
 ap.add_argument('--registration-control', choices=['off', 'align', 'sharpen', 'spatial', 'regional'],
                 help='Isolate per-camera semantic registration at fixed weights')
+ap.add_argument('--passage-control', choices=['off', 'distance', 'joint'],
+                help='Remove passage, keep only its strength or include class/depth ordering')
 ap.add_argument('--ego-only', action='store_true',
                 help='Zero learned corrections for the Lite rigid motion baseline')
 ap.add_argument('--reuse', action='store_true',
@@ -69,6 +71,12 @@ if a.current_only:
     a.forecast_history = False
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
+if a.passage_control and (cfg.model.type != 'PriorOcc4DNext' or
+        cfg.model.get('passage') != 'marginal' or any((
+            a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
+            a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse, a.flat_prior,
+            a.registration_control, a.anonymous_history, a.voxel_audit))):
+    ap.error('Measure passage alone on the passage variant')
 if a.registration_control and (cfg.model.type != 'PriorOcc4DNext' or
         cfg.model.get('prior_registration') != 'adaptive' or any((
             a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
@@ -131,7 +139,9 @@ ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu',
                 strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control
-                            or a.flat_prior or a.registration_control))
+                            or a.flat_prior or a.registration_control or a.passage_control))
+if a.passage_control:
+    model.passage = None if a.passage_control == 'off' else a.passage_control
 if a.registration_control:
     model.prior_registration = None if a.registration_control == 'off' else a.registration_control
 if a.flat_prior:
@@ -331,6 +341,9 @@ if a.report:
                   semantic_split=local or view.get('semantic_split', False),
                   order_from_prior=local, subcell=subcell,
                   flat_prior=a.flat_prior,
+                  passage_control=a.passage_control,
+                  passage=(None if a.passage_control == 'off' or a.no_direct_prior or a.ego_only
+                           else a.passage_control or cfg.model.get('passage')),
                   registration_control=a.registration_control,
                   prior_registration=(None if a.registration_control == 'off' or a.no_direct_prior
                                       or a.ego_only else a.registration_control or cfg.model.get('prior_registration')),

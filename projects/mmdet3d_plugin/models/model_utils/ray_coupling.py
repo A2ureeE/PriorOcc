@@ -10,6 +10,26 @@ class Assignment(NamedTuple):
     tilt: torch.Tensor   # [BN,C,h,w] centred class preference
 
 
+def next_surface(x, bins=4):
+    """Sum bins d+1 through d+bins, zero outside the measured range.
+
+    Apply separately to p and p*rank, including the signed second term.
+    Strict exclusion of d matters at sharp first returns. No D x C tensor.
+    """
+    if bins < 1:
+        raise ValueError('Positive window required')
+    width = min(bins, x.size(1))
+    prefix = x.float().cumsum(1)
+    last = prefix[:, -1:].expand(-1, width, -1, -1)
+    return torch.cat((prefix[:, width:], last), 1) - prefix
+
+
+def passage_code(mass, geometry_only=False):
+    """Replace 'others' by the total. The omitted value is recoverable."""
+    rest = torch.zeros_like(mass[:, 1:]) if geometry_only else mass[:, 1:]
+    return torch.cat((mass.sum(1, keepdim=True), rest), 1) / 4.
+
+
 @torch.no_grad()
 def semantic_lag(depth, semantic, regional=False):
     """Estimate distributions over 3x3 source offsets within each camera.

@@ -237,7 +237,7 @@ class LSSViewTransformer(BaseModule):
         self.interval_starts = interval_starts.int().contiguous()
         self.interval_lengths = interval_lengths.int().contiguous()
 
-    def voxel_pooling_v2(self, coor, depth, feat, association=None):
+    def voxel_pooling_v2(self, coor, depth, feat, association=None, passage=None):
         """
         Args:
             coor: (B, N, D, fH, fW, 3)
@@ -246,6 +246,10 @@ class LSSViewTransformer(BaseModule):
         Returns:
             bev_feat: (B, C*Dz(=1), Dy, Dx)
         """
+        if passage is not None and (association is None or not self.collapse_z or
+                                    int(self.grid_size[2]) != 1 or
+                                    passage not in ('joint', 'distance', 'marginal')):
+            raise ValueError('Passage requires coupled semantic pooling into a single BEV plane')
         ranks_bev, ranks_depth, ranks_feat, \
             interval_starts, interval_lengths = \
             self.voxel_pooling_prepare_v2(coor)
@@ -258,7 +262,7 @@ class LSSViewTransformer(BaseModule):
             print('warning ---> no points within the predefined '
                   'bev receptive field')
             dummy = torch.zeros(size=[
-                feat.shape[0], feat.shape[2],
+                feat.shape[0], feat.shape[2] + (17 if passage is not None else 0),
                 int(self.grid_size[2]),
                 int(self.grid_size[1]),
                 int(self.grid_size[0])
@@ -278,12 +282,26 @@ class LSSViewTransformer(BaseModule):
             # sorted points. Only 17 class channels need a correction.
             b, n, d, h, w = depth.shape
             tilt = association.tilt.reshape(b, n, 17, h, w).permute(0, 1, 3, 4, 2)
-            correction = bev_pool_v2(
-                depth * association.rank.reshape_as(depth), feat[..., -17:] * tilt,
-                ranks_depth, ranks_feat, ranks_bev, (*bev_feat_shape[:-1], 17),
-                interval_starts, interval_lengths)
+            def pool_classes(weights, classes):
+                return bev_pool_v2(weights, classes, ranks_depth, ranks_feat, ranks_bev,
+                                   (*bev_feat_shape[:-1], 17), interval_starts, interval_lengths)
+            ordered = depth * association.rank.reshape_as(depth)
+            classes = feat[..., -17:]
+            preference = classes * tilt
+            correction = pool_classes(ordered, preference)
             updated = (bev_feat[:, -17:] + correction).clamp_min(0)
-            bev_feat = torch.cat((bev_feat[:, :-17], updated), dim=1)
+            pieces = [bev_feat[:, :-17], updated]
+            if passage is not None:
+                from ..model_utils.ray_coupling import next_surface, passage_code
+                def ahead(x):
+                    return next_surface(x.flatten(0, 1)).reshape_as(x)
+                # Same sorted frustum. A visible class farther along this ray
+                # is evidence of passage here, never an extra surface hit.
+                reached = pool_classes(ahead(depth), classes)
+                if passage != 'marginal':
+                    reached = reached + pool_classes(ahead(ordered), preference)
+                pieces.append(passage_code(reached.clamp_min(0), passage == 'distance'))
+            bev_feat = torch.cat(pieces, dim=1)
         # collapse Z
         if self.collapse_z:
             bev_feat = torch.cat(bev_feat.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
@@ -370,7 +388,7 @@ class LSSViewTransformer(BaseModule):
 
     def view_transform_core(self, input, depth, tran_feat, static_prior=None,
                             return_geometry=False, ray_order=None, ray_sign=1.,
-                            order_from_prior=False, subcell=False):
+                            order_from_prior=False, subcell=False, passage=None):
         """
         Args:
             input (list(torch.tensor)):
@@ -391,6 +409,8 @@ class LSSViewTransformer(BaseModule):
 
         # Lift-Splat
         joint = order_from_prior or ray_order is not None
+        if passage is not None and not joint:
+            raise ValueError('Passage requires a depth/class assignment')
         if (return_geometry or joint) and self.accelerate:
             raise ValueError('Returning sample coordinates requires live projection')
         if self.accelerate:
@@ -429,7 +449,7 @@ class LSSViewTransformer(BaseModule):
                 association = assign(depth, tran_feat[:, self.out_channels:], score)
             bev_feat = self.voxel_pooling_v2(
                 coor, depth.view(B, N, self.D, H, W),
-                tran_feat.view(B, N, tran_feat.size(1), H, W), association)
+                tran_feat.view(B, N, tran_feat.size(1), H, W), association, passage)
         if joint:
             return bev_feat, depth, coor if return_geometry else None, association
         if return_geometry:
@@ -550,7 +570,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
 
     def forward(self, input, stereo_metas=None, sem_logits=None,
                 pool_semantics=False, return_geometry=False, ray_order=None, ray_sign=1.,
-                prior_registration=None):
+                prior_registration=None, passage=None):
         """
         Args:
             input (list(torch.tensor)):
@@ -594,12 +614,15 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             # The last K channels contain the depth-weighted class masses.
             tran_feat = torch.cat((tran_feat, sem_prob), dim=1)
         local = self.order_from_prior and pool_semantics
+        if passage is not None and not local:
+            raise ValueError('Passage requires locally ordered semantic projection')
         if local or ray_order is not None:
             if not pool_semantics or sem_prob.size(1) != 17:
                 raise ValueError('Depth/class coupling requires 17 pooled semantic channels')
             lifted = self.view_transform_core(input, depth, tran_feat,
                                               sem_prob if self.height_strength else None,
-                                              return_geometry, ray_order, ray_sign, local, self.subcell)
+                                              return_geometry, ray_order, ray_sign, local, self.subcell,
+                                              passage)
             return (*lifted, sem_prob) if prior_registration is not None else lifted
         if return_geometry:
             bev_feat, depth, points = self.view_transform_core(

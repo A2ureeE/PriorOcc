@@ -27,10 +27,12 @@ def sample():
     return features, priors
 
 
-@pytest.mark.parametrize('local,lean,registration', [
-    (False, False, None), (True, False, None), (True, True, None),
-    (True, False, 'register'), (True, False, 'regional'), (True, False, 'adaptive')])
-def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch, local, lean, registration):
+@pytest.mark.parametrize('local,lean,registration,passage_mode', [
+    (False, False, None, None), (True, False, None, None), (True, True, None, None),
+    (True, False, 'register', None), (True, False, 'regional', None), (True, False, 'adaptive', None),
+    (True, True, None, 'marginal'), (True, True, None, 'distance')])
+def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
+        monkeypatch, local, lean, registration, passage_mode):
     """Only replace the camera projection, encoder and classifier dependencies."""
     import runpy
     from types import SimpleNamespace as NS
@@ -49,6 +51,14 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
         model_args.update(lean_cfg['model'])
     if registration:
         model_args['prior_registration'] = registration
+    if passage_mode:
+        cfg = runpy.run_path(str(configs / 'priorocc-4d-next-passage.py'))
+        assert cfg['_base_'] == ['./priorocc-4d-next-subcell-lean.py']
+        if passage_mode == 'distance':
+            cfg = runpy.run_path(str(configs / 'priorocc-4d-next-distance.py'))
+            assert cfg['_base_'] == ['./priorocc-4d-next-passage.py']
+        model_args.update(cfg['model'])
+        assert model_args['passage'] == passage_mode
     if registration == 'adaptive':
         cfg = runpy.run_path(str(configs / 'priorocc-4d-next-register.py'))
         assert cfg['_base_'] == ['./priorocc-4d-next-subcell.py']
@@ -70,10 +80,10 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
         order_from_prior = local
         grid_config = dict(x=[-40, 40, .4], y=[-40, 40, .4], z=[-1, 5.4, 6.4])
         collapse_z = True
-        out_channels = 1
+        out_channels = 2 if passage_mode else 1
 
         def __call__(self, view, sem_logits, pool_semantics, return_geometry=False,
-                     ray_order=None, ray_sign=1., prior_registration=None):
+                     ray_order=None, ray_sign=1., prior_registration=None, passage=None):
             assert pool_semantics
             assert prior_registration == registration
             assert not (lean and return_geometry)
@@ -93,7 +103,14 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
             else:
                 assignment = ray.couple(depth, sem_logits.softmax(1),
                                         ray_sign * ray_order(view[0][:, 0, :1]))
-            return values[0], depth, points, assignment
+            features = values[0]
+            if passage_mode:
+                features = torch.cat((view[0][:, 0, :1], features), 1)
+                if passage:
+                    assert passage == passage_mode
+                    code = ray.passage_code(sem_logits.roll(1, -1), passage == 'distance')
+                    features = torch.cat((features, code), 1)
+            return features, depth, points, assignment
 
         def get_mlp_input(self, *args):
             return None
@@ -135,6 +152,15 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
     patch('_next.detectors.priorocc_4d_lite', NS(PriorOcc4DLite=lite['PriorOcc4DLite']))
     detector = runpy.run_path(str(d / 'priorocc_4d_next.py'), run_name='_next.detectors.next')
     model = detector[model_args['type']](**model_args)
+    if passage_mode:
+        prior = torch.rand(1, 17, 4, 3)
+        with torch.no_grad():
+            model.semantic_bev.weight.fill_(.1)
+        base = model._semantic_residual(prior, None)
+        torch.testing.assert_close(base, model._semantic_residual(prior, prior*0))
+        diff = model._semantic_residual(prior, prior) - base
+        torch.testing.assert_close(diff[:, 0], -diff[:, 1])
+        assert diff[:, 0].min() > 0
     assert model.xyz_gain.requires_grad == (not lean)
     assert any(k.startswith('ray_order.') for k in model.state_dict()) != local
     f, p = sample()
@@ -147,7 +173,13 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
     model.image_encoder = lambda x: (x, None)
     model.shift_feature = lambda x, *args: x
     captured = []
-    model.img_bev_encoder_backbone = lambda x: captured.append(x.detach()) or x
+    def backbone(x):
+        if passage_mode:
+            assert x.size(1) == 6
+            x = x[:, ::2]
+        captured.append(x.detach())
+        return x
+    model.img_bev_encoder_backbone = backbone
     def neck(x, return_context):
         assert return_context
         low = F.avg_pool2d(x, 2, ceil_mode=True)
@@ -209,6 +241,8 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(monkeypatch,
         new = model.simple_test(None, None, img=next_inputs, image_window=window)
         ref = model.simple_test(None, None, img=next_inputs)
     assert window.hits == window.lookups == 2
+    if passage_mode:
+        assert all(frame[-1].size(1) == 19 for frame in window.frames)
     assert (new['occ_current'][0] == ref['occ_current'][0]).all()
     for a, b in zip(new['occ_future'], ref['occ_future']):
         assert (a[0] == b[0]).all()

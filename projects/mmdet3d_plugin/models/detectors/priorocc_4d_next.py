@@ -17,7 +17,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
 
     def __init__(self, track_gain=1., damped=False, forecast_hidden=48,
                  use_height_contrast=True, overlap_weight=.075, current_only=False,
-                 protect_surface=True, prior_registration=None, **kwargs):
+                 protect_surface=True, prior_registration=None, passage=None, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden, **kwargs)
         self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
@@ -30,6 +30,11 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.gradient_audit = None
         self.ray_sign = 1.
         channels = self.img_view_transformer.out_channels
+        self.passage = passage if self.direct_prior else None
+        if self.passage is not None and (channels % 2 or not getattr(
+                self.img_view_transformer, 'order_from_prior', False) or
+                self.passage not in ('joint', 'marginal', 'distance')):
+            raise ValueError('Passage needs a local assignment and an even number of channels')
         self.ray_order = None
         if not getattr(self.img_view_transformer, 'order_from_prior', False):
             self.ray_order = torch.nn.Conv2d(channels, 17, 1)
@@ -50,13 +55,18 @@ class PriorOcc4DNext(PriorOcc4DLite):
         flat, seg, raw = self.semantic_injector(x.flatten(0, 1), return_raw=True)
         vt = self.img_view_transformer
         view = [flat.reshape_as(x), *geometry, vt.get_mlp_input(*geometry)]
-        evidence = association = None
+        evidence = association = passage = None
         if self.direct_prior:
             opts = {} if self.prior_registration is None else dict(prior_registration=self.prior_registration)
+            if key and self.passage is not None:
+                opts['passage'] = self.passage
             projection = vt(
                 view, sem_logits=seg, pool_semantics=True, ray_order=self.ray_order,
                 ray_sign=self.ray_sign, return_geometry=key and self.use_height_contrast, **opts)
             lifted, depth, points, association = projection[:4]
+            if key and self.passage is not None:
+                # Keep passage out of the stream cache and out of class matches.
+                lifted, passage = lifted.split((vt.out_channels + 17, 17), 1)
             if key and self.prior_registration is not None:
                 # Height votes and the measured conditional image loss must
                 # use the very same distribution as both BEVPool terms.
@@ -68,7 +78,15 @@ class PriorOcc4DNext(PriorOcc4DLite):
                                            self.occ_head.Dz, association)
         else:
             lifted, depth, _ = vt(view, sem_logits=seg)
-        return lifted, depth, (raw, association), evidence
+        return lifted, depth, (raw, association, passage), evidence
+
+    def _semantic_residual(self, prior, passage):
+        if passage is None:
+            return self.semantic_bev(prior)
+        # The same C x 17 weights read two complementary views. With zero
+        # passage this is identical to the original ungrouped projection.
+        pair = torch.cat((prior + passage, prior - passage), 1)
+        return torch.nn.functional.conv2d(pair, self.semantic_bev.weight, groups=2)
 
     def _encode(self, inputs, image_window=None):
         images, geometry, frame_to_key, poses = frame_geometry(inputs)
@@ -82,7 +100,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
                 lifted, depth, raw, evidence = image_window.lift(
                     self, image, geometry[i], i, self._project)
             if i == 0:
-                key_seg, assignment = raw
+                key_seg, assignment, passage = raw
                 key_depth, key_evidence = depth, evidence
             else:
                 lifted = self.shift_feature(lifted, [frame_to_key[:, 0], frame_to_key[:, i]], bda)
@@ -98,7 +116,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         # The current 3D encoder sees the joint distribution even if the
         # trajectory module has no match. Empty columns have no residual.
         if self.direct_prior:
-            features[0] = features[0] + self.semantic_bev(priors[0])
+            features[0] = features[0] + self._semantic_residual(priors[0], passage)
         levels = self.img_bev_encoder_backbone(torch.cat(features, dim=1))
         bev, context = self.img_bev_encoder_neck(levels, return_context=True)
         if not self.direct_prior:
