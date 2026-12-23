@@ -235,20 +235,22 @@ def test_next_variants_route_real_view_transform_without_changing_front_prior(mo
     feat[:, [8, 12]] = .5
     score = torch.zeros_like(feat[:, 1:])
     score[:, 7], score[:, 11] = -10., 10.
-    for suffix in ('', '-split', '-no-sgdm', '-split-no-sgdm', '-local'):
+    for suffix in ('', '-split', '-no-sgdm', '-split-no-sgdm', '-local', '-subcell'):
         vt = load_view(configs / f'priorocc-4d-next{suffix}.py')
         net = vt['depthnet_cfg']
         assert net['use_semantic_depth_prior'] and not net['use_bidirectional_sgdm']
         assert net['use_semantic_gating'] == ('no-sgdm' not in suffix)
         module = SimpleNamespace(D=2, accelerate=False, out_channels=1,
                                  semantic_split=vt.get('semantic_split', False),
-                                 get_ego_coor=lambda: None,
+                                 get_ego_coor=lambda: torch.zeros(1, 1, 2, 1, 1, 3),
                                  voxel_pooling_v2=lambda xyz, p, x, a: None)
         local = vt.get('order_from_prior', False)
-        assert local == (suffix == '-local')
+        assert local == (suffix in ('-local', '-subcell'))
+        subcell = vt.get('subcell', False)
+        assert subcell == (suffix == '-subcell')
         _, p, _, a = env['view_transform_core'](
             module, [feat[:, None]], depth, feat, ray_order=None if local else lambda x: score,
-            order_from_prior=local)
+            order_from_prior=local, subcell=subcell)
         assert torch.equal(p, depth)
         prob = .5 * (1 + a.rank[:, 0] * a.tilt[:, 7])
         # A single pixel supplies no adjacent evidence for local order.
@@ -321,7 +323,7 @@ def test_same_3d_inputs_can_be_reclassified_without_mass_changes(assign):
     assert not values[2:].any()
 
 
-@pytest.mark.parametrize('control', ['reverse', 'off', 'shift', 'local'])
+@pytest.mark.parametrize('control', ['reverse', 'off', 'shift', 'local', 'subcell', 'center'])
 def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatch, control):
     """Run the real evaluation loop with one fake data item and network."""
     import json
@@ -343,6 +345,9 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
         __setattr__ = dict.__setitem__
     cfg = Spec(model=Spec(type='PriorOcc4DNext'), data=Spec(test=Spec(
         ann_file='data/example_val_forecast_2s.pkl')))
+    placed = control == 'center'
+    using_local = control in ('subcell', 'center')
+    cfg.model.img_view_transformer = Spec(order_from_prior=using_local, subcell=placed)
     def dataset(spec):
         assert spec.ann_file.endswith('example_val.pkl')
         assert not spec.filter_invalid_forecast and not spec.expected_horizons
@@ -351,12 +356,13 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     gate = torch.nn.Bilinear(4, 4, 1)
     depth_net = Spec(use_semantic_gating=True, use_bidirectional_sgdm=False, semantic_gating=gate)
     class Net(torch.nn.Module):
-        img_view_transformer = Spec(depth_net=depth_net, order_from_prior=False)
+        img_view_transformer = Spec(depth_net=depth_net, order_from_prior=using_local, subcell=placed)
         def cuda(self):
             return self
         def forward(self, voxel_audit, **kwargs):
             assert voxel_audit
-            assert self.img_view_transformer.order_from_prior == (control == 'local')
+            assert self.img_view_transformer.order_from_prior == (using_local or control == 'local')
+            assert self.img_view_transformer.subcell == (control == 'subcell')
             assert depth_net.use_semantic_gating == (control != 'off')
             x = torch.ones(1, 4)
             sem = torch.arange(4.).reshape_as(x)
@@ -387,7 +393,7 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     stub('mmdet3d.datasets', build_dataset=dataset)
     monkeypatch.setattr(torch.utils.data, 'DataLoader', lambda *args,**kw:[{}])
     report = tmp_path/'3d.json'
-    flag = '--ray-control' if control in ('reverse', 'local') else '--sgdm-control'
+    flag = '--sgdm-control' if control in ('off', 'shift') else '--ray-control'
     monkeypatch.setattr(sys, 'argv', ['eval', 'net.pth', '--current-only', '--voxel-audit',
                                      '--surface-metrics', flag, control, '--report', str(report)])
     runpy.run_path(str(root/'tools/eval/eval_b_baseline.py'))
@@ -395,6 +401,7 @@ def test_3d_eval_reads_original_val_without_future_metadata(tmp_path, monkeypatc
     assert result['current_3d']['miou'] == 100. and result['samples'] == 1
     assert result['horizons_sec'] == []
     assert result['ray_control'] == (control if flag == '--ray-control' else None)
-    assert result['order_from_prior'] == (control == 'local')
+    assert result['order_from_prior'] == (using_local or control == 'local')
+    assert result['subcell'] == (control == 'subcell')
     assert result['sgdm_control'] == (control if flag == '--sgdm-control' else None)
     assert 'occupied_free_boundary' in result['current_3d']

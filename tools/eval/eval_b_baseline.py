@@ -16,7 +16,7 @@ ap=argparse.ArgumentParser(); ap.add_argument('ckpt'); ap.add_argument('--limit'
 ap.add_argument('--cfg',default='projects/configs/priorocc/priorocc-4d-r50-smp-sdp-holefill-nodepth.py')
 ap.add_argument('--current-only', action='store_true',
                 help='Next on every original validation frame without reading future labels')
-ap.add_argument('--ray-control', choices=['independent', 'reverse', 'local'],
+ap.add_argument('--ray-control', choices=['independent', 'reverse', 'local', 'subcell', 'center'],
                 help='Fixed-weight depth/class association intervention for 3D evaluation')
 ap.add_argument('--sgdm-control', choices=['off', 'shift'],
                 help='Bypass SGDM or shift only its semantic input after loading Next')
@@ -128,11 +128,19 @@ if a.sgdm_control:
             return x, sem.roll(sem.size(-1) // 2, dims=-1)
         net.semantic_gating.register_forward_pre_hook(shift_gate)
     print('SGDM_CONTROL', a.sgdm_control)
-if a.ray_control == 'local':
-    if model.img_view_transformer.order_from_prior:
-        ap.error('This model already uses local order')
-    model.img_view_transformer.order_from_prior = True
-    model.img_view_transformer.semantic_split = True
+view = cfg.model.get('img_view_transformer', {})
+local = view.get('order_from_prior', False)
+subcell = view.get('subcell', False)
+if a.ray_control in ('local', 'subcell', 'center'):
+    vt = model.img_view_transformer
+    if a.ray_control == 'local':
+        if vt.order_from_prior:
+            ap.error('This model already uses local order')
+        vt.order_from_prior = vt.semantic_split = local = True
+    else:
+        if not local or subcell == (a.ray_control == 'subcell'):
+            ap.error('Switch placement only between local and subcell variants')
+        vt.subcell = subcell = a.ray_control == 'subcell'
 elif a.ray_control:
     model.ray_sign = 0. if a.ray_control == 'independent' else -1.
 if a.voxel_control == 'swap':
@@ -285,8 +293,8 @@ if a.report:
                   reuse_lookups=window.lookups if window else None, dataset_size=ds.metadata.get('forecast_valid_total', N),
                   current_3d=current, ray_control=a.ray_control, current_only=a.current_only,
                   sgdm_control=a.sgdm_control,
-                  semantic_split=a.ray_control == 'local' or cfg.model.get('img_view_transformer', {}).get('semantic_split', False),
-                  order_from_prior=a.ray_control == 'local' or cfg.model.get('img_view_transformer', {}).get('order_from_prior', False),
+                  semantic_split=local or view.get('semantic_split', False),
+                  order_from_prior=local, subcell=subcell,
                   horizons_sec=horizons, no_tracks=a.no_tracks, config=a.cfg, checkpoint=a.ckpt,
                   anonymous_history=a.anonymous_history, height_control=a.height_control,
                   voxel_control=a.voxel_control, voxel_audit=audit.report() if audit else None,

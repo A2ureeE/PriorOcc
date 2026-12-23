@@ -129,10 +129,14 @@ def train(scenes, steps=200):
     return heads
 
 
-def projection(p, s):
-    """Project the same nonzero depth bins with cell-centred rays for all modes."""
+def projection(p, s, offsets=None):
+    """Project exactly the nonzero depth bins for either placement rule."""
     d, v, u = torch.where(p > 0)
-    ids = voxels((16*u + 7.5 - 351.5)/530, (16*v + 7.5 - 81.5)/530, 1.25 + .5*d)
+    x, y = u, v
+    if offsets is not None:
+        dx, dy = offsets
+        x, y = u + dx[d, v, u], v + dy[d, v, u]
+    ids = voxels((16*x + 7.5 - 351.5)/530, (16*y + 7.5 - 81.5)/530, 1.25 + .5*d)
     # One class per held-out voxel. Exclude ties and off-grid labels.
     unique, index = torch.unique(s.ids, return_inverse=True)
     counts = torch.bincount(index * C + s.y, minlength=len(unique)*C).view(-1, C)
@@ -140,7 +144,7 @@ def projection(p, s):
     good = (unique >= 0) & (top.values[:, 0] > top.values[:, 1])
     pos = torch.searchsorted(unique, ids).clamp_max(len(unique)-1)
     hit = (unique[pos] == ids) & good[pos]
-    return d[hit], v[hit], u[hit], pos[hit], top.indices[:, 0], good.sum()
+    return d[hit], v[hit], u[hit], pos[hit], top.indices[:, 0], good.sum(), ids[ids >= 0].unique().numel()
 
 
 def score(p, q, s, projected, assignment):
@@ -148,17 +152,17 @@ def score(p, q, s, projected, assignment):
     loc, depth = s.cell, s.d
     posterior = q.flatten(1)[:, loc] * (1 + t.flatten(1)[:, loc] * r.flatten(1)[depth, loc])
     correct = posterior.argmax(0) == s.y
-    d, v, u, pos, truth, total = projected
+    d, v, u, pos, truth, total, predicted = projected
     values = p[d, v, u] * q[:, v, u] * (1 + r[d, v, u] * t[:, v, u])
     grid = values.new_zeros(len(truth), C).index_add_(0, pos, values.T)
     unique = pos.unique()
     right = grid[unique].argmax(1) == truth[unique]
     return [len(correct), int(correct.sum()), int(s.mixed.sum()), int(correct[s.mixed].sum()),
-            int(total), len(unique), int(right.sum())]
+            int(total), len(unique), int(right.sum()), predicted]
 
 
 @torch.no_grad()
-def evaluate(scenes, heads, noise):
+def evaluate(scenes, heads, noise, placement=False):
     p, q = inputs(scenes, noise)
     x = torch.cat((p, q), 1)
     modes = {'independent': ray.couple(p, q, q*0),
@@ -167,27 +171,44 @@ def evaluate(scenes, heads, noise):
              'nonlinear': ray.ordered_split(p, q, heads[2](x)),
              'local': ray.local_split(p, q),
              'inverse': ray.local_split(p, q, -1)}
+    if placement:
+        assoc, offsets = ray.subcell_split(p, q)
+        modes.update(subcell=assoc, moved_only=modes['independent'],
+                     moved_net=modes['nonlinear'], opposite=assoc)
     results = {name: [] for name in modes}
     for i, s in enumerate(scenes):
         proj = projection(p[i], s)
+        projections = {}
+        if placement:
+            move = projection(p[i], s, [a[i] for a in offsets])
+            projections = dict.fromkeys(('subcell', 'moved_only', 'moved_net'), move)
+            projections['opposite'] = projection(p[i], s, [-a[i] for a in offsets])
         for name, (r, t) in modes.items():
-            results[name].append(score(p[i], q[i], s, proj, (r[i], t[i])))
+            results[name].append(score(p[i], q[i], s, projections.get(name, proj), (r[i], t[i])))
     return {name: torch.tensor(rows, dtype=torch.float64) for name, rows in results.items()}
 
 
-def paired(rows, base, draws=4096):
+def paired(rows, base, draws=4096, placement=False):
     """Resample whole matched scenes, keeping count denominators in each draw."""
-    if not torch.equal(rows[:, [0, 2, 4, 5]], base[:, [0, 2, 4, 5]]):
+    matched = [0, 2, 4] if placement else [0, 2, 4, 5]
+    if not torch.equal(rows[:, matched], base[:, matched]):
         raise ValueError('Expected identical evaluated pixels and voxel support')
     rng = torch.Generator().manual_seed(813)
     ix = torch.randint(len(rows), (draws, len(rows)), generator=rng)
     results = {}
-    for metric, num, den in [('mixed', 3, 2), ('covered', 6, 5), ('all_voxels', 6, 4)]:
-        delta = 100 * (rows[:, num] - base[:, num])
-        counts = rows[:, den]
-        ratio = delta[ix].sum(1) / counts[ix].sum(1)
+    metrics = [('mixed', 3, 2), ('covered', 6, 5), ('all_voxels', 6, 4)]
+    if placement:
+        metrics += [('coverage', 5, 4), ('correct_over_union', 6, None)]
+    for metric, num, den in metrics:
+        def estimate(x):
+            counts = x[:, den] if den is not None else x[:, 4] + x[:, 7] - x[:, 5]
+            values = x[:, num]
+            return values.sum()/counts.sum(), values[ix].sum(1)/counts[ix].sum(1)
+        value, boot = estimate(rows)
+        old, reference = estimate(base)
+        ratio = 100 * (boot - reference)
         lo, hi = torch.quantile(ratio, ratio.new_tensor([.025, .975])).tolist()
-        results[metric] = [float(delta.sum()/counts.sum()), lo, hi]
+        results[metric] = [float(100 * (value - old)), lo, hi]
     return results
 
 
@@ -197,6 +218,7 @@ def main():
     parser.add_argument('--steps', type=int, default=200)
     parser.add_argument('--start', type=int, default=2000)
     parser.add_argument('--output', type=Path)
+    parser.add_argument('--placement', action='store_true', help='Compare cell-centred and within-cell geometry')
     args = parser.parse_args()
     torch.set_num_threads(1)
     if not 1 <= args.scenes <= 1000 or args.steps <= 0 or args.start < 64:
@@ -204,20 +226,23 @@ def main():
     heads = train([scene(i) for i in range(64)], args.steps)
     seeds = range(args.start, args.start + args.scenes)
     test = [scene(i) for i in seeds]
-    report = dict(steps=args.steps, seeds=list(seeds), results={})
+    reference = 'subcell' if args.placement else 'local'
+    report = dict(steps=args.steps, seeds=list(seeds), reference=reference,
+                  columns=['pixels', 'pixel_correct', 'mixed', 'mixed_correct', 'target_voxels',
+                           'covered', 'correct', 'projected_voxels'], results={})
     for key in ('clean', 'blur', 'shift', 'permuted'):
         batch = test if key != 'permuted' else [scene(i, True) for i in seeds]
-        chunks = [evaluate(batch[i:i+16], heads, key) for i in range(0, len(batch), 16)]
+        chunks = [evaluate(batch[i:i+16], heads, key, args.placement) for i in range(0, len(batch), 16)]
         result = {k: torch.cat([chunk[k] for chunk in chunks]) for k in chunks[0]}
         report['results'][key] = {}
-        print(key, 'all pixels / mixed pixels / voxel coverage / accuracy on covered / correct among all voxels (%)')
+        print(key, 'pixels / mixed / coverage / accuracy on hits / correct among all / correct over union (%)')
         for name, rows in result.items():
-            n, a, m, b, count, hit, right = rows.sum(0)
-            stats = paired(result['local'], rows)
-            report['results'][key][name] = dict(rows=rows.int().tolist(), local_delta_pp=stats)
+            n, a, m, b, count, hit, right, predicted = rows.sum(0)
+            stats = paired(result[reference], rows, placement=args.placement)
+            report['results'][key][name] = dict(rows=rows.int().tolist(), delta_pp=stats)
             print(f'{name:12}', ' '.join(f'{100*x:7.3f}' for x in
-                                        (a/n, b/m, hit/count, right/hit, right/count)),
-                  'local delta on covered voxels, 95% CI:', [round(v, 3) for v in stats['covered']])
+                                        (a/n, b/m, hit/count, right/hit, right/count, right/(count+predicted-hit))),
+                  reference, 'minus row on all voxels, 95% CI:', [round(v, 3) for v in stats['all_voxels']])
     if args.output:
         args.output.parent.mkdir(exist_ok=True, parents=True)
         args.output.write_text(json.dumps(report, allow_nan=False))

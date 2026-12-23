@@ -80,7 +80,7 @@ def test_next_launch_once_and_fail_before_training(launch, tmp_path):
 
 def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
     (tmp_path / 'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
-    for variant in ('split', 'no-sgdm', 'split-no-sgdm', 'local'):
+    for variant in ('split', 'no-sgdm', 'split-no-sgdm', 'local', 'subcell'):
         monkeypatch.setenv('NEXT_VARIANT', variant)
         out = launch('train')
         assert out.count('tools/train.py') == 1
@@ -89,6 +89,10 @@ def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
             launch('3d-sgdm-off', '8', 'init.pth', expected=1)
     monkeypatch.setenv('NEXT_VARIANT', 'split')
     assert '--ray-control local' in launch('3d-local', '8', 'init.pth')
+    monkeypatch.setenv('NEXT_VARIANT', 'local')
+    assert '--ray-control subcell' in launch('3d-subcell', '8', 'init.pth')
+    monkeypatch.setenv('NEXT_VARIANT', 'subcell')
+    assert '--ray-control center' in launch('3d-center', '8', 'init.pth')
     for mode in ('3d', 'eval'):
         for test in ('shift', 'off'):
             out = launch(f'{mode}-sgdm-{test}', '8', 'init.pth')

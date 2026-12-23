@@ -370,7 +370,7 @@ class LSSViewTransformer(BaseModule):
 
     def view_transform_core(self, input, depth, tran_feat, static_prior=None,
                             return_geometry=False, ray_order=None, ray_sign=1.,
-                            order_from_prior=False):
+                            order_from_prior=False, subcell=False):
         """
         Args:
             input (list(torch.tensor)):
@@ -415,7 +415,11 @@ class LSSViewTransformer(BaseModule):
                                          anonymous=self.anonymous_height,
                                          all_classes=self.all_height_classes)
             association = None
-            if order_from_prior:
+            if subcell:
+                from ..model_utils.ray_coupling import subcell_split, place_within_cell
+                association, offsets = subcell_split(depth, tran_feat[:, self.out_channels:], ray_sign)
+                coor = place_within_cell(coor, offsets)
+            elif order_from_prior:
                 from ..model_utils.ray_coupling import local_split
                 association = local_split(depth, tran_feat[:, self.out_channels:], ray_sign)
             elif ray_order is not None:
@@ -488,7 +492,7 @@ class LSSViewTransformer(BaseModule):
 class LSSViewTransformerBEVDepth(LSSViewTransformer):
     def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
                  height_strength=0., anonymous_height=False, all_height_classes=False,
-                 order_from_prior=False, **kwargs):
+                 order_from_prior=False, subcell=False, **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
         if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
             raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
@@ -496,6 +500,9 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         self.anonymous_height = anonymous_height
         self.all_height_classes = all_height_classes
         self.order_from_prior = order_from_prior
+        self.subcell = subcell
+        if subcell and not (order_from_prior and self.center_bins):
+            raise ValueError('Subcell placement requires local order and centred linear rays')
         if order_from_prior and not self.semantic_split:
             raise ValueError('Local class order requires semantic_split=True')
         self.loss_depth_weight = loss_depth_weight
@@ -583,7 +590,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
                 raise ValueError('Depth/class coupling requires 17 pooled semantic channels')
             return self.view_transform_core(input, depth, tran_feat,
                                             sem_prob if self.height_strength else None,
-                                            return_geometry, ray_order, ray_sign, local)
+                                            return_geometry, ray_order, ray_sign, local, self.subcell)
         if return_geometry:
             bev_feat, depth, points = self.view_transform_core(
                 input, depth, tran_feat, sem_prob if self.height_strength else None,

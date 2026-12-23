@@ -87,6 +87,7 @@ def test_end_to_end_distinct_pixels_and_multicamera_deduplication(tmp_path):
     assert scores['same_bin']['center']['measured_voxels'] == 2
     assert 'mixed_3plus' not in scores
     assert scores['all']['center']['free_pct'] == 100
+    assert scores['all']['subcell'] == scores['all']['opposite'] == scores['all']['center']
     for group in ('mixed', 'same_bin', 'pedestrian', 'static'):
         for mode in ('semantic2', 'spatial2', 'pixel'):
             assert scores[group][mode]['recovered_voxels_pct'] == 100

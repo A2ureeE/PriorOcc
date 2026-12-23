@@ -27,7 +27,7 @@ ORIGIN = np.array([-40., -40., -1.])
 HEIGHT, WIDTH, STRIDE = 256, 704, 16
 CAMERAS = ('CAM_FRONT_LEFT', 'CAM_FRONT', 'CAM_FRONT_RIGHT',
            'CAM_BACK_LEFT', 'CAM_BACK', 'CAM_BACK_RIGHT')
-MODES = ('center', 'spatial2', 'semantic2', 'pixel', 'center_exact_depth')
+MODES = ('center', 'spatial2', 'semantic2', 'pixel', 'center_exact_depth', 'subcell', 'opposite')
 
 
 def voxel_ids(xyz):
@@ -101,6 +101,33 @@ def directions(uv, bins, classes):
     return (center, spatial, semantic, uv, center), mixed, mixed_3plus, same_bin
 
 
+def subcell_offsets(uv, bins):
+    """Measured-depth control. Only cell IDs and depth counts enter placement.
+
+    Compute on all z-buffered points before consulting the camera mask or
+    class labels. Skip empty neighbours, which have no empirical distribution.
+    """
+    h, w = HEIGHT // STRIDE, WIDTH // STRIDE
+    x, y = (np.rint(uv).astype(int) // STRIDE).T
+    index = (w * y + x) * 88 + bins
+    p = np.bincount(index, minlength=h*w*88).reshape(h, w, 88)
+    total = p.sum(-1, keepdims=True)
+    p = p / np.maximum(total, 1)
+    rank = 2 * p.cumsum(-1) - p - 1
+    slopes = []
+    for axis in (1, 0):
+        left, right = ((slice(None), slice(None, -1)), (slice(None), slice(1, None)))
+        if axis == 0:
+            left, right = left[::-1], right[::-1]
+        valid = (total[left] > 0) & (total[right] > 0)
+        delta = (rank[left] * p[right]).sum(-1) * valid[..., 0]
+        slope = np.zeros((h, w))
+        slope[left] += delta
+        slope[right] += delta
+        slopes.append(slope[y, x])
+    return (STRIDE / 4) * rank[y, x, bins, None] * np.stack(slopes, axis=1)
+
+
 def frame(info, root):
     scene, token = Path(info['occ_path']).parts[-2:]
     if token != info['token']:
@@ -120,13 +147,16 @@ def frame(info, root):
     views = []
     for name in CAMERAS:
         ids, uv, depth, rays, camera = project_view(xyz, info['cams'][name], rot, origin)
+        bins = np.floor((depth - 1.) / .5).astype(int)
+        delta = subcell_offsets(uv, bins)
         src = sources[ids]
         valid = (lookup[src] >= 0) & (lookup[src] < 17)
         if not valid.any():
             continue
         src, uv, depth = src[valid], uv[valid], depth[valid]
-        bins = np.floor((depth - 1.) / .5).astype(int)
+        bins = bins[valid]
         pixels, mixed, mixed_3plus, same_bin = directions(uv, bins, lookup[src])
+        pixels = (*pixels, pixels[0] + delta[valid], pixels[0] - delta[valid])
         quantized = 1.25 + .5 * bins
         destinations = []
         for mode, xy in zip(MODES, pixels):
@@ -207,12 +237,13 @@ def main():
         parser.error('No valid visible returns. Check poses, masks and paths.')
     groups = summarize(totals)
     print(f'Projection diagnostic only (not mIoU). Frames {size}, empty {empty}.')
-    print('Unique measured voxels recovered (%) and semantic2 minus spatial2 (pp)')
-    print(f'{"subset":14} {"voxels":>8} ' + ' '.join(f'{m:>10}' for m in MODES) + '   delta')
+    print('Unique measured voxels recovered (%). Deltas in pp: semantic2-spatial2, subcell-center.')
+    print(f'{"subset":14} {"voxels":>8} ' + ' '.join(f'{m:>10}' for m in MODES) + '   class  subcell')
     for key, modes in groups.items():
         rates = [modes[m]['recovered_voxels_pct'] for m in MODES]
         print(f'{key:14} {modes["center"]["measured_voxels"]:8} ' +
-              ' '.join(f'{x:10.2f}' for x in rates) + f' {rates[2] - rates[1]:+7.2f}')
+              ' '.join(f'{x:10.2f}' for x in rates) +
+              f' {rates[2] - rates[1]:+7.2f} {rates[5] - rates[0]:+7.2f}')
     if args.output:
         report = dict(index=str(index), frames=size, empty_frames=empty,
                       tokens=[infos[i]['token'] for i in selection], groups=groups)

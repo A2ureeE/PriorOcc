@@ -10,7 +10,7 @@ class Assignment(NamedTuple):
     tilt: torch.Tensor   # [BN,C,h,w] centred class preference
 
 
-def local_order(depth, semantic):
+def _local_moments(depth, semantic, positions):
     """Infer signed class ownership from four adjacent rays in one view.
 
     a_ij = P(D_j > D_i) - P(D_j < D_i), b_ijc = q_jc - q_ic.
@@ -24,6 +24,7 @@ def local_order(depth, semantic):
     # A pair shares one contribution at both endpoints. Antisymmetry
     # removes the self-comparisons in the difference of depth maps.
     cross = energy = 0.
+    slopes = []
     for axis in (-2, -1):
         left, right = (slice(None, -1), slice(1, None))
         i = (..., left, slice(None)) if axis == -2 else (..., left)
@@ -37,9 +38,45 @@ def local_order(depth, semantic):
             return F.pad(edge, pads + (0, 1)) + F.pad(edge, pads + (1, 0))
         cross = cross + both(2 * a * b)
         energy = energy + both(a.square() + b.square())
+        if positions:
+            # Neighbour comparison changes sign when looking left/up.
+            # The corresponding spatial derivative changes sign too.
+            slopes.append(both(a.detach()))
     # Near-uniform predictions must not give a strong order to tiny noise.
     # One uniform class share per difference, two differences on four edges.
-    return cross / (energy + 8. / q.size(1)**2)
+    preference = cross / (energy + 8. / q.size(1)**2)
+    if not positions:
+        return preference, None
+    # The mean displacement under p is zero. One point per original bin.
+    scale = .25 * rank.detach()
+    gy, gx = slopes
+    return preference, (scale * gx, scale * gy)
+
+
+def local_order(depth, semantic):
+    return _local_moments(depth, semantic, False)[0]
+
+
+def subcell_split(depth, semantic, sign=1.):
+    """Share one neighbourhood comparison for class and angular assignment."""
+    preference, offsets = _local_moments(depth, semantic, True)
+    return _split(depth, semantic, sign * preference), offsets
+
+
+@torch.no_grad()
+def place_within_cell(points, offsets):
+    """Shift along the calibrated image axes in fractions of one feature cell.
+
+    A pinhole frustum is affine in (u,v) at each depth, also after BDA.
+    The downstream floor operation has no useful coordinate derivative.
+    """
+    b, n, d, h, w, _ = points.shape
+    dx, dy = (x.reshape(b, n, d, h, w, 1).to(points) for x in offsets)
+    origin = points[..., 0, 0, :]
+    du = (points[..., 0, -1, :] - origin) / max(1, w - 1)
+    dv = (points[..., -1, 0, :] - origin) / max(1, h - 1)
+    moved = torch.addcmul(points, dx, du[..., None, None, :])
+    return moved.addcmul_(dy, dv[..., None, None, :])
 
 
 def ordered_split(depth, semantic, order):
