@@ -184,8 +184,10 @@ def paired_current(base, candidate, draws=4096):
             return np.nansum(values, 1) / np.where(support, support, np.nan)
         return h.sum(-1), dict(miou=average(slice(17)), binary_iou=iou[:, 17],
                                static6=average(slice(11, 17)), vru=average(list(VRU)),
+                               mobile=average([2, 3, 4, 5, 6, 7, 9, 10]),
                                pedestrian=iou[:, 7], car=iou[:, 4], truck=iou[:, 10],
-                               pedestrian_precision=iou[:, 18], pedestrian_recall=iou[:, 19])
+                               pedestrian_precision=iou[:, 18], pedestrian_recall=iou[:, 19],
+                               **{f'class_{i}': iou[:, i] for i in range(17)})
     labels, old = score(base)
     other_labels, new = score(candidate)
     if not np.array_equal(labels, other_labels):
@@ -200,6 +202,21 @@ def paired_current(base, candidate, draws=4096):
                 before=float(old[name][0]), after=float(new[name][0]), delta=float(delta[0]),
                 valid_draws=len(valid),
                 scene_ci95=np.quantile(valid, [.025, .975]).tolist() if len(valid) else None)
+    # A better average cannot authorize a regression in one class. Keep a
+    # separate conservative screen for paired scene-to-scene variability.
+    keys = [f'class_{i}' for i in range(17)] + [
+        'binary_iou', 'pedestrian_precision', 'pedestrian_recall']
+    delta = np.column_stack([new[k] - old[k] for k in keys])
+    dropped = [k for k, d in zip(keys, delta[0]) if d < 0]
+    missing = [k for k, d in zip(keys, delta[0]) if not np.isfinite(d)]
+    unsupported = np.flatnonzero(labels[:, :17].sum(0) == 0).tolist()
+    gains = all(new[k][0] > old[k][0] for k in ('pedestrian', 'vru', 'mobile', 'miou'))
+    passed = bool(result['full'] and gains and not (dropped or missing or unsupported))
+    worst = delta[1:].min(1)
+    tail = float(np.quantile(worst, .05)) if draws and np.isfinite(worst).all() else None
+    result['non_regression'] = dict(dropped=dropped, missing=missing, unsupported=unsupported,
+                                    point_pass=passed, worst_delta_p05=tail,
+                                    robust_pass=passed and tail is not None and tail >= 0.)
     return result
 
 

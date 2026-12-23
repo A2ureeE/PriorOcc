@@ -6,7 +6,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
 case "${NEXT_VARIANT:-base}" in
     base) suffix="" ;;
-    split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance|root|balanced|returns|regions) suffix="-$NEXT_VARIANT" ;;
+    split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance|root|balanced|returns|regions|links|links-uniform) suffix="-$NEXT_VARIANT" ;;
     *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
 esac
 wd="${WORK_DIR:-work_dirs/priorocc_4d_next$suffix}"
@@ -38,7 +38,8 @@ case "$mode" in
         echo "3D full val: 3d [limit=0] [checkpoint]. Optional controls: 3d-independent, 3d-reverse"
         echo "Select NEXT_VARIANT=base (default), split, local, subcell, subcell-lean, register, passage, balanced, distance, root, no-sgdm or split-no-sgdm."
         echo "Depth training controls on balanced use NEXT_VARIANT=returns or regions."
-        echo "For passage, balanced, returns or regions use {3d,eval}-pass-{off,distance,front} at fixed weights."
+        echo "Experimental pixel supervision on returns uses NEXT_VARIANT=links or links-uniform."
+        echo "For passage, balanced, returns, regions and both links variants use {3d,eval}-pass-{off,distance,front} at fixed weights."
         echo "For register, 3d-reg-{off,align,sharpen,spatial,regional} or eval-reg-off use fixed weights."
         echo "subcell-lean skips final XYZ correction. 3d-flat-prior and eval-flat-prior erase 2D spatial layout."
         echo "At fixed weights: 3d-subcell enables within-cell placement, 3d-center disables it."
@@ -104,7 +105,7 @@ case "$mode" in
             require_file "${prefix}_val_forecast_2s.pkl"
             args=(--forecast-history --surface-metrics)
         fi
-        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|returns|regions)$ ]]; then
+        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|returns|regions|links(-uniform)?)$ ]]; then
             [[ "$mode" != voxel-* ]] || fail "This variant has no final XYZ correction"
         elif [[ "$mode" == 3d* || "$mode" == eval* ]]; then
             args+=(--voxel-audit)
@@ -114,7 +115,7 @@ case "$mode" in
             3d-independent|3d-reverse|3d-local|3d-subcell|3d-center) args+=(--ray-control "${mode#3d-}") ;;
             3d-flat-prior|eval-flat-prior) args+=(--flat-prior) ;;
             3d-pass-*|eval-pass-*)
-                [[ "$suffix" =~ ^-(passage|balanced|returns|regions)$ ]] || fail "Select a variant with signed passage"
+                [[ "$suffix" =~ ^-(passage|balanced|returns|regions|links(-uniform)?)$ ]] || fail "Select a variant with signed passage"
                 args+=(--passage-control "${mode##*-}") ;;
             3d-reg-*|eval-reg-*)
                 [[ "$suffix" == -register ]] || fail "Use NEXT_VARIANT=register for registration controls"

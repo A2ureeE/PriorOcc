@@ -90,6 +90,8 @@ def main():
     torch.manual_seed(args.seed)
     torch.set_num_threads(1)
     cfg = Config.fromfile(args.config)
+    if cfg.data.train.get('pixel_links', False):
+        raise ValueError('This audit assumes endpoint CE. Pixel link weights also depend on predictions.')
     dataset = build_dataset(cfg.data.train)
     if not len(dataset):
         raise ValueError('Empty training index')

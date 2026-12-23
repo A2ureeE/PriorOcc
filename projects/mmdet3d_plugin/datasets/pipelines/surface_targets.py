@@ -65,12 +65,13 @@ def free_probes(xyz, lidar_to_ego, bda, labels, visible, grid, distances=(.8, 1.
     return idx.masked_fill(cls != 17, -1).view_as(scale).masked_fill(scale <= 0, -1)
 
 
-def surface_pairs(uvd, classes, voxels, winner, size, stride, depth_bounds):
+def surface_pairs(uvd, classes, voxels, winner, size, stride, depth_bounds, pixel_links=None):
     """Training only. Two *pixels* in one patch, never two hits on one pixel.
 
     The old nearest return stays primary. Among the z-buffered pixels of
     that patch take the closest other visible class in a farther depth bin.
     Output [near bin, far bin, far class, far XYZ index]. Missing is -1.
+    If requested, also record visible (XYZ index, depth bin) per pixel.
     """
     h, w = size
     lo, hi, step = depth_bounds
@@ -96,6 +97,13 @@ def surface_pairs(uvd, classes, voxels, winner, size, stride, depth_bounds):
     # Do not discard invalid classes before z-buffering: an unknown
     # foreground pixel must still occlude its background return.
     point = closest(pixel, point)
+    if pixel_links is not None:
+        num_bins = round((hi-lo)/step)
+        measured = point[(voxels[point] >= 0) & (classes[point] >= 0) & (classes[point] < 17)]
+        # Current grid: 640000 * 88 fits in int32. Keep the same z-buffer
+        # winner for the bin and voxel, even at near-coincident returns.
+        packed = voxels[measured] * num_bins + bins[measured]
+        pixel_links.view(-1)[pixel[measured]] = packed.to(pixel_links.dtype)
     primary = winner.flatten()
     known = (primary >= 0) & (classes[primary.clamp_min(0)] < 17)
     result[..., 0].view(-1)[known] = bins[primary[known]]

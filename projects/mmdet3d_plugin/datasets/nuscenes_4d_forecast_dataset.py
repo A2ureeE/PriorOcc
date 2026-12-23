@@ -24,7 +24,9 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
 
     def __init__(self, *args, filter_invalid_forecast=True,
                  use_forecast_history=False, expected_horizons=None,
-                 paired_surfaces=False, **kwargs):
+                 paired_surfaces=False, pixel_links=False, **kwargs):
+        if pixel_links and not paired_surfaces:
+            raise ValueError('Pixel links require paired surfaces')
         if paired_surfaces:
             # Patch a copy of the inherited train pipeline only. The
             # inference dataset must never construct surface labels.
@@ -35,6 +37,9 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
             collect, = [t for t in pipeline if t['type'] == 'Collect3D']
             lift['paired_surfaces'] = True
             collect['keys'] = [*collect['keys'], 'gt_surface_pairs']
+            if pixel_links:
+                lift['pixel_links'] = True
+                collect['keys'].append('gt_pixel_links')
             kwargs['pipeline'] = pipeline
         self.expected_horizons = expected_horizons
         # Opt in so old checkpoints can still reproduce their evaluation.

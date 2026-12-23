@@ -205,6 +205,8 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
                   gt_surface_pairs=torch.full((*surface.shape, 4), -1, dtype=torch.long),
                   gt_free_index=torch.full_like(surface, -1)[..., None],
                   future_voxel_semantics=future, future_mask_camera=torch.ones_like(future))
+    if balanced:
+        kwargs['gt_pixel_links'] = torch.zeros_like(surface, dtype=torch.int32)
     model.gradient_audit = {}
     losses = model.forward_train(img_inputs=inputs, **kwargs)
     assert losses['match_mass'] > 0 and losses['forecast_metres'] > 0

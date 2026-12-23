@@ -95,7 +95,8 @@ def test_pipeline_uses_selected_return_for_probes():
     env.update(np=np, Quaternion=lambda _: SimpleNamespace(rotation_matrix=np.eye(3)))
     exec(compile(ast.Module(body=[cls], type_ignores=[]), 'loading.py', 'exec'), env)
     grid = dict(x=[-1,1,2], y=[-1,1,2], z=[0,6,6], depth=[1.,6.,.5])
-    transform = env['PointToMultiViewDepth'](grid, surface_stride=2)
+    transform = env['PointToMultiViewDepth'](grid, surface_stride=2, paired_surfaces=True,
+                                             pixel_links=True)
     meta = dict(sensor2ego_translation=[0]*3, sensor2ego_rotation=None,
                 ego2global_translation=[0]*3, ego2global_rotation=None)
     frame = dict(meta, lidar2ego_translation=[0]*3, lidar2ego_rotation=None, cams={'a':meta})
@@ -106,8 +107,11 @@ def test_pipeline_uses_selected_return_for_probes():
             curr=frame, cam_names=['a'], voxel_semantics=labels, mask_camera=torch.ones_like(labels),
             img_inputs=[torch.zeros(1,3,2,2), None, None, eye[None], eye[None], torch.zeros(1,3), eye]))
         if pts and pts[-1][2] == 3.5:
+            assert result['gt_pixel_links'].dtype == torch.int32
+            assert result['gt_pixel_links'].flatten().tolist() == [35, -1, -1, -1]
             assert result['gt_surface_index'].item() == 3
             assert result['gt_free_index'].flatten().tolist() == [2,1,0]
         else:
+            assert (result['gt_pixel_links'] == -1).all()
             assert result['gt_surface_index'].item() == -1
             assert (result['gt_free_index'] == -1).all()

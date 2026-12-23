@@ -405,7 +405,11 @@ class LoadAnnotationsBEVDepth(object):
 
 @PIPELINES.register_module()
 class PointToMultiViewDepth(object):
-    def __init__(self, grid_config, downsample=1, surface_stride=None, paired_surfaces=False):
+    def __init__(self, grid_config, downsample=1, surface_stride=None, paired_surfaces=False,
+                 pixel_links=False):
+        if pixel_links and not (surface_stride and paired_surfaces):
+            raise ValueError('Pixel links require paired surface targets')
+        self.pixel_links = pixel_links
         self.paired_surfaces = paired_surfaces
         self.surface_stride = surface_stride
         self.downsample = downsample
@@ -446,7 +450,7 @@ class PointToMultiViewDepth(object):
         imgs, sensor2egos, ego2globals, intrins = results['img_inputs'][:4]
         post_rots, post_trans, bda = results['img_inputs'][4:]
         depth_map_list = []
-        surfaces, surface_indices, pairs = [], [], []
+        surfaces, surface_indices, pairs, links = [], [], [], []
         for cid in range(len(results['cam_names'])):
             cam_name = results['cam_names'][cid]    # CAM_TYPE
             # 猜测liadr和cam不是严格同步的，因此lidar_ego和cam_ego可能会不一致.
@@ -515,9 +519,12 @@ class PointToMultiViewDepth(object):
                 surfaces.append(label)
                 surface_indices.append(index)
                 if self.paired_surfaces:
+                    if self.pixel_links:
+                        links.append(index.new_full(imgs.shape[-2:], -1, dtype=torch.int32))
                     pairs.append(surface_pairs(points_img, classes, voxels, index,
                                                imgs.shape[-2:], self.surface_stride,
-                                               self.grid_config['depth']))
+                                               self.grid_config['depth'],
+                                               pixel_links=links[-1] if self.pixel_links else None))
         if self.surface_stride:
             results['gt_surface'] = torch.stack(surfaces)
             # Only the nearest return per feature patch can supervise this ray.
@@ -530,6 +537,8 @@ class PointToMultiViewDepth(object):
             results['gt_surface_index'] = winners
             if self.paired_surfaces:
                 results['gt_surface_pairs'] = torch.stack(pairs)
+            if self.pixel_links:
+                results['gt_pixel_links'] = torch.stack(links)
             probes = free_probes(points_lidar.tensor[selected, :3], lidar2lidarego,
                                  bda, results['voxel_semantics'],
                                  results['mask_camera'], self.grid_config)

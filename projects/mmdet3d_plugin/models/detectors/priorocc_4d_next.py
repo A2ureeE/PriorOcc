@@ -4,7 +4,7 @@ from mmdet3d.models import DETECTORS
 
 from .priorocc_4d_lite import PriorOcc4DLite
 from ..model_utils.voxel_contrast import height_contrast, reclassify, semantic_overlap, swap_heights
-from ..model_utils.prior_supervision import static_surface_loss, surface_ce
+from ..model_utils.prior_supervision import linked_surfaces, static_surface_loss, surface_ce
 from ..model_utils.ray_coupling import (boundary_objective, class_surface, conditional_logits,
                                         forecast_source, surface_amplitude)
 from ..model_utils.semantic_history import frame_geometry, SemanticTransport
@@ -18,7 +18,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
 
     def __init__(self, track_gain=1., damped=False, forecast_hidden=48,
                  use_height_contrast=True, overlap_weight=.075, current_only=False,
-                 protect_surface=True, prior_registration=None, passage=None, surface_readout=None, **kwargs):
+                 protect_surface=True, prior_registration=None, passage=None, surface_readout=None,
+                 uniform_links=False, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden, **kwargs)
         self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
@@ -28,6 +29,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.swap_height_evidence = False
         self.current_only = current_only
         self.protect_surface = protect_surface
+        self.uniform_links = uniform_links
         self.gradient_audit = None
         self.ray_sign = 1.
         channels = self.img_view_transformer.out_channels
@@ -164,17 +166,25 @@ class PriorOcc4DNext(PriorOcc4DLite):
         near = conditional_logits(seg, motion[7], near_depth)
         far = conditional_logits(seg, motion[7], far_depth)
         seg_cfg = self.semantic_injector.loss_2d_seg or {}
+        linked = joint = None
+        covered = surface != 255
+        if 'gt_pixel_links' in batch:
+            linked, joint = linked_surfaces(seg, motion[7], logits, batch['voxel_semantics'],
+                                            batch['mask_camera'], batch['gt_pixel_links'], self.uniform_links)
+            covered = covered | linked[1].reshape_as(covered)
         losses['loss_2d_seg'] = seg_cfg.get('loss_weight', 1.) * surface_ce(
-            near, surface, batch['gt_semantic_2d_history'][:, 0], second=(far, far_label))
-        losses['surface_coverage'] = (surface != 255).float().mean()
+            near, surface, batch['gt_semantic_2d_history'][:, 0], second=(far, far_label),
+            linked=linked)
+        losses['surface_coverage'] = covered.float().mean()
         b = logits.shape[0]
         # Concatenate endpoints within each batch item, never across scenes.
         images = torch.cat((near.reshape(b, -1, *near.shape[1:]),
                             far.reshape(b, -1, *far.shape[1:])), 1).flatten(0, 1)
         labels = torch.cat((surface, far_label), 1)
         indices = torch.cat((index, far_index), 1)
-        losses['loss_prior_surface'] = self.static_weight * static_surface_loss(
-            images, logits, labels, indices, tuple(range(17)))
+        if joint is None:
+            joint = static_surface_loss(images, logits, labels, indices, tuple(range(17)))
+        losses['loss_prior_surface'] = self.static_weight * joint
         boundary, diagnostics = boundary_objective(
             near, far, logits, surface, index, pairs, batch['gt_free_index'])
         losses['loss_boundary'] = self.static_weight * boundary

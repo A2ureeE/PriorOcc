@@ -7,7 +7,70 @@ MOBILE = (2, 3, 4, 5, 6, 7, 9, 10)
 STATIC = (11, 12, 13, 14, 15, 16)
 
 
-def surface_ce(seg, surface, pseudo, pseudo_weight=0.25, second=None):
+def correspondence_weights(patch, depth, label, patches, bins, classes=17):
+    """Empirical P(c|d,patch) / P(c|patch), normalized per patch.
+
+    Only occupied keys are counted. There is no patches x bins x classes
+    tensor. A class occupying one distinct layer can earn a full vote even
+    when it has very few pixels. Coincident classes retain their proportions.
+    """
+    def multiplicity(key):
+        _, inverse, count = torch.unique(key, return_inverse=True, return_counts=True)
+        return count[inverse].float()
+    depth_key = patch * bins + depth
+    w = multiplicity(depth_key * classes + label) / (
+        multiplicity(depth_key) * multiplicity(patch * classes + label))
+    norm = w.new_zeros(patches).scatter_add_(0, patch, w)
+    return w / norm[patch].clamp_min(1e-12)
+
+
+def focus_nll(nll):
+    """Focal modulation in fp32, including gradients through confidence."""
+    return nll * torch.expm1(-nll).square()
+
+
+def linked_surfaces(seg, assignment, volume, labels, visible, links, uniform=False):
+    """Sparse training correspondence from individual camera pixels to XYZ.
+
+    Return the within-patch image losses and the class-balanced joint loss
+    at the very same measured points. The weaker view receives the larger
+    derivative through the harmonic mean. This does not alter inference.
+    """
+    b, n, ih, iw = links.shape
+    bn, classes, h, w = seg.shape
+    bins = assignment.rank.size(1)
+    if bn != b*n or ih % h or iw % w or classes != 17 or len(volume) != b:
+        raise ValueError('Unaligned pixel, view or class dimensions')
+    camera, y, x = torch.where(links.reshape(bn, ih, iw) >= 0)
+    code = links.reshape(bn, ih, iw)[camera, y, x].long()
+    scene, xyz = camera // n, code // bins
+    target = labels.reshape(b, -1)[scene, xyz].long()
+    valid = visible.reshape(b, -1)[scene, xyz].bool() & (target >= 0) & (target < classes)
+    camera, y, x, scene, xyz, target, d = [a[valid] for a in (camera, y, x, scene, xyz, target, code % bins)]
+    y, x = y // (ih//h), x // (iw//w)
+    cell = (camera*h + y)*w + x
+    if uniform:
+        weight = torch.bincount(cell, minlength=bn*h*w)[cell].float().reciprocal()
+    else:
+        weight = correspondence_weights(cell, d, target, bn*h*w, bins, classes)
+    rank = assignment.rank[camera, d, y, x]
+    tilt = assignment.tilt.permute(0, 2, 3, 1)[camera, y, x]
+    image = seg.permute(0, 2, 3, 1)[camera, y, x].float()
+    conditional = image + (1 + rank[:, None] * tilt).clamp_min(1e-6).log()
+    im = F.cross_entropy(conditional.float(), target, reduction='none')
+    voxel = volume.flatten(1, 3)[scene, xyz].float()
+    vol = F.cross_entropy(voxel, target, reduction='none')
+    joint = focus_nll(torch.logaddexp(im, vol) - 0.6931471805599453)
+    total = weight.new_zeros(classes).scatter_add_(0, target, weight)
+    loss = joint.new_zeros(classes).scatter_add_(0, target, weight * joint)
+    joint_loss = (loss / total.clamp_min(1e-8)).sum() / (total > 0).sum().clamp_min(1)
+    values = im.new_zeros(bn*h*w).scatter_add_(0, cell, weight * focus_nll(im))
+    active = torch.zeros_like(values, dtype=torch.bool)
+    active[cell] = True
+    return (values.view(bn, h, w), active.view(bn, h, w)), joint_loss
+
+
+def surface_ce(seg, surface, pseudo, pseudo_weight=0.25, second=None, linked=None):
     """Use the nearest measured label, falling back to a weak teacher.
 
     Average pseudo-label CE inside each unanchored patch. Work at feature
@@ -34,6 +97,10 @@ def surface_ce(seg, surface, pseudo, pseudo_weight=0.25, second=None):
         far_logp = farther.float().log_softmax(1).permute(0, 2, 3, 1)
         far_ce = -far_logp.gather(-1, label.masked_fill(~paired, 0)[..., None])[..., 0]
         gt_ce = torch.where(paired, .5 * (gt_ce + far_ce), gt_ce)
+    if linked is not None:
+        value, active = linked
+        measured = measured | active
+        gt_ce = torch.where(active, value, gt_ce)
     weak_ce = -logp.gather(-1, target.masked_fill(~valid, 0))
     # Normalize by patch area, so one valid pseudo pixel is not a full vote.
     weak_ce = (weak_ce * valid).mean(-1)

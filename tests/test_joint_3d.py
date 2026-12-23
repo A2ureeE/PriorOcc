@@ -367,6 +367,13 @@ def test_training_data_patches_are_private_to_next(monkeypatch):
     assert 'gt_free_index' in obj.pipeline[-1]['keys']
     assert 'gt_surface_pairs' not in pipeline[-1]['keys']
     assert [p.get('paired_surfaces') for p in obj.pipeline if p['type']=='PointToMultiViewDepth'] == [True]
+    cfg = runpy.run_path(str(PLUGIN.parent/'configs/priorocc/priorocc-4d-next-links.py'))
+    assert cfg['_base_'] == ['./priorocc-4d-next-returns.py']
+    links = ds(pipeline=pipeline, paired_surfaces=True, **cfg['data']['train'])
+    assert 'gt_pixel_links' in links.pipeline[-1]['keys']
+    assert 'gt_pixel_links' not in obj.pipeline[-1]['keys']
+    assert 'gt_pixel_links' not in pipeline[-1]['keys']
+    assert [p.get('pixel_links') for p in links.pipeline if p['type']=='PointToMultiViewDepth'] == [True]
 
 
 @pytest.mark.parametrize('assign', [ray.couple, ray.ordered_split])
@@ -512,6 +519,22 @@ def test_current_pairing_resamples_scenes_and_rejects_mismatched_reports():
     assert out['scenes'] == 2 and not out['full']
     np.testing.assert_allclose(out['metrics']['miou']['scene_ci95'], [100/17]*2)
     assert out['metrics']['pedestrian']['delta'] == 100
+    assert not out['non_regression']['point_pass']  # partial validation
+    assert 'pedestrian_precision' in out['non_regression']['missing']
+    partial = wrong.copy()
+    partial[7, 7], partial[7, 17] = 1, 8
+    old = dict(report(partial), dataset_size=4)
+    full = paired(old, dict(b, dataset_size=4), draws=64)
+    assert full['non_regression']['robust_pass']
+    weaker = h.copy()
+    weaker[1, 1], weaker[1, 17] = 8, 1
+    bad = paired(old, dict(report(weaker), dataset_size=4), draws=64)
+    assert bad['metrics']['miou']['delta'] > 0
+    assert bad['non_regression']['dropped'] == ['class_1']
+    assert not bad['non_regression']['point_pass']
+    zero = h.copy()
+    zero[11, 11] = 0
+    assert paired(report(zero), report(zero), draws=64)['non_regression']['unsupported'] == [11]
     with pytest.raises(ValueError, match='anchors'):
         paired(a, dict(b, anchors='other'))
     with pytest.raises(ValueError, match='totals'):
