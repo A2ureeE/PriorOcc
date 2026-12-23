@@ -1,6 +1,6 @@
 # PriorOcc4D-next 单卡指南
 
-最新的[表面两侧语义实验](semantic_passage_study.md)提供可选的 passage、distance 和 root 对照，复用同一组 2D 前置先验。全视锥模拟有收益，行人有回退，真实验证尚未完成。默认 Next 保持不变。
+[行人专项复测](pedestrian_study.md)比较 balanced、passage 和原有格内投影，按体素、距离和模拟行人分别计分。balanced 在常规抽样下缓解了行人回退，远处漏报仍多。[表面两侧语义实验](semantic_passage_study.md)记录了先验的投影方式。两轮尚无真实数据精度，默认 Next 保持不变。
 
 **主指标为当前帧 3D mIoU。** 本次更新的[深度与类别联合分配、边界监督和训练保护](joint_3d.md)都在同一套 Next 中。建议只训练 Next 一次。选择过去 1 秒三帧，在同一组前置语义上同时做当前帧历史融合和未来运动预测。使用 [Cam4DOcc 官方代码](https://github.com/haomo-ai/Cam4DOcc) 的三帧观测和四帧未来设置，时间点可见[论文](https://openaccess.thecvf.com/content/CVPR2024/papers/Ma_Cam4DOcc_Benchmark_for_Camera-Only_4D_Occupancy_Forecasting_in_Autonomous_Driving_CVPR_2024_paper.pdf)。仍用 Occ3D 的网格、语义类别、相机掩码和每个未来时刻的自车坐标系，不能直接对比论文成绩。
 
