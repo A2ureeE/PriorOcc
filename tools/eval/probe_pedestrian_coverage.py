@@ -6,6 +6,7 @@ after training. A match here does not imply a correct object detection.
 import argparse
 from collections import defaultdict
 import csv
+from functools import lru_cache
 import json
 from pathlib import Path
 import runpy
@@ -74,7 +75,34 @@ def replay(path, writer):
                 del test
 
 
-def summarize(paths, writer):
+@lru_cache(maxsize=None)
+def visibility(scene, noise):
+    """Partition boxes by direct evidence before pooling or synthetic blur."""
+    if noise not in ('clean', 'yaw'):
+        raise ValueError('Visibility audit expects clean or yaw scenes')
+    sim = study.sim
+    _, labels, owner = sim.render(scene, varied=noise == 'yaw', instances=True)
+    _, semantic, _ = sim.pixel_split(scene)
+    result = {}
+    boxes = sorted(sim.oriented_objects(scene, noise == 'yaw'), key=lambda b: -b[4])
+    for i, box in enumerate(boxes, 1):
+        if box[0] != 7:
+            continue
+        visible = owner == i
+        assert (labels[visible] == 7).all()
+        cells = sim.CELL[visible & semantic]
+        if not visible.any():
+            result[i] = 'no_ray'
+        elif not len(cells):
+            result[i] = 'no_sample'
+        elif torch.bincount(cells).max() < 10:
+            result[i] = 'below_half'
+        else:
+            result[i] = 'half_or_more'
+    return result
+
+
+def summarize(paths, writer, split_visibility=False):
     """Mean missed boxes per initialization. Check target identity first."""
     groups = defaultdict(dict)
     for path in paths:
@@ -85,7 +113,8 @@ def summarize(paths, writer):
                 if obj in groups[key]:
                     raise ValueError('Duplicate object in coverage report')
                 groups[key][obj] = (float(row['forward_m']), int(row['size']), int(row['hits']))
-    writer.writerow(['stratified', 'noise', 'mode', 'forward_m', 'initializations',
+    extra = ['visibility'] if split_visibility else []
+    writer.writerow(['stratified', 'noise', 'mode', 'forward_m', *extra, 'initializations',
                      'boxes', 'zero_hits', 'quarter_or_more', 'mean_coverage_pct'])
     reference = {}
     results = defaultdict(list)
@@ -94,13 +123,18 @@ def summarize(paths, writer):
         if labels != reference.setdefault(noise, labels):
             raise ValueError('Coverage experiments used different targets')
         distance, size, hits = np.asarray(list(boxes.values())).T
+        partitions = {(): np.ones(len(boxes), dtype=bool)}
+        if split_visibility:
+            status = np.array([visibility(scene, noise)[obj] for scene, obj in boxes])
+            partitions = {(name,): status == name for name in np.unique(status)}
         for label, use in (('all', distance >= 0), ('under20', distance < 20),
                            ('20to30', (distance >= 20) & (distance < 30)), ('30plus', distance >= 30)):
-            if not use.any():
-                continue
-            ratios = hits[use]/size[use]
-            results[scheme, noise, mode, label].append(
-                (len(ratios), np.sum(ratios == 0), np.sum(ratios >= .25), 100*ratios.mean()))
+            for suffix, mask in partitions.items():
+                take = use & mask
+                if take.any():
+                    ratios = hits[take]/size[take]
+                    results[(scheme, noise, mode, label) + suffix].append(
+                        (len(ratios), np.sum(ratios == 0), np.sum(ratios >= .25), 100*ratios.mean()))
     for key, values in sorted(results.items()):
         writer.writerow([*key, len(values), *np.mean(values, axis=0)])
 
@@ -109,14 +143,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('archives', type=Path, nargs='+')
     parser.add_argument('--summarize', action='store_true', help='Combine per-box CSV files')
+    parser.add_argument('--visibility', action='store_true', help='Split summaries by simulated image support')
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
+    if args.visibility and not args.summarize:
+        parser.error('--visibility requires --summarize')
     torch.set_num_threads(1)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open('w', newline='') as handle:
         writer = csv.writer(handle, lineterminator='\n')
         if args.summarize:
-            summarize(args.archives, writer)
+            summarize(args.archives, writer, args.visibility)
             return
         writer.writerow(['mode', 'noise', 'stratified', 'init', 'scene', 'box', 'forward_m', 'size', 'hits'])
         for path in args.archives:

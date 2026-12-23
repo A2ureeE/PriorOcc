@@ -52,13 +52,19 @@ def oriented_objects(seed, varied):
         yield cls, w, h, length, front, center, cos(yaw), sin(yaw)
 
 
-def render(seed, reverse=False, varied=False):
+def render(seed, reverse=False, varied=False, instances=False):
     """First visible surface of boxes, road and distant wall."""
     ground = 1.6 / Y
     mask = (ground > 0) & (ground < 39)
     z = torch.where(mask, ground, 39.)
     label = torch.where(mask, torch.where((X*z).abs() < 5, 11, 13), 15)
-    for cls, w, h, length, front, center, c, s in oriented_objects(seed, varied):
+    boxes = list(oriented_objects(seed, varied))
+    if instances:
+        # Match volume_targets' far-to-near box IDs without changing z-buffer ties.
+        order = sorted(range(len(boxes)), key=lambda j: -boxes[j][4])
+        ids = {j: i for i, j in enumerate(order, 1)}
+        owner = torch.zeros_like(label)
+    for j, (cls, w, h, length, front, center, c, s) in enumerate(boxes):
         if varied:
             # Rotate the box about its front centre. Solve linear slab
             # inequalities in camera depth, preserving the original ray.
@@ -73,6 +79,8 @@ def render(seed, reverse=False, varied=False):
             exit_z = torch.minimum(torch.minimum(u1, v1), y1)
             hit = (entry < z) & (entry < exit_z) & (entry > 1.)
             z[hit], label[hit] = entry[hit], cls
+            if instances:
+                owner[hit] = ids[j]
             continue
         x1, x2 = (center - .5*w) / X, (center + .5*w) / X
         y1, y2 = (1.6 - h) / Y, 1.6 / Y
@@ -80,10 +88,12 @@ def render(seed, reverse=False, varied=False):
         exit_z = torch.minimum(torch.maximum(x1, x2), torch.maximum(y1, y2)).clamp_max(front + length)
         hit = (entry < z) & (entry < exit_z)
         z[hit], label[hit] = entry[hit], cls
+        if instances:
+            owner[hit] = ids[j]
     if reverse:
         # Exchange class identities while keeping the complete geometry fixed.
         label = C - 1 - label
-    return z, label
+    return (z, label, owner) if instances else (z, label)
 
 
 def histogram(cell, value, bins):
@@ -98,14 +108,18 @@ def voxels(x, y, z):
     return ((i * 200 + j) * 16 + k).masked_fill(~good, -1)
 
 
-def scene(seed, reverse=False, varied=False):
-    z, label = render(seed, reverse, varied)
-    bins = ((z - 1.) / .5).floor().long()
+def pixel_split(seed):
     rng = torch.Generator().manual_seed(seed + 99173)
     # Stratify by feature cell. No pixel contributes to two streams.
     perm = torch.rand(H, W, 64, generator=rng).argsort(-1)
     part = perm.view(H, W, 8, 8).transpose(1, 2).reshape_as(CELL)
-    dep, sem, test = part < 20, (part >= 20) & (part < 40), part >= 40
+    return part < 20, (part >= 20) & (part < 40), part >= 40
+
+
+def scene(seed, reverse=False, varied=False):
+    z, label = render(seed, reverse, varied)
+    bins = ((z - 1.) / .5).floor().long()
+    dep, sem, test = pixel_split(seed)
     p = histogram(CELL[dep], bins[dep], D) / 20
     q = histogram(CELL[sem], label[sem], C) / 20
     c, d, y = CELL[test], bins[test], label[test]

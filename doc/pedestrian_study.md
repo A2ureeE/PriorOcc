@@ -2,6 +2,43 @@
 
 **结论**　在模拟中，换成按类别统一缩放表面证据后，行人 IoU 在两种抽样方法和两种测试场景中都超过最初的格内投影。相对上一版 passage，普通抽样的收益明显，按类别抽样时优势缩小。远处仍有漏报。真实行人、骑行者、遮挡和连续跟踪的效果还没有测到，默认 Next 保持不变。
 
+## SegFormer 漏标会限制到什么程度
+
+**研究决定**　暂停行人专用调参，保留 2D 先验前置与现有 3D、4D 路径。行人仍单独验收。优先检查同一小块图像中，少量前景和大片背景各自被分到哪个深度。这也影响骑行者、细杆和车辆边缘。当前没有证据支持更换教师、重做全量 PNG 或扩大模型。
+
+### 教师与内部先验
+
+[数据准备](../tools/prepare_nuscenes_next.py)默认使用在 Cityscapes 上微调的 [SegFormer-B2](https://huggingface.co/nvidia/segformer-b2-finetuned-cityscapes-1024-1024)。先在低分辨率输出上取最高分类，再用最近邻放大标签。[类别映射](../tools/generate_2d_seg_labels.py)把 person 和 rider 都存成 7。已有 PNG 无法还原第二名的置信度，也不能分开骑手和步行者。教师在 nuScenes 上漏掉多少行人仍未知。
+
+[Next](../projects/mmdet3d_plugin/models/detectors/priorocc_4d_next.py)推理时从相机特征产生自己的语义分布，用于深度、投影与时序处理。PNG 仅在训练中提供弱监督。激光点投到可见的 Occ3D 标注体素后，给特征格提供表面标签。有实测标签时，[二维损失](../projects/mmdet3d_plugin/models/model_utils/prior_supervision.py)只取实测类别，有两个表面时各占一半。无实测标签时，才按整格像素面积计算 0.25 倍的伪标签损失。这个优先级无法保证激光点一定命中行人，也不保证网络推理一定学会。
+
+[单格梯度对照](../tests/test_teacher_feasibility.py)使用真实 surface_ce 函数，17 类起始等概率，16×16 像素，未标成人的像素全部标为道路，只有一个表面。负梯度会让梯度下降提高行人分数。实测为行人时，教师标出 0 或 64 个行人像素，梯度同为 −0.94118。没有实测标签时，教师标出 0、8、16 个行人像素，对应梯度为 +0.01471、+0.00689、−0.00092。这个分界随当前预测变化，只描述这一项损失，不能当成检测阈值。
+
+### 回查原来的 80 个模拟场景
+
+[按同一行人追踪可见性](../experiment_reports/pedestrian_visibility.csv)，对照原始 48 组汇总结果均一致。以下为 balanced、普通抽样、常规场景，零命中人数取四次初始化平均。模拟从精确的表面类别分布采样，没有运行 SegFormer。每个特征格的 64 条模拟射线中分给语义 20 条，按平滑前属于同一行人的最多条数分组。半数只用于描述信号集中程度。
+
+| 当前相机中的证据 | 全部人数 | 平均零命中 | 前方 ≥30 米人数 | 平均零命中 |
+| --- | ---: | ---: | ---: | ---: |
+| 没有首个表面属于此人的射线 | 85 | 85 | 29 | 29 |
+| 画面有采到，语义抽样没采到 | 1 | 1 | 1 | 1 |
+| 有语义采样，但单格最多 1 到 9 条 | 34 | 29.5 | 11 | 11 |
+| 至少一格有 10 条或更多 | 88 | 13.25 | 7 | 2.75 |
+
+前方 ≥30 米的 48 人中，19 人在相机采样中可见，平均仍有 14.75 人零命中。无射线可能来自遮挡或离散采样，不能直接归为分割漏检。其余人即使采到了正确类别，也可能在深度估计、投影、体素离散化或分类时丢失。弱信号组和强信号组还存在距离与遮挡差异，不能将两组差值视作增强语义的收益。旋转场景同方向，弱组 27 人平均漏 22.75 人，强组 79 人平均漏 12.25 人。单视角模拟不代表真实多相机和多帧模型。
+
+### 真实数据上的低成本核查
+
+在已准备好训练集、PNG 和项目依赖的环境中，[统计脚本](../tools/eval/audit_teacher_support.py)直接读取训练管线，无需模型权重、反向传播或再次运行 SegFormer。本轮没有本地真实样本，已核对统计公式与损失函数，尚未实跑真实数据。
+
+```bash
+python tools/eval/audit_teacher_support.py --samples 64 --class-id 7
+```
+
+- 先看 ignored_views 和 all_no_valid_png，排除缓存缺失或全忽略。all_valid_but_absent 表示有可用伪标签但没有类别 7 的实测行人格。all_any_overlap 只表示同一特征格有类别 7。它可能来自邻近行人或骑手，且缺少无实测标签的样本，不能作为教师的实例召回率。depth_ge_30m 按相机深度分箱，与自车半径不同。
+- measured_positive_share 统计该类在二维交叉熵中由实测标签提供的正目标权重比例。它不衡量整体梯度或因果贡献。如果教师在实测区域经常缺失而实测信号又占主导，单纯修正这些区域的 PNG 对此项损失没有直接收益。若弱监督占比较高，先小样本比较保留和屏蔽有冲突的弱监督，再决定是否值得重制标签。
+- 后续通用改动同时核对真实 3D mIoU、行人 IoU、召回和空地误报，另报各时刻 4D 结果。行人退化时不能仅凭总体均值决定采用。
+
 ## 先拆开误报和漏报
 
 回查[上一轮的 72 个场景](../experiment_reports/passage_dense.csv)。常规输入下，原有格内投影平均命中 279 个行人体素，passage 命中 306 个。后者误报却从约 1,671 增至 2,751，其中约 2,461 个原本属于空地。只提高行人类别权重容易进一步增加误报。
@@ -75,6 +112,7 @@ for run in independent stratified; do
   python "$c" "work_dirs/$run.npz" --output "work_dirs/people_$run.csv"
 done
 python "$c" --summarize work_dirs/people_{independent,stratified}.csv --output work_dirs/coverage.csv
+python "$c" --summarize --visibility work_dirs/people_{independent,stratified}.csv --output work_dirs/visibility.csv
 ```
 
 真实训练仍需完整的 CUDA 环境、预训练权重和数据。训练入口为 `NEXT_VARIANT=balanced bash tools/run_4d_next.sh train`。以相同初始权重、训练场景和预算分别比较 subcell-lean、passage、balanced，使用 3d 和 eval 生成报告。当前帧新增行人 IoU、精确率、召回率、漏报、误报、人与空地之间的混淆，以及按自车半径划分的三组统计。每个未来时刻单独记录行人指标。配对工具对当前行人精确率和召回率也做场景重采样。不能依据合成场景的体素均值判断真实行人安全性。
