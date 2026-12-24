@@ -41,12 +41,12 @@ def votes(seed, p, q, layout):
 
 
 @torch.no_grad()
-def collect(nets, ids, case):
+def collect(nets, ids, case, observe=votes):
     layout = dict(bend=g.bend, junction=g.junction, median=g.median, transverse=m.span.transverse)[case]
     values, heights = [], []
     def split(seed, p, q):
-        obs, inferred = votes(seed, p, q, layout)
-        values.append(F.pad(obs, (1, 1, 1, 1)).permute(3, 2, 0, 1).reshape(-1, len(CONTROLS), 2))
+        obs, inferred = observe(seed, p, q, layout)
+        values.append(F.pad(obs, (1, 1, 1, 1)).permute(3, 2, 0, 1).reshape(-1, len(obs), 2))
         heights.append(inferred)
         return m.span.probe.split(p, q, 'directional')
     data = s.prepare(ids, 'subcell-balanced-lean', 'clean', perturbed=True, dense=True,
@@ -99,7 +99,7 @@ def inputs(folder, tag):
     return out
 
 
-def tune(cal, name):
+def tune(cal, name, controls=CONTROLS):
     """Choose identical coefficients across all layouts and classifier seeds."""
     grid = [(a, b) for a in GAINS for b in GAINS]
     results = []
@@ -111,7 +111,7 @@ def tune(cal, name):
         h = data['hist'].sum(1).astype(float)
         tp = np.diagonal(h, axis1=-2, axis2=-1)
         union = h.sum(-2)+h.sum(-1)-tp
-        signal = np.log1p(100*data['evidence'][:, CONTROLS.index(name)])
+        signal = np.log1p(100*data['evidence'][:, controls.index(name)])
         group = data['group']
         # Count road assignments per target, before and after. Retain
         # predictions of other classes even when the truth is ground.
@@ -133,10 +133,10 @@ def tune(cal, name):
     return dict(free=grid[score.argmax()], protected=grid[np.where(ok, score, -1.).argmax()])
 
 
-def labels(data, name, gains):
+def labels(data, name, gains, controls=CONTROLS):
     old = torch.from_numpy(data['labels'])
     gap = torch.from_numpy(data['gap'])
-    evidence = torch.from_numpy(data['evidence'][:, CONTROLS.index(name)])
+    evidence = torch.from_numpy(data['evidence'][:, controls.index(name)])
     return k.ground_margin(old, gap, evidence, *gains).numpy()
 
 
@@ -169,10 +169,34 @@ def matched(bend, edited, old, new):
     group = edited['scene'][mask]*2+(edited['group'][mask]-4)
     n = old.shape[0]
     correct = (before == 11) & (after == 13)
-    bins = 2*len(TEST)
+    scenes = edited['hist'].shape[1]
+    bins = 2*scenes
     total = np.broadcast_to(np.bincount(group, minlength=bins), (n, bins))
     hit = [np.bincount(group[x], minlength=bins) for x in correct]
-    return np.stack([total, hit], -1).reshape(n, len(TEST), 2, 2)
+    return np.stack([total, hit], -1).reshape(n, scenes, 2, 2)
+
+
+def comparison(test, case, base, new):
+    record = test[case]
+    original = test['bend']['labels']
+    a, ca = metrics(record, record['labels'])
+    b, cb = metrics(record, new)
+    stats = s.paired_metrics(a, b)
+    keys = ['miou', 'road', 'sidewalk', 'pedestrian', 'geometry']
+    for i, tag in enumerate(NAMES):
+        if ca[:, :, i, 0].sum():
+            stats[tag] = g.bench.paired_rate(ca[:, :, i], cb[:, :, i])
+            keys.append(tag)
+    if case in m.pair.CASES:
+        prev = matched(test['bend'], record, original, record['labels'])
+        cur = matched(test['bend'], record, base, new)
+        for i, tag in enumerate(('visible_both', 'hidden_both')):
+            stats[tag] = g.bench.paired_rate(prev[:, :, i], cur[:, :, i])
+            keys.append(tag)
+    for tag in keys:
+        v = stats[tag]
+        values = [v['before'], v['after'], v['delta'], *v['interval'], *v['seeds']]
+        yield tag, values
 
 
 def report(folder, output):
@@ -187,27 +211,10 @@ def report(folder, output):
                     'before', 'after', 'delta', 'low95', 'high95', 'seed0', 'seed1', 'seed2'])
         for name in CONTROLS:
             for criterion, gains in choices.get(name, choices['rows']).items():
-                original = test['bend']['labels']
                 base = labels(test['bend'], name, gains)
                 for case, record in test.items():
                     new = labels(record, name, gains)
-                    a, ca = metrics(record, record['labels'])
-                    b, cb = metrics(record, new)
-                    stats = s.paired_metrics(a, b)
-                    keys = ['miou', 'road', 'sidewalk', 'pedestrian', 'geometry']
-                    for i, tag in enumerate(NAMES):
-                        if ca[:, :, i, 0].sum():
-                            stats[tag] = g.bench.paired_rate(ca[:, :, i], cb[:, :, i])
-                            keys.append(tag)
-                    if case in m.pair.CASES:
-                        prev = matched(test['bend'], record, original, record['labels'])
-                        cur = matched(test['bend'], record, base, new)
-                        for i, tag in enumerate(('visible_both', 'hidden_both')):
-                            stats[tag] = g.bench.paired_rate(prev[:, :, i], cur[:, :, i])
-                            keys.append(tag)
-                    for tag in keys:
-                        v = stats[tag]
-                        values = [v['before'], v['after'], v['delta'], *v['interval'], *v['seeds']]
+                    for tag, values in comparison(test, case, base, new):
                         w.writerow([name, criterion, *gains, case, tag, *[f'{x:.5f}' for x in values]])
 
 
