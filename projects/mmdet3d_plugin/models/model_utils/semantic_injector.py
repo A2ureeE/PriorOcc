@@ -69,16 +69,31 @@ class SemanticInjector(nn.Module):
             nn.ReLU(inplace=True)
         )
 
-    def forward(self, x, return_raw=False):
+    def forward(self, x, return_raw=False, return_rows=False):
         """
         Args:
             x: (B*N, C, H, W) Input features from backbone/neck.
         Returns:
             feat_fused: (B*N, out_channels, H, W) Fused features for LSS.
-            seg_logits: (B*N, num_classes, H, W) 2D semantic logits for loss.
+            seg_logits: (B*N, num_classes, H, W) 2D logits used in fusion.
+            return_raw appends the original logits used by the auxiliary loss.
+            return_rows also appends four centered road/sidewalk offsets.
         """
         # 1. Generate 2D Semantic Logits
-        raw = self.seg_head(x)
+        if return_rows:
+            from .ground_rows import grouped_logits, subrow_contrast
+            if not return_raw:
+                raise ValueError('Row scores accompany the raw 2D prediction')
+            hidden = x
+            for index in range(len(self.seg_head)-1):
+                hidden = self.seg_head[index](hidden)
+            classifier = self.seg_head[-1]
+            raw, margin = grouped_logits(hidden, classifier.weight, classifier.bias, rows=4)
+            rows = subrow_contrast(margin)
+            if not self.spatial_prior:
+                rows = torch.zeros_like(rows)
+        else:
+            raw = self.seg_head(x)
         # Matched training control: keep per-view class statistics and the
         # original 2D task, remove the spatial assignment from every consumer.
         seg_logits = raw if self.spatial_prior else raw.mean(
@@ -91,6 +106,8 @@ class SemanticInjector(nn.Module):
         # Fuse and reduce channels
         feat_fused = self.fusion_layer(feat_cat)
         
+        if return_rows:
+            return feat_fused, seg_logits, raw, rows
         if return_raw:
             return feat_fused, seg_logits, raw
         return feat_fused, seg_logits

@@ -76,13 +76,8 @@ def redistribute(pair):
     return local-common+2*common*raw
 
 
-def rig(seed, depth, q, layout, modes, alter, offset):
-    """Use the detector's actual camera/BEV projection, with nominal rig height."""
-    assert set(modes) <= {'relative', 'absolute', 'restored'} and alter is None and offset == 0.
-    p, s = probe.p, probe.s
-    stride = p.speed(seed)
-    d, pair = p.sequence(seed, layout, depth, q, stride)
-    observations = list(zip(pair.split(1), d.split(1)))
+def calibration(seed, stride):
+    s = probe.s
     # Same phase as the simulator's camera extrinsics, no fitted height.
     rng = torch.Generator().manual_seed(843105+seed)
     sensor = torch.eye(4).reshape(1, 1, 4, 4)
@@ -95,6 +90,17 @@ def rig(seed, depth, q, layout, modes, alter, offset):
     rot = torch.eye(3)
     geometry = [[sensor, None, k[None, None], rot[None, None], torch.zeros(1, 1, 3), rot[None]]]*3
     grid = dict(x=[-28., .4*s.NX-28, .4], y=[0., .4*s.NY, .4], depth=[1., 45., .5])
+    return geometry, poses, grid
+
+
+def rig(seed, depth, q, layout, modes, alter, offset):
+    """Use the detector's actual camera/BEV projection, with nominal rig height."""
+    assert set(modes) <= {'relative', 'absolute', 'restored'} and alter is None and offset == 0.
+    p, s = probe.p, probe.s
+    stride = p.speed(seed)
+    d, pair = p.sequence(seed, layout, depth, q, stride)
+    observations = list(zip(pair.split(1), d.split(1)))
+    geometry, poses, grid = calibration(seed, stride)
     outputs = []
     for mode in modes:
         data = observations
@@ -106,7 +112,7 @@ def rig(seed, depth, q, layout, modes, alter, offset):
     return torch.cat(outputs)
 
 
-def errors(records, meta, count):
+def errors(records, meta, count, comparison=None):
     """Use geometry of ground-truth labels only after the 18-way predictions."""
     truth, scene, group, col = meta
     visible = (group == 2) | (group == 4)
@@ -132,6 +138,8 @@ def errors(records, meta, count):
             return torch.stack([total.expand_as(hits), hits], -1).numpy()
 
         target, control = ('restored', 'relative') if 'restored' in records[0] else ('relative', 'absolute')
+        if comparison is not None:
+            target, control = comparison
         for before in ('base', control):
             out = probe.g.bench.paired_rate(counts(before), counts(target))
             name = target if before == 'base' else target+'_vs_'+before

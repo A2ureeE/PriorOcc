@@ -31,7 +31,7 @@ def sample():
     (False, False, None, None), (True, False, None, None), (True, True, None, None),
     (True, False, 'register', None), (True, False, 'regional', None), (True, False, 'adaptive', None),
     (True, True, None, 'signed'), (True, True, None, 'distance'), (True, True, None, 'balanced'),
-    (True, True, None, 'ground-lift')])
+    (True, True, None, 'ground-lift'), (True, True, None, 'depth-rows')])
 def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         monkeypatch, local, lean, registration, passage_mode):
     """Only replace the camera projection, encoder and classifier dependencies."""
@@ -52,11 +52,15 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         model_args.update(lean_cfg['model'])
     if registration:
         model_args['prior_registration'] = registration
-    ground = passage_mode == 'ground-lift'
+    rows = passage_mode == 'depth-rows'
+    ground = rows or passage_mode == 'ground-lift'
     balanced = passage_mode == 'balanced' or ground
     if ground:
         cfg = runpy.run_path(str(configs / 'priorocc-4d-next-ground-lift.py'))
         assert cfg['_base_'] == ['./priorocc-4d-next-directional.py']
+        if rows:
+            cfg = runpy.run_path(str(configs / 'priorocc-4d-next-depth-rows.py'))
+            assert cfg['_base_'] == ['./priorocc-4d-next-ground-lift.py']
         model_args.update(cfg['model'])
     if balanced:
         cfg = runpy.run_path(str(configs / 'priorocc-4d-next-balanced.py'))
@@ -87,7 +91,10 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         num_classes = 17
         loss_2d_seg = {}
 
-        def __call__(self, x, return_raw):
+        def __call__(self, x, return_raw, return_rows=False):
+            if return_rows:
+                detail = x[:, :1]*x.new_tensor([-.5, -.25, .25, .5])[None, :, None, None]
+                return x, x[:, 1:], x[:, 1:], detail
             return x, x[:, 1:], x[:, 1:]
 
     ray = importlib.import_module('_history_test.ray_coupling')
@@ -163,6 +170,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     patch('_next.detectors.bevdet_occ', NS(BEVDepth4DOCC=Base))
     patch('_next.model_utils.ego_residual', sys.modules[predict.__module__])
     patch('_next.model_utils.semantic_history', history)
+    patch('_next.model_utils.ground_rows', importlib.import_module('_history_test.ground_rows'))
     patch('_next.model_utils.ground_lift', importlib.import_module('_history_test.ground_lift'))
     patch('_next.model_utils.ray_coupling', ray)
     patch('_next.model_utils.voxel_contrast', importlib.import_module('_history_test.voxel_contrast'))
@@ -225,8 +233,13 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
                   future_voxel_semantics=future, future_mask_camera=torch.ones_like(future))
     if balanced:
         kwargs['gt_pixel_links'] = torch.zeros_like(surface, dtype=torch.int32)
+    if rows:
+        kwargs['gt_semantic_2d_history'] = surface[:, None].repeat_interleave(4, -2)
     model.gradient_audit = {}
     losses = model.forward_train(img_inputs=inputs, **kwargs)
+    assert ('loss_prior_rows' in losses) == rows
+    if rows:
+        assert losses['loss_prior_rows'] > 0
     assert losses['match_mass'] > 0 and losses['forecast_metres'] > 0
     assert {'loss_prior_current', 'loss_prior_surface', 'loss_semantic_overlap'} <= losses.keys()
     for t in (0.5, 1, 1.5, 2):
@@ -294,9 +307,17 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         ref = model.simple_test(None, None, img=next_inputs)
     assert window.hits == window.lookups == 2
     if ground:
-        for _, _, (local_bev, pair, depth) in window.frames:
+        for _, _, (local_bev, pair, depth, *detail) in window.frames:
+            assert len(detail) == int(rows)
             assert local_bev.size(1) == 19 and pair.size(1) == depth.size(1) == 2
         torch.testing.assert_close(captured[-2], captured[-1])
+        if rows:
+            with torch.no_grad():
+                for control in ('flat', 'flip'):
+                    model.row_control = control
+                    trial = model.simple_test(None, None, img=inputs)
+                    assert len(trial['occ_future']) == 4
+                model.row_control = None
     elif passage_mode:
         assert all(frame[-1].size(1) == 19 for frame in window.frames)
     assert (new['occ_current'][0] == ref['occ_current'][0]).all()

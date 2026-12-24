@@ -26,7 +26,7 @@ TEST = range(342000, 342064)
 SEEDS = (51, 52, 53)
 
 
-def past(seed, layout, step, travel, dynamic=True):
+def past(seed, layout, step, travel, dynamic=True, return_pixels=False, all_classes=False):
     """Observe the same world from an earlier pose. Move foreground boxes separately."""
     rng = random.Random(32457+seed)
     boxes = []
@@ -39,12 +39,16 @@ def past(seed, layout, step, travel, dynamic=True):
                               layout=lambda key, x, y: layout(key, x, y-travel))
     sample = seed+step*49791
     dep, sem, _ = sim.pixel_split(sample)
-    q = sim.histogram(sim.CELL[sem], label[sem], sim.C)[None, 11:14:2]/20
+    q = sim.histogram(sim.CELL[sem], label[sem], sim.C)[None]/20
     bins = ((depth[dep]-1.)/.5).floor().long()
     valid = (bins >= 0) & (bins < sim.D)
     p = sim.histogram(sim.CELL[dep][valid], bins[valid], sim.D)[None]/20
     p, q, _ = s.perturb(p, q, sample)
-    return .9*p+.05*p.mean((-2, -1), keepdim=True)+.05/sim.D, .95*q+.05/17
+    p = .9*p+.05*p.mean((-2, -1), keepdim=True)+.05/sim.D
+    q = .95*q+.05/17
+    if return_pixels:
+        return p, q, label.masked_fill(~sem, 255)[None]
+    return p, q if all_classes else q[:, 11:14:2]
 
 
 def speed(seed):

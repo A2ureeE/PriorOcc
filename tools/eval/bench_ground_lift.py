@@ -1,4 +1,4 @@
-"""Incremental inference cost of the calibrated ground projection only."""
+"""Incremental inference cost of the calibrated ground projection and optional final image classifier."""
 import argparse
 import importlib
 from pathlib import Path
@@ -16,7 +16,7 @@ lift = importlib.import_module('_benchmark_ground.ground_lift')
 
 
 @torch.no_grad()
-def benchmark(device, repeats):
+def benchmark(device, repeats, include_head=False):
     torch.manual_seed(29)
     torch.set_num_threads(1)
     angle = torch.arange(6, device=device)*torch.pi/3
@@ -41,7 +41,14 @@ def benchmark(device, repeats):
         if device.type == 'cuda':
             torch.cuda.synchronize(device)
 
-    for mode in ('absolute', 'relative'):
+    contrast = torch.randn(3, 6, 4, 16, 44, device=device)
+    contrast -= contrast.mean(2, keepdim=True)
+    if include_head:
+        kernel = importlib.import_module('_benchmark_ground.ground_rows')
+        hidden = torch.randn(3, 6, 256, 16, 44, device=device)
+        weight = torch.randn(17, 256, 1, 1, device=device)/16
+        bias = torch.randn(17, device=device)
+    for mode in ('absolute', 'relative', 'rows'):
         times = []
         for i in range(repeats+4):
             sync()
@@ -49,7 +56,17 @@ def benchmark(device, repeats):
                 torch.cuda.reset_peak_memory_stats(device)
                 start_memory = torch.cuda.memory_allocated(device)
             start = time.perf_counter()
-            obs = [(q.softmax(1)[:, 11:14:2].contiguous(), p) for q, p in zip(logits, depth)]
+            obs = []
+            for t in range(3):
+                q, detail = logits[t], contrast[t]
+                if include_head:
+                    if mode == 'rows':
+                        q, margin = kernel.grouped_logits(hidden[t], weight, bias, rows=4)
+                        detail = kernel.subrow_contrast(margin)
+                    else:
+                        q = torch.nn.functional.conv2d(hidden[t], weight, bias)
+                item = (q.softmax(1)[:, 11:14:2].contiguous(), depth[t])
+                obs.append((*item, detail) if mode == 'rows' else item)
             result = prior.clone()
             result[:, 11:14:2] = lift.ground_maps(obs, geometry, poses, (256, 704), grid,
                                                    result.shape[-2:], mode)
@@ -67,5 +84,6 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--device', default='cpu')
     ap.add_argument('--repeats', type=int, default=20)
+    ap.add_argument('--include-head', action='store_true', help='Time the last 256-to-17 classifier as well')
     args = ap.parse_args()
-    benchmark(torch.device(args.device), args.repeats)
+    benchmark(torch.device(args.device), args.repeats, args.include_head)

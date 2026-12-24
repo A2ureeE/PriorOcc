@@ -58,6 +58,38 @@ def project(pair, index, support, distance=None, steps=0, blur=.5):
     return coverage*torch.stack([1-x, 1+x])*.5
 
 
+def row_projection(pair, rows, index, support, vertical, relative=False):
+    """Class competition at the subrow of each 3D query, with fixed hit mass.
+
+    rows are centered differences of sidewalk minus road. Add a local mean
+    across the same row in neighbouring image patches. Clamp interpolation
+    to the cell so that it never borrows an offset from another cell.
+    """
+    n, _, h, w = pair.shape
+    if (rows.shape != (n, 4, h, w) or pair.size(1) != 2 or vertical.shape != index.shape
+            or index.shape != support.shape or index.size(0) != n):
+        raise ValueError('Expected two classes, four subrows and matching rays')
+    values = rows.float()
+    values = values + F.avg_pool2d(values, 3, 1, 1, count_include_pad=False)
+    # Look up just two rows per position, including a neutral sentinel cell.
+    table = F.pad(values.flatten(2), (0, 1)).transpose(1, 2).flatten(1)
+    vertical = vertical.masked_fill(index == h*w, 0.)
+    position = (((vertical+1)*(h/2)).frac()*4-.5).clamp(0, 3)
+    lower = position.floor().long()
+    address = 4*index+lower
+    lo = table.gather(1, address)
+    hi = table.gather(1, 4*index+(lower+1).clamp_max(3))
+    detail = lo.lerp(hi, position-lower)
+    mass = F.pad(pair.sum(1).flatten(1), (0, 1)).gather(1, index)
+    margin = F.pad((pair[:, 1]-pair[:, 0]).flatten(1), (0, 1)).gather(1, index)
+    if relative:
+        margin = margin/mass.clamp_min(1.e-8)
+    weight = mass*support
+    total = weight.sum(0)
+    signed = (weight*(margin+detail).clamp(-1., 1.)).sum(0)
+    return torch.stack((total-signed, total+signed))/(.2+2*total)
+
+
 def plane_queries(xy1, inverse, extrinsic, intrinsics, post_rot, post_trans, size, depth_range, cells):
     """Fold camera geometry, BEV unwarping and image affine into 3 x 3 maps.
 
@@ -95,7 +127,7 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
     """
     from .ground_history import depth_support
 
-    if mode not in ('absolute', 'relative', 'vertical', 'horizontal'):
+    if mode not in ('absolute', 'relative', 'vertical', 'horizontal', 'rows', 'relative_rows'):
         raise ValueError('Unknown ground lift')
     b, t, n = frame_to_key.size(0), len(geometry), geometry[0][0].size(1)
     if len(observations) != t or frame_to_key.shape != (b, t, 1, 4, 4):
@@ -127,6 +159,14 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
         rays, index = plane_queries(xy1, inverse[i], extrinsic[i], *(v[i] for v in calibration),
                                     size, (lo, hi), pair.shape[-2:])
         support = depth_support(depth, rays)
+        if mode in ('rows', 'relative_rows'):
+            if mode == 'relative_rows':
+                pair = local_odds(pair)
+            rows = torch.cat([item[2][clip] for item in observations])
+            out = row_projection(pair, rows, index, support, rays[..., 1],
+                                 relative=mode == 'relative_rows')
+            outputs.append(out.view(2, ny, nx))
+            continue
         if mode != 'absolute':
             pair = local_odds(pair, 'both' if mode == 'relative' else mode)
         outputs.append(project(pair, index, support).view(2, ny, nx))

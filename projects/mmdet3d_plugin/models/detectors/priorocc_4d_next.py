@@ -40,8 +40,9 @@ class PriorOcc4DNext(PriorOcc4DLite):
             raise ValueError('Unknown surface readout')
         self.surface_readout = surface_readout
         self.ground_lift = ground_lift
+        self.row_control = None  # Inference only. Keep the coarse logits unchanged.
         if ground_lift is not None and (
-                ground_lift not in ('relative', 'absolute', 'vertical', 'horizontal')
+                ground_lift not in ('relative', 'absolute', 'vertical', 'horizontal', 'rows')
                 or not self.direct_prior or self.passage != 'signed' or surface_readout != 'balanced'
                 or prior_registration is not None
                 or not self.img_view_transformer.center_bins):
@@ -67,7 +68,11 @@ class PriorOcc4DNext(PriorOcc4DLite):
         # All quantities here are local to one observation. Do not cache
         # anything after ego alignment or temporal fusion.
         x, _ = self.image_encoder(image.contiguous())
-        flat, seg, raw = self.semantic_injector(x.flatten(0, 1), return_raw=True)
+        if self.ground_lift == 'rows':
+            flat, seg, raw, rows = self.semantic_injector(x.flatten(0, 1), return_raw=True,
+                                                          return_rows=True)
+        else:
+            flat, seg, raw = self.semantic_injector(x.flatten(0, 1), return_raw=True)
         vt = self.img_view_transformer
         view = [flat.reshape_as(x), *geometry, vt.get_mlp_input(*geometry)]
         evidence = association = passage = None
@@ -98,6 +103,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
             # plane even when a previous frame is an exact cache hit.
             pair = seg.float().softmax(1)[:, 11:14:2].contiguous()
             lifted = (lifted, pair, depth)
+            if self.ground_lift == 'rows':
+                lifted += (rows,)
         return lifted, depth, (raw, association, passage), evidence
 
     def _semantic_residual(self, prior, passage, previous=None):
@@ -131,8 +138,12 @@ class PriorOcc4DNext(PriorOcc4DLite):
                 lifted, depth, raw, evidence = image_window.lift(
                     self, image, geometry[i], i, self._project)
             if self.ground_lift is not None:
-                lifted, pair, frame_depth = lifted
-                observations.append((pair, frame_depth))
+                lifted, *camera = lifted
+                if self.row_control is not None:
+                    if self.training or self.ground_lift != 'rows' or self.row_control not in ('flat', 'flip'):
+                        raise ValueError('Row controls require the four-row model in eval mode')
+                    camera[2] = camera[2].flip(1) if self.row_control == 'flip' else camera[2]*0.
+                observations.append(camera)
             if i == 0:
                 key_seg, assignment, passage = raw
                 key_depth, key_evidence = depth, evidence
@@ -171,6 +182,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
             priors = [empty, empty]
         motion = (priors, poses[:, 2], poses[:, 0], bda, matches, (context, temporal),
                   key_evidence, assignment)
+        if self.ground_lift == 'rows' and self.training:
+            motion += (observations[0][2],)
         return bev, key_depth, key_seg, motion
 
     def _decode(self, bev, motion, audit=None):
@@ -203,6 +216,10 @@ class PriorOcc4DNext(PriorOcc4DLite):
         near = conditional_logits(seg, motion[7], near_depth)
         far = conditional_logits(seg, motion[7], far_depth)
         seg_cfg = self.semantic_injector.loss_2d_seg or {}
+        if self.ground_lift == 'rows':
+            from ..model_utils.ground_rows import subrow_loss
+            labels_2d = batch['gt_semantic_2d_history'][:, 0].flatten(0, 1)
+            losses['loss_prior_rows'] = seg_cfg.get('loss_weight', 1.) * subrow_loss(motion[8], labels_2d)
         linked = joint = None
         covered = surface != 255
         if 'gt_pixel_links' in batch:

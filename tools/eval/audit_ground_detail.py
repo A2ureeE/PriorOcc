@@ -106,6 +106,24 @@ def predict(prob, early, late, weights):
     return out
 
 
+def trained_scores(prob, detail, stride=16):
+    """Read actual row offsets at pixel centers without fitting or using PNG labels.
+
+    Check one view at a time, before multi-view depth weighting. Pixel links
+    supply the evaluation locations, not an inference-time depth oracle.
+    """
+    base = (prob[:, 13]-prob[:, 11]).unsqueeze(-1)
+    n, h, w = base.shape[:3]
+    if detail.shape != (n, ROWS, h, w):
+        raise ValueError('Expected four spatial rows aligned with each patch')
+    pooled = detail + F.avg_pool2d(detail, 3, 1, 1, count_include_pad=False)
+    values = pooled.permute(0, 2, 3, 1).reshape(-1, 1, ROWS)
+    signal = F.interpolate(values, size=stride, mode='linear', align_corners=False)
+    signal = signal.reshape(n, h, w, stride)
+    return dict(head=base.expand(n, h, w, ROWS), trained_rows=base+signal,
+                trained_flip=base+signal.flip(-1))
+
+
 def measure(links, volume, visible, bins, png, scores=None, prob=None, stride=16):
     """One count per z-buffered pixel, not one count per unique voxel."""
     if links.shape != png.shape or visible.shape != volume.shape:
@@ -129,9 +147,13 @@ def measure(links, volume, visible, bins, png, scores=None, prob=None, stride=16
     if prob is not None:
         modes['top1'] = prob.argmax(1)[cam, y//stride, x//stride]
     for name, z in dict(cell=base.expand_as(rows), rows=rows, **(scores or {})).items():
-        if z.shape != rows.shape:
+        if z.shape == rows.shape:
+            line = subrow
+        elif z.shape == (n, h, w, stride) and name in ('trained_rows', 'trained_flip'):
+            line = y.remainder(stride)
+        else:
             raise ValueError('Misaligned semantic predictions')
-        diff = z[cam, y//stride, x//stride, subrow]
+        diff = z[cam, y//stride, x//stride, line]
         modes[name] = torch.where(diff > 0, 13, torch.where(diff < 0, 11, 255))
     teacher = modes['pixel']
     covered = (teacher == 11) | (teacher == 13)
@@ -170,19 +192,25 @@ def main():
     import projects.mmdet3d_plugin  # noqa: F401
 
     cfg = Config.fromfile(args.config)
+    trained = cfg.model.get('ground_lift') == 'rows'
+    if trained:
+        if not args.checkpoint:
+            ap.error('The depth-rows audit requires its trained checkpoint')
+        cfg.data.train.pixel_links = True
     if not cfg.data.train.get('pixel_links', False):
         ap.error('Need a training dataset with pixel links')
     dataset = build_dataset(cfg.data.train)
-    if args.fit <= 0:
+    if not trained and args.fit <= 0:
         ap.error('Expected a positive number of fitting scenes')
-    train, test = choose(dataset.data_infos, args.fit, args.test, args.seed)
+    train, test = choose(dataset.data_infos, 0 if trained else args.fit, args.test, args.seed)
     lo, hi, step = cfg.grid_config['depth']
     bins = round((hi-lo)/step)
     model = None
     if args.checkpoint:
         from mmdet3d.models import build_model
         from tools.check_4d_next import load_weights
-        cfg.model.img_backbone.out_indices = (0, 2, 3)
+        if not trained:
+            cfg.model.img_backbone.out_indices = (0, 2, 3)
         model = build_model(cfg.model, train_cfg=cfg.get('train_cfg'), test_cfg=cfg.get('test_cfg'))
         load_weights(model, args.checkpoint, False)
         model.eval().cuda()
@@ -205,7 +233,12 @@ def main():
         images = sample['img_inputs'][0]
         if len(images) != 3*len(png):
             raise ValueError('Expected three frames per camera')
-        late, early = model.image_encoder(images[::3].unsqueeze(0).contiguous().cuda(), stereo=True)
+        image = images[::3].unsqueeze(0).contiguous().cuda()
+        if trained:
+            late, _ = model.image_encoder(image)
+            _, seg, _, detail = model.semantic_injector(late.flatten(0, 1), return_raw=True, return_rows=True)
+            return tensor, png, seg.float().softmax(1), detail
+        late, early = model.image_encoder(image, stereo=True)
         late = late.flatten(0, 1)
         prob = model.semantic_injector.seg_head(late).float().softmax(1)
         return tensor, png, prob, (early, late)
@@ -227,7 +260,8 @@ def main():
             fetch_tensor, png, prob, grids = fetch(idx)
             scores = None
             if model is not None:
-                scores = {k: v.cpu() for k, v in predict(prob, *grids, weights).items()}
+                values = trained_scores(prob, grids) if trained else predict(prob, *grids, weights)
+                scores = {k: v.cpu() for k, v in values.items()}
                 prob = prob.cpu()
             result = measure(fetch_tensor('gt_pixel_links'), fetch_tensor('voxel_semantics'),
                              fetch_tensor('mask_camera'), bins, png, scores, prob)

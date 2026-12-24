@@ -70,6 +70,27 @@ def row_targets(labels, cells, rows=8):
     return count(votes)/size.clamp_min(1), size
 
 
+def subrow_contrast(margin):
+    """Four centered partial logits. The common class bias has no effect."""
+    score = margin.float()
+    return .5*(score-score.mean(1, keepdim=True))
+
+
+def subrow_loss(contrast, labels):
+    """Fit variation only between observed rows in the same ground patch."""
+    target, n = row_targets(labels, contrast.shape[-2:], rows=4)
+    if target.shape != contrast.shape:
+        raise ValueError('Expected four subrows for each camera')
+    present = n > 0
+    ground = F.adaptive_max_pool2d(
+        ((labels == 11) | (labels == 13)).float(), contrast.shape[-2:]).bool()
+    valid = present & ground[:, None] & (present.sum(1, keepdim=True) > 1)
+    error = contrast.float()-target
+    offset = (error*valid).sum(1, keepdim=True)/valid.sum(1, keepdim=True).clamp_min(1)
+    loss = F.smooth_l1_loss(error, offset.expand_as(error), reduction='none')
+    return (loss*valid).sum()/valid.sum().clamp_min(1)
+
+
 def estimate_height(semantic, depth, slope, bins, fallback, *, fit_offset=False):
     """Estimate one ground distance along the vertical axis in a level view.
 

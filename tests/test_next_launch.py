@@ -264,3 +264,17 @@ def test_ground_lift_uses_directional_evaluation_without_voxel_audit(launch, tmp
         assert ('--current-only' in out) == task.startswith('3d')
     launch('3d-recover-local', '8', 'init.pth', expected=1)
     launch('voxel-swap', '8', 'init.pth', expected=1)
+
+
+def test_depth_rows_controls_use_one_checkpoint(launch, tmp_path, monkeypatch):
+    (tmp_path/'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
+    monkeypatch.setenv('NEXT_VARIANT', 'ground-lift')
+    launch('3d-rows-flip', '8', 'init.pth', expected=1)
+    monkeypatch.setenv('NEXT_VARIANT', 'depth-rows')
+    for task in ('3d', 'eval'):
+        for control in ('flat', 'flip'):
+            out = launch(f'{task}-rows-{control}', '8', 'init.pth')
+            assert 'priorocc-4d-next-depth-rows.py' in out
+            assert f'--row-control {control}' in out and '--voxel-audit' not in out
+            assert ('--current-only' in out) == (task == '3d')
+    assert '--row-control' not in launch('3d', '8', 'init.pth')
