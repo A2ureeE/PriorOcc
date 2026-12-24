@@ -263,8 +263,10 @@ def train_order(seeds, perturbed):
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
             dense=False, depth_filter=None, prior_filter=None, order_sign=1., joint_sides=False,
             within_cell=None, surface_reader=None, input_transform=None, select_points=None,
-            layout=None, split_override=None):
+            layout=None, split_override=None, clean_measurement=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
+    if clean_measurement is not None and (not perturbed or clean_measurement not in ('depth', 'semantic', 'both')):
+        raise ValueError('Expected a perturbation to remove')
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
     joint = mode.endswith('-joint')
@@ -276,7 +278,12 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
         origin = points
         offset = (0., 0.)
         if perturbed:
+            sampled_p, sampled_q = p, q
             p, q, offset = perturb(p, q, seed)
+            if clean_measurement in ('depth', 'both'):
+                p = sampled_p
+            if clean_measurement in ('semantic', 'both'):
+                q = sampled_q
             origin = points + F.pad(offset, (0, 1))
         if volume:
             if random_free:
