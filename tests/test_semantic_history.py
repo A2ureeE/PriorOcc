@@ -32,7 +32,7 @@ def sample():
     (True, False, 'register', None), (True, False, 'regional', None), (True, False, 'adaptive', None),
     (True, True, None, 'signed'), (True, True, None, 'distance'), (True, True, None, 'balanced'),
     (True, True, None, 'ground-lift'), (True, True, None, 'depth-rows'),
-    (True, True, None, 'footprint-ground')])
+    (True, True, None, 'footprint-ground'), (True, True, None, 'footprint-clipped')])
 def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         monkeypatch, local, lean, registration, passage_mode):
     """Only replace the camera projection, encoder and classifier dependencies."""
@@ -53,16 +53,16 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         model_args.update(lean_cfg['model'])
     if registration:
         model_args['prior_registration'] = registration
-    rows = passage_mode == 'depth-rows'
+    rows = passage_mode in ('depth-rows', 'footprint-clipped')
     ground = rows or passage_mode in ('ground-lift', 'footprint-ground')
     balanced = passage_mode == 'balanced' or ground
     if ground:
         cfg = runpy.run_path(str(configs / 'priorocc-4d-next-ground-lift.py'))
         assert cfg['_base_'] == ['./priorocc-4d-next-directional.py']
-        if passage_mode == 'footprint-ground':
-            cfg = runpy.run_path(str(configs / 'priorocc-4d-next-footprint-ground.py'))
+        if passage_mode in ('footprint-ground', 'footprint-clipped'):
+            cfg = runpy.run_path(str(configs / f'priorocc-4d-next-{passage_mode}.py'))
             assert cfg['_base_'] == ['./priorocc-4d-next-footprint.py']
-        if rows:
+        if passage_mode == 'depth-rows':
             cfg = runpy.run_path(str(configs / 'priorocc-4d-next-depth-rows.py'))
             assert cfg['_base_'] == ['./priorocc-4d-next-ground-lift.py']
         model_args.update(cfg['model'])
@@ -317,7 +317,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         torch.testing.assert_close(captured[-2], captured[-1])
         if rows:
             with torch.no_grad():
-                for control in ('flat', 'flip'):
+                for control in ('flat', 'flip', 'sharp'):
                     model.row_control = control
                     trial = model.simple_test(None, None, img=inputs)
                     assert len(trial['occ_future']) == 4

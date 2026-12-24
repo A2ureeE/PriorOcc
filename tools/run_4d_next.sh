@@ -6,7 +6,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
 case "${NEXT_VARIANT:-base}" in
     base) suffix="" ;;
-    ordered|directional|footprint|footprint-mass|footprint-fast|footprint-ground|ground-lift|depth-rows) suffix="-$NEXT_VARIANT" ;;
+    ordered|directional|footprint|footprint-mass|footprint-fast|footprint-ground|footprint-clipped|ground-lift|depth-rows) suffix="-$NEXT_VARIANT" ;;
     split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance|root|balanced|returns|regions|links|links-uniform) suffix="-$NEXT_VARIANT" ;;
     *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
 esac
@@ -41,7 +41,7 @@ case "$mode" in
         echo "Depth training controls on balanced use NEXT_VARIANT=returns or regions."
         echo "NEXT_VARIANT=footprint uses 29 depths and three BEV sites. Compare directional and footprint-mass. Evaluate the same weights with footprint-fast."
         echo "NEXT_VARIANT=depth-rows reuses four subrows. Compare 3d, 3d-rows-flat and 3d-rows-flip on one checkpoint."
-        echo "NEXT_VARIANT=footprint-ground also tests three-frame ground evidence."
+        echo "footprint-clipped supports 3d-rows-sharp, 3d-rows-flat and 3d-rows-flip on one checkpoint."
         echo "Experimental three-frame ground queries use NEXT_VARIANT=ground-lift, compared to directional."
         echo "Matched XYZ with NEXT_VARIANT=ordered or directional. Use 3d-ordered, 3d-directional, 3d-independent or 3d-reverse on the same weights."
         echo "Experimental pixel supervision on returns uses NEXT_VARIANT=links or links-uniform."
@@ -99,7 +99,7 @@ case "$mode" in
     3d|3d-independent|3d-reverse|3d-local|3d-subcell|3d-center|3d-sgdm-off|3d-sgdm-shift|3d-flat-prior|\
     3d-recover-scene|3d-recover-local|eval-recover-scene|eval-recover-local|\
     3d-recover-source|eval-recover-source|\
-    3d-rows-flat|3d-rows-flip|eval-rows-flat|eval-rows-flip|3d-ordered|3d-directional|\
+    3d-rows-flat|3d-rows-flip|3d-rows-sharp|eval-rows-flat|eval-rows-flip|eval-rows-sharp|3d-ordered|3d-directional|\
     3d-ground-base|3d-ground-along|3d-ground-across|3d-ground-context|3d-ground-local|3d-ground-reverse|\
     eval-ground-base|eval-ground-along|eval-ground-across|eval-ground-context|eval-ground-local|eval-ground-reverse|\
     3d-pool-dense|3d-pool-compact|3d-pool-joint|3d-pool-bounded|\
@@ -121,7 +121,7 @@ case "$mode" in
             require_file "${prefix}_val_forecast_2s.pkl"
             args=(--forecast-history --surface-metrics)
         fi
-        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|ordered|directional|footprint|footprint-mass|footprint-fast|footprint-ground|ground-lift|depth-rows|returns|regions|links(-uniform)?)$ ]]; then
+        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|ordered|directional|footprint|footprint-mass|footprint-fast|footprint-ground|footprint-clipped|ground-lift|depth-rows|returns|regions|links(-uniform)?)$ ]]; then
             [[ "$mode" != voxel-* ]] || fail "This variant has no final XYZ correction"
         elif [[ "$mode" == 3d* || "$mode" == eval* ]]; then
             args+=(--voxel-audit)
@@ -134,10 +134,10 @@ case "$mode" in
                 args+=(--ray-control "${mode#3d-}") ;;
             3d-flat-prior|eval-flat-prior) args+=(--flat-prior) ;;
             3d-rows-*|eval-rows-*)
-                [[ "$suffix" == -depth-rows ]] || fail "Row controls require NEXT_VARIANT=depth-rows"
+                [[ "$suffix" == -depth-rows || "$suffix" == -footprint-clipped ]] || fail "Select depth-rows or footprint-clipped for row controls"
                 args+=(--row-control "${mode##*-}") ;;
             3d-recover-*|eval-recover-*)
-                [[ "$suffix" != -ground-lift && "$suffix" != -depth-rows && "$suffix" != -footprint-ground ]] || fail "Recovery and ground queries are separate experiments"
+                [[ "$suffix" != -ground-lift && "$suffix" != -depth-rows && "$suffix" != -footprint-ground && "$suffix" != -footprint-clipped ]] || fail "Recovery and ground queries are separate experiments"
                 args+=(--prior-recovery "${mode##*-}") ;;
             3d-ground-*|eval-ground-*)
                 [[ "$suffix" == -balanced ]] || fail "Use NEXT_VARIANT=balanced"

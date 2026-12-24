@@ -180,3 +180,72 @@ def test_error_decomposition_separates_edges_and_interior_even_for_edited_strips
     assert measured['edge_walk_share'] == 50.
     assert measured['visible_walk_to_road'] == measured['visible_walk_to_free'] == 50.
     assert measured['edge_walk_to_road'] == 100. and measured['interior_walk_to_road'] == 0.
+
+
+def test_partition_conserves_both_classes_even_when_contrast_clips():
+    torch.manual_seed(324)
+    q = torch.rand(2, 2, 3, 5)
+    q[..., 0] = 0.
+    q[:, 0, :, 1] = 0.
+    q.requires_grad_()
+    rows = (2*torch.randn(2, 4, 3, 5)).requires_grad_()
+    detail = rows-rows.mean(1, True)
+    out = lift.partition_ground(q, detail)
+    assert out.shape == (2, 2, 12, 5) and out.min() >= -1.e-6
+    torch.testing.assert_close(out.unflatten(2, (3, 4)).mean(3), lift.sharpen_ground(q))
+    torch.testing.assert_close(out.sum(1), q.sum(1).repeat_interleave(4, 1))
+    torch.testing.assert_close(out.flip(1), lift.partition_ground(q.flip(1), -detail))
+    assert not out[..., 0].any()
+    out.square().sum().backward()
+    for x in (q, rows):
+        assert x.grad.isfinite().all() and x.grad.abs().sum() > 0
+    with pytest.raises(ValueError):
+        lift.partition_ground(q, rows[:, :3])
+
+
+@pytest.mark.parametrize('conserve', [True, False])
+def test_partition_uses_ray_position_and_supported_camera_only(conserve):
+    q = torch.full((2, 2, 1, 1), .5, requires_grad=True)
+    detail = torch.tensor([[-.8, -.4, .4, .8], [.8, .4, -.4, -.8]]).view(2, 4, 1, 1)
+    detail.requires_grad_()
+    rays = torch.zeros(2, 5, 3)
+    rays[:, :, 1] = torch.tensor([-.75, .75, -.75, .75, 0.])
+    support = torch.tensor([[1., 1., 0., 0., 0.], [0., 0., 1., 1., 0.]], requires_grad=True)
+    z = lift.partition_projection(q, detail, rays, support, conserve=conserve)
+    torch.testing.assert_close(z, torch.tensor([[.9, .1, .1, .9, 0.], [.1, .9, .9, .1, 0.]])/1.1)
+    flat = lift.partition_projection(q, detail*0, rays, support, conserve=conserve)
+    torch.testing.assert_close(flat[0], flat[1])
+    torch.testing.assert_close(z.sum(0), flat.sum(0))
+    z[0, 0].backward()
+    for x in (q, detail, support):
+        assert x.grad.isfinite().all() and x.grad.abs().sum() > 0
+
+
+def test_paired_narrow_ground_does_not_reward_unconditional_sidewalk():
+    study = runpy.run_path(str(ROOT/'tools/eval/probe_thin_structure.py'))
+    truth = torch.tensor([11, 11, 11, 13, 7])
+    edit = torch.tensor([13, 13, 11, 13, 7])
+    before = torch.tensor([[11, 13, 11, 13, 7]])
+    after = torch.tensor([[13, 13, 13, 13, 7]])
+    for x, y, p, q, rev in [(truth, edit, before, after, False),
+                             (24-truth, 24-edit, 24-before, 24-after, True)]:
+        masks = study['edit_masks'](x, y, p, q, rev)
+        for key, n in [('both_correct', 2), ('spill', 1)]:
+            valid, hit = masks[key]
+            assert valid.sum() == n and (valid & hit).sum() == 1
+    with pytest.raises(ValueError):
+        study['edit_masks'](truth, truth+1, before, after)
+
+
+def test_clipped_pixel_audit_matches_3d_lookup_at_pixel_centers():
+    audit = runpy.run_path(str(ROOT/'tools/eval/audit_ground_detail.py'))
+    prob = torch.rand(1, 17, 2, 3).softmax(1)
+    rows = torch.randn(1, 4, 2, 3)
+    scores = audit['clipped_scores'](prob, rows, lift.partition_ground, stride=8)
+    y, x = torch.meshgrid((torch.arange(16)+.5)/8-1, (torch.arange(24)+.5)/12-1, indexing='ij')
+    rays = torch.stack((x, y, torch.zeros_like(x)), -1).reshape(1, -1, 3)
+    for name, detail in [('clipped', rows), ('clipped_flat', rows*0),
+                         ('clipped_flip', rows.flip(1))]:
+        result = lift.partition_projection(prob[:, 11:14:2], detail, rays, torch.ones(1, 384), conserve=False)
+        margin = (result[1]-result[0]).reshape(1, 16, 24)
+        assert torch.equal(margin.sign(), scores[name].sign())

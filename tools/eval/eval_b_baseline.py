@@ -45,8 +45,8 @@ ap.add_argument('--shift-prior', action='store_true',
                 help='Roll all front-end semantic logits by half a view before fusion and lifting')
 ap.add_argument('--flat-prior', action='store_true',
                 help='Replace each view’s spatial semantic logits with their channel-wise spatial means')
-ap.add_argument('--row-control', choices=['flat', 'flip'],
-                help='Erase or invert within-cell differences in a depth-rows checkpoint')
+ap.add_argument('--row-control', choices=['flat', 'flip', 'sharp'],
+                help='Erase or flip subrow contrast, or switch to the sharp projection at fixed weights')
 ap.add_argument('--registration-control', choices=['off', 'align', 'sharpen', 'spatial', 'regional'],
                 help='Isolate per-camera semantic registration at fixed weights')
 ap.add_argument('--passage-control', choices=['off', 'distance', 'front'],
@@ -79,12 +79,12 @@ if a.current_only:
     cfg.data.test.use_forecast_history = False
     cfg.data.test.expected_horizons = None
     a.forecast_history = False
-if a.row_control and (cfg.model.get('ground_lift') != 'rows' or any((
+if a.row_control and (cfg.model.get('ground_lift') not in ('rows', 'clipped') or any((
         a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
         a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse, a.flat_prior,
         a.registration_control, a.anonymous_history, a.voxel_audit, a.legacy_on_2s,
         a.passage_control, a.prior_recovery, a.pool_policy, a.ground_policy))):
-    ap.error('Run a row control alone with the depth-rows configuration')
+    ap.error('Run a row control alone with depth-rows or footprint-clipped')
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
 if a.pool_policy or a.ground_policy:

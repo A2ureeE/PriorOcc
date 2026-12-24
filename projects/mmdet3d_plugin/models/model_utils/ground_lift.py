@@ -98,7 +98,39 @@ def row_projection(pair, rows, index, support, vertical, relative=False):
     return torch.stack((total-signed, total+signed))/(.2+2*total)
 
 
-def plane_queries(xy1, inverse, extrinsic, intrinsics, post_rot, post_trans, size, depth_range, cells):
+def partition_ground(pair, rows, *, conserve=True):
+    """Place both class budgets on four ordered subrows before sampling in 3D.
+
+    Start from sharp and conserve the combined mass in each subrow.
+    The stricter control also restores each class mean after clipping.
+    The detector only uses the simpler clipped variant.
+    """
+    n, c, h, w = pair.shape
+    if c != 2 or rows.shape != (n, 4, h, w):
+        raise ValueError('Expected two ground classes and four subrows per image cell')
+    pair = pair.float()
+    mass = pair.sum(1, True)
+    fraction = sharpen_ground(pair)[:, 1:] / mass.clamp_min(1.e-8)
+    share = (fraction + .5*rows.float()).clamp(0, 1)
+    if conserve:
+        mean = share.mean(1, True)
+        share = torch.where(mean > fraction,
+                            share*fraction/mean.clamp_min(1.e-8),
+                            1-(1-share)*(1-fraction)/(1-mean).clamp_min(1.e-8))
+    walk = share*mass
+    return torch.stack((mass-walk, walk), 1).transpose(2, 3).flatten(2, 3)
+
+
+def partition_projection(pair, rows, rays, support, *, conserve=True):
+    """Bilinear lookup on the ordered image grid, using the depth query coordinates."""
+    planes = partition_ground(pair, rows, conserve=conserve)
+    hits = F.grid_sample(planes, rays[:, None, :, :2], align_corners=False).squeeze(2)
+    votes = (hits*support[:, None]).sum(0)
+    return votes/(votes.sum(0)+.1)
+
+
+def plane_queries(xy1, inverse, extrinsic, intrinsics, post_rot, post_trans, size,
+                  depth_range, cells, *, need_index=True):
     """Fold camera geometry, BEV unwarping and image affine into 3 x 3 maps.
 
     Each column of xy1 is a homogeneous BEV location. Use optical-axis
@@ -118,12 +150,14 @@ def plane_queries(xy1, inverse, extrinsic, intrinsics, post_rot, post_trans, siz
     u = u/z*(2./w)-1
     v = v/z*(2./h)-1
     depth = 2*(d-lo)/(hi-lo)-1
+    rays = torch.stack((u, v, depth), -1)
+    if not need_index:
+        return rays, None
     invalid = (u.abs() >= 1) | (v.abs() >= 1) | (depth.abs() >= 1)
     x = ((u+1)*(cw/2)).floor().long()
     y = ((v+1)*(ch/2)).floor().long()
     index = (y*cw+x).masked_fill(invalid | (x >= cw) | (y >= ch), ch*cw)
     # Out-of-view points have no semantic mass, even at the sampling edge.
-    rays = torch.stack((u, v, depth), -1)
     return rays, index
 
 
@@ -135,7 +169,9 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
     """
     from .ground_history import depth_support
 
-    if mode not in ('absolute', 'relative', 'vertical', 'horizontal', 'rows', 'relative_rows', 'sharp'):
+    continuous = mode in ('partition', 'clipped')
+    if not continuous and mode not in ('absolute', 'relative', 'vertical', 'horizontal', 'rows',
+                                       'relative_rows', 'sharp'):
         raise ValueError('Unknown ground lift')
     b, t, n = frame_to_key.size(0), len(geometry), geometry[0][0].size(1)
     if len(observations) != t or frame_to_key.shape != (b, t, 1, 4, 4):
@@ -165,8 +201,13 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
                 pair.shape[-2:] != depth.shape[-2:] or abs(depth.shape[1]*step+lo-hi) > 1.e-4):
             raise ValueError('Inconsistent semantic, depth and camera grids')
         rays, index = plane_queries(xy1, inverse[i], extrinsic[i], *(v[i] for v in calibration),
-                                    size, (lo, hi), pair.shape[-2:])
+                                    size, (lo, hi), pair.shape[-2:], need_index=not continuous)
         support = depth_support(depth, rays)
+        if continuous:
+            rows = torch.cat([item[2][clip] for item in observations])
+            out = partition_projection(pair, rows, rays, support, conserve=mode == 'partition')
+            outputs.append(out.view(2, ny, nx))
+            continue
         if mode in ('rows', 'relative_rows'):
             if mode == 'relative_rows':
                 pair = local_odds(pair)

@@ -124,6 +124,24 @@ def trained_scores(prob, detail, stride=16):
                 trained_flip=base+signal.flip(-1))
 
 
+def clipped_scores(prob, detail, partition_ground, stride=16):
+    """Compare signed evidence at the same image pixel before temporal weighting.
+
+    Bilinear interpolation at pixel centers matches the production lookup.
+    Border padding can change magnitude at image edges but not class sign.
+    """
+    n, _, h, w = prob.shape
+    pair = prob[:, 11:14:2]
+    scores = dict(head=(pair[:, 1]-pair[:, 0])[..., None].expand(n, h, w, ROWS))
+    for name, rows in (('clipped', detail), ('clipped_flat', detail*0),
+                       ('clipped_flip', detail.flip(1))):
+        pixels = partition_ground(pair, rows, conserve=False)
+        margin = pixels[:, 1:]-pixels[:, :1]
+        scores[name] = F.interpolate(margin, (h*stride, w*stride), mode='bilinear',
+                                     align_corners=False)[:, 0]
+    return scores
+
+
 def measure(links, volume, visible, bins, png, scores=None, prob=None, stride=16):
     """One count per z-buffered pixel, not one count per unique voxel."""
     if links.shape != png.shape or visible.shape != volume.shape:
@@ -147,13 +165,14 @@ def measure(links, volume, visible, bins, png, scores=None, prob=None, stride=16
     if prob is not None:
         modes['top1'] = prob.argmax(1)[cam, y//stride, x//stride]
     for name, z in dict(cell=base.expand_as(rows), rows=rows, **(scores or {})).items():
-        if z.shape == rows.shape:
-            line = subrow
+        if z.shape == png.shape:
+            diff = z[cam, y, x]
+        elif z.shape == rows.shape:
+            diff = z[cam, y//stride, x//stride, subrow]
         elif z.shape == (n, h, w, stride) and name in ('trained_rows', 'trained_flip'):
-            line = y.remainder(stride)
+            diff = z[cam, y//stride, x//stride, y.remainder(stride)]
         else:
             raise ValueError('Misaligned semantic predictions')
-        diff = z[cam, y//stride, x//stride, line]
         modes[name] = torch.where(diff > 0, 13, torch.where(diff < 0, 11, 255))
     teacher = modes['pixel']
     covered = (teacher == 11) | (teacher == 13)
@@ -192,10 +211,13 @@ def main():
     import projects.mmdet3d_plugin  # noqa: F401
 
     cfg = Config.fromfile(args.config)
-    trained = cfg.model.get('ground_lift') == 'rows'
+    clipped = cfg.model.get('ground_lift') == 'clipped'
+    trained = clipped or cfg.model.get('ground_lift') == 'rows'
+    if clipped:
+        from projects.mmdet3d_plugin.models.model_utils.ground_lift import partition_ground
     if trained:
         if not args.checkpoint:
-            ap.error('The depth-rows audit requires its trained checkpoint')
+            ap.error('The subrow audit requires its trained checkpoint')
         cfg.data.train.pixel_links = True
     if not cfg.data.train.get('pixel_links', False):
         ap.error('Need a training dataset with pixel links')
@@ -260,7 +282,10 @@ def main():
             fetch_tensor, png, prob, grids = fetch(idx)
             scores = None
             if model is not None:
-                values = trained_scores(prob, grids) if trained else predict(prob, *grids, weights)
+                if clipped:
+                    values = clipped_scores(prob, grids, partition_ground)
+                else:
+                    values = trained_scores(prob, grids) if trained else predict(prob, *grids, weights)
                 scores = {k: v.cpu() for k, v in values.items()}
                 prob = prob.cpu()
             result = measure(fetch_tensor('gt_pixel_links'), fetch_tensor('voxel_semantics'),

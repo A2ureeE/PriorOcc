@@ -282,9 +282,13 @@ def test_depth_rows_controls_use_one_checkpoint(launch, tmp_path, monkeypatch):
 
 def test_footprints_keep_existing_prior_training_and_evaluation(launch, tmp_path, monkeypatch):
     (tmp_path/'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
-    for name in ('footprint', 'footprint-mass', 'footprint-fast', 'footprint-ground'):
+    for name in ('footprint', 'footprint-mass', 'footprint-fast', 'footprint-ground', 'footprint-clipped'):
         monkeypatch.setenv('NEXT_VARIANT', name)
         assert f'priorocc-4d-next-{name}.py' in launch('check')
+        if name == 'footprint-clipped':
+            for task in ('3d', 'eval'):
+                for control in ('flat', 'flip', 'sharp'):
+                    assert f'--row-control {control}' in launch(f'{task}-rows-{control}', '8', 'init.pth')
         for task in ('3d', 'eval', 'stream', '3d-flat-prior', '3d-independent'):
             out = launch(task, '8', 'init.pth')
             assert f'priorocc-4d-next-{name}.py' in out
