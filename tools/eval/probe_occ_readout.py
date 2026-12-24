@@ -380,7 +380,7 @@ class Readout(nn.Module):
         return vox.reclassify(score, evidence, self.gain)
 
 
-def fit(data, seed, steps, grouped=False, stratified=False, monitor=None):
+def fit(data, seed, steps, grouped=False, stratified=False, monitor=None, training_loss=None):
     torch.manual_seed(seed)
     net = Readout(height=data.height is not None, width=data.features.size(-1), grouped=grouped)
     # Use core tensor operations so CPU-only installs need no optimizer extras.
@@ -403,6 +403,8 @@ def fit(data, seed, steps, grouped=False, stratified=False, monitor=None):
             rows = torch.randint(len(data.col), (1024,))
         score = net(data, rows)
         loss = F.cross_entropy(score, data.target[rows, 1], weight=weights)
+        if training_loss is not None:
+            loss = training_loss(loss, score, rows)
         net.zero_grad()
         loss.backward()
         with torch.no_grad():
