@@ -113,7 +113,7 @@ def radial_mass(column, offset):
 
 
 def lift(points, p, q, context, association, raw=False, passage=None, offset=(0., 0.),
-         joint_sides=False):
+         joint_sides=False, surface_reader=None):
     """Two separable terms using the repository's CPU BEVPoolv2 operator."""
     xyz = points.view(-1, 3)
     ijk = ((xyz - xyz.new_tensor([-28., 0., -1.])) /
@@ -138,6 +138,12 @@ def lift(points, p, q, context, association, raw=False, passage=None, offset=(0.
             if passage == 'behind':
                 return sim.ray.next_surface(x.flip(1)).flip(1)
             return sim.ray.next_surface(x, sim.D if passage == 'unbounded' else 4)
+        if surface_reader is not None:
+            if passage != 'balanced' or joint_sides or raw:
+                raise ValueError('Custom surface readout expects the normalized balanced projection')
+            sides = reduce(sim.ray.surface_sides(p), q)
+            pair = surface_reader(semantic, sim.ray.passage_code(sides))
+            return torch.cat((base[:, :2], pair), 1), column
         if passage == 'repeat':
             code = torch.zeros_like(semantic)
         elif passage == 'radial':
@@ -252,7 +258,7 @@ def train_order(seeds, perturbed):
 @torch.no_grad()
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
             dense=False, depth_filter=None, prior_filter=None, order_sign=1., joint_sides=False,
-            within_cell=None):
+            within_cell=None, surface_reader=None, input_transform=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
@@ -260,6 +266,8 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
     for j, seed in enumerate(seeds):
         s = sim.scene(seed, varied=noise == 'yaw')
         p, q = sim.inputs([s], noise)
+        if input_transform is not None:
+            p, q = input_transform(p, q)
         origin = points
         offset = (0., 0.)
         if perturbed:
@@ -302,7 +310,7 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
             assoc = None
         passage = registration if mode in PASSAGE_MODES else None
         feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode, passage=passage,
-                            offset=offset, joint_sides=joint_sides)
+                            offset=offset, joint_sides=joint_sides, surface_reader=surface_reader)
         if mode == 'subcell-root-lean':
             feat[:, 2:] = sim.ray.surface_amplitude(feat[:, 2:])
         if not mode.endswith('-lean'):

@@ -6,7 +6,7 @@ from .priorocc_4d_lite import PriorOcc4DLite
 from ..model_utils.voxel_contrast import height_contrast, reclassify, semantic_overlap, swap_heights
 from ..model_utils.prior_supervision import linked_surfaces, static_surface_loss, surface_ce
 from ..model_utils.ray_coupling import (boundary_objective, class_surface, conditional_logits,
-                                        forecast_source, surface_amplitude)
+                                        forecast_source, recover_prior, surface_amplitude)
 from ..model_utils.semantic_history import frame_geometry, SemanticTransport
 
 
@@ -32,6 +32,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.uniform_links = uniform_links
         self.gradient_audit = None
         self.ray_sign = 1.
+        self.prior_recovery = None  # Fixed-weight evaluation intervention only.
         channels = self.img_view_transformer.out_channels
         self.passage = passage if self.direct_prior else None
         if surface_readout not in (None, 'root', 'balanced'):
@@ -86,10 +87,17 @@ class PriorOcc4DNext(PriorOcc4DLite):
             lifted, depth, _ = vt(view, sem_logits=seg)
         return lifted, depth, (raw, association, passage), evidence
 
-    def _semantic_residual(self, prior, passage):
+    def _semantic_residual(self, prior, passage, previous=None):
+        if self.prior_recovery is not None:
+            if self.training or self.prior_recovery not in ('scene', 'local', 'source') or previous is None:
+                raise ValueError('Recovery needs an evaluation model and aligned history')
+            if self.prior_recovery == 'source' and self.surface_readout != 'balanced':
+                raise ValueError('Separate class gains require balanced surface readout')
+            prior = recover_prior(prior, previous, local=self.prior_recovery != 'scene',
+                                  source_gain=self.prior_recovery == 'source')
         if self.surface_readout == 'root':
             prior = surface_amplitude(prior)
-        elif self.surface_readout == 'balanced':
+        elif self.surface_readout == 'balanced' and self.prior_recovery != 'source':
             prior = class_surface(prior)
         if passage is None:
             return self.semantic_bev(prior)
@@ -126,7 +134,9 @@ class PriorOcc4DNext(PriorOcc4DLite):
         # The current 3D encoder sees the joint distribution even if the
         # trajectory module has no match. Empty columns have no residual.
         if self.direct_prior:
-            features[0] = features[0] + self._semantic_residual(priors[0], passage)
+            # Never feed transferred identities back into matching or the stream cache.
+            previous = priors[1] if self.prior_recovery is not None and len(priors) > 1 else None
+            features[0] = features[0] + self._semantic_residual(priors[0], passage, previous)
         levels = self.img_bev_encoder_backbone(torch.cat(features, dim=1))
         bev, context = self.img_bev_encoder_neck(levels, return_context=True)
         if not self.direct_prior:

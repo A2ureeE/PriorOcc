@@ -101,6 +101,17 @@ def test_single_variant_and_sgdm_interventions(launch, tmp_path, monkeypatch):
             assert ('--current-only' in out) == (mode == '3d')
             assert f'init_{mode}-sgdm-{test}_8.json' in out
     monkeypatch.setenv('NEXT_VARIANT', 'subcell-lean')
+    for mode in ('3d', 'eval'):
+        for policy in ('scene', 'local'):
+            out = launch(f'{mode}-recover-{policy}', '8', 'init.pth')
+            assert f'--prior-recovery {policy}' in out
+            assert ('--current-only' in out) == (mode == '3d')
+            assert f'init_{mode}-recover-{policy}_8.json' in out
+        assert '--prior-recovery' not in launch(mode, '8', 'init.pth')
+    monkeypatch.setenv('NEXT_VARIANT', 'balanced')
+    for mode in ('3d', 'eval'):
+        assert '--prior-recovery source' in launch(f'{mode}-recover-source', '8', 'init.pth')
+    monkeypatch.setenv('NEXT_VARIANT', 'subcell-lean')
     for mode in ('3d', '3d-center', '3d-independent', 'eval', '3d-flat-prior', 'eval-flat-prior'):
         out = launch(mode, '8', 'init.pth')
         assert '--voxel-audit' not in out

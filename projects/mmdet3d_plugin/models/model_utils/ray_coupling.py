@@ -33,15 +33,76 @@ def surface_amplitude(prior):
     return (prior.float().clamp_min(0) + 1e-4).sqrt() - .01
 
 
-def class_surface(prior):
+def class_surface(prior, *, reference=None):
     """Balance channels over XY while keeping the shape of each hit map.
 
     The floor bounds the gain at eight for very rare or absent classes.
     Neither the signed side context nor temporal probabilities are scaled.
     """
     p = prior.float()
-    power = p.square().mean((-2, -1), keepdim=True)
+    # Fixed-gain counterfactuals use the unedited frame as reference.
+    source = p if reference is None else reference.float()
+    power = source.square().mean((-2, -1), keepdim=True)
     return p * (.08 * torch.rsqrt(power + 1e-4))
+
+
+def surface_context(prior, passage):
+    """Keep hits in one group and directional neighbourhood context in the other.
+
+    Only the auxiliary group can fill a missing column. Preserve the signed
+    difference of the two original groups at identical local hit evidence.
+    The input prior, matching path and physical hit map are not modified.
+    """
+    nearby = F.avg_pool2d(prior.float(), 3, stride=1, padding=1, count_include_pad=False)
+    context = class_surface(nearby)
+    if passage is not None:
+        context = context - 2. * passage
+    return torch.cat((class_surface(prior), context), 1)
+
+
+def history_surface(prior, previous, passage=None):
+    """Let history suggest a class only in proportion to current ray support.
+
+    The first half is unchanged. The second looks up last frame's nearby class
+    mass, but can never introduce a hit at a column with zero current mass.
+    Both priors are ego aligned and normalized before sampling.
+    """
+    hit = class_surface(prior)
+    past = F.avg_pool2d(previous.float(), 5, 1, 2, count_include_pad=False)
+    support = prior.float().sum(1, keepdim=True).clamp(0., 1.)
+    alternative = class_surface(prior + support * past)
+    if passage is None:
+        return torch.cat((hit, alternative), 1)
+    return torch.cat((hit + passage, alternative - passage), 1)
+
+
+def recover_prior(current, previous, *, limit_drop=True, preserve_mass=True, local=False,
+                  source_gain=False):
+    """Transfer old class identity, conditioned on current support.
+
+    Both inputs are ego-aligned, nonnegative C-channel BEV hits with column
+    sums <= 1. A class that still has an equally strong witness in the
+    current scene requests no transfer. A disappearing class may be absent
+    for good reason, so past hits cannot create new geometric support.
+    With source_gain=True return the balanced classifier feature instead
+    of the prior. Conservation holds before applying these class gains.
+    """
+    if current.shape != previous.shape or current.ndim != 4:
+        raise ValueError('Expected aligned B,C,Y,X priors')
+    now, old = current.float(), previous.float()
+    if local:
+        # Each old hit competes with all current witnesses within two BEV cells.
+        strongest = F.max_pool2d(now, 5, 1, 2)
+        old = (old - strongest).clamp_min(0)
+    elif limit_drop:
+        peak = old.amax((-2, -1), keepdim=True)
+        drop = (peak - now.amax((-2, -1), keepdim=True)).clamp_min(0)
+        old = old * (drop / peak.clamp_min(1e-6))
+    offered = old.sum(1, keepdim=True).clamp(0., 1.)
+    support = now.sum(1, keepdim=True) if preserve_mass else 1.
+    if source_gain:
+        now, old = class_surface(now), class_surface(old, reference=previous)
+    return now * (1. - offered) + support * old
 
 
 def passage_code(mass, geometry_only=False):

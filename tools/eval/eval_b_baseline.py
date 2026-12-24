@@ -48,6 +48,8 @@ ap.add_argument('--registration-control', choices=['off', 'align', 'sharpen', 's
                 help='Isolate per-camera semantic registration at fixed weights')
 ap.add_argument('--passage-control', choices=['off', 'distance', 'front'],
                 help='Remove side evidence, keep only signed geometry or keep only the visible side')
+ap.add_argument('--prior-recovery', choices=['scene', 'local', 'source'],
+                help='Test class transfer at fixed current column mass using the preceding frame')
 ap.add_argument('--ego-only', action='store_true',
                 help='Zero learned corrections for the Lite rigid motion baseline')
 ap.add_argument('--reuse', action='store_true',
@@ -72,6 +74,14 @@ if a.current_only:
     a.forecast_history = False
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
+if a.prior_recovery and (cfg.model.type != 'PriorOcc4DNext' or
+        not cfg.model.get('with_prev') or not cfg.model.get('direct_prior') or any((
+            a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
+            a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse, a.flat_prior,
+            a.registration_control, a.anonymous_history, a.passage_control))):
+    ap.error('Compare recovery alone with the same Next checkpoint and intact history')
+if a.prior_recovery == 'source' and cfg.model.get('surface_readout') != 'balanced':
+    ap.error('Separate class gains require a balanced surface readout')
 if a.passage_control and (cfg.model.type != 'PriorOcc4DNext' or
         cfg.model.get('passage') != 'signed' or any((
             a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
@@ -140,7 +150,9 @@ ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu',
                 strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control
-                            or a.flat_prior or a.registration_control or a.passage_control))
+                            or a.flat_prior or a.registration_control or a.passage_control or a.prior_recovery))
+if a.prior_recovery:
+    model.prior_recovery = a.prior_recovery
 if a.passage_control:
     model.passage = None if a.passage_control == 'off' else a.passage_control
 if a.registration_control:
@@ -349,6 +361,7 @@ if a.report:
                   order_from_prior=local, subcell=subcell,
                   flat_prior=a.flat_prior,
                   passage_control=a.passage_control,
+                  prior_recovery=a.prior_recovery,
                   surface_readout=None if a.no_direct_prior or a.ego_only else cfg.model.get('surface_readout'),
                   passage=(None if a.passage_control == 'off' or a.no_direct_prior or a.ego_only
                            else a.passage_control or cfg.model.get('passage')),

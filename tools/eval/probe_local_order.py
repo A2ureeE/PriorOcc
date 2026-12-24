@@ -52,13 +52,13 @@ def oriented_objects(seed, varied):
         yield cls, w, h, length, front, center, cos(yaw), sin(yaw)
 
 
-def render(seed, reverse=False, varied=False, instances=False):
+def render(seed, reverse=False, varied=False, instances=False, boxes=None):
     """First visible surface of boxes, road and distant wall."""
     ground = 1.6 / Y
     mask = (ground > 0) & (ground < 39)
     z = torch.where(mask, ground, 39.)
     label = torch.where(mask, torch.where((X*z).abs() < 5, 11, 13), 15)
-    boxes = list(oriented_objects(seed, varied))
+    boxes = list(oriented_objects(seed, varied) if boxes is None else boxes)
     if instances:
         # Match volume_targets' far-to-near box IDs without changing z-buffer ties.
         order = sorted(range(len(boxes)), key=lambda j: -boxes[j][4])

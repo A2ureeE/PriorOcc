@@ -231,6 +231,16 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     assert result['horizons_sec'] == [.5, 1., 1.5, 2.] and len(result['occ_future']) == 4
     torch.testing.assert_close(captured[0], captured[1])
     assert (captured[0][:, 1:, 12, 24] > 0).all()
+    if balanced:
+        with torch.no_grad():
+            for policy in ('scene', 'local', 'source'):
+                model.prior_recovery = policy
+                trial = model.simple_test(None, None, img=inputs)
+                assert len(trial['occ_future']) == 4
+                torch.testing.assert_close(captured[0][:, 2:], captured[-1][:, 2:])
+            model.prior_recovery = None
+            model.simple_test(None, None, img=inputs)
+            torch.testing.assert_close(captured[0], captured[-1])
 
     # Current-frame training and eval can run without future labels or decoding.
     model.current_only = True
