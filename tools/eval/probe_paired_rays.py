@@ -126,7 +126,7 @@ def paired_change(left, right, case):
 
 
 def summarize(folder, output, modes=MODES, *, prefix='paired', train=TRAIN, test=TEST, extra=None,
-              reference='base'):
+              reference='base', cases=CASES):
     data = {}
     for name in modes:
         with np.load(folder/f'{prefix}_{name}.npz', allow_pickle=False) as archive:
@@ -139,7 +139,7 @@ def summarize(folder, output, modes=MODES, *, prefix='paired', train=TRAIN, test
         writer = csv.writer(f, lineterminator='\n')
         writer.writerow(['case', 'reference', 'candidate', 'metric', 'before', 'after',
                          'delta', 'low95', 'high95', 'seed0', 'seed1', 'seed2'])
-        for case in CASES:
+        for case in cases:
             for ref, alt in comparisons:
                 a, b = data[ref], data[alt]
                 stats = s.paired_metrics(a[case], b[case])

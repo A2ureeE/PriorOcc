@@ -30,9 +30,17 @@ def cpu_view():
     methods = [n for n in ast.walk(ast.parse(path.read_text()))
                if isinstance(n, ast.FunctionDef) and n.name in names]
     sys.modules['_ray_cpu.models.model_utils.ray_coupling'] = ray
+    from importlib.util import module_from_spec, spec_from_file_location
+    key = '_ray_cpu.models.model_utils.semantic_footprint'
+    spec = spec_from_file_location(key, study.PLUGIN/'models/model_utils/semantic_footprint.py')
+    module = module_from_spec(spec)
+    sys.modules[key] = module
+    spec.loader.exec_module(module)
+    vt_grid = dict(x=[-40., 40., .4], y=[-40., 40., .4], z=[-1., 5.4, 6.4])
     env = dict(torch=torch, bev_pool_v2=study.pool, __package__='_ray_cpu.models.necks')
     exec(compile(ast.Module(body=methods, type_ignores=[]), str(path), 'exec'), env)
     vt = type('CPUView', (), {name: env[name] for name in names})()
+    vt.grid_config = vt_grid
     vt.grid_size = torch.tensor([200., 200., 1.])
     vt.grid_lower_bound = torch.tensor([-40., -40., -1.])
     vt.grid_interval = torch.tensor([.4, .4, 6.4])
@@ -41,7 +49,7 @@ def cpu_view():
     return vt
 
 
-def frame(seed):
+def frame(seed, directional=False):
     xyz, _ = study.frustum()
     points, depths, classes = [], [], []
     for cam in range(6):
@@ -55,7 +63,7 @@ def frame(seed):
         rot = xyz.new_tensor([[c, s, 0], [-s, c, 0], [0, 0, 1]])
         points.append((xyz + F.pad(shift, (0, 1))) @ rot)
     p, q = torch.cat(depths), torch.cat(classes)
-    assoc, offsets = ray.subcell_split(p, q)
+    assoc, offsets = (ray.directional_split if directional else ray.subcell_split)(p, q)
     xyz = ray.place_within_cell(torch.cat(points, dim=1), offsets)
     features = torch.randn(6, 64, sim.H, sim.W, generator=torch.Generator().manual_seed(seed))
     return xyz, p[None], torch.cat((features, q), dim=1)[None], assoc
