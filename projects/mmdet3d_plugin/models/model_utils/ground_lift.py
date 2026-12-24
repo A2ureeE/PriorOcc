@@ -17,6 +17,14 @@ def local_odds(pair, axis='both'):
     return pair.sum(1, True)*relative/relative.sum(1, True).clamp_min(1.e-8)
 
 
+def sharpen_ground(pair):
+    """Weight the original two-class evidence by its local support ratio."""
+    pair = pair.float()
+    local = F.avg_pool2d(pair, 3, 1, 1, count_include_pad=False)
+    weights = pair.square()/local.clamp_min(.005)
+    return weights*pair.sum(1, True)/weights.sum(1, True).clamp_min(1.e-8)
+
+
 def project(pair, index, support, distance=None, steps=0, blur=.5):
     """Estimate two BEV channels before the first 3D feature mixing layer.
 
@@ -127,7 +135,7 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
     """
     from .ground_history import depth_support
 
-    if mode not in ('absolute', 'relative', 'vertical', 'horizontal', 'rows', 'relative_rows'):
+    if mode not in ('absolute', 'relative', 'vertical', 'horizontal', 'rows', 'relative_rows', 'sharp'):
         raise ValueError('Unknown ground lift')
     b, t, n = frame_to_key.size(0), len(geometry), geometry[0][0].size(1)
     if len(observations) != t or frame_to_key.shape != (b, t, 1, 4, 4):
@@ -167,7 +175,9 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
                                  relative=mode == 'relative_rows')
             outputs.append(out.view(2, ny, nx))
             continue
-        if mode != 'absolute':
+        if mode == 'sharp':
+            pair = sharpen_ground(pair)
+        elif mode != 'absolute':
             pair = local_odds(pair, 'both' if mode == 'relative' else mode)
         outputs.append(project(pair, index, support).view(2, ny, nx))
     return torch.stack(outputs)

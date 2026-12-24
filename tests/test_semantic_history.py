@@ -31,7 +31,8 @@ def sample():
     (False, False, None, None), (True, False, None, None), (True, True, None, None),
     (True, False, 'register', None), (True, False, 'regional', None), (True, False, 'adaptive', None),
     (True, True, None, 'signed'), (True, True, None, 'distance'), (True, True, None, 'balanced'),
-    (True, True, None, 'ground-lift'), (True, True, None, 'depth-rows')])
+    (True, True, None, 'ground-lift'), (True, True, None, 'depth-rows'),
+    (True, True, None, 'footprint-ground')])
 def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         monkeypatch, local, lean, registration, passage_mode):
     """Only replace the camera projection, encoder and classifier dependencies."""
@@ -53,11 +54,14 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     if registration:
         model_args['prior_registration'] = registration
     rows = passage_mode == 'depth-rows'
-    ground = rows or passage_mode == 'ground-lift'
+    ground = rows or passage_mode in ('ground-lift', 'footprint-ground')
     balanced = passage_mode == 'balanced' or ground
     if ground:
         cfg = runpy.run_path(str(configs / 'priorocc-4d-next-ground-lift.py'))
         assert cfg['_base_'] == ['./priorocc-4d-next-directional.py']
+        if passage_mode == 'footprint-ground':
+            cfg = runpy.run_path(str(configs / 'priorocc-4d-next-footprint-ground.py'))
+            assert cfg['_base_'] == ['./priorocc-4d-next-footprint.py']
         if rows:
             cfg = runpy.run_path(str(configs / 'priorocc-4d-next-depth-rows.py'))
             assert cfg['_base_'] == ['./priorocc-4d-next-ground-lift.py']

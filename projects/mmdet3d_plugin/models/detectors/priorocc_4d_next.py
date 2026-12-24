@@ -42,7 +42,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.ground_lift = ground_lift
         self.row_control = None  # Inference only. Keep the coarse logits unchanged.
         if ground_lift is not None and (
-                ground_lift not in ('relative', 'absolute', 'vertical', 'horizontal', 'rows')
+                ground_lift not in ('relative', 'absolute', 'vertical', 'horizontal', 'rows', 'sharp')
                 or not self.direct_prior or self.passage != 'signed' or surface_readout != 'balanced'
                 or prior_registration is not None
                 or not self.img_view_transformer.center_bins):

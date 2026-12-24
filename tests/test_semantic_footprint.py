@@ -153,3 +153,28 @@ def test_trim_bounds_conditional_evidence_and_preserves_training():
     assert torch.isfinite(trimmed).all() and not torch.equal(full, trimmed)
     with pytest.raises(ValueError):
         foot.keep_sites(f, a, 1.1)
+
+
+def test_ground_odds_preserve_mass_and_match_the_measured_intervention():
+    study = SimpleNamespace(**runpy.run_path(str(ROOT/'tools/eval/probe_footprint_context.py')))
+    torch.manual_seed(340)
+    pair = torch.rand(3, 2, 8, 6, requires_grad=True)
+    lift = study.probe.lift
+    z = lift.sharpen_ground(pair)
+    torch.testing.assert_close(z.sum(1), pair.sum(1))
+    torch.testing.assert_close(z.flip(1), lift.sharpen_ground(pair.flip(1)))
+    assert not lift.sharpen_ground(torch.zeros_like(pair)).any()
+    z[:, 0].sum().backward()
+    assert torch.isfinite(pair.grad).all() and pair.grad.abs().sum() > 0
+    p, layout, seed = study.probe.p, study.probe.g.bend, 381024
+    scene = p.sim.scene(seed, layout=layout)
+    d, q = scene.p[None], scene.q[None]
+    stride = p.speed(seed)
+    depths, raw = p.sequence(seed, layout, d, q, stride)
+    weights = raw.square()/torch.nn.functional.avg_pool2d(
+        raw, 3, 1, 1, count_include_pad=False).clamp_min(.005)
+    values = weights*raw.sum(1, True)/weights.sum(1, True).clamp_min(1e-8)
+    geometry, poses, grid = study.suite.study.stress.calibration(seed, stride)
+    expected = lift.ground_maps(list(zip(values.split(1), depths.split(1))), geometry,
+                                poses, (256, 704), grid, (study.s.NY, study.s.NX), 'absolute')
+    torch.testing.assert_close(study.ground(seed, d, q, layout, 'sharp'), expected)
