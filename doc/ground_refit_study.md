@@ -59,3 +59,5 @@ python3 tools/eval/probe_ground_refit.py /tmp/ground_refit.csv
 python3 tools/eval/probe_ground_training.py /tmp/ground_training.csv
 python3 -m pytest -q tests/test_ground_refit.py
 ```
+
+后续在[二维先验的地面投影实验](ground_lift_study.md)中，将干预移到三维特征合并前，单独统计路口内部误判与窄带辨别能力。

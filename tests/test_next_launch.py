@@ -251,3 +251,16 @@ def test_same_xyz_ownership_controls(launch, tmp_path, monkeypatch):
         assert '--voxel-audit' not in launch('eval', '8', 'init.pth')
     monkeypatch.setenv('NEXT_VARIANT', 'balanced')
     launch('3d-ordered', '8', 'init.pth', expected=1)
+
+
+def test_ground_lift_uses_directional_evaluation_without_voxel_audit(launch, tmp_path, monkeypatch):
+    (tmp_path/'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
+    monkeypatch.setenv('NEXT_VARIANT', 'ground-lift')
+    assert 'priorocc-4d-next-ground-lift.py' in launch('check')
+    for task in ('3d', 'eval', 'verify', 'stream', '3d-flat-prior'):
+        out = launch(task, '8', 'init.pth')
+        assert 'priorocc-4d-next-ground-lift.py' in out
+        assert '--voxel-audit' not in out
+        assert ('--current-only' in out) == task.startswith('3d')
+    launch('3d-recover-local', '8', 'init.pth', expected=1)
+    launch('voxel-swap', '8', 'init.pth', expected=1)

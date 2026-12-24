@@ -30,7 +30,8 @@ def sample():
 @pytest.mark.parametrize('local,lean,registration,passage_mode', [
     (False, False, None, None), (True, False, None, None), (True, True, None, None),
     (True, False, 'register', None), (True, False, 'regional', None), (True, False, 'adaptive', None),
-    (True, True, None, 'signed'), (True, True, None, 'distance'), (True, True, None, 'balanced')])
+    (True, True, None, 'signed'), (True, True, None, 'distance'), (True, True, None, 'balanced'),
+    (True, True, None, 'ground-lift')])
 def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         monkeypatch, local, lean, registration, passage_mode):
     """Only replace the camera projection, encoder and classifier dependencies."""
@@ -51,7 +52,12 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         model_args.update(lean_cfg['model'])
     if registration:
         model_args['prior_registration'] = registration
-    balanced = passage_mode == 'balanced'
+    ground = passage_mode == 'ground-lift'
+    balanced = passage_mode == 'balanced' or ground
+    if ground:
+        cfg = runpy.run_path(str(configs / 'priorocc-4d-next-ground-lift.py'))
+        assert cfg['_base_'] == ['./priorocc-4d-next-directional.py']
+        model_args.update(cfg['model'])
     if balanced:
         cfg = runpy.run_path(str(configs / 'priorocc-4d-next-balanced.py'))
         assert cfg['_base_'] == ['./priorocc-4d-next-subcell-lean.py']
@@ -77,6 +83,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     assert boost == 1.
 
     class Injector:
+        spatial_prior = True
         num_classes = 17
         loss_2d_seg = {}
 
@@ -86,8 +93,11 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     ray = importlib.import_module('_history_test.ray_coupling')
 
     class Lift:
+        center_bins = True
         order_from_prior = local
         grid_config = dict(x=[-40, 40, .4], y=[-40, 40, .4], z=[-1, 5.4, 6.4])
+        if ground:
+            grid_config = dict(x=[-9.8, 9.8, .4], y=[-9.8, 9.8, .4], z=[-1, 5.4, 6.4], depth=[1., 3., 1.])
         collapse_z = True
         out_channels = 2 if passage_mode else 1
 
@@ -153,6 +163,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     patch('_next.detectors.bevdet_occ', NS(BEVDepth4DOCC=Base))
     patch('_next.model_utils.ego_residual', sys.modules[predict.__module__])
     patch('_next.model_utils.semantic_history', history)
+    patch('_next.model_utils.ground_lift', importlib.import_module('_history_test.ground_lift'))
     patch('_next.model_utils.ray_coupling', ray)
     patch('_next.model_utils.voxel_contrast', importlib.import_module('_history_test.voxel_contrast'))
     patch('_next.model_utils.semantic_injector', NS(semantic_ce=None))
@@ -176,11 +187,18 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     assert model.xyz_gain.requires_grad == (not lean)
     assert any(k.startswith('ray_order.') for k in model.state_dict()) != local
     f, p = sample()
+    if ground:
+        p = [F.pad(x, (0, 0, 0, 24)) for x in p]
+        f = [x[:, 4:5].clone().requires_grad_() for x in p]
+    height = p[0].shape[-2]
     images = [torch.cat((x, c), 1).unsqueeze(1) for x, c in zip(f, p)]
     poses = torch.eye(4).repeat(2, 3, 1, 1)
+    if ground:
+        sensors = poses.clone()
+        sensors[:, :, 2, 3] = -1.5
     bda = torch.eye(3).repeat(2, 1, 1)
     intrinsics = torch.eye(3).repeat(2, 3, 1, 1)
-    inputs = [torch.cat(images, dim=1), poses, poses, intrinsics, intrinsics,
+    inputs = [torch.cat(images, dim=1), sensors if ground else poses, poses, intrinsics, intrinsics,
               torch.zeros(2, 3, 3), bda]
     model.image_encoder = lambda x: (x, None)
     model.shift_feature = lambda x, *args: x
@@ -197,9 +215,9 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         low = F.avg_pool2d(x, 2, ceil_mode=True)
         return x, torch.cat((low, low), 1)
     model.img_bev_encoder_neck = neck
-    gt = torch.full((2, 49, 25, 1), 4, dtype=torch.long)
+    gt = torch.full((2, 49, height, 1), 4, dtype=torch.long)
     future = torch.stack([gt]*4, dim=1)
-    surface = torch.full((2, 1, 25, 49), 11, dtype=torch.long)
+    surface = torch.full((2, 1, height, 49), 11, dtype=torch.long)
     kwargs = dict(voxel_semantics=gt, mask_camera=torch.ones_like(gt), gt_surface=surface,
                   gt_surface_index=torch.zeros_like(surface), gt_semantic_2d_history=surface[:, None],
                   gt_surface_pairs=torch.full((*surface.shape, 4), -1, dtype=torch.long),
@@ -231,7 +249,7 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
     assert result['horizons_sec'] == [.5, 1., 1.5, 2.] and len(result['occ_future']) == 4
     torch.testing.assert_close(captured[0], captured[1])
     assert (captured[0][:, 1:, 12, 24] > 0).all()
-    if balanced:
+    if balanced and not ground:
         with torch.no_grad():
             for policy in ('scene', 'local', 'source'):
                 model.prior_recovery = policy
@@ -275,7 +293,11 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
         new = model.simple_test(None, None, img=next_inputs, image_window=window)
         ref = model.simple_test(None, None, img=next_inputs)
     assert window.hits == window.lookups == 2
-    if passage_mode:
+    if ground:
+        for _, _, (local_bev, pair, depth) in window.frames:
+            assert local_bev.size(1) == 19 and pair.size(1) == depth.size(1) == 2
+        torch.testing.assert_close(captured[-2], captured[-1])
+    elif passage_mode:
         assert all(frame[-1].size(1) == 19 for frame in window.frames)
     assert (new['occ_current'][0] == ref['occ_current'][0]).all()
     for a, b in zip(new['occ_future'], ref['occ_future']):

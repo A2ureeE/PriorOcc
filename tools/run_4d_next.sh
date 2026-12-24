@@ -6,7 +6,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
 case "${NEXT_VARIANT:-base}" in
     base) suffix="" ;;
-    ordered|directional) suffix="-$NEXT_VARIANT" ;;
+    ordered|directional|ground-lift) suffix="-$NEXT_VARIANT" ;;
     split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance|root|balanced|returns|regions|links|links-uniform) suffix="-$NEXT_VARIANT" ;;
     *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
 esac
@@ -39,6 +39,7 @@ case "$mode" in
         echo "3D full val: 3d [limit=0] [checkpoint]. Optional controls: 3d-independent, 3d-reverse"
         echo "Select NEXT_VARIANT=base (default), split, local, subcell, subcell-lean, register, passage, balanced, distance, root, no-sgdm or split-no-sgdm."
         echo "Depth training controls on balanced use NEXT_VARIANT=returns or regions."
+        echo "Experimental three-frame ground queries use NEXT_VARIANT=ground-lift, compared to directional."
         echo "Matched XYZ with NEXT_VARIANT=ordered or directional. Use 3d-ordered, 3d-directional, 3d-independent or 3d-reverse on the same weights."
         echo "Experimental pixel supervision on returns uses NEXT_VARIANT=links or links-uniform."
         echo "For passage, balanced, returns, regions and both links variants use {3d,eval}-pass-{off,distance,front} at fixed weights."
@@ -117,7 +118,7 @@ case "$mode" in
             require_file "${prefix}_val_forecast_2s.pkl"
             args=(--forecast-history --surface-metrics)
         fi
-        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|ordered|directional|returns|regions|links(-uniform)?)$ ]]; then
+        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|ordered|directional|ground-lift|returns|regions|links(-uniform)?)$ ]]; then
             [[ "$mode" != voxel-* ]] || fail "This variant has no final XYZ correction"
         elif [[ "$mode" == 3d* || "$mode" == eval* ]]; then
             args+=(--voxel-audit)
@@ -129,7 +130,9 @@ case "$mode" in
                 [[ "$suffix" =~ ^-(ordered|directional)$ ]] || fail "Select matching ordered or directional coordinates"
                 args+=(--ray-control "${mode#3d-}") ;;
             3d-flat-prior|eval-flat-prior) args+=(--flat-prior) ;;
-            3d-recover-*|eval-recover-*) args+=(--prior-recovery "${mode##*-}") ;;
+            3d-recover-*|eval-recover-*)
+                [[ "$suffix" != -ground-lift ]] || fail "Recovery and ground queries are separate experiments"
+                args+=(--prior-recovery "${mode##*-}") ;;
             3d-ground-*|eval-ground-*)
                 [[ "$suffix" == -balanced ]] || fail "Use NEXT_VARIANT=balanced"
                 args+=(--ground-policy "${mode##*-}" --profile)

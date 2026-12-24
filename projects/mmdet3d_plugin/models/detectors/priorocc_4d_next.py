@@ -19,7 +19,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
     def __init__(self, track_gain=1., damped=False, forecast_hidden=48,
                  use_height_contrast=True, overlap_weight=.075, current_only=False,
                  protect_surface=True, prior_registration=None, passage=None, surface_readout=None,
-                 uniform_links=False, **kwargs):
+                 uniform_links=False, ground_lift=None, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden, **kwargs)
         self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
@@ -39,6 +39,13 @@ class PriorOcc4DNext(PriorOcc4DLite):
         if surface_readout not in (None, 'root', 'balanced'):
             raise ValueError('Unknown surface readout')
         self.surface_readout = surface_readout
+        self.ground_lift = ground_lift
+        if ground_lift is not None and (
+                ground_lift not in ('relative', 'absolute', 'vertical', 'horizontal')
+                or not self.direct_prior or self.passage != 'signed' or surface_readout != 'balanced'
+                or prior_registration is not None
+                or not self.img_view_transformer.center_bins):
+            raise ValueError('Ground lift requires balanced signed hits and centered rays')
         if self.passage is not None and (channels % 2 or not getattr(
                 self.img_view_transformer, 'order_from_prior', False) or
                 self.passage not in ('signed', 'front', 'distance')):
@@ -86,6 +93,11 @@ class PriorOcc4DNext(PriorOcc4DLite):
                                            self.occ_head.Dz, association)
         else:
             lifted, depth, _ = vt(view, sem_logits=seg)
+        if self.ground_lift is not None:
+            # A window may reuse only camera-local inputs. Re-query the new key
+            # plane even when a previous frame is an exact cache hit.
+            pair = seg.float().softmax(1)[:, 11:14:2].contiguous()
+            lifted = (lifted, pair, depth)
         return lifted, depth, (raw, association, passage), evidence
 
     def _semantic_residual(self, prior, passage, previous=None):
@@ -110,7 +122,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
     def _encode(self, inputs, image_window=None):
         images, geometry, frame_to_key, poses = frame_geometry(inputs)
         bda = inputs[6]
-        features, priors = [], []
+        features, priors, observations = [], [], []
         channels = self.img_view_transformer.out_channels
         for i, image in enumerate(images):
             if image_window is None:
@@ -118,6 +130,9 @@ class PriorOcc4DNext(PriorOcc4DLite):
             else:
                 lifted, depth, raw, evidence = image_window.lift(
                     self, image, geometry[i], i, self._project)
+            if self.ground_lift is not None:
+                lifted, pair, frame_depth = lifted
+                observations.append((pair, frame_depth))
             if i == 0:
                 key_seg, assignment, passage = raw
                 key_depth, key_evidence = depth, evidence
@@ -137,7 +152,18 @@ class PriorOcc4DNext(PriorOcc4DLite):
         if self.direct_prior:
             # Never feed transferred identities back into matching or the stream cache.
             previous = priors[1] if self.prior_recovery is not None and len(priors) > 1 else None
-            features[0] = features[0] + self._semantic_residual(priors[0], passage, previous)
+            current = priors[0]
+            if observations:
+                from ..model_utils.ground_lift import ground_maps
+                if self.prior_recovery is not None:
+                    raise ValueError('Do not combine ground lift and post-lift prior recovery')
+                current = current.clone()
+                with torch.autocast(device_type=current.device.type, enabled=False):
+                    ground = ground_maps(observations, geometry, frame_to_key, images[0].shape[-2:],
+                                         self.img_view_transformer.grid_config, current.shape[-2:],
+                                         self.ground_lift)
+                current[:, 11:14:2] = ground.to(current)
+            features[0] = features[0] + self._semantic_residual(current, passage, previous)
         levels = self.img_bev_encoder_backbone(torch.cat(features, dim=1))
         bev, context = self.img_bev_encoder_neck(levels, return_context=True)
         if not self.direct_prior:
