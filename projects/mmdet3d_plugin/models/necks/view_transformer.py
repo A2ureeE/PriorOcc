@@ -49,6 +49,7 @@ class LSSViewTransformer(BaseModule):
     ):
         super(LSSViewTransformer, self).__init__()
         self.grid_config = grid_config
+        self.ray_selection = None  # Optional fixed-weight evaluation only.
         self.downsample = downsample
         self.create_grid_infos(**grid_config)
         self.sid = sid
@@ -250,9 +251,22 @@ class LSSViewTransformer(BaseModule):
                                     int(self.grid_size[2]) != 1 or
                                     passage not in ('signed', 'distance', 'front')):
             raise ValueError('Passage requires coupled semantic pooling into a single BEV plane')
-        ranks_bev, ranks_depth, ranks_feat, \
-            interval_starts, interval_lengths = \
-            self.voxel_pooling_prepare_v2(coor)
+        selection = getattr(self, 'ray_selection', None)
+        side_weights = None
+        if selection and selection != 'compact':
+            if self.training or association is None or passage not in ('signed', None):
+                raise ValueError('Ray selection requires coupled inference with signed or no passage')
+            from ..model_utils.ray_coupling import ray_support, surface_sides
+            p = depth.flatten(0, 1)
+            if passage == 'signed':
+                side_weights = surface_sides(p)
+            # Evaluate the full depth distribution once. Compact the shared
+            # ranks before sorting, without renormalising the retained bins.
+            keep = ray_support(p, association, side_weights, mode=selection)
+            prepared = self.voxel_pooling_prepare_v2(coor, keep_points=keep)
+        else:
+            prepared = self.voxel_pooling_prepare_v2(coor)
+        ranks_bev, ranks_depth, ranks_feat, interval_starts, interval_lengths = prepared
         # ranks_bev: (N_points, ),
         # ranks_depth: (N_points, ),
         # ranks_feat: (N_points, ),
@@ -289,22 +303,33 @@ class LSSViewTransformer(BaseModule):
             classes = feat[..., -17:]
             preference = classes * tilt
             correction = pool_classes(ordered, preference)
-            updated = (bev_feat[:, -17:] + correction).clamp_min(0)
-            pieces = [bev_feat[:, :-17], updated]
+            if selection and not torch.is_grad_enabled():
+                # The pooling output is private. Reuse it for the correction
+                # instead of copying all context channels on history frames.
+                bev_feat[:, -17:].add_(correction).clamp_min_(0)
+                pieces = [bev_feat]
+            else:
+                updated = (bev_feat[:, -17:] + correction).clamp_min(0)
+                pieces = [bev_feat[:, :-17], updated]
             if passage is not None:
                 from ..model_utils.ray_coupling import next_surface, passage_code, surface_sides
                 # Reuse sorted points. Only the surface term gets an order
                 # correction. The signed side information must survive pooling.
-                weights = next_surface if passage == 'front' else surface_sides
-                sides = pool_classes(weights(depth.flatten(0, 1)).reshape_as(depth), classes)
+                if side_weights is None:
+                    weights = next_surface if passage == 'front' else surface_sides
+                    side_weights = weights(depth.flatten(0, 1))
+                sides = pool_classes(side_weights.reshape_as(depth), classes)
                 pieces.append(passage_code(sides, passage == 'distance'))
-            bev_feat = torch.cat(pieces, dim=1)
+            if len(pieces) > 1:
+                bev_feat = torch.cat(pieces, dim=1)
         # collapse Z
         if self.collapse_z:
+            if selection and bev_feat.size(2) == 1:
+                return bev_feat.squeeze(2)
             bev_feat = torch.cat(bev_feat.unbind(dim=2), 1)     # (B, C*Dz, Dy, Dx)
         return bev_feat
 
-    def voxel_pooling_prepare_v2(self, coor):
+    def voxel_pooling_prepare_v2(self, coor, *, keep_points=None):
         """Data preparation for voxel pooling.
         Args:
             coor (torch.tensor): Coordinate of points in the lidar space in
@@ -322,47 +347,47 @@ class LSSViewTransformer(BaseModule):
         """
         B, N, D, H, W, _ = coor.shape
         num_points = B * N * D * H * W
-        # record the index of selected points for acceleration purpose
-        ranks_depth = torch.arange(
-            num_points, dtype=torch.int, device=coor.device)    # (B*N*D*H*W, ), [0, 1, ..., B*N*D*fH*fW-1]
-        ranks_feat = torch.arange(
-            num_points // D, dtype=torch.int, device=coor.device)   # [0, 1, ...,B*N*fH*fW-1]
-        ranks_feat = ranks_feat.reshape(B, N, 1, H, W)
-        ranks_feat = ranks_feat.expand(B, N, D, H, W).flatten()     # (B*N*D*fH*fW, )
+        compact = bool(getattr(self, 'ray_selection', None))
+        if not compact:
+            ranks_depth = torch.arange(num_points, dtype=torch.int, device=coor.device)
+            ranks_feat = torch.arange(num_points // D, dtype=torch.int, device=coor.device)
+            ranks_feat = ranks_feat.reshape(B, N, 1, H, W).expand(B, N, D, H, W).flatten()
 
-        # convert coordinate into the voxel space
-        # ((B, N, D, fH, fW, 3) - (3, )) / (3, ) --> (B, N, D, fH, fW, 3)   3:(x, y, z)  grid coords.
-        coor = ((coor - self.grid_lower_bound.to(coor)) /
-                self.grid_interval.to(coor))
+        coor = (coor - self.grid_lower_bound.to(coor)) / self.grid_interval.to(coor)
         if self.center_bins:
-            # Truncation would assign points just outside the grid to cell 0.
             coor = coor.floor()
-        coor = coor.long().view(num_points, 3)      # (B, N, D, fH, fW, 3) --> (B*N*D*fH*fW, 3)
-        # (B, N*D*fH*fW) --> (B*N*D*fH*fW, 1)
-        batch_idx = torch.arange(B, device=coor.device).reshape(B, 1). \
-            expand(B, num_points // B).reshape(num_points, 1).to(coor)
-        coor = torch.cat((coor, batch_idx), 1)      # (B*N*D*fH*fW, 4)   4: (x, y, z, batch_id)
+        coor = coor.long().view(num_points, 3)
+        if not compact:
+            batch_idx = torch.arange(B, device=coor.device).reshape(B, 1).expand(B, num_points // B)
+            coor = torch.cat((coor, batch_idx.reshape(num_points, 1)), 1)
 
-        # filter out points that are outside box
-        kept = (coor[:, 0] >= 0) & (coor[:, 0] < self.grid_size[0]) & \
-               (coor[:, 1] >= 0) & (coor[:, 1] < self.grid_size[1]) & \
-               (coor[:, 2] >= 0) & (coor[:, 2] < self.grid_size[2])
-        if len(kept) == 0:
-            return None, None, None, None, None
+        nx, ny, nz = self.grid_size
+        kept = ((coor[:, 0] >= 0) & (coor[:, 0] < nx) &
+                (coor[:, 1] >= 0) & (coor[:, 1] < ny) &
+                (coor[:, 2] >= 0) & (coor[:, 2] < nz))
+        if keep_points is not None:
+            kept = kept & keep_points.reshape(num_points)
+        if compact:
+            # Gather valid indices once. Flat depth order is B,N,D,H,W.
+            # The feature index omits D and can be recovered after sorting.
+            ranks_depth = torch.where(kept)[0]
+            coor = coor.index_select(0, ranks_depth)
+            batch = ranks_depth.div(N*D*H*W, rounding_mode='floor') if B > 1 else None
+        else:
+            coor, ranks_depth, ranks_feat = coor[kept], ranks_depth[kept], ranks_feat[kept]
+            batch = coor[:, 3]
 
-        # (N_points, 4), (N_points, ), (N_points, )
-        coor, ranks_depth, ranks_feat = \
-            coor[kept], ranks_depth[kept], ranks_feat[kept]
-
-        # get tensors from the same voxel next to each other
-        ranks_bev = coor[:, 3] * (
-            self.grid_size[2] * self.grid_size[1] * self.grid_size[0])
-        ranks_bev += coor[:, 2] * (self.grid_size[1] * self.grid_size[0])
-        ranks_bev += coor[:, 1] * self.grid_size[0] + coor[:, 0]
-        order = ranks_bev.argsort()
-        # (N_points, ), (N_points, ), (N_points, )
-        ranks_bev, ranks_depth, ranks_feat = \
-            ranks_bev[order], ranks_depth[order], ranks_feat[order]
+        ranks_bev = coor[:, 2] * (ny * nx)
+        if batch is not None:
+            ranks_bev += batch * (nz * ny * nx)
+        ranks_bev += coor[:, 1] * nx + coor[:, 0]
+        if compact:
+            ranks_bev, order = ranks_bev.sort()
+            ranks_depth = ranks_depth.index_select(0, order)
+            ranks_feat = ranks_depth.div(D*H*W, rounding_mode='floor')*(H*W) + ranks_depth.remainder(H*W)
+        else:
+            order = ranks_bev.argsort()
+            ranks_bev, ranks_depth, ranks_feat = ranks_bev[order], ranks_depth[order], ranks_feat[order]
 
         kept = torch.ones(
             ranks_bev.shape[0], device=ranks_bev.device, dtype=torch.bool)

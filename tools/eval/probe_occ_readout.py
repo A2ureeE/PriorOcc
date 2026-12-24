@@ -113,7 +113,7 @@ def radial_mass(column, offset):
 
 
 def lift(points, p, q, context, association, raw=False, passage=None, offset=(0., 0.),
-         joint_sides=False, surface_reader=None):
+         joint_sides=False, surface_reader=None, select_points=None):
     """Two separable terms using the repository's CPU BEVPoolv2 operator."""
     xyz = points.view(-1, 3)
     ijk = ((xyz - xyz.new_tensor([-28., 0., -1.])) /
@@ -121,6 +121,9 @@ def lift(points, p, q, context, association, raw=False, passage=None, offset=(0.
     x, y, z = ijk.unbind(1)
     valid = (x >= 0) & (x < NX) & (y >= 0) & (y < NY) & (z == 0)
     # Vacant bins can have zero hit probability and nonzero through mass.
+    if select_points is not None:
+        mask = select_points(p, q, association, valid.reshape_as(p))
+        valid = valid & mask.flatten()
     live = torch.where(valid if passage else valid & (p.flatten() > 0))[0]
     bev = y[live]*NX + x[live]
     def reduce(depth, feat):
@@ -258,7 +261,7 @@ def train_order(seeds, perturbed):
 @torch.no_grad()
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
             dense=False, depth_filter=None, prior_filter=None, order_sign=1., joint_sides=False,
-            within_cell=None, surface_reader=None, input_transform=None):
+            within_cell=None, surface_reader=None, input_transform=None, select_points=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
@@ -310,7 +313,8 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
             assoc = None
         passage = registration if mode in PASSAGE_MODES else None
         feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode, passage=passage,
-                            offset=offset, joint_sides=joint_sides, surface_reader=surface_reader)
+                            offset=offset, joint_sides=joint_sides, surface_reader=surface_reader,
+                            select_points=select_points)
         if mode == 'subcell-root-lean':
             feat[:, 2:] = sim.ray.surface_amplitude(feat[:, 2:])
         if not mode.endswith('-lean'):

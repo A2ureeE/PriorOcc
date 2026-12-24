@@ -28,6 +28,39 @@ def surface_sides(depth):
     return next_surface(depth) - next_surface(depth.flip(1)).flip(1)
 
 
+@torch.no_grad()
+def ray_support(depth, assignment, sides=None, *, mode='bounded'):
+    """Select pooling positions after computing full-resolution ray weights.
+
+    depth and unscaled signed sides are [BN,D,H,W]. Drop only small terms.
+    In bounded mode keep the entire ray if more than a tenth of any conditional
+    class mass or absolute side mass would be lost. The bound is before grid
+    clipping and does not imply a bound on predictions or voxel error.
+    """
+    p = depth.float()
+    if mode == 'depth12':
+        # Same point set for the image, hit and direction terms.
+        idx = p.topk(min(12, p.size(1)), dim=1, sorted=False).indices
+        return torch.zeros_like(p, dtype=torch.bool).scatter_(1, idx, True)
+    if mode not in ('joint', 'bounded'):
+        raise ValueError('Unknown projection selection')
+    side = None if sides is None else sides.abs()
+    score = p if side is None else p + .25 * side
+    drop = score < 1. / p.size(1)
+    if mode == 'bounded':
+        # sum_d (drop_d - eps) J(d,c) / q_c = a + b * tilt_c.
+        # Evaluate all C inequalities without forming a [BN,D,C,H,W] volume.
+        delta = drop.float() - .1
+        weight = delta * p
+        a = weight.sum(1, keepdim=True)
+        b = (weight * assignment.rank).sum(1, keepdim=True)
+        safe = (a + b * assignment.tilt).amax(1, keepdim=True) <= 0
+        if side is not None:
+            safe = safe & ((delta * side).sum(1, keepdim=True) <= 0)
+        drop = drop & safe
+    return ~drop
+
+
 def surface_amplitude(prior):
     """Smooth square root for the classifier only. Empty stays zero."""
     return (prior.float().clamp_min(0) + 1e-4).sqrt() - .01

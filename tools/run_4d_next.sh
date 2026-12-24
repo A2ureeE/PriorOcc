@@ -43,6 +43,7 @@ case "$mode" in
         echo "For register, 3d-reg-{off,align,sharpen,spatial,regional} or eval-reg-off use fixed weights."
         echo "Compare {3d,eval}-recover-{scene,local} with the unchanged model on the same checkpoint."
         echo "Use {3d,eval}-recover-source with balanced surface readout for separate frame gains."
+        echo "Profile balanced at fixed weights with {3d,eval}-pool-{dense,compact,joint,bounded}."
         echo "subcell-lean skips final XYZ correction. 3d-flat-prior and eval-flat-prior erase 2D spatial layout."
         echo "At fixed weights: 3d-subcell enables within-cell placement, 3d-center disables it."
         echo "Use 3d-local to test local order at fixed learned Next weights."
@@ -92,6 +93,8 @@ case "$mode" in
     3d|3d-independent|3d-reverse|3d-local|3d-subcell|3d-center|3d-sgdm-off|3d-sgdm-shift|3d-flat-prior|\
     3d-recover-scene|3d-recover-local|eval-recover-scene|eval-recover-local|\
     3d-recover-source|eval-recover-source|\
+    3d-pool-dense|3d-pool-compact|3d-pool-joint|3d-pool-bounded|\
+    eval-pool-dense|eval-pool-compact|eval-pool-joint|eval-pool-bounded|\
     3d-reg-off|3d-reg-align|3d-reg-sharpen|3d-reg-spatial|3d-reg-regional|eval-reg-off|\
     3d-pass-off|3d-pass-distance|3d-pass-front|eval-pass-off|eval-pass-distance|eval-pass-front|\
     eval|eval-sgdm-off|eval-sgdm-shift|eval-flat-prior|verify|stream|voxel-off|voxel-swap)
@@ -119,6 +122,10 @@ case "$mode" in
             3d-independent|3d-reverse|3d-local|3d-subcell|3d-center) args+=(--ray-control "${mode#3d-}") ;;
             3d-flat-prior|eval-flat-prior) args+=(--flat-prior) ;;
             3d-recover-*|eval-recover-*) args+=(--prior-recovery "${mode##*-}") ;;
+            3d-pool-*|eval-pool-*)
+                [[ "$suffix" =~ ^-(passage|balanced|returns|regions|links(-uniform)?)$ ]] || fail "Use a signed lean variant such as NEXT_VARIANT=balanced"
+                args+=(--pool-policy "${mode##*-}" --profile)
+                if (( limit > 0 && limit <= 10 )); then args+=(--warmup 0); fi ;;
             3d-pass-*|eval-pass-*)
                 [[ "$suffix" =~ ^-(passage|balanced|returns|regions|links(-uniform)?)$ ]] || fail "Select a variant with signed passage"
                 args+=(--passage-control "${mode##*-}") ;;

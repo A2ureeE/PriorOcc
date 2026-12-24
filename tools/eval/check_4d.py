@@ -153,6 +153,51 @@ def paired(base, candidate):
     return old, new
 
 
+def paired_pool(base, candidate):
+    """Check what changed in accuracy, output labels, latency and peak allocation."""
+    for key in ('config', 'checkpoint', 'params', 'samples', 'anchors', 'current_only',
+                'dataset_size', 'forecast_history', 'horizons_sec', 'timed_samples', 'warmup',
+                'gpu', 'torch_version'):
+        if key not in base or key not in candidate or base[key] != candidate[key]:
+            raise ValueError('Different pooling protocol: ' + key)
+    if base.get('pool_policy') != 'dense' or candidate.get('pool_policy') not in (
+            'compact', 'joint', 'bounded'):
+        raise ValueError('Use dense reference and one profiled candidate')
+    if base['timed_samples'] <= 0 or base['warmup'] + base['timed_samples'] != base['samples']:
+        raise ValueError('Incomplete timed sample set')
+    if not all(row.get('prediction_digest') for row in (base, candidate)):
+        raise ValueError('Missing prediction digest')
+    horizons = [0., *base['horizons_sec']]
+    old, new = (np.asarray(row['scores'], dtype=float) for row in (base, candidate))
+    if old.shape != (len(horizons), 17) or old.shape != new.shape:
+        raise ValueError('Need 17-class IoUs at each matching horizon')
+    identical = base['prediction_digest'] == candidate['prediction_digest']
+    if identical and not np.array_equal(old, new, equal_nan=True):
+        raise ValueError('Identical predictions scored differently')
+    result = dict(candidate=candidate['pool_policy'], full=full_run(base),
+                  identical_labels=identical, samples=base['samples'], horizons=[])
+    for t, a, b in zip(horizons, old, new):
+        delta = b - a
+        missing = np.flatnonzero(~np.isfinite(delta)).tolist()
+        result['horizons'].append(dict(
+            seconds=t, before=float(a.mean()) if not missing else None,
+            after=float(b.mean()) if not missing else None,
+            miou_delta=float(delta.mean()) if not missing else None,
+            missing=missing, dropped=np.flatnonzero(delta < 0).tolist(),
+            class_delta=[float(x) if np.isfinite(x) else None for x in delta]))
+    for key in ('p50_ms', 'p95_ms', 'peak_mib'):
+        a, b = base[key], candidate[key]
+        if not all(x is not None and np.isfinite(x) and x > 0 for x in (a, b)):
+            raise ValueError('Missing profile: ' + key)
+        result[key] = dict(before=a, after=b, change_pct=100*(b/a - 1))
+    if base['current_only'] and base.get('scene_histograms') and candidate.get('scene_histograms'):
+        if len(base['scene_histograms']) > 1:
+            paired_stats = paired_current(base, candidate)
+            result['miou_ci95'] = paired_stats['metrics']['miou']['scene_ci95']
+            result['non_regression'] = paired_stats['non_regression']
+    return result
+
+
 def paired_current(base, candidate, draws=4096):
     """Pair current-only reports by anchor and bootstrap entire driving scenes."""
     for field in ('samples', 'anchors', 'forecast_history', 'dataset_size'):
@@ -386,6 +431,12 @@ def compare(base, candidate, require_speed=True):
 
 
 if __name__ == '__main__':
+    if sys.argv[1:2] == ['--paired-pool']:
+        if len(sys.argv) != 4:
+            sys.exit('Use --paired-pool DENSE.json CANDIDATE.json')
+        rows = [json.loads(Path(p).read_text()) for p in sys.argv[2:]]
+        print(json.dumps(paired_pool(*rows), indent=2))
+        sys.exit(0)
     if sys.argv[1:2] == ['--paired-3d']:
         if len(sys.argv) != 4:
             sys.exit('Use --paired-3d BASE.json CANDIDATE.json')

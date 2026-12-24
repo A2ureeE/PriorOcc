@@ -40,6 +40,21 @@ if [[ "$1" == tools/train.py && "$2" == *final-p1.py ]]; then echo ok > "$WORK_D
     return run
 
 
+def test_pool_profile_modes_run_matching_checkpoints(launch, tmp_path, monkeypatch):
+    (tmp_path/'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
+    monkeypatch.setenv('NEXT_VARIANT', 'base')
+    launch('3d-pool-joint', '8', 'init.pth', expected=1)
+    monkeypatch.setenv('NEXT_VARIANT', 'balanced')
+    for task in ('3d', 'eval'):
+        for mode in ('dense', 'compact', 'joint', 'bounded'):
+            out = launch(f'{task}-pool-{mode}', '8', 'init.pth')
+            assert f'--pool-policy {mode} --profile --warmup 0' in out
+            assert ('--current-only' in out) == (task == '3d')
+            assert f'init_{task}-pool-{mode}_8.json' in out
+            assert '--voxel-audit' not in out
+    assert '--warmup 0' not in launch('3d-pool-compact', '0', 'init.pth')
+
+
 def test_next_launch_once_and_fail_before_training(launch, tmp_path):
     assert 'tools/train.py' not in launch()
     assert 'tools/train.py' not in launch('train', reject='1', expected=9)

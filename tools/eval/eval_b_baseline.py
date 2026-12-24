@@ -50,6 +50,8 @@ ap.add_argument('--passage-control', choices=['off', 'distance', 'front'],
                 help='Remove side evidence, keep only signed geometry or keep only the visible side')
 ap.add_argument('--prior-recovery', choices=['scene', 'local', 'source'],
                 help='Test class transfer at fixed current column mass using the preceding frame')
+ap.add_argument('--pool-policy', choices=['dense', 'compact', 'joint', 'bounded'],
+                help='Profile shared projection ranks alone or with sparse semantic pooling')
 ap.add_argument('--ego-only', action='store_true',
                 help='Zero learned corrections for the Lite rigid motion baseline')
 ap.add_argument('--reuse', action='store_true',
@@ -74,6 +76,15 @@ if a.current_only:
     a.forecast_history = False
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
+if a.pool_policy:
+    if (cfg.model.type != 'PriorOcc4DNext' or not cfg.model.get('direct_prior')
+            or cfg.model.get('passage') != 'signed' or cfg.model.get('use_height_contrast', True)
+            or any((a.shift_prior, a.ray_control, a.height_control, a.voxel_control,
+                    a.no_direct_prior, a.ego_only, a.no_tracks, a.sgdm_control, a.reuse,
+                    a.verify_reuse, a.flat_prior, a.registration_control, a.anonymous_history,
+                    a.passage_control, a.prior_recovery, a.voxel_audit, a.legacy_on_2s))):
+        ap.error('Profile one pooling policy on an intact signed lean Next checkpoint')
+    a.profile = True
 if a.prior_recovery and (cfg.model.type != 'PriorOcc4DNext' or
         not cfg.model.get('with_prev') or not cfg.model.get('direct_prior') or any((
             a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
@@ -150,7 +161,10 @@ ds=build_dataset(cfg.data.test)
 model=build_model(cfg.model,test_cfg=cfg.get('test_cfg'))
 load_checkpoint(model, a.ckpt, map_location='cpu',
                 strict=bool(a.report or a.verify_reuse or a.reuse or a.sgdm_control or a.ray_control
-                            or a.flat_prior or a.registration_control or a.passage_control or a.prior_recovery))
+                            or a.flat_prior or a.registration_control or a.passage_control
+                            or a.prior_recovery or a.pool_policy))
+if a.pool_policy and a.pool_policy != 'dense':
+    model.img_view_transformer.ray_selection = a.pool_policy
 if a.prior_recovery:
     model.prior_recovery = a.prior_recovery
 if a.passage_control:
@@ -235,6 +249,7 @@ else:
 cur_m=M(); fut_m=[M() for _ in horizons]; b_m=[M() for _ in horizons]
 n=0
 elapsed = []
+predictions = hashlib.sha256() if a.pool_policy else None
 if a.profile and not 0 <= a.warmup < len(idxs):
     ap.error('warmup must be non-negative and smaller than the sample count')
 with torch.no_grad():
@@ -259,6 +274,8 @@ with torch.no_grad():
                     raise RuntimeError(f'Image reuse changed sample {idxs[j]} at {([0.] + pred_times)[t]:g}s')
         info=ds.data_infos[idxs[j]]
         cur=unwrap(res['occ_current']).astype(np.uint8)
+        if predictions is not None:
+            predictions.update(cur.tobytes())
         with np.load(os.path.join(info['occ_path'],'labels.npz')) as gt:
             truth, seen = gt['semantics'], gt['mask_camera'].astype(bool)
             cur_m.add_batch(cur, truth, gt['mask_lidar'].astype(bool), seen)
@@ -290,6 +307,8 @@ with torch.no_grad():
                 raise ValueError(f'Unexpected horizon order at {idxs[j]}')
             for k, (pred_slot, gt_slot) in enumerate(slots):
                 fp=unwrap(res['occ_future'][pred_slot]).astype(np.uint8)
+                if predictions is not None:
+                    predictions.update(fp.tobytes())
                 fg=np.load(os.path.join(fc['future_occ_paths'][gt_slot],'labels.npz'))
                 fs=fg['semantics']; ml=fg['mask_lidar'].astype(bool); mc=fg['mask_camera'].astype(bool)
                 fut_m[k].add_batch(fp,fs,ml,mc)
@@ -386,6 +405,10 @@ if a.report:
                   p50_ms=float(np.median(elapsed)) if elapsed else None)
     if a.surface_metrics:
         report['surface_counts'] = counts.tolist()
+    if a.pool_policy:
+        report.update(pool_policy=a.pool_policy, prediction_digest=predictions.hexdigest(),
+                      warmup=a.warmup, timed_samples=len(elapsed),
+                      gpu=torch.cuda.get_device_name(0), torch_version=str(torch.__version__))
     if a.current_only and scene_histograms:
         report['scene_histograms'] = {k: v.tolist() for k, v in scene_histograms.items()}
     Path(a.report).write_text(json.dumps(report))
