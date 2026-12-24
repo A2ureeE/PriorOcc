@@ -281,7 +281,8 @@ def test_next_variants_route_real_view_transform_without_changing_front_prior(mo
     feat[:, [8, 12]] = .5
     score = torch.zeros_like(feat[:, 1:])
     score[:, 7], score[:, 11] = -10., 10.
-    for suffix in ('', '-split', '-no-sgdm', '-split-no-sgdm', '-local', '-subcell'):
+    for suffix in ('', '-split', '-no-sgdm', '-split-no-sgdm', '-local', '-subcell',
+                   '-ordered', '-directional'):
         vt = load_view(configs / f'priorocc-4d-next{suffix}.py')
         net = vt['depthnet_cfg']
         assert net['use_semantic_depth_prior'] and not net['use_bidirectional_sgdm']
@@ -291,9 +292,12 @@ def test_next_variants_route_real_view_transform_without_changing_front_prior(mo
                                  get_ego_coor=lambda: torch.zeros(1, 1, 2, 1, 1, 3),
                                  voxel_pooling_v2=lambda xyz, p, x, a, passage: None)
         local = vt.get('order_from_prior', False)
-        assert local == (suffix in ('-local', '-subcell'))
+        assert local == (suffix in ('-local', '-subcell', '-ordered', '-directional'))
+        module.ownership = vt.get('ownership')
+        if suffix in ('-ordered', '-directional'):
+            assert module.ownership == suffix[1:]
         subcell = vt.get('subcell', False)
-        assert subcell == (suffix == '-subcell')
+        assert subcell == (suffix in ('-subcell', '-ordered', '-directional'))
         _, p, _, a = env['view_transform_core'](
             module, [feat[:, None]], depth, feat, ray_order=None if local else lambda x: score,
             order_from_prior=local, subcell=subcell)

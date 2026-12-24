@@ -17,7 +17,8 @@ ap=argparse.ArgumentParser(); ap.add_argument('ckpt'); ap.add_argument('--limit'
 ap.add_argument('--cfg',default='projects/configs/priorocc/priorocc-4d-r50-smp-sdp-holefill-nodepth.py')
 ap.add_argument('--current-only', action='store_true',
                 help='Next on every original validation frame without reading future labels')
-ap.add_argument('--ray-control', choices=['independent', 'reverse', 'local', 'subcell', 'center'],
+ap.add_argument('--ray-control', choices=['independent', 'reverse', 'local', 'subcell', 'center',
+                                         'ordered', 'directional'],
                 help='Fixed-weight depth/class association intervention for 3D evaluation')
 ap.add_argument('--sgdm-control', choices=['off', 'shift'],
                 help='Bypass SGDM or shift only its semantic input after loading Next')
@@ -197,7 +198,14 @@ if a.sgdm_control:
 view = cfg.model.get('img_view_transformer', {})
 local = view.get('order_from_prior', False)
 subcell = view.get('subcell', False)
-if a.ray_control in ('local', 'subcell', 'center'):
+ownership = view.get('ownership')
+if a.ray_control in ('ordered', 'directional'):
+    if not (local and subcell and ownership in ('ordered', 'directional')):
+        ap.error('Compare ownership on matching ordered/directional coordinates')
+    model.img_view_transformer.ownership = ownership = a.ray_control
+elif a.ray_control in ('local', 'subcell', 'center'):
+    if ownership:
+        ap.error('Placement controls would also change ownership in this variant')
     vt = model.img_view_transformer
     if a.ray_control == 'local':
         if vt.order_from_prior:
@@ -391,7 +399,7 @@ if a.report:
                   current_3d=current, ray_control=a.ray_control, current_only=a.current_only,
                   sgdm_control=a.sgdm_control,
                   semantic_split=local or view.get('semantic_split', False),
-                  order_from_prior=local, subcell=subcell,
+                  order_from_prior=local, subcell=subcell, ownership=ownership,
                   flat_prior=a.flat_prior,
                   passage_control=a.passage_control,
                   prior_recovery=a.prior_recovery,

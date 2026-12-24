@@ -357,6 +357,84 @@ def subcell_preference(depth, semantic):
     return torch.where(denom > 1e-7, cross / denom.clamp_min(1e-7), 0.).clamp(-1., 1.)
 
 
+def spatial_split(depth, semantic, depth_sites, class_sites, *, flip=False):
+    """Each site table is [B,4,C,H,W] in raster order, conditioned on its bin.
+
+    Keep the actual coarse predictions unchanged. Estimate which class is
+    near from the four sites and place one centroid for each depth bin.
+    Reversing only the semantic sites is an inference-time control.
+    """
+    p, q = depth.float(), semantic.float()
+    if (depth_sites.shape != (len(p), 4, *p.shape[1:]) or
+            class_sites.shape != (len(q), 4, *q.shape[1:])):
+        raise ValueError('Need four spatial probabilities for every depth and class')
+    dp, cq = depth_sites.float(), class_sites.float()
+    if flip:
+        cq = cq.flip(1)
+
+    def sites(x, distribution):
+        return (x[:, None] * distribution).permute(0, 3, 4, 1, 2)
+
+    pref = subcell_preference(sites(p, dp), sites(q, cq)).permute(0, 3, 1, 2)
+    # At most half a cell of movement; a depth-independent site bias cancels.
+    def center(t):
+        return .25 * (t - (p*t).sum(1, keepdim=True) / p.sum(1, keepdim=True).clamp_min(1e-12))
+    u = dp[:, 1] + dp[:, 3] - dp[:, 0] - dp[:, 2]
+    v = dp[:, 2] + dp[:, 3] - dp[:, 0] - dp[:, 1]
+    return _split(p, q, pref), (center(u), center(v))
+
+
+def _side_contrast(x):
+    """A probability-weighted zero-mean direction per channel, in image XY."""
+    total = x.sum(1, keepdim=True).clamp_min(1e-12)
+
+    def axis(a, b):
+        signed = (b-a)/(b+a+1e-6)
+        return signed - (x*signed).sum(1, keepdim=True)/total
+
+    # A single shared halo for both axes, without a transposed copy.
+    v = F.pad(x, (1, 1, 1, 1), mode='replicate')
+    return axis(v[..., 1:-1, :-2], v[..., 1:-1, 2:]), axis(v[..., :-2, 1:-1], v[..., 2:, 1:-1])
+
+
+@torch.no_grad()
+def neighbor_offsets(depth):
+    """No fine inputs. Estimate each depth's side from opposing neighbours."""
+    return tuple(.25*t for t in _side_contrast(depth.float()))
+
+
+def directional_split(depth, semantic, sign=1.):
+    """Use one common image direction for placement and depth/class ownership.
+
+    The dominant depth contribution to angular spread selects an axis.
+    Projecting both sets of centered directions onto it costs O(D+C).
+    Rescale the most negative outer product analytically so that the two
+    original BEVPool terms describe a nonnegative joint distribution.
+    """
+    p, q = depth.float(), semantic.float()
+    dx, dy = _side_contrast(p)
+    sx, sy = _side_contrast(q)
+    index = (p*(dx.square()+dy.square())).max(1, keepdim=True).indices
+    ax, ay = dx.gather(1, index), dy.gather(1, index)
+    inv = torch.rsqrt(ax.square()+ay.square()+1e-5)
+    rank = (dx*ax+dy*ay)*inv
+    tilt = sign*(sx*ax+sy*ay)*inv
+    bound = torch.maximum(-rank.amax(1, True)*tilt.amin(1, True),
+                          -rank.amin(1, True)*tilt.amax(1, True))
+    # The floor prevents amplification of almost uniform neighbourhoods.
+    tilt = (1.-2e-4)*tilt/bound.clamp_min(.15)
+    return Assignment(rank, tilt), (.25*dx.detach(), .25*dy.detach())
+
+
+def ownership_split(depth, semantic, policy, sign=1.):
+    """Hold every projected point fixed when changing the class/depth pairing."""
+    if policy == 'directional':
+        return directional_split(depth, semantic, sign)
+    if policy == 'ordered':
+        return local_split(depth, semantic, sign), neighbor_offsets(depth)
+    raise ValueError('Unknown ownership rule')
+
+
 def subcell_split(depth, semantic, sign=1.):
     """Share one neighbourhood comparison for class and angular assignment."""
     preference, offsets = _local_moments(depth, semantic, True)

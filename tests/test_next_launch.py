@@ -237,3 +237,17 @@ def test_real_preflight_checks_gradients_and_never_steps_weights():
     model.module.transport = torch.nn.Linear(2, 1)
     with pytest.raises(RuntimeError, match='Disconnected semantic parameter'):
         check(model, torch.ones(1, 2))
+
+
+def test_same_xyz_ownership_controls(launch, tmp_path, monkeypatch):
+    (tmp_path/'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
+    for variant in ('ordered', 'directional'):
+        monkeypatch.setenv('NEXT_VARIANT', variant)
+        for mode in ('ordered', 'directional', 'reverse', 'independent'):
+            out = launch('3d-'+mode, '8', 'init.pth')
+            assert f'--ray-control {mode}' in out
+            assert f'priorocc-4d-next-{variant}.py' in out
+            assert '--current-only' in out and '--voxel-audit' not in out
+        assert '--voxel-audit' not in launch('eval', '8', 'init.pth')
+    monkeypatch.setenv('NEXT_VARIANT', 'balanced')
+    launch('3d-ordered', '8', 'init.pth', expected=1)

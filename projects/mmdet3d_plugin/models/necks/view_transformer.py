@@ -459,7 +459,13 @@ class LSSViewTransformer(BaseModule):
             association = None
             if subcell:
                 from ..model_utils.ray_coupling import subcell_split, place_within_cell
-                association, offsets = subcell_split(depth, tran_feat[:, self.out_channels:], ray_sign)
+                semantic = tran_feat[:, self.out_channels:]
+                policy = getattr(self, 'ownership', None)
+                if policy is None:
+                    association, offsets = subcell_split(depth, semantic, ray_sign)
+                else:
+                    from ..model_utils.ray_coupling import ownership_split
+                    association, offsets = ownership_split(depth, semantic, policy, ray_sign)
                 coor = place_within_cell(coor, offsets)
             elif order_from_prior:
                 from ..model_utils.ray_coupling import local_split
@@ -534,7 +540,7 @@ class LSSViewTransformer(BaseModule):
 class LSSViewTransformerBEVDepth(LSSViewTransformer):
     def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
                  height_strength=0., anonymous_height=False, all_height_classes=False,
-                 order_from_prior=False, subcell=False, depth_target='pairs', **kwargs):
+                 order_from_prior=False, subcell=False, depth_target='pairs', ownership=None, **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
         if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
             raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
@@ -543,6 +549,9 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         self.all_height_classes = all_height_classes
         self.order_from_prior = order_from_prior
         self.subcell = subcell
+        if ownership is not None and (not subcell or ownership not in ('directional', 'ordered')):
+            raise ValueError('Class ownership requires matching subcell geometry')
+        self.ownership = ownership
         if depth_target not in ('pairs', 'returns', 'regions') or (depth_target != 'pairs' and self.sid):
             raise ValueError('Surface histograms require uniformly spaced depth bins')
         self.depth_target = depth_target

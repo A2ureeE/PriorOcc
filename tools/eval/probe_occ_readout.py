@@ -263,7 +263,7 @@ def train_order(seeds, perturbed):
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
             dense=False, depth_filter=None, prior_filter=None, order_sign=1., joint_sides=False,
             within_cell=None, surface_reader=None, input_transform=None, select_points=None,
-            layout=None):
+            layout=None, split_override=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
@@ -303,7 +303,12 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
         registration = mode.split('-')[1] if '-' in mode else ''
         if registration in ('register', 'regional', 'spatial', 'adaptive', 'sharpen', 'align'):
             q = sim.ray.register_semantics(p, q, registration)
-        assoc, offsets = sim.ray.subcell_split(p, q, sign=order_sign)
+        if split_override is None:
+            assoc, offsets = sim.ray.subcell_split(p, q, sign=order_sign)
+        else:
+            if within_cell is not None or order_net is not None or order_sign != 1.:
+                raise ValueError('Cannot combine independent ray assignment overrides')
+            assoc, offsets = split_override(seed, p, q)
         if within_cell is not None:
             assoc = sim.ray._split(p, q, within_cell(seed, noise))
         if 'opposite' in mode:
