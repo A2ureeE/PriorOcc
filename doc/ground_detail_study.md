@@ -112,3 +112,5 @@ python3 tools/eval/probe_printed_ground.py page10.jpg experiment_reports/ground_
 python tools/eval/audit_ground_detail.py pixels.csv
 python tools/eval/audit_ground_detail.py features.csv --checkpoint "$CHECKPOINT"
 ```
+
+后续的[三帧粗语义与局部监督实验](ground_history_study.md)在保留前置先验的条件下，检查三维局部少数类训练、道路与人行道双向校准以及语义偏差的影响。

@@ -119,7 +119,9 @@ def observations(inputs, logits, pair, depth, grid, models):
                         ignore_pose=cam.evidence(maps, current, models['history'])*weight)
         gap = logits[..., 11][key].float()-logits[..., 13][key].float()
         observed['exchange'] = cam.evidence(maps, ids, models['exchange'])*weight
-        yield key, gap, weight, observed
+        normalized, supported = cam.relative_pair(maps)
+        relative = cam.evidence(normalized, ids, models['exchange'])
+        yield key, gap, weight, observed, (relative, supported)
 
 
 METHODS = ('aligned', 'single', 'regular', 'exchange')
@@ -133,11 +135,17 @@ def predictions(inputs, logits, pair, depth, grid, models, settings=None):
         result[name] = old.clone()
     for name in settings or {}:
         result[name+'_joint'] = old.clone()
-    for key, gap, weight, observed in observations(inputs, logits, pair, depth, grid, models):
+    if settings and 'exchange' in settings:
+        result['exchange_relative'] = old.clone()
+    for key, gap, weight, observed, relative in observations(inputs, logits, pair, depth, grid, models):
         for name, raw in observed.items():
             result[name][key] = cam.classify(old[key], gap, raw, 4.)
         for name, (gain, offset) in (settings or {}).items():
             result[name+'_joint'][key] = cam.classify(old[key], gap, observed[name]+offset*weight, gain)
+            if name == 'exchange':
+                raw, supported = relative
+                corrected = weight*(raw+offset)*supported
+                result['exchange_relative'][key] = cam.classify(old[key], gap, corrected, gain)
     return result
 
 
@@ -150,7 +158,7 @@ def calibration_rows(inputs, logits, pair, depth, grid, models, gt, seen):
     y = gt[tuple(ijk.T)]
     minority[tuple(ijk.T)] = probe.local_fraction(ijk[:, :2], y == 13, (gt.size(1), gt.size(0))) < .5
     parts = []
-    for key, gap, weight, values in observations(inputs, logits, pair, depth, grid, models):
+    for key, gap, weight, values, _ in observations(inputs, logits, pair, depth, grid, models):
         x = [gap, weight, gt[key].float(), minority[key].float(), *[values[k] for k in METHODS]]
         parts.append(torch.stack(x, 1)[valid[key]].cpu())
     return torch.cat(parts) if parts else torch.empty(0, 4+len(METHODS))
@@ -228,6 +236,8 @@ def main():
     load_checkpoint(model, str(args.checkpoint), map_location='cpu', strict=True)
     if model.prior_registration is not None or not model.img_view_transformer.center_bins:
         raise ValueError('Use unregistered Next priors and centred depth bins')
+    if not model.direct_prior or getattr(model, 'ground_policy', None):
+        raise ValueError('Use intact direct priors without another ground decision')
     model.cuda().eval()
     grid = cfg.grid_config
 

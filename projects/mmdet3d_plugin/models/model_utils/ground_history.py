@@ -88,3 +88,21 @@ def camera_rays(xyz, camera_to_ego, intrinsic, post_rot, post_trans, size, depth
     uv = uv @ post_rot[:, :2, :2].transpose(-1, -2)+post_trans[:, None, :2]
     normalized = (uv+.5)*uv.new_tensor((2./w, 2./h))-1.
     return torch.cat([normalized, 2*(z-lo)/(hi-lo)-1], -1).masked_fill(z <= 0, 2.)
+
+
+def relative_pair(pair, k=4, min_span=.4):
+    """Normalize common class confusion across a camera clip, keeping ground mass.
+
+    Only for the probe. Without distinct endpoints, abstain from the correction.
+    """
+    if pair.ndim != 4 or pair.size(1) != 2 or k < 1 or not 0. < min_span <= 1.:
+        raise ValueError('Expected two channels and a positive range threshold')
+    mass = pair.sum(1)
+    ratio = pair[:, 1]/mass.clamp_min(1.e-8)
+    if ratio.numel() < 2*k:
+        return pair, ratio.new_tensor(False, dtype=torch.bool)
+    lo = ratio.masked_fill(mass < .5, 2.).flatten().kthvalue(k).values
+    hi = -(-ratio).masked_fill(mass < .5, 2.).flatten().kthvalue(k).values
+    use = (hi-lo) >= min_span
+    walk = mass*((ratio-lo)/(hi-lo).clamp_min(min_span)).clamp(0., 1.)
+    return torch.where(use, torch.stack((mass-walk, walk), 1), pair), use

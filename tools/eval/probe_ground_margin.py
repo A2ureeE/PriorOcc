@@ -41,7 +41,7 @@ def votes(seed, p, q, layout):
 
 
 @torch.no_grad()
-def collect(nets, ids, case, observe=votes):
+def collect(nets, ids, case, observe=votes, input_transform=None):
     layout = dict(bend=g.bend, junction=g.junction, median=g.median, transverse=m.span.transverse)[case]
     values, heights = [], []
     def split(seed, p, q):
@@ -50,7 +50,7 @@ def collect(nets, ids, case, observe=votes):
         heights.append(inferred)
         return m.span.probe.split(p, q, 'directional')
     data = s.prepare(ids, 'subcell-balanced-lean', 'clean', perturbed=True, dense=True,
-                     volume=True, layout=layout, split_override=split)
+                     volume=True, layout=layout, split_override=split, input_transform=input_transform)
     truth = data.target[:, 1]
     labels, margins, hist = [], [], []
     for net in nets:

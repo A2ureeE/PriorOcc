@@ -139,12 +139,20 @@ def fit(data, seed, mode='history', steps=1600, width=24):
     for step in range(1, steps+1):
         idx = torch.cat([pool[torch.randint(len(pool), (512//len(pools),))] for pool in pools])
         x, label = features[idx], pos[idx]
-        if mode == 'exchange':
+        if mode in ('exchange', 'confusion'):
             # Invert both class channels in every view and the corresponding
             # 3D label. The local fraction is invariant under this exchange.
             swap = torch.rand(len(idx)) < .5
             x[swap] = x[swap].reshape(-1, 3, 2, 9).flip(2).flatten(1)
             label = label ^ swap
+        if mode == 'confusion':
+            # Draw one signed probability transfer per training site. Keep
+            # the same transfer for all neighbour cells and history frames.
+            z = x.reshape(-1, 3, 2, 9)
+            beta = .8*torch.rand(len(idx), 1, 1)-.4
+            shift = beta.relu()*z[:, :, 1]-(-beta).relu()*z[:, :, 0]
+            z[:, :, 0] += shift
+            z[:, :, 1] -= shift
         logits = net(x).flatten()
         loss = F.binary_cross_entropy_with_logits(logits, label.float())
         net.zero_grad()

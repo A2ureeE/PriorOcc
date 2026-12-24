@@ -153,6 +153,7 @@ def test_next_query_has_no_test_labels_and_camera_mask_only_affects_counts():
     settings = real.calibrate(data, rows['original'])
     tuned = real.predictions(inputs, logits, pair, depth, GRID, models, settings)
     assert tuned['aligned_joint'].flatten().tolist() == [13, 7]
+    assert torch.equal(tuned['exchange_relative'], outputs['original'])
     features, labels, fractions = next(real.collect_train(inputs, pair, truth, mask, GRID))
     assert features.shape == (1, 54) and labels.item() and fractions.item() == 1.
     empty = real.evaluate(truth, torch.zeros_like(mask), outputs)
@@ -199,3 +200,31 @@ def test_history_information_partitions_and_unchanged_depth():
     assert audit.cal.feasible([0, 1, 0, 0, 0, 0, 0], False)
     assert not audit.cal.feasible([0, 1, 0, 0, 0, 0, 0], True)
     assert not audit.cal.feasible([0, 0, 0, 10, 10, 1, -1], True)
+
+
+def test_clip_normalization_preserves_ground_mass_and_removes_global_confusion():
+    stress = SimpleNamespace(**runpy.run_path(str(Path(__file__).resolve().parents[1] /
+                                                   'tools/eval/stress_ground_history.py')))
+    ramp = torch.linspace(0., 1., 17).reshape(1, 1, 17).expand(3, 5, 17)
+    pair = torch.stack((1-ramp, ramp), 1)*.8
+    pair[:, :, 0] *= .25
+    for beta in (.2, -.2, .5):
+        mixed = stress.transfer(pair, beta)
+        torch.testing.assert_close(mixed.sum(1), pair.sum(1))
+        fixed, used = cam.relative_pair(mixed)
+        assert used
+        torch.testing.assert_close(fixed, pair)
+        torch.testing.assert_close(fixed.sum(1), mixed.sum(1))
+    varying = stress.transfer(pair, 'left')
+    assert not torch.allclose(cam.relative_pair(varying)[0], pair)
+
+
+def test_constant_or_missing_class_has_no_supported_pair():
+    pair = torch.zeros(3, 2, 4, 8)
+    for v in (0., .2, 1.):
+        pair[:, 0] = v
+        unchanged, used = cam.relative_pair(pair)
+        assert not used
+        torch.testing.assert_close(unchanged, pair)
+    with pytest.raises(ValueError):
+        cam.relative_pair(pair[:, :1])
