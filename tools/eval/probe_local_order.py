@@ -52,12 +52,13 @@ def oriented_objects(seed, varied):
         yield cls, w, h, length, front, center, cos(yaw), sin(yaw)
 
 
-def render(seed, reverse=False, varied=False, instances=False, boxes=None):
+def render(seed, reverse=False, varied=False, instances=False, boxes=None, layout=None):
     """First visible surface of boxes, road and distant wall."""
     ground = 1.6 / Y
     mask = (ground > 0) & (ground < 39)
     z = torch.where(mask, ground, 39.)
-    label = torch.where(mask, torch.where((X*z).abs() < 5, 11, 13), 15)
+    road = (X*z).abs() < 5 if layout is None else layout(seed, X*z, z)
+    label = torch.where(mask, torch.where(road, 11, 13), 15)
     boxes = list(oriented_objects(seed, varied) if boxes is None else boxes)
     if instances:
         # Match volume_targets' far-to-near box IDs without changing z-buffer ties.
@@ -116,8 +117,8 @@ def pixel_split(seed):
     return part < 20, (part >= 20) & (part < 40), part >= 40
 
 
-def scene(seed, reverse=False, varied=False):
-    z, label = render(seed, reverse, varied)
+def scene(seed, reverse=False, varied=False, layout=None):
+    z, label = render(seed, reverse, varied, layout=layout)
     bins = ((z - 1.) / .5).floor().long()
     dep, sem, test = pixel_split(seed)
     p = histogram(CELL[dep], bins[dep], D) / 20

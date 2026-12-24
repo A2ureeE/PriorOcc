@@ -201,9 +201,20 @@ class PriorOcc4DLite(BEVDepth4DOCC):
             logits = self._decode(bev, motion, audit=audit)
         else:
             logits = self._decode(bev, motion)
+        policy = getattr(self, 'ground_policy', None)
         labels = [logits.argmax(-1).to(torch.uint8)]
+        if policy:
+            from ..model_utils.ray_coupling import compare_ground, ground_context
+            if self.training or not self.direct_prior or audit:
+                raise ValueError('Ground comparison requires intact evaluation priors')
+            odds = ground_context(motion[0][0][:, 11:14:2], policy)
+            labels[0] = compare_ground(logits, labels[0], odds)
         only_current = self.current_only or kwargs.get('current_only', False)
-        if not only_current:
+        if policy and not only_current:
+            for future, grid in self._forecast(bev, logits, motion, return_grid='static'):
+                original = future.argmax(-1).to(torch.uint8)
+                labels.append(compare_ground(future, original, odds, grid))
+        elif not only_current:
             for future in self._forecast(bev, logits, motion):
                 labels.append(future.argmax(-1).to(torch.uint8))
         result = torch.stack(labels + audit).cpu().numpy()

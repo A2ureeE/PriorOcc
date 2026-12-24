@@ -154,15 +154,35 @@ def paired(base, candidate):
 
 
 def paired_pool(base, candidate):
+    if base.get('pool_policy') != 'dense' or candidate.get('pool_policy') not in (
+            'compact', 'joint', 'bounded'):
+        raise ValueError('Use dense reference and one profiled candidate')
+    return paired_profile(base, candidate, 'pool_policy')
+
+
+def paired_ground(base, candidate):
+    if (base.get('ground_policy') != 'base' or candidate.get('ground_policy') not in (
+            'along', 'across', 'context', 'local', 'reverse')
+            or base.get('pool_policy') or candidate.get('pool_policy')):
+        raise ValueError('Use a plain base and one ground policy')
+    if not base.get('protected_digest') or base['protected_digest'] != candidate.get('protected_digest'):
+        raise ValueError('Missing digest or changed prediction outside road/sidewalk')
+    report = paired_profile(base, candidate, 'ground_policy')
+    for row in report['horizons']:
+        delta = row['class_delta']
+        if any(d not in (0, None) for i, d in enumerate(delta) if i not in (11, 13)):
+            raise ValueError('A protected class score changed')
+        row.update(road_delta=delta[11], sidewalk_delta=delta[13])
+    return dict(report, identical_outside_ground=True)
+
+
+def paired_profile(base, candidate, policy):
     """Check what changed in accuracy, output labels, latency and peak allocation."""
     for key in ('config', 'checkpoint', 'params', 'samples', 'anchors', 'current_only',
                 'dataset_size', 'forecast_history', 'horizons_sec', 'timed_samples', 'warmup',
                 'gpu', 'torch_version'):
         if key not in base or key not in candidate or base[key] != candidate[key]:
-            raise ValueError('Different pooling protocol: ' + key)
-    if base.get('pool_policy') != 'dense' or candidate.get('pool_policy') not in (
-            'compact', 'joint', 'bounded'):
-        raise ValueError('Use dense reference and one profiled candidate')
+            raise ValueError('Different profiling protocol: ' + key)
     if base['timed_samples'] <= 0 or base['warmup'] + base['timed_samples'] != base['samples']:
         raise ValueError('Incomplete timed sample set')
     if not all(row.get('prediction_digest') for row in (base, candidate)):
@@ -174,7 +194,7 @@ def paired_pool(base, candidate):
     identical = base['prediction_digest'] == candidate['prediction_digest']
     if identical and not np.array_equal(old, new, equal_nan=True):
         raise ValueError('Identical predictions scored differently')
-    result = dict(candidate=candidate['pool_policy'], full=full_run(base),
+    result = dict(candidate=candidate[policy], full=full_run(base),
                   identical_labels=identical, samples=base['samples'], horizons=[])
     for t, a, b in zip(horizons, old, new):
         delta = b - a
@@ -431,11 +451,12 @@ def compare(base, candidate, require_speed=True):
 
 
 if __name__ == '__main__':
-    if sys.argv[1:2] == ['--paired-pool']:
+    if sys.argv[1:2] in (['--paired-pool'], ['--paired-ground']):
         if len(sys.argv) != 4:
-            sys.exit('Use --paired-pool DENSE.json CANDIDATE.json')
+            sys.exit('Use ' + sys.argv[1] + ' BASE.json CANDIDATE.json')
         rows = [json.loads(Path(p).read_text()) for p in sys.argv[2:]]
-        print(json.dumps(paired_pool(*rows), indent=2))
+        compare = paired_ground if sys.argv[1] == '--paired-ground' else paired_pool
+        print(json.dumps(compare(*rows), indent=2))
         sys.exit(0)
     if sys.argv[1:2] == ['--paired-3d']:
         if len(sys.argv) != 4:

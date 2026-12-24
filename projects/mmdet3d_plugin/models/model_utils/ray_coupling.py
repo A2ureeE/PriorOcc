@@ -61,6 +61,54 @@ def ray_support(depth, assignment, sides=None, *, mode='bounded'):
     return ~drop
 
 
+def ground_odds(pair, window=21, width=None):
+    """Local road vs sidewalk log odds from projected 2D support [B,2,Y,X].
+
+    Equal unit pseudocounts give exactly zero correction with no evidence.
+    The input contains unscaled hits, not side codes or class-normalized maps.
+    """
+    width = window if width is None else width
+    if (pair.ndim != 4 or pair.size(1) != 2 or min(window, width) < 1
+            or window % 2 == 0 or width % 2 == 0):
+        raise ValueError('Expected two ground maps and an odd positive window')
+    # Two separable sums, with zero outside the BEV.
+    sums = F.avg_pool2d(pair.float(), (1, width), 1, (0, width//2), divisor_override=1)
+    sums = F.avg_pool2d(sums, (window, 1), 1, (window//2, 0), divisor_override=1)
+    return torch.log1p(sums[:, 0]) - torch.log1p(sums[:, 1])
+
+
+def ground_context(pair, policy, forward_x=True):
+    """nuScenes ego X is forward. The single-camera simulator uses forward Y."""
+    if policy == 'context':
+        return ground_odds(pair)
+    if policy == 'local':
+        return ground_odds(pair, 3)
+    if policy not in ('along', 'across', 'reverse'):
+        raise ValueError('Unknown ground policy')
+    along_x = forward_x != (policy == 'across')
+    result = ground_odds(pair, 7, 21) if along_x else ground_odds(pair, 21, 7)
+    return -result if policy == 'reverse' else result
+
+
+def ground_labels(labels, margin, odds):
+    """Reconsider only the 11/13 decision, leaving every other winner intact."""
+    ground = (labels == 11) | (labels == 13)
+    winner = 11 + 2 * ((margin.float() + odds) < 0).to(labels.dtype)
+    return torch.where(ground, winner, labels)
+
+
+def compare_ground(logits, labels, odds, grid=None):
+    """Apply projected evidence to ground winners without changing forecast inputs."""
+    if grid is not None:
+        # Use the forecast's static source map, never the vehicle tracks.
+        prior = F.grid_sample(odds[:, None], grid.float(), align_corners=False)[:, 0]
+        odds = prior.masked_fill((grid.abs() > 1).any(-1), 0.)
+    if odds.shape != (logits.size(0), logits.size(2), logits.size(1)):
+        raise ValueError('Ground evidence must be [B,Y,X] for [B,X,Y,Z,C] scores')
+    margin = logits[..., 11].float() - logits[..., 13].float()
+    return ground_labels(labels, margin, odds.transpose(1, 2).unsqueeze(-1))
+
+
 def surface_amplitude(prior):
     """Smooth square root for the classifier only. Empty stays zero."""
     return (prior.float().clamp_min(0) + 1e-4).sqrt() - .01

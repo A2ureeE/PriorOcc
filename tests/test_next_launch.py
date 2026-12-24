@@ -55,6 +55,21 @@ def test_pool_profile_modes_run_matching_checkpoints(launch, tmp_path, monkeypat
     assert '--warmup 0' not in launch('3d-pool-compact', '0', 'init.pth')
 
 
+def test_ground_comparisons_use_intact_balanced_model(launch, tmp_path, monkeypatch):
+    (tmp_path/'data/nuscenes/bevdetv2-nuscenes_infos_val.pkl').write_bytes(b'ok')
+    monkeypatch.setenv('NEXT_VARIANT', 'base')
+    launch('3d-ground-along', '8', 'init.pth', expected=1)
+    monkeypatch.setenv('NEXT_VARIANT', 'balanced')
+    for task in ('3d', 'eval'):
+        for policy in ('base', 'along', 'across', 'local', 'context', 'reverse'):
+            out = launch(f'{task}-ground-{policy}', '8', 'init.pth')
+            assert f'--ground-policy {policy} --profile --warmup 0' in out
+            assert ('--current-only' in out) == (task == '3d')
+            assert f'init_{task}-ground-{policy}_8.json' in out
+            assert '--voxel-audit' not in out
+    assert '--warmup 0' not in launch('3d-ground-along', '0', 'init.pth')
+
+
 def test_next_launch_once_and_fail_before_training(launch, tmp_path):
     assert 'tools/train.py' not in launch()
     assert 'tools/train.py' not in launch('train', reject='1', expected=9)

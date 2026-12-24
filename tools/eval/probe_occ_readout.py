@@ -61,7 +61,7 @@ def visible_targets(s, offset=(0., 0.), sample_seed=None):
     return ids, target[ids]
 
 
-def volume_targets(seed, offset, varied=False, instances=False):
+def volume_targets(seed, offset, varied=False, instances=False, layout=None):
     """Score all voxel centres inside the view, including occluded interiors.
 
     No held-out ray depths, predicted estimates or distance samples define
@@ -77,7 +77,8 @@ def volume_targets(seed, offset, varied=False, instances=False):
     x, y, z = x[mask], y[mask], z[mask]
     target = torch.full_like(ids, 17)
     owner = torch.zeros_like(ids) if instances else None
-    target[z == 0] = torch.where(x[z == 0].abs() < 5, 11, 13)
+    road = x[z == 0].abs() < 5 if layout is None else layout(seed, x[z == 0], y[z == 0])
+    target[z == 0] = torch.where(road, 11, 13)
     target[y >= 38.8] = 15
     boxes = sorted(sim.oriented_objects(seed, varied), key=lambda b: -b[4])
     for i, (label, w, h, length, front, centre, c, s) in enumerate(boxes, 1):
@@ -261,13 +262,14 @@ def train_order(seeds, perturbed):
 @torch.no_grad()
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
             dense=False, depth_filter=None, prior_filter=None, order_sign=1., joint_sides=False,
-            within_cell=None, surface_reader=None, input_transform=None, select_points=None):
+            within_cell=None, surface_reader=None, input_transform=None, select_points=None,
+            layout=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     points, context = frustum()
     features, columns, targets, heights = [], [], [], []
     joint = mode.endswith('-joint')
     for j, seed in enumerate(seeds):
-        s = sim.scene(seed, varied=noise == 'yaw')
+        s = sim.scene(seed, varied=noise == 'yaw', layout=layout)
         p, q = sim.inputs([s], noise)
         if input_transform is not None:
             p, q = input_transform(p, q)
@@ -279,7 +281,7 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
         if volume:
             if random_free:
                 raise ValueError('Volume labels do not use free sampling')
-            ids, labels = volume_targets(seed, offset, noise == 'yaw')
+            ids, labels = volume_targets(seed, offset, noise == 'yaw', layout=layout)
         else:
             ids, labels = visible_targets(s, offset, seed if random_free else None)
         if noise == 'shared':

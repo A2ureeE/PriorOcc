@@ -107,7 +107,7 @@ class EgoResidualPredictor(nn.Module):
 
     def forward(self, bev, logits, prior, past, current, bda, return_grid=False,
                 matches=None, temporal=None):
-        """Yield one horizon at a time to avoid stacking full BEV maps."""
+        """Optionally return class grids (True) or the static sampling grid ('static')."""
         batch, _, h, w = bev.shape
         # BEV is [B,C,Y,X], occupancy is [B,X,Y,Z,classes].
         if logits.shape[:3] != (batch, w, h):
@@ -161,7 +161,8 @@ class EgoResidualPredictor(nn.Module):
                     mobile = torch.where((mobile.abs() > 1).any(-1, keepdim=True),
                                          identity[:, None].to(mobile), mobile)
                 warped = warp_classes(source, grid, mobile, identity)
-                grid = mobile  # transport loss reads exactly these class grids
+                if return_grid != 'static':
+                    grid = mobile  # transport loss reads exactly these class grids
             # Add in Z,C layout to avoid reordering an entire 288-channel
             # warped volume before the addition on the track path.
             correction = self.expand(field[:, 2:])

@@ -33,6 +33,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.gradient_audit = None
         self.ray_sign = 1.
         self.prior_recovery = None  # Fixed-weight evaluation intervention only.
+        self.ground_policy = None  # Optional decision probe, never used during training.
         channels = self.img_view_transformer.out_channels
         self.passage = passage if self.direct_prior else None
         if surface_readout not in (None, 'root', 'balanced'):

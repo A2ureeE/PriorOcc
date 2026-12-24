@@ -93,6 +93,8 @@ case "$mode" in
     3d|3d-independent|3d-reverse|3d-local|3d-subcell|3d-center|3d-sgdm-off|3d-sgdm-shift|3d-flat-prior|\
     3d-recover-scene|3d-recover-local|eval-recover-scene|eval-recover-local|\
     3d-recover-source|eval-recover-source|\
+    3d-ground-base|3d-ground-along|3d-ground-across|3d-ground-context|3d-ground-local|3d-ground-reverse|\
+    eval-ground-base|eval-ground-along|eval-ground-across|eval-ground-context|eval-ground-local|eval-ground-reverse|\
     3d-pool-dense|3d-pool-compact|3d-pool-joint|3d-pool-bounded|\
     eval-pool-dense|eval-pool-compact|eval-pool-joint|eval-pool-bounded|\
     3d-reg-off|3d-reg-align|3d-reg-sharpen|3d-reg-spatial|3d-reg-regional|eval-reg-off|\
@@ -122,6 +124,10 @@ case "$mode" in
             3d-independent|3d-reverse|3d-local|3d-subcell|3d-center) args+=(--ray-control "${mode#3d-}") ;;
             3d-flat-prior|eval-flat-prior) args+=(--flat-prior) ;;
             3d-recover-*|eval-recover-*) args+=(--prior-recovery "${mode##*-}") ;;
+            3d-ground-*|eval-ground-*)
+                [[ "$suffix" == -balanced ]] || fail "Use NEXT_VARIANT=balanced"
+                args+=(--ground-policy "${mode##*-}" --profile)
+                if (( limit > 0 && limit <= 10 )); then args+=(--warmup 0); fi ;;
             3d-pool-*|eval-pool-*)
                 [[ "$suffix" =~ ^-(passage|balanced|returns|regions|links(-uniform)?)$ ]] || fail "Use a signed lean variant such as NEXT_VARIANT=balanced"
                 args+=(--pool-policy "${mode##*-}" --profile)

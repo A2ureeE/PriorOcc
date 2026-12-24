@@ -239,6 +239,16 @@ def test_next_detector_from_lifted_maps_to_all_losses_and_inference(
                 assert len(trial['occ_future']) == 4
                 torch.testing.assert_close(captured[0][:, 2:], captured[-1][:, 2:])
             model.prior_recovery = None
+            for policy in ('local', 'context', 'along', 'across', 'reverse'):
+                model.ground_policy = policy
+                trial = model.simple_test(None, None, img=inputs)
+                assert len(trial['occ_future']) == 4
+                for old, new in zip([result['occ_current'], *result['occ_future']],
+                                    [trial['occ_current'], *trial['occ_future']]):
+                    for a, b in zip(old, new):
+                        assert ((a == b) | (((a == 11) | (a == 13)) &
+                                            ((b == 11) | (b == 13)))).all()
+            model.ground_policy = None
             model.simple_test(None, None, img=inputs)
             torch.testing.assert_close(captured[0], captured[-1])
 
@@ -362,6 +372,13 @@ def test_shared_motion_learns_from_forecast_and_current_without_flow_labels():
     predictions = list(head(bev, logits, p, pose, pose, pose[:, :3, :3], return_grid=True,
                             matches=m, temporal=(context, change)))
     assert all(grid.shape == (2, 17, 25, 49, 2) for _, grid in predictions)
+    with torch.no_grad():
+        static = list(head(bev, logits, p, pose, pose, pose[:, :3, :3], return_grid='static',
+                           matches=m, temporal=(context, change)))
+        assert len(static) == len(predictions)
+        for (scores, grid), (original, _) in zip(static, predictions):
+            assert grid.shape == (2, 25, 49, 2)
+            torch.testing.assert_close(scores, original)
     current_loss = sum(feat.square().mean() for feat in features)
     loss = current_loss + sum(y.square().mean() for y, _ in predictions)
     loss.backward()
