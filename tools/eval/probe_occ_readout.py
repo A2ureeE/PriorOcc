@@ -263,7 +263,7 @@ def train_order(seeds, perturbed):
 def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=False, volume=False,
             dense=False, depth_filter=None, prior_filter=None, order_sign=1., joint_sides=False,
             within_cell=None, surface_reader=None, input_transform=None, select_points=None,
-            layout=None, split_override=None, clean_measurement=None):
+            layout=None, split_override=None, clean_measurement=None, lift_override=None):
     """Cache only immutable observations. Every fit starts with fresh weights."""
     if clean_measurement is not None and (not perturbed or clean_measurement not in ('depth', 'semantic', 'both')):
         raise ValueError('Expected a perturbation to remove')
@@ -322,13 +322,19 @@ def prepare(seeds, mode, noise, perturbed=False, order_net=None, random_free=Fal
             offsets = tuple(-value for value in offsets)
         if 'learned' in mode:
             assoc = sim.ray.ordered_split(p, q, order_net(torch.cat((p, q), dim=1)))
-        xyz = sim.ray.place_within_cell(origin, offsets) if mode.startswith('subcell') else origin
-        if 'independent' in mode:
-            assoc = None
-        passage = registration if mode in PASSAGE_MODES else None
-        feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode, passage=passage,
-                            offset=offset, joint_sides=joint_sides, surface_reader=surface_reader,
-                            select_points=select_points)
+        if lift_override is not None:
+            if mode != 'subcell-balanced-lean' or split_override is None or any((
+                    surface_reader, select_points, joint_sides)):
+                raise ValueError('Separate angular sites require the balanced sparse readout')
+            feat, column = lift_override(origin, p, q, context, assoc, offsets)
+        else:
+            xyz = sim.ray.place_within_cell(origin, offsets) if mode.startswith('subcell') else origin
+            if 'independent' in mode:
+                assoc = None
+            passage = registration if mode in PASSAGE_MODES else None
+            feat, column = lift(xyz, p, q, context, assoc, raw='raw' in mode, passage=passage,
+                                offset=offset, joint_sides=joint_sides, surface_reader=surface_reader,
+                                select_points=select_points)
         if mode == 'subcell-root-lean':
             feat[:, 2:] = sim.ray.surface_amplitude(feat[:, 2:])
         if not mode.endswith('-lean'):
