@@ -53,11 +53,11 @@ def oriented_objects(seed, varied):
 
 
 def render(seed, reverse=False, varied=False, instances=False, boxes=None, layout=None,
-           camera_height=1.6):
+           camera_height=1.6, wall=39.):
     """First visible surface of boxes, road and distant wall."""
     ground = camera_height / Y
-    mask = (ground > 0) & (ground < 39)
-    z = torch.where(mask, ground, 39.)
+    mask = (ground > 0) & (ground < wall)
+    z = torch.where(mask, ground, float(wall))
     road = (X*z).abs() < 5 if layout is None else layout(seed, X*z, z)
     label = torch.where(mask, torch.where(road, 11, 13), 15)
     boxes = list(oriented_objects(seed, varied) if boxes is None else boxes)

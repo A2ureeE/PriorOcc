@@ -46,7 +46,7 @@ def collect(nets, ids, case, observe=votes):
     values, heights = [], []
     def split(seed, p, q):
         obs, inferred = observe(seed, p, q, layout)
-        values.append(F.pad(obs, (1, 1, 1, 1)).permute(3, 2, 0, 1).reshape(-1, len(obs), 2))
+        values.append(F.pad(obs, (1, 1, 1, 1)).permute(3, 2, 0, 1).reshape(-1, len(obs), obs.size(1)))
         heights.append(inferred)
         return m.span.probe.split(p, q, 'directional')
     data = s.prepare(ids, 'subcell-balanced-lean', 'clean', perturbed=True, dense=True,
@@ -176,10 +176,11 @@ def matched(bend, edited, old, new):
     return np.stack([total, hit], -1).reshape(n, scenes, 2, 2)
 
 
-def comparison(test, case, base, new):
+def comparison(test, case, base, new, reference=None):
     record = test[case]
-    original = test['bend']['labels']
-    a, ca = metrics(record, record['labels'])
+    original = test['bend']['labels'] if reference is None else reference['bend']
+    old = record['labels'] if reference is None else reference[case]
+    a, ca = metrics(record, old)
     b, cb = metrics(record, new)
     stats = s.paired_metrics(a, b)
     keys = ['miou', 'road', 'sidewalk', 'pedestrian', 'geometry']
@@ -188,7 +189,7 @@ def comparison(test, case, base, new):
             stats[tag] = g.bench.paired_rate(ca[:, :, i], cb[:, :, i])
             keys.append(tag)
     if case in m.pair.CASES:
-        prev = matched(test['bend'], record, original, record['labels'])
+        prev = matched(test['bend'], record, original, old)
         cur = matched(test['bend'], record, base, new)
         for i, tag in enumerate(('visible_both', 'hidden_both')):
             stats[tag] = g.bench.paired_rate(prev[:, :, i], cur[:, :, i])
