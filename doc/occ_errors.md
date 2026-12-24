@@ -4,6 +4,8 @@
 
 复查[上一轮](class_ownership_study.md)的 directional 配对。沿用 48 个模拟训练场景和 64 个测试场景编号，重新训练 3 次轻量分类器。两种场景的逐场景混淆矩阵均与原存档完全一致。下文合计三个初始化的体素次数，同一真值会出现三次。没有测真实 SegFormer、nuScenes 或 4D。
 
+[后续三组实验](surface_span_study.md)检验了利用较远的同类证据恢复遮挡道路的收益，以及对行人、摩托车和窄带召回的影响。
+
 ## 按错误类型拆分
 
 [目标统计](../experiment_reports/occ_error_targets.csv)把真值非空的点分为正确、错成另一种非空类、漏成空白。另看[误报来源](../experiment_reports/occ_error_false_positives.csv)。一处道路错成人行道，同时算道路的一处错分和人行道的一处误报，计算错误总数时只计一次。
