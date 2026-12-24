@@ -52,9 +52,10 @@ def oriented_objects(seed, varied):
         yield cls, w, h, length, front, center, cos(yaw), sin(yaw)
 
 
-def render(seed, reverse=False, varied=False, instances=False, boxes=None, layout=None):
+def render(seed, reverse=False, varied=False, instances=False, boxes=None, layout=None,
+           camera_height=1.6):
     """First visible surface of boxes, road and distant wall."""
-    ground = 1.6 / Y
+    ground = camera_height / Y
     mask = (ground > 0) & (ground < 39)
     z = torch.where(mask, ground, 39.)
     road = (X*z).abs() < 5 if layout is None else layout(seed, X*z, z)
@@ -75,7 +76,7 @@ def render(seed, reverse=False, varied=False, instances=False, boxes=None, layou
                 return torch.minimum(t, v), torch.maximum(t, v)
             u0, u1 = slab(c*X+s, c*center+s*front, -.5*w, .5*w)
             v0, v1 = slab(c-s*X, c*front-s*center, 0., length)
-            y0, y1 = slab(Y, 1.6, -h, 0.)
+            y0, y1 = slab(Y, camera_height, -h, 0.)
             entry = torch.maximum(torch.maximum(u0, v0), y0)
             exit_z = torch.minimum(torch.minimum(u1, v1), y1)
             hit = (entry < z) & (entry < exit_z) & (entry > 1.)
@@ -84,7 +85,7 @@ def render(seed, reverse=False, varied=False, instances=False, boxes=None, layou
                 owner[hit] = ids[j]
             continue
         x1, x2 = (center - .5*w) / X, (center + .5*w) / X
-        y1, y2 = (1.6 - h) / Y, 1.6 / Y
+        y1, y2 = (camera_height - h) / Y, camera_height / Y
         entry = torch.maximum(torch.minimum(x1, x2), torch.minimum(y1, y2)).clamp_min(front)
         exit_z = torch.minimum(torch.maximum(x1, x2), torch.maximum(y1, y2)).clamp_max(front + length)
         hit = (entry < z) & (entry < exit_z)
