@@ -8,6 +8,8 @@ bash tools/run_4d_next.sh train
 
 **优先评估 3D。** 训练后用 `bash tools/run_4d_next.sh 3d` 评估原始验证集，统计当前帧 mIoU、二值占用、类别混淆、VRU 和边界。2D 语义与深度联合分配，同时用于当前帧 BEV、XYZ 分类和三帧历史匹配。4D 预测 0.5、1、1.5、2 秒。当前帧评测使用过去 1 秒图像，无需未来标签。详见[原理与可证伪实验](doc/joint_3d.md)。尚无 nuScenes 提分或 4090 实测结果。
 
+**研究交接**　[2026 年 12 月 25 日进展、验证边界与下一步实验](doc/priorocc_4d_handoff_2026-12-25.md)。
+
 **历史资料**　下文为归档架构及其结果。旧 [完整版](tools/run_4d_full.sh)、[P0](doc/priorocc_4d_lite.md)、[Prior](doc/priorocc_prior.md)、[Track](doc/priorocc_track.md) 和 [Guard](doc/priorocc_guards.md) 仅供复核。训练 Next 无需复现它们。
 
 **配套文档**
