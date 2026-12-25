@@ -79,12 +79,12 @@ if a.current_only:
     cfg.data.test.use_forecast_history = False
     cfg.data.test.expected_horizons = None
     a.forecast_history = False
-if a.row_control and (cfg.model.get('ground_lift') not in ('rows', 'clipped') or any((
+if a.row_control and (cfg.model.get('ground_lift') not in ('rows', 'clipped', 'bregman', 'coherent') or any((
         a.shift_prior, a.ray_control, a.height_control, a.voxel_control, a.no_direct_prior,
         a.ego_only, a.no_tracks, a.sgdm_control, a.reuse, a.verify_reuse, a.flat_prior,
         a.registration_control, a.anonymous_history, a.voxel_audit, a.legacy_on_2s,
         a.passage_control, a.prior_recovery, a.pool_policy, a.ground_policy))):
-    ap.error('Run a row control alone with depth-rows or footprint-clipped')
+    ap.error('Run a row control alone with depth-rows, footprint-clipped, footprint-bregman or footprint-coherent')
 if a.ray_control and (not a.current_only or a.no_direct_prior or a.ego_only):
     ap.error('Ray interventions require full current-frame evaluation with semantics')
 if a.pool_policy or a.ground_policy:

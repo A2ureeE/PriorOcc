@@ -129,6 +129,79 @@ def partition_projection(pair, rows, rays, support, *, conserve=True):
     return votes/(votes.sum(0)+.1)
 
 
+def bregman_partition_ground(pair, rows, *, scale=2.0, steps=6):
+    """Exact logit-space Bregman projection conserving row sums and cell marginals.
+
+    Solves for the unique per-cell scalar shift alpha such that
+        mean_r sigmoid(logit(p) + alpha + scale * d_r) == p,
+    keeping road + sidewalk mass constant in every subrow and keeping smooth
+    gradients everywhere (no hard-clipping saturation at 0 or 1).
+    """
+    n, c, h, w = pair.shape
+    if c != 2 or rows.shape != (n, 4, h, w):
+        raise ValueError('Expected two ground classes and four subrows per image cell')
+    pair = pair.float()
+    mass = pair.sum(1, True)
+    p = (sharpen_ground(pair)[:, 1:] / mass.clamp_min(1.e-8)).clamp(1.e-5, 1. - 1.e-5)
+    base = torch.logit(p)
+    r = rows.float()
+    delta = scale * (r - r.mean(1, True))
+    alpha = torch.zeros_like(base)
+    for _ in range(steps):
+        q = torch.sigmoid(base + alpha + delta)
+        err = q.mean(1, True) - p
+        deriv = (q * (1. - q)).mean(1, True).clamp_min(1.e-4)
+        alpha = alpha - (err / deriv).clamp(-4., 4.)
+    share = torch.sigmoid(base + alpha + delta)
+    walk = share * mass
+    return torch.stack((mass - walk, walk), 1).transpose(2, 3).flatten(2, 3)
+
+
+def bregman_projection(pair, rows, rays, support, *, scale=2.0, steps=6):
+    """Bilinear lookup on exact marginal-conserving Bregman subrow planes."""
+    planes = bregman_partition_ground(pair, rows, scale=scale, steps=steps)
+    hits = F.grid_sample(planes, rays[:, None, :, :2], align_corners=False).squeeze(2)
+    votes = (hits * support[:, None]).sum(0)
+    return votes / (votes.sum(0) + .1)
+
+
+def coherent_partition_projection(pair, rows, rays, support, *, tau=.005,
+                                  single_view_shrink=.85, scale=2.0, steps=6):
+    """Multi-view Empirical-Bayes coherence-gated Bregman subrow projection.
+
+    Uses the unbiased leave-one-view-out cross-view inner product of per-view
+    subrow shifts relative to sharp. Under independent zero-mean view noise the
+    expected numerator is identically zero, smoothly shrinking back to sharp.
+    """
+    base_planes = sharpen_ground(pair)
+    row_planes = bregman_partition_ground(pair, rows, scale=scale, steps=steps)
+    grid = rays[:, None, :, :2]
+    base_hits = F.grid_sample(base_planes, grid, align_corners=False).squeeze(2)
+    row_hits = F.grid_sample(row_planes, grid, align_corners=False).squeeze(2)
+    sup = support[:, None]
+    base_votes = (base_hits * sup).sum(0)
+    row_votes = (row_hits * sup).sum(0)
+    # Per-view ground weight and signed subrow shift (sidewalk - road density).
+    g = base_hits.sum(1)
+    w = support * g
+    d = (row_hits[:, 1] - row_hits[:, 0]) - (base_hits[:, 1] - base_hits[:, 0])
+    sum_w = w.sum(0)
+    sum_w2 = w.square().sum(0)
+    n_eff = sum_w.square() / sum_w2.clamp_min(1.e-8)
+    wd = support * d
+    sum_wd = wd.sum(0)
+    sum_w2d2 = wd.square().sum(0)
+    delta = d / g.clamp_min(1.e-6)
+    wd2 = (w * delta.square()).sum(0)
+    num = sum_wd.square() - sum_w2d2
+    den = (sum_w * wd2 - sum_w2d2).clamp_min(0.) + tau * sum_w.square()
+    agree = (num / den.clamp_min(1.e-12)).clamp(0., 1.)
+    blend = ((n_eff - 1.) / .5).clamp(0., 1.)
+    rho = blend * agree + (1. - blend) * single_view_shrink
+    votes = base_votes + rho[None] * (row_votes - base_votes)
+    return votes / (votes.sum(0) + .1)
+
+
 def plane_queries(xy1, inverse, extrinsic, intrinsics, post_rot, post_trans, size,
                   depth_range, cells, *, need_index=True):
     """Fold camera geometry, BEV unwarping and image affine into 3 x 3 maps.
@@ -169,7 +242,7 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
     """
     from .ground_history import depth_support
 
-    continuous = mode in ('partition', 'clipped')
+    continuous = mode in ('partition', 'clipped', 'bregman', 'coherent')
     if not continuous and mode not in ('absolute', 'relative', 'vertical', 'horizontal', 'rows',
                                        'relative_rows', 'sharp'):
         raise ValueError('Unknown ground lift')
@@ -205,7 +278,12 @@ def ground_maps(observations, geometry, frame_to_key, size, grid, shape, mode):
         support = depth_support(depth, rays)
         if continuous:
             rows = torch.cat([item[2][clip] for item in observations])
-            out = partition_projection(pair, rows, rays, support, conserve=mode == 'partition')
+            if mode == 'bregman':
+                out = bregman_projection(pair, rows, rays, support)
+            elif mode == 'coherent':
+                out = coherent_partition_projection(pair, rows, rays, support)
+            else:
+                out = partition_projection(pair, rows, rays, support, conserve=mode == 'partition')
             outputs.append(out.view(2, ny, nx))
             continue
         if mode in ('rows', 'relative_rows'):

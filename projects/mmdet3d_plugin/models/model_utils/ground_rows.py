@@ -132,3 +132,117 @@ def ground_margin(labels, gap, votes, road_gain, walk_gain):
     preference = preference - walk_gain*torch.log1p(100*votes[..., 1].float())
     candidate = torch.where(preference >= 0, 11, 13).to(labels)
     return torch.where(eligible, candidate, labels)
+
+
+def grouped_anisotropic_logits(hidden, weight, bias, rows=4, cols=4, col_classes=(6, 7)):
+    """Zero-parameter anisotropic factorization of a 17-class 1x1 classifier.
+
+    Ground classes (11, 13) produce `rows` vertical sub-row margins (sidewalk
+    minus road), while upright thin classes in `col_classes` produce `cols`
+    horizontal sub-column centered logits. Summing partial dot products
+    recovers the original 17 logits identically with zero extra parameters.
+    """
+    c_in = hidden.size(1)
+    if (rows <= 0 or cols <= 0 or c_in % rows or c_in % cols
+            or weight.shape != (17, c_in, 1, 1) or bias is None or bias.shape != (17,)):
+        raise ValueError('Expected a biased 17-way 1x1 classifier divisible by rows and cols')
+    col_set = set(col_classes)
+    if 11 in col_set or 13 in col_set or any(k < 0 or k >= 17 for k in col_set):
+        raise ValueError('col_classes must be non-ground class IDs in [0, 16]')
+    n, _, h, w = hidden.shape
+    # Ground vertical sub-row factorization (identical to grouped_logits).
+    selected = torch.stack((weight[11], weight[13]))
+    packed = selected.reshape(2, rows, -1, 1, 1).transpose(0, 1).flatten(0, 1)
+    partial = F.conv2d(hidden, packed, groups=rows).reshape(n, rows, 2, h, w).float()
+    road = partial[:, :, 0].sum(1, keepdim=True) + bias[11].float()
+    walk = partial[:, :, 1].sum(1, keepdim=True) + bias[13].float()
+    row_margin = rows * (partial[:, :, 1] - partial[:, :, 0]) + (bias[13].float() - bias[11].float())
+
+    # Upright class horizontal sub-column factorization.
+    col_list = list(col_classes)
+    col_logits = {}
+    col_scores = []
+    if col_list:
+        cw = weight[col_list]  # [K, C, 1, 1]
+        k = len(col_list)
+        c_packed = cw.reshape(k, cols, -1, 1, 1).transpose(0, 1).flatten(0, 1)
+        c_part = F.conv2d(hidden, c_packed, groups=cols).reshape(n, cols, k, h, w).float()
+        c_part = c_part.transpose(1, 2)  # [N, K, cols, H, W]
+        for idx, cls_id in enumerate(col_list):
+            col_logits[cls_id] = c_part[:, idx].sum(1, keepdim=True) + bias[cls_id].float()
+        raw_sub = cols * c_part + bias[col_list].float().view(1, k, 1, 1, 1)
+        col_scores = raw_sub - raw_sub.mean(2, keepdim=True)
+    else:
+        col_scores = hidden.new_zeros((n, 0, cols, h, w), dtype=torch.float32)
+
+    special = {11, 13, *col_set}
+    rest_ids = [i for i in range(17) if i not in special]
+    rest = F.conv2d(hidden, weight[rest_ids], bias[rest_ids])
+    rest_map = {cls_id: rest[:, j:j + 1] for j, cls_id in enumerate(rest_ids)}
+    pieces = []
+    for cls_id in range(17):
+        if cls_id == 11:
+            pieces.append(road.to(rest))
+        elif cls_id == 13:
+            pieces.append(walk.to(rest))
+        elif cls_id in col_logits:
+            pieces.append(col_logits[cls_id].to(rest))
+        else:
+            pieces.append(rest_map[cls_id])
+    return torch.cat(pieces, 1), row_margin, col_scores
+
+
+def col_targets(labels, cells, class_id, cols=4):
+    """Sub-column presence fraction for a single class from aligned 2D labels."""
+    n, ih, iw = labels.shape
+    h, w = cells
+    if ih % h or iw % (w * cols):
+        raise ValueError('Label grid is not divisible into the requested subcolumns')
+    valid = (labels >= 0) & (labels < 17)
+    hit = (labels == class_id).float()
+
+    def count(x):
+        return x.reshape(n, h, ih // h, w, cols, iw // (w * cols)).sum((2, 5)).permute(0, 3, 1, 2)
+
+    size = count(valid.float())
+    return count(hit) / size.clamp_min(1.), size
+
+
+def subcol_loss(col_contrast, labels, class_ids=(6, 7)):
+    """Centered Smooth L1 loss supervising within-cell horizontal sub-column contrast."""
+    if col_contrast.ndim != 5 or col_contrast.size(1) != len(class_ids):
+        raise ValueError('Expected [N, K, cols, H, W] matching class_ids')
+    cols = col_contrast.size(2)
+    cells = col_contrast.shape[-2:]
+    total = col_contrast.sum() * 0.
+    active_classes = 0
+    for j, cls_id in enumerate(class_ids):
+        frac, n = col_targets(labels, cells, cls_id, cols=cols)
+        present = n > 0
+        has_cls = frac.amax(1, keepdim=True) > 0
+        valid = present & has_cls & (present.sum(1, keepdim=True) > 1)
+        if not valid.any():
+            continue
+        # Center the target distribution across observed columns in [-1, 1]
+        mean = (frac * valid).sum(1, keepdim=True) / valid.sum(1, keepdim=True).clamp_min(1)
+        target = frac - mean
+        err = col_contrast[:, j].float() - target
+        offset = (err * valid).sum(1, keepdim=True) / valid.sum(1, keepdim=True).clamp_min(1)
+        loss = F.smooth_l1_loss(err, offset.expand_as(err), reduction='none')
+        total = total + (loss * valid).sum() / valid.sum().clamp_min(1)
+        active_classes += 1
+    return total / max(active_classes, 1)
+
+
+def subcol_offsets(col_contrast, temperature=2.0, max_shift=.375):
+    """Expected horizontal sub-cell offset in cell units from [N, K, cols, H, W].
+
+    Returns [N, K, H, W] bounded in [-max_shift, +max_shift]. Uniform/zero
+    contrast yields identically zero offset. Flipping columns negates output.
+    """
+    cols = col_contrast.size(2)
+    centers = (torch.arange(cols, device=col_contrast.device, dtype=torch.float32)
+               - (cols - 1) / 2.) / cols
+    pi = (col_contrast.float() * temperature).softmax(2)
+    offset = (pi * centers.view(1, 1, cols, 1, 1)).sum(2)
+    return offset.clamp(-max_shift, max_shift)

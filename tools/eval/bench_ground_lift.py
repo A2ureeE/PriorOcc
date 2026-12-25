@@ -50,13 +50,13 @@ def benchmark(device, repeats, include_head=False, thin=False, output=None):
         hidden = torch.randn(3, 6, 256, 16, 44, device=device)
         weight = torch.randn(17, 256, 1, 1, device=device)/16
         bias = torch.randn(17, device=device)
-    modes = ['sharp', 'rows', 'partition', 'clipped'] if thin else ['absolute', 'relative', 'rows']
+    modes = ['sharp', 'rows', 'partition', 'clipped', 'bregman', 'coherent'] if thin else ['absolute', 'relative', 'rows']
     records = {mode: [] for mode in modes}
     peaks = dict.fromkeys(modes, 0)
     rng = random.Random(251)
     for i in range(repeats+4):
         for mode in rng.sample(modes, len(modes)):
-            subrows = mode in ('rows', 'partition', 'clipped')
+            subrows = mode in ('rows', 'partition', 'clipped', 'bregman', 'coherent')
             sync()
             if device.type == 'cuda':
                 torch.cuda.reset_peak_memory_stats(device)
