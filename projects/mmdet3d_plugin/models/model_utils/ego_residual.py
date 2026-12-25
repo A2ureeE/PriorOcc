@@ -66,7 +66,8 @@ class EgoResidualPredictor(nn.Module):
     def __init__(self, channels=256, output_channels=288, hidden=64,
                  rank=16, steps=3, prior_classes=17,
                  cell_size=0.4, use_ego=True, track_gain=0., damped=False,
-                 class_history=True, step_seconds=1., semantic_context=False):
+                 class_history=True, step_seconds=1., semantic_context=False,
+                 full_res_advect=False):
         super().__init__()
         self.track_gain = track_gain
         self.damped = damped
@@ -76,6 +77,7 @@ class EgoResidualPredictor(nn.Module):
         self.cell_size = cell_size
         self.use_ego = use_ego
         self.semantic_context = semantic_context
+        self.full_res_advect = full_res_advect
         # FPN_LSS has twice the output channels before its final upsampling.
         input_dim = 2 * prior_classes + (2 * channels + 3 if semantic_context else channels)
         self.trunk = nn.Sequential(
@@ -121,14 +123,19 @@ class EgoResidualPredictor(nn.Module):
             torch.eye(2, 3, device=bev.device).unsqueeze(0),
             (1, 1, h, w), align_corners=False)
         key, history = prior[0], prior[-1]
-        offsets = None
+        offsets = vacated = None
         if self.track_gain:
-            from .semantic_tracks import destination_offsets, relative_logits, warp_classes
+            from .semantic_tracks import (destination_offsets, footprint_advection_fields,
+                                          relative_logits, warp_classes)
             source = (relative_logits(logits) if matches is None else
                       (logits - logits[..., -1:]).permute(0, 4, 3, 2, 1).contiguous())
-            offsets = destination_offsets(prior, grids, self.cell_size, self.track_gain,
-                                          self.damped, self.class_history,
-                                          step_seconds=self.step_seconds, matches=matches)
+            if self.full_res_advect and matches is not None:
+                offsets, vacated = footprint_advection_fields(
+                    matches, batch, 17, self.steps, h, w)
+            else:
+                offsets = destination_offsets(prior, grids, self.cell_size, self.track_gain,
+                                              self.damped, self.class_history,
+                                              step_seconds=self.step_seconds, matches=matches)
         else:
             source = logits.flatten(3).permute(0, 3, 2, 1).contiguous()
         fields = self._fields(bev, key, history, temporal).reshape(
@@ -161,6 +168,9 @@ class EgoResidualPredictor(nn.Module):
                     mobile = torch.where((mobile.abs() > 1).any(-1, keepdim=True),
                                          identity[:, None].to(mobile), mobile)
                 warped = warp_classes(source, grid, mobile, identity)
+                if vacated is not None:
+                    warped = torch.cat((warped[:, :, :17] - 8.0 * vacated[:, k, None].to(warped),
+                                        warped[:, :, 17:]), dim=2)
                 if return_grid != 'static':
                     grid = mobile  # transport loss reads exactly these class grids
             # Add in Z,C layout to avoid reordering an entire 288-channel

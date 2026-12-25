@@ -259,6 +259,11 @@ class LSSViewTransformer(BaseModule):
             from ..model_utils.semantic_footprint import pool_footprint
             if self.training and footprint == 'trim':
                 footprint = 'conditional'
+            if getattr(self, 'vertical_basis', False) and passage == 'signed':
+                bev_out, vertical = pool_footprint(
+                    coor, depth, feat, association, self.grid_config, passage,
+                    footprint, bev_pool_v2, return_vertical=True)
+                return torch.cat((bev_out, vertical.to(bev_out)), dim=1)
             return pool_footprint(coor, depth, feat, association, self.grid_config, passage,
                                   footprint, bev_pool_v2)
         side_weights = None
@@ -550,7 +555,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
     def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
                  height_strength=0., anonymous_height=False, all_height_classes=False,
                  order_from_prior=False, subcell=False, depth_target='pairs', ownership=None,
-                 footprint=None, **kwargs):
+                 footprint=None, vertical_basis=False, **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
         if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
             raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
@@ -563,9 +568,12 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
             raise ValueError('Class ownership requires matching subcell geometry')
         self.ownership = ownership
         if footprint is not None and (ownership != 'directional' or self.accelerate or
-                                      footprint not in ('conditional', 'mass', 'trim')):
-            raise ValueError('Footprints use live directional projection with conditional or mass priority')
+                                      footprint not in ('conditional', 'mass', 'trim', 'nucleus')):
+            raise ValueError('Footprints use live directional projection with conditional, mass, trim or nucleus priority')
         self.footprint = footprint
+        if vertical_basis and footprint is None:
+            raise ValueError('vertical_basis requires footprint pooling')
+        self.vertical_basis = vertical_basis
         if depth_target not in ('pairs', 'returns', 'regions') or (depth_target != 'pairs' and self.sid):
             raise ValueError('Surface histograms require uniformly spaced depth bins')
         self.depth_target = depth_target

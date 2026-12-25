@@ -6,7 +6,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
 case "${NEXT_VARIANT:-base}" in
     base) suffix="" ;;
-    ordered|directional|footprint|footprint-mass|footprint-fast|footprint-ground|footprint-clipped|footprint-bregman|footprint-coherent|ground-lift|depth-rows) suffix="-$NEXT_VARIANT" ;;
+    ordered|directional|footprint|footprint-mass|footprint-fast|footprint-nucleus|footprint-ground|footprint-clipped|footprint-bregman|footprint-coherent|kinematic|unified|ground-lift|depth-rows) suffix="-$NEXT_VARIANT" ;;
     split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance|root|balanced|returns|regions|links|links-uniform) suffix="-$NEXT_VARIANT" ;;
     *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
 esac
@@ -121,7 +121,7 @@ case "$mode" in
             require_file "${prefix}_val_forecast_2s.pkl"
             args=(--forecast-history --surface-metrics)
         fi
-        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|ordered|directional|footprint|footprint-mass|footprint-fast|footprint-ground|footprint-clipped|footprint-bregman|footprint-coherent|ground-lift|depth-rows|returns|regions|links(-uniform)?)$ ]]; then
+        if [[ "$suffix" =~ ^-(subcell-lean|passage|distance|root|balanced|ordered|directional|footprint|footprint-mass|footprint-fast|footprint-nucleus|footprint-ground|footprint-clipped|footprint-bregman|footprint-coherent|kinematic|unified|ground-lift|depth-rows|returns|regions|links(-uniform)?)$ ]]; then
             [[ "$mode" != voxel-* ]] || fail "This variant has no final XYZ correction"
         elif [[ "$mode" == 3d* || "$mode" == eval* ]]; then
             args+=(--voxel-audit)
@@ -134,10 +134,10 @@ case "$mode" in
                 args+=(--ray-control "${mode#3d-}") ;;
             3d-flat-prior|eval-flat-prior) args+=(--flat-prior) ;;
             3d-rows-*|eval-rows-*)
-                [[ "$suffix" == -depth-rows || "$suffix" == -footprint-clipped || "$suffix" == -footprint-bregman || "$suffix" == -footprint-coherent ]] || fail "Select depth-rows, footprint-clipped, footprint-bregman or footprint-coherent for row controls"
+                [[ "$suffix" == -depth-rows || "$suffix" == -footprint-clipped || "$suffix" == -footprint-bregman || "$suffix" == -footprint-coherent || "$suffix" == -unified ]] || fail "Select depth-rows, footprint-clipped, footprint-bregman, footprint-coherent or unified for row controls"
                 args+=(--row-control "${mode##*-}") ;;
             3d-recover-*|eval-recover-*)
-                [[ "$suffix" != -ground-lift && "$suffix" != -depth-rows && "$suffix" != -footprint-ground && "$suffix" != -footprint-clipped && "$suffix" != -footprint-bregman && "$suffix" != -footprint-coherent ]] || fail "Recovery and ground queries are separate experiments"
+                [[ "$suffix" != -ground-lift && "$suffix" != -depth-rows && "$suffix" != -footprint-ground && "$suffix" != -footprint-clipped && "$suffix" != -footprint-bregman && "$suffix" != -footprint-coherent && "$suffix" != -unified ]] || fail "Recovery and ground queries are separate experiments"
                 args+=(--prior-recovery "${mode##*-}") ;;
             3d-ground-*|eval-ground-*)
                 [[ "$suffix" == -balanced ]] || fail "Use NEXT_VARIANT=balanced"

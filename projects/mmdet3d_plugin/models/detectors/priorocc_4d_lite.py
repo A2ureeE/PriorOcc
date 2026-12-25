@@ -23,7 +23,7 @@ class PriorOcc4DLite(BEVDepth4DOCC):
                  hole_weight=0., free_weight=0.,
                  horizons_sec=(0.5, 1., 1.5, 2.),
                  future_loss_weights=(0.7, 0.6, 0.5, 0.4),
-                 forecast_hidden=58, **kwargs):
+                 forecast_hidden=58, full_res_advect=False, **kwargs):
         kwargs.pop('use_language_self_gating', None)
         kwargs.pop('language_self_gating', None)
         super().__init__(**kwargs)
@@ -63,7 +63,8 @@ class PriorOcc4DLite(BEVDepth4DOCC):
             prior_classes=self.semantic_injector.num_classes,
             cell_size=grid['x'][2], use_ego=use_ego, track_gain=track_gain,
             damped=damped, class_history=class_history,
-            semantic_context=self.semantic_context)
+            semantic_context=self.semantic_context,
+            full_res_advect=full_res_advect)
 
     def _encode(self, inputs, image_window=None):
         imgs, sensors, poses, intrinsics, rots, trans, bda, _ = self.prepare_inputs(inputs)

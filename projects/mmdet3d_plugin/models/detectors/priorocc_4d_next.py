@@ -7,7 +7,7 @@ from ..model_utils.voxel_contrast import height_contrast, reclassify, semantic_o
 from ..model_utils.prior_supervision import linked_surfaces, static_surface_loss, surface_ce
 from ..model_utils.ray_coupling import (boundary_objective, class_surface, conditional_logits,
                                         forecast_source, recover_prior, surface_amplitude)
-from ..model_utils.semantic_history import frame_geometry, SemanticTransport
+from ..model_utils.semantic_history import frame_geometry, KinematicTransport, SemanticTransport
 
 
 @DETECTORS.register_module()
@@ -19,10 +19,16 @@ class PriorOcc4DNext(PriorOcc4DLite):
     def __init__(self, track_gain=1., damped=False, forecast_hidden=48,
                  use_height_contrast=True, overlap_weight=.075, current_only=False,
                  protect_surface=True, prior_registration=None, passage=None, surface_readout=None,
-                 uniform_links=False, ground_lift=None, **kwargs):
+                 uniform_links=False, ground_lift=None,
+                 kinematic_transport=False, full_res_advect=False,
+                 vertical_basis=False, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
-                         forecast_hidden=forecast_hidden, **kwargs)
-        self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
+                         forecast_hidden=forecast_hidden,
+                         full_res_advect=full_res_advect, **kwargs)
+        self.kinematic_transport = kinematic_transport
+        self.vertical_basis = vertical_basis
+        transport_cls = KinematicTransport if kinematic_transport else SemanticTransport
+        self.transport = transport_cls(self.horizons_sec, self.forecaster.cell_size)
         self.use_height_contrast = use_height_contrast and self.direct_prior
         self.prior_registration = prior_registration
         self.overlap_weight = overlap_weight
@@ -60,6 +66,10 @@ class PriorOcc4DNext(PriorOcc4DLite):
             torch.nn.init.zeros_(self.ray_order.bias)
         self.semantic_bev = torch.nn.Conv2d(17, channels, 1, bias=False)
         torch.nn.init.zeros_(self.semantic_bev.weight)
+        self.vertical_bev = None
+        if self.vertical_basis:
+            self.vertical_bev = torch.nn.Conv2d(41, channels, 1, bias=False)
+            torch.nn.init.zeros_(self.vertical_bev.weight)
         # Zero start preserves the pretrained classifier. Keep the same
         # parameter layout for inference-time counterfactuals.
         self.xyz_gain = torch.nn.Parameter(torch.zeros(17), requires_grad=self.use_height_contrast)
@@ -86,9 +96,13 @@ class PriorOcc4DNext(PriorOcc4DLite):
                 view, sem_logits=seg, pool_semantics=True, ray_order=self.ray_order,
                 ray_sign=self.ray_sign, return_geometry=key and self.use_height_contrast, **opts)
             lifted, depth, points, association = projection[:4]
+            vertical = None
             if key and self.passage is not None:
-                # Keep passage out of the stream cache and out of class matches.
-                lifted, passage = lifted.split((vt.out_channels + 17, 17), 1)
+                # Keep passage and vertical basis out of the stream cache and class matches.
+                if self.vertical_basis:
+                    lifted, passage, vertical = lifted.split((vt.out_channels + 17, 17, 41), 1)
+                else:
+                    lifted, passage = lifted.split((vt.out_channels + 17, 17), 1)
             if key and self.prior_registration is not None:
                 # Height votes and the measured conditional image loss must
                 # use the very same distribution as both BEVPool terms.
@@ -107,7 +121,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
             lifted = (lifted, pair, depth)
             if self.use_ground_rows:
                 lifted += (rows,)
-        return lifted, depth, (raw, association, passage), evidence
+        raw_out = (raw, association, passage, vertical) if (key and self.vertical_basis) else (raw, association, passage)
+        return lifted, depth, raw_out, evidence
 
     def _semantic_residual(self, prior, passage, previous=None):
         if self.prior_recovery is not None:
@@ -148,7 +163,11 @@ class PriorOcc4DNext(PriorOcc4DLite):
                         camera[2] = camera[2].flip(1) if self.row_control == 'flip' else camera[2]*0.
                 observations.append(camera)
             if i == 0:
-                key_seg, assignment, passage = raw
+                if self.vertical_basis:
+                    key_seg, assignment, passage, key_vertical = raw
+                else:
+                    key_seg, assignment, passage = raw
+                    key_vertical = None
                 key_depth, key_evidence = depth, evidence
             else:
                 lifted = self.shift_feature(lifted, [frame_to_key[:, 0], frame_to_key[:, i]], bda)
@@ -178,6 +197,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
                                          'sharp' if self.row_control == 'sharp' else self.ground_lift)
                 current[:, 11:14:2] = ground.to(current)
             features[0] = features[0] + self._semantic_residual(current, passage, previous)
+            if self.vertical_basis and key_vertical is not None:
+                features[0] = features[0] + self.vertical_bev(key_vertical.to(features[0]))
         levels = self.img_bev_encoder_backbone(torch.cat(features, dim=1))
         bev, context = self.img_bev_encoder_neck(levels, return_context=True)
         if not self.direct_prior:
