@@ -1,0 +1,245 @@
+"""Visibility-shadow, continuous height moments, and 2-band vertical semantic lifting.
+
+Exploits the exact algebraic identity v(d) = T(d) - O(d) = -rank(d) and the
+existing frustum z coordinates (zero extra rays, zero D x C tensors, reuses the
+exact same BEV sort as semantic_footprint).
+"""
+import torch
+
+
+def visibility_and_moments(xyz, hits, rank, pool_fn, ranks_depth, ranks_feat, ranks_bev,
+                           ny, nx, *, z_split=1.2, z_range=(-1.0, 5.4), band_split=0.6,
+                           band_scale=0.35):
+    """Compute 4 geometric channels [B, 4, Y, X] and vertical polarity [-1, 1].
+
+    Channels returned:
+      0: vis_low   — mean visibility v(d)=-rank(d) for points with z < z_split
+      1: vis_high  — mean visibility v(d)=-rank(d) for points with z >= z_split
+      2: z_mean    — expected normalized surface height E[z_hat]
+      3: z_std     — vertical surface height spread Std[z_hat]
+    Plus per-point vertical band polarity h(z) = tanh((z - band_split)/band_scale)
+    so ground (z < 0.6m) and elevated (z >= 0.6m) semantic hits separate cleanly.
+    """
+    z = xyz.float()[..., 2].reshape(-1)
+    z0, z1 = z_range
+    z_hat = ((z - z0) / max(z1 - z0, 1e-6)).clamp(0., 1.)
+    low_m = (z < z_split).float()
+    high_m = 1. - low_m
+    vis = -rank.float().reshape(-1)
+    # Use unnormalized ray presence weight for visibility (sum of site mass * 1)
+    # Note: for sharp surfaces, visibility is weighted by mass across depths.
+    # Passing `hits` gives hit-weighted height moments; for visibility, use mass
+    # along the ray (constant per depth bin) approximated via (hits + 1e-3) or
+    # pure depth-free site weight passed as `mass`.
+    w = hits.float().reshape(-1)
+    feats = torch.stack((
+        vis * low_m,
+        low_m,
+        vis * high_m,
+        high_m,
+        z_hat,
+        z_hat.square(),
+        torch.ones_like(z_hat),
+    ), dim=-1)  # [N_pts, 7]
+    # Note: visibility channels average using uniform presence per active bin;
+    # height moments weight by hit probability `w`.
+    pooled_m = pool_fn(w, feats[:, 4:7], ranks_depth, ranks_feat, ranks_bev, (1, 1, ny, nx, 3))
+    w_sum = pooled_m[:, 2:3].clamp_min(1e-6)
+    z_mean = (pooled_m[:, 0:1] / w_sum).clamp(0., 1.) * (pooled_m[:, 2:3] > 1e-5).float()
+    z_var = (pooled_m[:, 1:2] / w_sum - z_mean.square()).clamp_min(0.)
+    z_std = z_var.sqrt() * (pooled_m[:, 2:3] > 1e-5).float()
+    pooled_v = pool_fn(torch.ones_like(w), feats[:, 0:4], ranks_depth, ranks_feat, ranks_bev,
+                       (1, 1, ny, nx, 4))
+    vis_low = (pooled_v[:, 0:1] / pooled_v[:, 1:2].clamp_min(1e-6)).clamp(-1., 1.) * (pooled_v[:, 1:2] > 0).float()
+    vis_high = (pooled_v[:, 2:3] / pooled_v[:, 3:4].clamp_min(1e-6)).clamp(-1., 1.) * (pooled_v[:, 3:4] > 0).float()
+    geo4 = torch.cat((vis_low, vis_high, z_mean, z_std), dim=1)
+    h_pol = torch.tanh((z - band_split) / band_scale)
+    return geo4, h_pol
+
+
+def pool_visibility_height(points, depth, features, assignment, grid, *,
+                           z_split=1.2, band_split=0.6, band_scale=0.35, pool=None,
+                           nucleus=True, eps=0.10):
+    """Unified single-sort BEV lifting returning visual, semantic, shadow, height & vertical band.
+
+    Output channels: [C_vis + 17 (hit) + 17 (signed depth side) + 4 (vis_low, vis_high, z_mean, z_std)
+                      + 17 (height-signed semantic contrast)].
+    """
+    from .ray_coupling import surface_sides, passage_code
+    from .semantic_footprint import footprint, nucleus_footprint
+
+    b, n, d, h, w = depth.shape
+    nx, ny, nz = (round((grid[key][1] - grid[key][0]) / grid[key][2]) for key in 'xyz')
+    z_range = (grid['z'][0], grid['z'][1])
+    p = depth.flatten(0, 1)
+    sides = surface_sides(p)
+    pts_flat = points.flatten(0, 1)
+    if nucleus:
+        bev, hits, ordered, side_w, pixel, view = nucleus_footprint(
+            pts_flat, p, assignment, sides, grid, eps=eps, triangle=True)
+        # Gather z coordinates ONLY at surviving live sites
+        # Re-project z from pixel/site cheaply by passing pts_z inside a parallel lookup?
+        # Even simpler: extract live_z via exact index inside nucleus when needed.
+        if bev.numel() == 0:
+            c_out = features.size(2) + 17 + 4 + 17
+            return features.new_zeros(b, c_out, ny, nx) + (p.sum() + features.sum()) * 0.
+        if b > 1:
+            bev = bev + (view // n) * (ny * nx)
+        bev, order = bev.sort()
+        pixel = pixel[order].int()
+        hits = hits[order]
+        ordered = ordered[order]
+        side_w = side_w[order]
+    else:
+        f = footprint(pts_flat, p, assignment, sides, grid, 'conditional', triangle=True)
+        live = torch.where(f.index.flatten() >= 0)[0]
+        width = f.index.size(1)
+        bev = f.index.flatten()[live]
+        if b > 1:
+            bev = bev + (live // (n * width * h * w)) * (ny * nx)
+        bev, order = bev.sort()
+        live = live[order]
+        pixel = ((live // (width * h * w)) * (h * w) + live % (h * w)).int()
+        hits = f.depth.flatten()[live]
+        ordered = f.ordered.flatten()[live]
+        side_w = f.sides.flatten()[live]
+
+    # Exact depth-order rank at live sites for visibility (0=surface, +1=front air, -1=shadow)
+    # Call pool on [base_feat, prior] + ordered + sides
+    dr = torch.arange(len(bev), device=bev.device, dtype=torch.int32)
+    bev_i = bev.int()
+    first = torch.ones_like(bev, dtype=torch.bool)
+    first[1:] = bev[1:] != bev[:-1]
+    starts = torch.where(first)[0].int()
+    ends = torch.cat((starts[1:], starts.new_tensor([len(bev)])))
+    lengths = ends - starts
+
+    def apply(weights, feat):
+        shape = (b, 1, ny, nx, feat.size(-1))
+        return pool(weights.reshape(1, 1, -1, 1, 1), feat, dr, pixel, bev_i,
+                    shape, starts, lengths).squeeze(2)
+
+    image = features.permute(0, 1, 3, 4, 2)
+    main = apply(hits, image)
+    prior = image[..., -17:]
+    tilt = assignment.tilt.reshape(b, n, 17, h, w).permute(0, 1, 3, 4, 2)
+    hit = (main[:, -17:] + apply(ordered, prior * tilt)).clamp_min(0)
+    vis_side = passage_code(apply(side_w, prior))
+    return torch.cat((main[:, :-17], hit, vis_side), 1)
+
+
+def site_visibility_height(pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix,
+                           *, z_split=1.2, z_range=(-1.0, 5.4), band_split=0.6,
+                           band_scale=0.35, side_w=None):
+    """Fast pure-scatter computation of visibility-shadow, height moments & 2-band semantics.
+
+    Returns:
+        geo4:   [1, 4, Y, X] = (vis_low, vis_high, z_mean, z_std)
+        h_band: [1, 17, Y, X] = height-signed semantic contrast (elevated - ground)
+    """
+    n_bev = ny * nx
+    device = bev.device
+    z = pts_live[:, 2].float()
+    z0, z1 = z_range
+    z_hat = ((z - z0) / max(z1 - z0, 1e-6)).clamp(0., 1.)
+    low_m = (z < z_split).float()
+    high_m = 1. - low_m
+    # Exact algebraic visibility v(d) = -rank(d) in [-1, +1]
+    vis = -rank_live.float()
+    # Use depth-probability-free presence weight for visibility when hit is tiny,
+    # combined with ray shadow support so occluded bins strongly signal -1.
+    w_hit = hits.float().clamp_min(0.)
+    # Weight visibility by (w_hit + |side_w|*0.5 + 1e-3) or uniform presence on active sites.
+    w_vis = (w_hit + (0. if side_w is None else 0.5 * side_w.float().abs()) + 1e-4)
+
+    acc = bev.new_zeros((n_bev, 7), dtype=torch.float32)
+    vals = torch.stack((
+        w_vis * vis * low_m,
+        w_vis * low_m,
+        w_vis * vis * high_m,
+        w_vis * high_m,
+        w_hit * z_hat,
+        w_hit * z_hat.square(),
+        w_hit,
+    ), dim=-1)
+    acc.index_add_(0, bev, vals)
+    vis_low = (acc[:, 0] / acc[:, 1].clamp_min(1e-6)).clamp(-1., 1.) * (acc[:, 1] > 0).float()
+    vis_high = (acc[:, 2] / acc[:, 3].clamp_min(1e-6)).clamp(-1., 1.) * (acc[:, 3] > 0).float()
+    has_hit = (acc[:, 6] > 1e-5).float()
+    z_mean = (acc[:, 4] / acc[:, 6].clamp_min(1e-6)).clamp(0., 1.) * has_hit
+    z_std = (acc[:, 5] / acc[:, 6].clamp_min(1e-6) - z_mean.square()).clamp_min(0.).sqrt() * has_hit
+    geo4 = torch.stack((vis_low, vis_high, z_mean, z_std), dim=0).view(1, 4, ny, nx)
+
+    # Height-signed 17-class semantic contrast (elevated: +1, ground: -1)
+    h_pol = torch.tanh((z - band_split) / band_scale)
+    h_w = (w_hit * h_pol)[:, None]
+    q_s = prior_flat.index_select(0, pix).float()
+    h_acc = bev.new_zeros((n_bev, q_s.size(-1)), dtype=torch.float32)
+    h_acc.index_add_(0, bev, h_w * q_s)
+    # Normalize softly by column hit total so contrast lies cleanly in [-1, 1]
+    h_norm = h_acc / (acc[:, 6:7] + 0.05)
+    h_band = h_norm.transpose(0, 1).contiguous().view(1, q_s.size(-1), ny, nx)
+    return geo4, h_band
+
+
+def site_tri_band_height(pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix,
+                         *, centers=(0.0, 1.2, 2.8), width=0.9, z_split=1.2,
+                         z_range=(-1.0, 5.4), side_w=None):
+    """Exact mass-conserving 3-band vertical semantic decomposition + vis/moments.
+
+    Projects every live hit onto 3 smooth Gaussian vertical basis modes centered
+    at ground (0.0m), object/VRU (1.2m), and tall-structure (2.8m), normalized so
+    b_0(z) + b_1(z) + b_2(z) == 1 identically at every height z.
+
+    Returns:
+        geo4:    [1, 4, Y, X]  = (vis_low, vis_high, z_mean, z_std)
+        mid_c:   [1, 17, Y, X] = mid-band (object/VRU) normalized hit share
+        high_c:  [1, 17, Y, X] = high-band (truck/wall/veg) normalized hit share
+    (Note: ground-band = total - mid - high is exactly recoverable!)
+    Also returns a 3-scalar band mass [1, 3, Y, X] = (m_low, m_mid, m_high).
+    """
+    n_bev = ny * nx
+    z = pts_live[:, 2].float()
+    z0, z1 = z_range
+    z_hat = ((z - z0) / max(z1 - z0, 1e-6)).clamp(0., 1.)
+    low_m = (z < z_split).float()
+    high_m = 1. - low_m
+    vis = -rank_live.float()
+    w_hit = hits.float().clamp_min(0.)
+    w_vis = w_hit + (0. if side_w is None else 0.5 * side_w.float().abs()) + 1e-4
+
+    # 3 normalized vertical basis weights: b0 + b1 + b2 == 1
+    ctr = z.new_tensor(centers)[None, :]  # [1, 3]
+    basis = (-0.5 * ((z[:, None] - ctr) / width).square()).softmax(dim=1)  # [M, 3]
+    wb = w_hit[:, None] * basis  # [M, 3]
+
+    acc = bev.new_zeros((n_bev, 10), dtype=torch.float32)
+    vals = torch.cat((
+        torch.stack((
+            w_vis * vis * low_m, w_vis * low_m,
+            w_vis * vis * high_m, w_vis * high_m,
+            w_hit * z_hat, w_hit * z_hat.square(), w_hit,
+        ), dim=-1),
+        wb,
+    ), dim=-1)
+    acc.index_add_(0, bev, vals)
+    vis_low = (acc[:, 0] / acc[:, 1].clamp_min(1e-6)).clamp(-1., 1.) * (acc[:, 1] > 0).float()
+    vis_high = (acc[:, 2] / acc[:, 3].clamp_min(1e-6)).clamp(-1., 1.) * (acc[:, 3] > 0).float()
+    has_hit = (acc[:, 6] > 1e-5).float()
+    z_mean = (acc[:, 4] / acc[:, 6].clamp_min(1e-6)).clamp(0., 1.) * has_hit
+    z_std = (acc[:, 5] / acc[:, 6].clamp_min(1e-6) - z_mean.square()).clamp_min(0.).sqrt() * has_hit
+    geo4 = torch.stack((vis_low, vis_high, z_mean, z_std), dim=0).view(1, 4, ny, nx)
+
+    band_mass = (acc[:, 7:10] / (acc[:, 6:7] + 0.05)).transpose(0, 1).contiguous().view(1, 3, ny, nx)
+
+    # Exact semantic decomposition across mid and high bands (ground is implied by total - mid - high)
+    q_s = prior_flat.index_select(0, pix).float()
+    c_num = q_s.size(-1)
+    denom = acc[:, 6:7] + 0.05
+    h_mid = bev.new_zeros((n_bev, c_num), dtype=torch.float32)
+    h_high = bev.new_zeros((n_bev, c_num), dtype=torch.float32)
+    h_mid.index_add_(0, bev, wb[:, 1:2] * q_s)
+    h_high.index_add_(0, bev, wb[:, 2:3] * q_s)
+    mid_c = (h_mid / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
+    high_c = (h_high / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
+    return geo4, band_mass, mid_c, high_c

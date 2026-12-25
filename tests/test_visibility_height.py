@@ -1,0 +1,97 @@
+"""Unit tests for Pillar 3: visibility-shadow, height moments, and 3-band vertical basis."""
+import importlib
+from pathlib import Path
+import sys
+import types
+
+import pytest
+import torch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+pkg = types.ModuleType('_vh_test')
+pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
+sys.modules[pkg.__name__] = pkg
+vh = importlib.import_module('_vh_test.visibility_height')
+
+
+def test_tri_band_partition_of_unity_and_band_ordering():
+    z = torch.linspace(-1.0, 5.4, 65)
+    ctr = z.new_tensor([0.0, 1.2, 2.8])[None, :]
+    basis = (-0.5 * ((z[:, None] - ctr) / 0.9).square()).softmax(dim=1)
+    # Exact partition of unity b0 + b1 + b2 == 1 at every height
+    torch.testing.assert_close(basis.sum(dim=1), torch.ones_like(z), atol=1e-6, rtol=1e-6)
+    # Dominant mode matches expected physical height bands
+    assert basis[(z - 0.0).abs().argmin()].argmax() == 0  # ground
+    assert basis[(z - 1.2).abs().argmin()].argmax() == 1  # object/VRU
+    assert basis[(z - 2.8).abs().argmin()].argmax() == 2  # tall structure
+
+
+def test_visibility_and_height_moments_exactness():
+    ny, nx = 4, 4
+    # Pillar 0: single hit at z=2.2m (normalized: (2.2 - (-1.0)) / 6.4 = 0.5)
+    # Pillar 5: two equal hits at z=0.6m and z=3.8m -> mean=(0.25+0.75)/2=0.5, std=0.25
+    # Pillar 6: occluded low (rank=+1 -> vis=-1) and visible high (rank=-1 -> vis=+1)
+    pts = torch.tensor([
+        [0., 0., 2.2],
+        [0., 0., 0.6],
+        [0., 0., 3.8],
+        [0., 0., 0.3],
+        [0., 0., 3.0],
+    ])
+    hits = torch.tensor([1.0, 0.5, 0.5, 0.5, 0.5])
+    rank = torch.tensor([0.0, 0.0, 0.0, 1.0, -1.0])
+    bev = torch.tensor([0, 5, 5, 6, 6], dtype=torch.long)
+    prior_flat = torch.zeros(5, 17)
+    prior_flat[0, 4] = 1.0
+    prior_flat[1, 11] = 1.0
+    prior_flat[2, 16] = 1.0
+    prior_flat[3, 11] = 1.0
+    prior_flat[4, 15] = 1.0
+    pix = torch.arange(5, dtype=torch.long)
+
+    geo4, bmass, mid_c, high_c = vh.site_tri_band_height(
+        pts, hits, rank, bev, ny, nx, prior_flat, pix)
+    assert geo4.shape == (1, 4, ny, nx)
+    assert bmass.shape == (1, 3, ny, nx)
+    assert mid_c.shape == (1, 17, ny, nx) and high_c.shape == (1, 17, ny, nx)
+    assert (geo4[:, :2].abs() <= 1.0 + 1e-6).all()
+
+    g = geo4[0].reshape(4, -1)
+    # Pillar 0: z_mean=0.5, z_std=0.0
+    torch.testing.assert_close(g[2, 0], torch.tensor(0.5), atol=1e-5, rtol=0)
+    torch.testing.assert_close(g[3, 0], torch.tensor(0.0), atol=1e-5, rtol=0)
+    # Pillar 5: z_mean=0.5, z_std=0.25
+    torch.testing.assert_close(g[2, 5], torch.tensor(0.5), atol=1e-5, rtol=0)
+    torch.testing.assert_close(g[3, 5], torch.tensor(0.25), atol=1e-4, rtol=0)
+    # Pillar 6: vis_low = -1, vis_high = +1
+    torch.testing.assert_close(g[0, 6], torch.tensor(-1.0), atol=1e-5, rtol=0)
+    torch.testing.assert_close(g[1, 6], torch.tensor(1.0), atol=1e-5, rtol=0)
+    # Band mass sum == hit_total / (hit_total + 0.05)
+    bm_sum = bmass[0].reshape(3, -1).sum(0)
+    torch.testing.assert_close(bm_sum[0], torch.tensor(1.0 / 1.05), atol=1e-5, rtol=0)
+    torch.testing.assert_close(bm_sum[5], torch.tensor(1.0 / 1.05), atol=1e-5, rtol=0)
+    # Empty pillar stays exactly zero
+    assert g[:, 1].abs().max() == 0.0
+
+
+def test_site_visibility_height_and_tri_band_empty_and_grads():
+    ny, nx = 4, 4
+    pts = torch.tensor([[0., 0., 0.1], [0., 0., 2.9]])
+    hits = torch.tensor([0.6, 0.4], requires_grad=True)
+    rank = torch.tensor([-0.5, 0.5])
+    bev = torch.tensor([3, 3], dtype=torch.long)
+    prior_flat = torch.rand(2, 17).softmax(1).requires_grad_()
+    pix = torch.tensor([0, 1], dtype=torch.long)
+
+    geo4, h_band = vh.site_visibility_height(pts, hits, rank, bev, ny, nx, prior_flat, pix)
+    (geo4.sum() + h_band.sum()).backward()
+    assert torch.isfinite(hits.grad).all() and torch.isfinite(prior_flat.grad).all()
+
+    # Empty tensors must produce clean zero outputs with no NaN
+    e_pts = torch.zeros(0, 3)
+    e_f = torch.zeros(0)
+    e_l = torch.zeros(0, dtype=torch.long)
+    g_e, bm_e, mc_e, hc_e = vh.site_tri_band_height(e_pts, e_f, e_f, e_l, ny, nx, prior_flat.detach(), e_l)
+    for t in (g_e, bm_e, mc_e, hc_e):
+        assert torch.isfinite(t).all() and t.abs().max() == 0.0
