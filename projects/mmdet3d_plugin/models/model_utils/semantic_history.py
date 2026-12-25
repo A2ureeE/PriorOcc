@@ -72,6 +72,185 @@ class Tracks(NamedTuple):
         return self.support.amax(-1)
 
 
+class KinematicTracks(NamedTuple):
+    xy: torch.Tensor            # [BC,K,2] discrete query addresses
+    centres: torch.Tensor       # [BC,K,2] continuous semantic centres
+    history: torch.Tensor       # [BC,K,2,2] displacements from the two past frames
+    support: torch.Tensor       # [BC,K,2] calibrated matching probabilities
+    future: torch.Tensor        # [BC,T,K,2] per-time destination minus query
+    radius: torch.Tensor        # [BC,K] local semantic footprint radius (cells)
+
+    @property
+    def confidence(self):
+        return self.support.amax(-1)
+
+
+def _local_radius(maps, centres, min_sigma=.9, max_sigma=3.0):
+    """Estimate each peak's local spatial footprint sigma from a 5x5 mass window."""
+    _, _, h, w = maps.shape
+    rng = torch.arange(-2, 3, device=centres.device, dtype=centres.dtype)
+    oy, ox = torch.meshgrid(rng, rng, indexing='ij')
+    offsets = torch.stack((ox.flatten(), oy.flatten()), -1)  # [25, 2]
+    r2 = offsets.square().sum(-1)  # [25]
+    grid = centres[:, :, None] + offsets
+    grid = (grid + .5) * centres.new_tensor([2. / w, 2. / h]) - 1.
+    mass = F.grid_sample(maps, grid, align_corners=False)[:, 0].clamp_min(0.)
+    total = mass.sum(-1).clamp_min(1e-6)
+    var = 0.5 * (mass * r2).sum(-1) / total
+    return var.clamp_min(min_sigma ** 2).sqrt().clamp(min_sigma, max_sigma)
+
+
+def _bilinear_persistence(maps, centres):
+    """Exact sub-cell bilinear persistence score without 3x3 dilation."""
+    _, _, h, w = maps.shape
+    grid = ((centres + .5) * centres.new_tensor([2. / w, 2. / h]) - 1.).unsqueeze(2)
+    return F.grid_sample(maps, grid, align_corners=False)[:, 0, :, 0]
+
+
+_continuous_persistence = _bilinear_persistence
+
+
+class KinematicTransport(nn.Module):
+    """Triplet-consistent kinematic Sinkhorn transport with adaptive footprints.
+
+    Upgrades SemanticTransport with:
+      1. Differentiable 3-frame midpoint visibility & velocity-agreement messages
+         (gracefully falling back when the intermediate frame t-0.5s is missing).
+      2. Continuous sub-cell local-max persistence & calibrated stationary gate,
+         eliminating lifting-jitter drift on parked objects.
+      3. Per-peak local footprint radius estimation (zero extra parameters) for
+         full-resolution semi-Lagrangian advection without 4x coarse-grid blur.
+    """
+
+    def __init__(self, horizons, cell_size, count=32, use_triplet=True):
+        super().__init__()
+        self.count = count
+        self.cell_size = cell_size
+        self.use_triplet = use_triplet
+        self.register_buffer('times', torch.tensor(horizons).float(), persistent=False)
+        self.association = nn.Sequential(nn.Linear(7, 16), nn.SiLU(), nn.Linear(16, 1))
+        self.unmatched = nn.Parameter(torch.zeros(()))
+        self.log_speed_scale = nn.Parameter(torch.zeros(()))
+        self.triplet_gain = nn.Parameter(torch.tensor(1.5))
+        self.vel_agree_gain = nn.Parameter(torch.tensor(0.25))
+        self.move_slope = nn.Parameter(torch.tensor(2.5))
+        self.move_thresh = nn.Parameter(torch.tensor(2.8))
+        self.persist_penalty = nn.Parameter(torch.tensor(1.2))
+        self.token = nn.Sequential(nn.Linear(26, 32), nn.SiLU())
+        self.decode = nn.Sequential(nn.Linear(64, 32), nn.SiLU(), nn.Linear(32, 6))
+        self.history_gate = nn.Sequential(nn.Conv2d(6, 12, 1), nn.SiLU(), nn.Conv2d(12, 2, 1))
+        for head in (self.association, self.decode, self.history_gate):
+            nn.init.zeros_(head[-1].weight)
+            nn.init.zeros_(head[-1].bias)
+
+    def _pair(self, query, reference, lag, *, mid_maps=None, mid_present=None,
+              prior_motion=None, prior_support=None):
+        a, xy, start, feature, semantic, _ = query
+        b, _, end, past, previous, maps = reference
+        similarity = torch.bmm(feature, past.transpose(1, 2)).clamp(-1, 1)
+        overlap = torch.bmm(semantic, previous.transpose(1, 2)).clamp(0, 1)
+        delta = start[:, :, None] - end[:, None]  # [BC, K, K, 2]
+        distance2 = delta.square().sum(-1) * (self.cell_size / lag) ** 2
+        strength = a[:, :, None] * b[:, None, :]
+        bias = torch.stack((similarity, overlap, a[:, :, None].expand_as(strength),
+                            b[:, None].expand_as(strength), distance2.log1p(),
+                            strength, torch.full_like(strength, lag)), -1)
+        cost = torch.log1p(distance2 * (-2 * self.log_speed_scale).clamp(-10, 10).exp())
+        score = (strength.clamp_min(1e-12).log() + similarity * feature.size(-1) ** .5
+                 + self.association(bias).squeeze(-1) - cost)
+        if self.use_triplet and mid_maps is not None and mid_present is not None:
+            # 3-frame midpoint check on t-0.5s evidence map (gated off if occluded).
+            _, _, h, w = mid_maps.shape
+            mid_pt = 0.5 * (start[:, :, None] + end[:, None])
+            grid = (mid_pt + .5) * start.new_tensor([2. / w, 2. / h]) - 1.
+            mid_ev = F.grid_sample(mid_maps, grid, align_corners=False)[:, 0]  # [BC, K, K]
+            mid_bonus = self.triplet_gain.clamp(0., 5.) * (mid_ev - 0.15) * mid_present[:, None, None]
+            score = score + mid_bonus
+            if prior_motion is not None and prior_support is not None:
+                # Velocity agreement between (t<-t-1) and candidate (t<-t-2).
+                pred_d2 = 2.0 * prior_motion[:, :, None]
+                vel_err2 = (delta - pred_d2).square().sum(-1)
+                w_prior = (prior_support[:, :, None] * mid_present[:, None, None]).clamp(0., 1.)
+                score = score - self.vel_agree_gain.clamp(0., 2.) * w_prior * vel_err2.clamp_max(25.)
+        score = score.masked_fill(strength <= 0, -1e4)
+        null = self.unmatched.expand(*score.shape[:2], 1)
+        row = torch.cat((score, null), -1).softmax(-1)[..., :-1]
+        col = torch.cat((score, null.transpose(1, 2)), 1).softmax(1)[:, :-1]
+        mutual = row * col
+        total = mutual.sum(-1)
+        contribution = mutual.square()
+        mass = contribution.sum(-1)
+        support = mass / total.clamp_min(1e-8)
+        posterior = contribution / mass.clamp_min(1e-16)[..., None]
+        motion = (delta * posterior[..., None]).sum(2)
+        # Exact sub-cell bilinear persistence avoids 3x3 dilation suppressing slow motion.
+        identity = _bilinear_persistence(maps, start)
+        matched = (posterior * b[:, None]).sum(-1)
+        ratio = (identity / matched.clamp_min(1e-6)).clamp(0., 1.)
+        persistence = torch.where(matched > 0, ratio, torch.ones_like(ratio))
+        return motion, support, persistence
+
+    def forward(self, features, priors):
+        if len(priors) != 3 or len(features) != 3 or priors[0].size(1) != 17:
+            raise ValueError('Expected three aligned BEVs and 17-channel priors')
+        b, c, h, w = priors[0].shape
+        tokens = []
+        for image, p in zip(features, priors):
+            maps = _evidence(p).reshape(b * c, 1, h, w)
+            mass, xy = _peaks(maps, self.count)
+            centres = _subcell(maps, xy)
+            visual = F.normalize(_descriptors(image, xy), dim=-1)
+            semantic = _descriptors(p, xy)
+            tokens.append((mass, xy, centres, visual, semantic, maps))
+        peak, xy, centres, _, semantics, maps0 = tokens[0]
+        radius = _local_radius(maps0, centres)
+        maps1 = tokens[1][5]
+        mid_present = (maps1.amax((-2, -1)).squeeze(-1) > 0.05).float()
+        d1, p1, same1 = self._pair(tokens[0], tokens[1], .5)
+        d2, p2, same2 = self._pair(tokens[0], tokens[2], 1.,
+                                   mid_maps=maps1, mid_present=mid_present,
+                                   prior_motion=d1, prior_support=p1)
+        support = torch.stack((p1, p2), -1)
+        displacement = torch.stack((d1, d2), 2)
+        velocities = displacement * xy.new_tensor([2., 1.]).view(1, 1, 2, 1)
+        cues = (velocities * self.cell_size * support[..., None]).flatten(2)
+        persistence = torch.stack((same1, same2), -1)
+        local = self.token(torch.cat((semantics, peak[..., None], cues, support, persistence), -1))
+        values = local.reshape(b, -1, local.size(-1))
+        weight = peak.reshape(b, -1, 1)
+        scene = (values * weight).sum(1, keepdim=True) / weight.sum(1, keepdim=True).clamp_min(1e-6)
+        scene = scene.expand_as(values).reshape_as(local)
+        correction = self.decode(torch.cat((local, scene), -1))
+        odds = correction[..., :2].clamp(-10, 10).exp()
+        support = support * odds / (1 + support * (odds - 1)).clamp_min(1e-6)
+        # Inverse-variance weighted velocity fusion across both lags.
+        # Notice: lag=1.0s has 4x lower velocity jitter variance than lag=0.5s.
+        precision = support * xy.new_tensor([.25, 1.])
+        velocity = (velocities * precision[..., None]).sum(2) / precision.sum(-1, keepdim=True).clamp_min(1e-8)
+        # Calibrated 2-DOF chi-square GLRT stationary-vs-moving gate.
+        residual = (velocities - velocity[:, :, None]).square().sum(-1)
+        speed_sq = velocity.square().sum(-1)
+        prec_sum = precision.sum(-1).clamp_min(1e-6)
+        resid_var = (residual * precision).sum(-1) / prec_sum
+        # Baseline centroid jitter variance (~0.18 cells^2/s^2) + empirical lag disagreement
+        eff_var = 0.18 + 0.5 * resid_var
+        t_move = speed_sq / eff_var
+        persist_prod = (same1 * same2).clamp(0., 1.)
+        slope = self.move_slope.clamp(0.5, 8.0)
+        log_odds = slope * (t_move - self.move_thresh) - self.persist_penalty.clamp(0., 4.) * persist_prod
+        move_gate = (log_odds + correction[..., 2]).sigmoid()
+        accel = velocity * correction[..., 3:4] + correction[..., 4:] / self.cell_size
+        times = self.times[:, None]
+        proposed = (velocity[:, :, None] + .5 * times * accel[:, :, None]) * times
+        # Smooth damping only for large implied curvature / uncertainty.
+        trust = move_gate * support.amax(-1)
+        future = proposed * trust[..., None, None]
+        return KinematicTracks(xy, centres, displacement, support, future.transpose(1, 2), radius)
+
+    def fuse(self, features, priors, tracks):
+        return SemanticTransport.fuse(self, features, priors, tracks)
+
+
 class SemanticTransport(nn.Module):
     """Shared across all 17 observed classes. No speed or motion taxonomy.
 
