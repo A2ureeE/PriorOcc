@@ -346,11 +346,14 @@ def _active_advection_fields(matches, batch, classes, steps, h, w, active_c, *,
 
 
 def advect_classes(source, shared, matches, identity, *, min_sigma=1.15, radius_win=4,
-                   vacate_logit=8.0):
+                   vacate_logit=8.0, horizons=(0.5, 1.0, 1.5, 2.0), vacate_tau=None):
     """Full-resolution class advection using exact footprint flow + source evacuation.
 
-    Optimizes 200x200 BEV latency by allocating offsets and running custom warps
-    ONLY on active foreground classes while sharing ONE rigid warp for all others.
+    Optimizes 200x200 BEV latency by:
+      1. One single grid_sample across all (18*Z) channels for static classes (exact).
+      2. Allocating offsets & running custom warps ONLY on active foreground classes.
+    Applies horizon-decaying source evacuation so 0.5s/1.0s stay crisp while
+    longer horizons (1.5s/2.0s) avoid over-erasing braking or reversing objects.
     `source` is [B, 18, Z, H, W] relative logits (from `relative_logits`).
     """
     b, num_c, z, h, w = source.shape
@@ -358,24 +361,24 @@ def advect_classes(source, shared, matches, identity, *, min_sigma=1.15, radius_
     classes = num_c - 1
     active_c = torch.where(matches.confidence.reshape(b, classes, -1).amax((0, 2)) > 1e-4)[0]
     base = shared[:, :, None]  # [B, T, 1, H, W, 2]
-    src_all = source.flatten(0, 1)
+    src_packed = source.flatten(1, 2)  # [B, 18*Z, H, W]
     if active_c.numel() == 0:
         outputs = []
         for k in range(steps):
-            g0 = torch.where((base[:, k].abs() > 1).any(-1, keepdim=True),
-                             identity[:, None].to(base), base[:, k])
-            w_k = F.grid_sample(src_all, g0.repeat_interleave(num_c, 0).flatten(0, 1),
-                                padding_mode='border', align_corners=False).reshape(b, num_c, z, h, w)
+            g0 = torch.where((base[:, k, 0].abs() > 1).any(-1, keepdim=True),
+                             identity.to(base), base[:, k, 0])
+            w_k = F.grid_sample(src_packed, g0, padding_mode='border',
+                                align_corners=False).reshape(b, num_c, z, h, w)
             outputs.append(w_k.transpose(1, 2))
         return outputs
     off_act, vac_act = _active_advection_fields(
         matches, b, classes, steps, h, w, active_c, min_sigma=min_sigma, radius_win=radius_win)
     outputs = []
     for k in range(steps):
-        g0 = torch.where((base[:, k].abs() > 1).any(-1, keepdim=True),
-                         identity[:, None].to(base), base[:, k])
-        w_k = F.grid_sample(src_all, g0.expand(-1, num_c, -1, -1, -1).flatten(0, 1),
-                            padding_mode='border', align_corners=False).reshape(b, num_c, z, h, w)
+        g0 = torch.where((base[:, k, 0].abs() > 1).any(-1, keepdim=True),
+                         identity.to(base), base[:, k, 0])
+        w_k = F.grid_sample(src_packed, g0, padding_mode='border',
+                            align_corners=False).reshape(b, num_c, z, h, w)
         g_act = base[:, k] + off_act[:, k]
         g_act = torch.where((g_act.abs() > 1).any(-1, keepdim=True),
                             identity[:, None].to(g_act), g_act)
@@ -383,7 +386,12 @@ def advect_classes(source, shared, matches, identity, *, min_sigma=1.15, radius_
         w_act = F.grid_sample(s_act, g_act.flatten(0, 1),
                               padding_mode='border', align_corners=False).reshape(b, active_c.numel(), z, h, w)
         if vacate_logit > 0.:
-            w_act = w_act - vacate_logit * vac_act[:, k, :, None]
+            if vacate_tau is not None and k < len(horizons):
+                t_k = horizons[k]
+                v_scale = 1.0 / (1.0 + (t_k / vacate_tau) ** 2)
+            else:
+                v_scale = 1.0
+            w_act = w_act - (vacate_logit * v_scale) * vac_act[:, k, :, None]
         w_k = w_k.clone()
         w_k[:, active_c] = w_act
         outputs.append(w_k.transpose(1, 2))
