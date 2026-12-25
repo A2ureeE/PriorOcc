@@ -17,6 +17,7 @@ def load_weights(model, path, resume):
     bad = [k for k in missing if resume or not (k.startswith((
         'forecaster.', 'transport.', 'ray_order.', 'semantic_bev.',
         'ovvr_net.', 'vertical_bev.', 'ground_res_head.', 'priorocc_3b_head.',
+        'priorocc_v4_head.', 'img_view_transformer.depth_net.sem_depth_cond.',
     )) or k == 'xyz_gain')]
     if bad or (resume and (extra or 'optimizer' not in checkpoint)):
         raise ValueError(f'Incompatible checkpoint, missing {bad[:10]}, extra {extra[:10]}')
@@ -49,6 +50,7 @@ def check_batch(model, batch):
         if (name.startswith((
             'transport.', 'ray_order.', 'semantic_bev.',
             'ovvr_net.', 'vertical_bev.', 'ground_res_head.', 'priorocc_3b_head.',
+            'priorocc_v4_head.', 'img_view_transformer.depth_net.sem_depth_cond.',
         )) or name == 'xyz_gain') and parameter.requires_grad:
             if parameter.grad is None:
                 raise RuntimeError(f'Disconnected semantic parameter {name}')

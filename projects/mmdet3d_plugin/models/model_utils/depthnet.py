@@ -465,7 +465,9 @@ class DepthNet(nn.Module):
                  depth_feedback_weight=0.3,
                  use_semantic_depth_prior=False,
                  sdp_weight=1.0,
-                 sdp_temperature=1.0):
+                 sdp_temperature=1.0,
+                 use_sem_depth_cond=False,
+                 sem_depth_prior_drop=0.15):
         """
         Args:
             sgdm_reduction (int): Reduction ratio for SGDM SE-Block.
@@ -504,6 +506,16 @@ class DepthNet(nn.Module):
                 depth_channels=depth_channels,
                 weight=sdp_weight,
                 temperature=sdp_temperature,
+            )
+
+        self.use_sem_depth_cond = use_sem_depth_cond
+        if use_sem_depth_cond:
+            from .priorocc_v4 import SemanticDepthConditioner
+            self.sem_depth_cond = SemanticDepthConditioner(
+                img_channels=mid_channels,
+                sem_channels=sem_channels,
+                depth_channels=depth_channels,
+                prior_drop=sem_depth_prior_drop,
             )
 
         self.reduce_conv = nn.Sequential(
@@ -719,10 +731,26 @@ class DepthNet(nn.Module):
                 # 原版单向 SGDM
                 x = self.semantic_gating(x, sem_logits)
 
+        q_cond = c_cond = None
+        if self.use_sem_depth_cond and sem_logits is not None:
+            sem_c_in = sem_logits
+            if sem_c_in.shape[-2:] != x.shape[-2:]:
+                sem_c_in = F.interpolate(
+                    sem_c_in, size=x.shape[-2:], mode='bilinear', align_corners=True)
+            x, q_cond, c_cond = self.sem_depth_cond.gate_features(x, sem_c_in)
+
         # (B*N_views, 27) --> (B*N_views, C_mid) --> (B*N_views, C_mid, 1, 1)
         context_se = self.context_mlp(mlp_input)[..., None, None]
         context = self.context_se(x, context_se)    # (B*N_views, C_mid, fH, fW)
         context = self.context_conv(context)        # (B*N_views, C_context, fH, fW)
+
+        q_cond = c_cond = None
+        if self.use_sem_depth_cond and sem_logits is not None:
+            sem_c_in = sem_logits
+            if sem_c_in.shape[-2:] != x.shape[-2:]:
+                sem_c_in = F.interpolate(
+                    sem_c_in, size=x.shape[-2:], mode='bilinear', align_corners=True)
+            x, q_cond, c_cond = self.sem_depth_cond.gate_features(x, sem_c_in)
 
         # (B*N_views, 27) --> (B*N_views, C_mid) --> (B*N_views, C_mid, 1, 1)
         depth_se = self.depth_mlp(mlp_input)[..., None, None]
@@ -751,6 +779,9 @@ class DepthNet(nn.Module):
         # Semantic Depth Prior: modulate raw depth logits with a per-class prior
         if self.use_semantic_depth_prior and sem_logits is not None:
             depth = self.semantic_depth_prior(depth, sem_logits)
+
+        if self.use_sem_depth_cond and q_cond is not None:
+            depth = self.sem_depth_cond.modulate_depth(depth, q_cond, c_cond)
 
         # 双向模式第二阶段：使用 depth_prob 做反向语义增强
         if self.use_bidirectional_sgdm and sem_logits is not None and self.training:

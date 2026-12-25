@@ -21,8 +21,9 @@ class PriorOcc4DNext(PriorOcc4DLite):
                  protect_surface=True, prior_registration=None, passage=None, surface_readout=None,
                  uniform_links=False, ground_lift=None,
                  kinematic_transport=False, full_res_advect=False,
+                 maneuver_gamma=0.0, maneuver_deadzone=0.0,
                  vertical_basis=False, ovvr_head=False, ground_res_head=False,
-                 priorocc_3b=False, **kwargs):
+                 priorocc_3b=False, priorocc_v4=False, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden,
                          full_res_advect=full_res_advect, **kwargs)
@@ -31,12 +32,21 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.use_ovvr_head = ovvr_head
         self.use_ground_res_head = ground_res_head
         self.use_priorocc_3b = priorocc_3b
+        self.use_priorocc_v4 = priorocc_v4
         if (ovvr_head or priorocc_3b) and not vertical_basis:
             raise ValueError('ovvr_head and priorocc_3b require vertical_basis=True')
         if priorocc_3b and ovvr_head:
             raise ValueError('priorocc_3b and ovvr_head are mutually exclusive')
-        transport_cls = KinematicTransport if kinematic_transport else SemanticTransport
-        self.transport = transport_cls(self.horizons_sec, self.forecaster.cell_size)
+        if priorocc_v4 and (ovvr_head or priorocc_3b or vertical_basis):
+            raise ValueError('priorocc_v4 uses layered_k4 and is mutually exclusive with vertical_basis/ovvr/3b')
+        if priorocc_v4 and not getattr(self.img_view_transformer, 'layered_k4', False):
+            raise ValueError('priorocc_v4 requires img_view_transformer.layered_k4=True')
+        if kinematic_transport:
+            self.transport = KinematicTransport(
+                self.horizons_sec, self.forecaster.cell_size,
+                maneuver_gamma=maneuver_gamma, maneuver_deadzone=maneuver_deadzone)
+        else:
+            self.transport = SemanticTransport(self.horizons_sec, self.forecaster.cell_size)
         self.use_height_contrast = use_height_contrast and self.direct_prior
         self.prior_registration = prior_registration
         self.overlap_weight = overlap_weight
@@ -77,6 +87,19 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.vertical_bev = None
         self.ovvr_net = None
         self.priorocc_3b_head = None
+        self.priorocc_v4_head = None
+        self.v4_mode = 'moe'
+        self.v4_zflip = False
+        self._train_v4_aux = None
+        if self.use_priorocc_v4:
+            from ..model_utils.priorocc_v4 import PriorOccV4GeoSemMoE
+            grid = self.img_view_transformer.grid_config
+            self.priorocc_v4_head = PriorOccV4GeoSemMoE(
+                base_dim=self.occ_head.in_dim,
+                nz=self.occ_head.Dz,
+                num_classes=self.occ_head.num_classes,
+                z_range=(grid['z'][0], grid['z'][1]),
+                warm_start_residual=True)
         if self.vertical_basis:
             if self.use_priorocc_3b:
                 from ..model_utils.priorocc_3b import PriorOcc3BDecoder
@@ -133,7 +156,9 @@ class PriorOcc4DNext(PriorOcc4DLite):
             vertical = None
             if key and self.passage is not None:
                 # Keep passage and vertical basis out of the stream cache and class matches.
-                if self.vertical_basis:
+                if self.use_priorocc_v4:
+                    lifted, passage, vertical = lifted.split((vt.out_channels + 17, 17, 156), 1)
+                elif self.vertical_basis:
                     lifted, passage, vertical = lifted.split((vt.out_channels + 17, 17, 64), 1)
                 else:
                     lifted, passage = lifted.split((vt.out_channels + 17, 17), 1)
@@ -155,7 +180,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
             lifted = (lifted, pair, depth)
             if self.use_ground_rows:
                 lifted += (rows,)
-        raw_out = (raw, association, passage, vertical) if (key and self.vertical_basis) else (raw, association, passage)
+        raw_out = (raw, association, passage, vertical) if (key and (self.vertical_basis or self.use_priorocc_v4)) else (raw, association, passage)
         return lifted, depth, raw_out, evidence
 
     def _semantic_residual(self, prior, passage, previous=None):
@@ -197,7 +222,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
                         camera[2] = camera[2].flip(1) if self.row_control == 'flip' else camera[2]*0.
                 observations.append(camera)
             if i == 0:
-                if self.vertical_basis:
+                if self.vertical_basis or self.use_priorocc_v4:
                     key_seg, assignment, passage, key_vertical = raw
                 else:
                     key_seg, assignment, passage = raw
@@ -242,7 +267,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
             priors = [empty, empty]
         motion = (priors, poses[:, 2], poses[:, 0], bda, matches, (context, temporal),
                   key_evidence, assignment)
-        need_v = (self.ovvr_net is not None or self.priorocc_3b_head is not None) and key_vertical is not None
+        need_v = (self.ovvr_net is not None or self.priorocc_3b_head is not None or self.priorocc_v4_head is not None) and key_vertical is not None
         need_g = (self.ground_res_head is not None or self.priorocc_3b_head is not None) and ground_map is not None
         if (self.use_ground_rows and self.training) or need_v or need_g:
             motion += (observations[0][2] if (self.use_ground_rows and self.training) else None,)
@@ -255,7 +280,17 @@ class PriorOcc4DNext(PriorOcc4DLite):
     def _decode(self, bev, motion, audit=None):
         evidence = motion[6]
         logits = self.occ_head(bev)
-        if self.priorocc_3b_head is not None and len(motion) > 9 and motion[9] is not None:
+        if self.priorocc_v4_head is not None and len(motion) > 9 and motion[9] is not None:
+            if self.training:
+                logits, v4_aux = self.priorocc_v4_head(
+                    motion[9].to(bev), bev, base_logits=logits,
+                    mode=self.v4_mode, z_flip=self.v4_zflip, return_aux=True)
+                self._train_v4_aux = v4_aux
+            else:
+                logits = self.priorocc_v4_head(
+                    motion[9].to(bev), bev, base_logits=logits,
+                    mode=self.v4_mode, z_flip=self.v4_zflip, return_aux=False)
+        elif self.priorocc_3b_head is not None and len(motion) > 9 and motion[9] is not None:
             delta = self.priorocc_3b_head(motion[9].to(bev), bev, None)
             delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
                                logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
@@ -304,6 +339,10 @@ class PriorOcc4DNext(PriorOcc4DLite):
             else:
                 loss_g = g_delta.float().sum() * 0.
             losses['loss_ground_breg'] = loss_g
+        pending_v4 = self._train_v4_aux
+        self._train_v4_aux = None
+        if pending_v4 is not None and self.priorocc_v4_head is not None:
+            losses.update(self.priorocc_v4_head.compute_aux_losses(pending_v4, labels, mask))
         return losses
 
     def _surface_training(self, seg, motion, logits, batch, losses):

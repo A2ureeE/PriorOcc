@@ -337,12 +337,16 @@ def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, 
 
 def pool_footprint(points, depth, features, assignment, grid, passage, policy, pool,
                    return_vertical=False, return_low_c=False, fg_floor=None,
-                   fg_classes=(2, 6, 7)):
+                   fg_classes=(2, 6, 7), return_layered_k4=False):
     """One shared sort for the three existing BEVPoolv2 calls, one height plane."""
     from .ray_coupling import surface_sides, passage_code
 
+    if return_vertical and return_layered_k4:
+        raise ValueError('return_vertical and return_layered_k4 are mutually exclusive')
+    need_extra = return_vertical or return_layered_k4
     b, n, d, h, w = depth.shape
     c_vert = 64 if return_low_c else 47
+    c_extra = (4 * 39) if return_layered_k4 else c_vert
     nx, ny, nz = (round((grid[key][1]-grid[key][0])/grid[key][2]) for key in 'xyz')
     z_range = (grid['z'][0], grid['z'][1])
     if (nz != 1 or assignment is None or passage not in (None, 'signed')
@@ -356,9 +360,9 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
         fg_prior = features[:, :, -17:].flatten(0, 1) if fg_floor is not None else None
         hit_out, side_out = dual_nucleus_footprint(
             points.flatten(0, 1), p, assignment, sides, grid,
-            return_live_d=return_vertical, fg_prior=fg_prior,
+            return_live_d=need_extra, fg_prior=fg_prior,
             fg_classes=fg_classes, fg_floor=fg_floor)
-        if return_vertical:
+        if need_extra:
             bev, hits, ordered, pixel, view, live_d_site = hit_out
         else:
             bev, hits, ordered, pixel, view = hit_out
@@ -367,8 +371,8 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
         if bev.numel() == 0:
             c = features.size(2) + (17 if passage else 0)
             empty = features.new_zeros(b, c, ny, nx) + (p.sum() + features.sum()) * 0.
-            if return_vertical:
-                return empty, features.new_zeros(b, c_vert, ny, nx)
+            if need_extra:
+                return empty, features.new_zeros(b, c_extra, ny, nx)
             return empty
         if b > 1:
             bev = bev + (view // n) * (ny * nx)
@@ -395,7 +399,7 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
         pieces = [main[:, :-17], hit]
         side_pack = None
         if passage:
-            if return_vertical:
+            if need_extra:
                 bev_s, sw_s, pix_s, view_s, ld_s = side_out
             else:
                 bev_s, sw_s, pix_s, view_s = side_out
@@ -415,10 +419,20 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
                 side_raw = pool(sw_s.reshape(1, 1, -1, 1, 1), prior, dr_s, pix_s, bev_s.int(),
                                 (b, 1, ny, nx, 17), st_s, en_s - st_s).squeeze(2)
                 pieces.append(passage_code(side_raw))
-                if return_vertical:
+                if need_extra:
                     pts_s = points.float().reshape(-1, 3).index_select(0, ld_s[ord_s])
                     side_pack = (pts_s, sw_s, bev_s.long(), view_s[ord_s])
         out = torch.cat(pieces, 1)
+        if return_layered_k4:
+            from .priorocc_v4 import compute_layered_k4_batch
+            live_d_ord = live_d_site[order]
+            view_ord = view[order]
+            pts_live = points.float().reshape(-1, 3).index_select(0, live_d_ord)
+            layered = compute_layered_k4_batch(
+                pts_live, hits, bev.long(), ny, nx,
+                prior.reshape(-1, 17), pixel.long(), view_ord, b, n,
+                z_range=z_range, side_pack=side_pack, k_layers=4)
+            return out, layered
         if return_vertical:
             live_d_ord = live_d_site[order]
             view_ord = view[order]

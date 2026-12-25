@@ -122,11 +122,18 @@ class KinematicTransport(nn.Module):
          full-resolution semi-Lagrangian advection without 4x coarse-grid blur.
     """
 
-    def __init__(self, horizons, cell_size, count=32, use_triplet=True):
+    def __init__(self, horizons, cell_size, count=32, use_triplet=True,
+                 maneuver_gamma=0.0, maneuver_deadzone=0.0):
         super().__init__()
         self.count = count
         self.cell_size = cell_size
         self.use_triplet = use_triplet
+        self.use_maneuver_damp = float(maneuver_gamma) > 0.0
+        self.maneuver_deadzone = float(maneuver_deadzone)
+        if self.use_maneuver_damp:
+            self.maneuver_gamma = nn.Parameter(torch.tensor(float(maneuver_gamma)))
+        else:
+            self.maneuver_gamma = None
         self.register_buffer('times', torch.tensor(horizons).float(), persistent=False)
         self.association = nn.Sequential(nn.Linear(7, 16), nn.SiLU(), nn.Linear(16, 1))
         self.unmatched = nn.Parameter(torch.zeros(()))
@@ -242,6 +249,11 @@ class KinematicTransport(nn.Module):
         accel = velocity * correction[..., 3:4] + correction[..., 4:] / self.cell_size
         times = self.times[:, None]
         proposed = (velocity[:, :, None] + .5 * times * accel[:, :, None]) * times
+        if self.use_maneuver_damp:
+            resid_std = ((resid_var + 1e-6).sqrt() - 1e-3).clamp_min(0.0)
+            excess = F.relu(resid_std - self.maneuver_deadzone)
+            damp = torch.exp(-self.maneuver_gamma.clamp(0.0, 6.0) * excess[..., None] * self.times[None, None, :])
+            proposed = proposed * damp[..., None]
         # Smooth damping only for large implied curvature / uncertainty.
         trust = move_gate * support.amax(-1)
         future = proposed * trust[..., None, None]

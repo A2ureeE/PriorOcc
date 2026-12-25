@@ -259,6 +259,11 @@ class LSSViewTransformer(BaseModule):
             from ..model_utils.semantic_footprint import pool_footprint
             if self.training and footprint == 'trim':
                 footprint = 'conditional'
+            if getattr(self, 'layered_k4', False) and passage == 'signed':
+                bev_out, layered = pool_footprint(
+                    coor, depth, feat, association, self.grid_config, passage,
+                    footprint, bev_pool_v2, return_layered_k4=True)
+                return torch.cat((bev_out, layered.to(bev_out)), dim=1)
             if getattr(self, 'vertical_basis', False) and passage == 'signed':
                 bev_out, vertical = pool_footprint(
                     coor, depth, feat, association, self.grid_config, passage,
@@ -555,7 +560,7 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
     def __init__(self, loss_depth_weight=3.0, depthnet_cfg=dict(),
                  height_strength=0., anonymous_height=False, all_height_classes=False,
                  order_from_prior=False, subcell=False, depth_target='pairs', ownership=None,
-                 footprint=None, vertical_basis=False, **kwargs):
+                 footprint=None, vertical_basis=False, layered_k4=False, **kwargs):
         super(LSSViewTransformerBEVDepth, self).__init__(**kwargs)
         if not 0. <= height_strength <= 1. or (height_strength and self.accelerate):
             raise ValueError('Height correction needs uncached geometry and strength in [0,1]')
@@ -573,7 +578,12 @@ class LSSViewTransformerBEVDepth(LSSViewTransformer):
         self.footprint = footprint
         if vertical_basis and footprint is None:
             raise ValueError('vertical_basis requires footprint pooling')
+        if layered_k4 and footprint != 'nucleus':
+            raise ValueError('layered_k4 requires footprint="nucleus"')
+        if layered_k4 and vertical_basis:
+            raise ValueError('layered_k4 and vertical_basis are mutually exclusive')
         self.vertical_basis = vertical_basis
+        self.layered_k4 = layered_k4
         if depth_target not in ('pairs', 'returns', 'regions') or (depth_target != 'pairs' and self.sid):
             raise ValueError('Surface histograms require uniformly spaced depth bins')
         self.depth_target = depth_target

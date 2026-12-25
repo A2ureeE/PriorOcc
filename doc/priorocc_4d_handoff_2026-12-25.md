@@ -300,3 +300,63 @@ for v in base footprint-nucleus ovvr unified; do
     # bash tools/run_4d_next.sh stream 300
 done
 ```
+
+---
+
+## 9. `PriorOcc-v4` (`GeoSem-MoE`) 重大突破与正式代码集成（2026-12-26 更新）
+
+在 WSL `avnl` 环境（PyTorch `2.7.0+cu128`, RTX 5060 `sm_120`, 全程 `allow_tf32=False` 严格对齐 CPU–CUDA 数值：`bev2d_fpn bend clean` CUDA `43.612` vs CPU `43.607`）上完成了 `v2.2 -> v3 -> v3.1 -> v4 -> v4.1 -> v4 (3-seed × 5-layout)` 的完整闭环研发、剪枝与统计学确认。
+
+### 9.1 迭代脉络与诚实剪枝（负结果全部保留）
+
+| 版本 | 核心假设 / 改动 | 关键 CSV | 结果与处置 |
+|---|---|---|---|
+| `PriorOcc-v2.2` | `SharedLayerResBlock` + 饱和峰值 `hit/(hit+0.02)` + 代数 Taylor + 自监督 `g_agree` | [priorocc_v22_summary.csv](../experiment_reports/priorocc_v22_summary.csv) | 修复 `walk` 崩塌（`+15.7 ~ +22.6`），胜 `bev2d_fpn_plus` 全布局与全部 4 项退化；但 `g_agree` 死在 `0.910→0.905`（`Δ=0.005`），且 CPU `238 ms / 22.0 MiB` 偏慢。 |
+| `PriorOcc-v3` | `GeoStream`（`0.0` 语义泄漏）+ 非循环 `PhysSemGate` + 2nd-order Hermite-Slab | [priorocc_v3_ablation.csv](../experiment_reports/priorocc_v3_ablation.csv) | `v3_fast_lin` (`90.4k`) 提速 `2.81×` CPU / `2.43×` CUDA，`sem_wrong +19.05`、`sem_off +18.80`；`PhysSemGate` 首次显著区分（`0.823→0.556`, 因果 `+0.84/+1.12`）。同时定位出 400 步 BN/LR 抖动（恢复标准 `350` 步 + `tf32=False` 解决）。 |
+| `PriorOcc-v3.1` | 4 组物理结构超类（Ground/VRU/Vehicle/Tall+Free）+ `c_bev=36` + 350 步 `tf32=False` | [priorocc_v31_ablation.csv](../experiment_reports/priorocc_v31_ablation.csv) | **负结果剪枝**：无界 2 阶二次 Hermite（`v31_hermite_gate 31.598` vs `v31_lin_gate 39.464`, `Geo 52.53 vs 69.97`）在远端 Z bin 外推爆炸，正式弃用。另查明单主干 `p_drop` 导致干净 `road` 退化（`36.44 vs 52.28`）。 |
+| `PriorOcc-v4.0` | **信息几何双专家 `GeoSem-MoE`**（KL 重心对数意见池）：纯物理 `GeoExpert` + 干净训练 `SemExpert` + 独立 4 组 `PhysSemGate` | [priorocc_v4_ablation.csv](../experiment_reports/priorocc_v4_ablation.csv) | **机制突破**：`g_trust` 动态范围扩至 **`0.779 → 0.140`（`Δ=−0.639`, `128×` 于 `v2.2`）**；`pos_jitter 40.014 (+1.58/+2.33)`、`sem_wrong 32.014 (+16.71/+15.18)`、`sem_off 31.905 (+15.56/+6.16)`。剪枝 `l_proj` 早期拼接与过激 `T=2.0` 软熵惩罚（此前压低 `class_confuse`）。 |
+| `PriorOcc-v4.1` | 干净 2D stem + 65 维分层连续 Z Taylor 读出 + 软熵安全 `PhysSemGate`（`110,631` 参） | [priorocc_v41_ablation.csv](../experiment_reports/priorocc_v41_ablation.csv) | 全 7/7 场景击败 `bev2d_fpn_plus` 与 `v2.2`，且 `v4.1_moe` 全 7/7 击败自身 `v4.1_sem_only`（`+0.95 ~ +11.20`）。 |
+| **`PriorOcc-v4` 正式确认** | 新增 **1 参数 `alpha_max`** 解耦偶然/认知不确定性（`110,632` 参）+ 3 种子 × 5 布局 × 64 测试场景配对 bootstrap 95% CI | [priorocc_v4_confirm_3seed.csv](../experiment_reports/priorocc_v4_confirm_3seed.csv) · [priorocc_v4_ci_summary.csv](../experiment_reports/priorocc_v4_ci_summary.csv) | **27/27 严格 95% CI 全正横扫**（见下表）！已正式并入 `projects/mmdet3d_plugin/`。 |
+
+### 9.2 `PriorOcc-v4` 3 种子 × 5 布局 + 4 退化正式确认（`allow_tf32=False`，`216.3s` CUDA）
+
+- **结构性不变性与代数等价校验**：代数 Taylor 误差 `sem=1.788e-07`, `geo=8.941e-08`；`GeoExpert` 语义篡改不变性 **`max_abs_diff = 0.0`**；3 种子学得 `sigmoid(alpha_max)` = **`0.884, 0.886, 0.886`**。
+- **单卡 `200×200×16` 基准**：
+  - `bev2d_fpn`：`116,280` 参 · `cpu=47.36 ms` · `feat=5.5 MiB` · `cuda=1.95 ms` · `vram=93.7 MiB`
+  - `bev2d_fpn_plus`：`111,436` 参 · `cpu=54.87 ms` · `feat=5.5 MiB` · `cuda=2.15 ms` · `vram=120.7 MiB`
+  - `priorocc_v22_pdrop`：`105,879` 参 · `cpu=251.02 ms` · `feat=22.0 MiB` · `cuda=12.10 ms` · `vram=327.5 MiB`
+  - **`v4_moe`**：**`110,632` 参**（`< 111,436 < 116,280`）· **`cpu=182.09 ms`（比 `v2.2` 快 `1.38×`）** · **`feat=17.1 MiB`** · **`cuda=8.78 ms`（比 `v2.2` 快 `1.38×`）** · **`vram=269.1 MiB`（比 `v2.2` 低 `58.4 MiB`）**
+
+| 布局 / 退化 | `v4_moe` (`Geo`) | `g_trust` | vs `bev2d_fpn` (116.3k) | vs `bev2d_fpn_plus` (111.4k) | vs `v22_pdrop` (105.9k) | vs `v4_sem_only` |
+|---|---:|---:|---|---|---|---|
+| `bend clean` | **45.646** (`74.85`) | `0.853` | **`+0.692 [+0.382, +1.007]`** | **`+1.524 [+1.081, +1.943]`** | **`+1.381 [+1.018, +1.702]`** | **`+1.630 [+1.485, +1.768]`** |
+| `junction clean` | **42.690** (`74.71`) | `0.852` | **`+0.646 [+0.332, +0.945]`** | **`+1.338 [+0.991, +1.670]`** | **`+1.434 [+1.112, +1.730]`** | **`+1.630 [+1.485, +1.775]`** |
+| `yaw clean` | **40.839** (`67.85`) | `0.847` | **`+1.211 [+0.996, +1.418]`** (`7/9 CI+, 0 CI−`) | **`+2.240 [+1.823, +2.618]`** (`7/9 CI+, 0 CI−`) | **`+1.295 [+1.003, +1.610]`** | **`+1.519 [+1.359, +1.681]`** |
+| `transverse clean` | **45.273** (`74.83`) | `0.852` | **`+0.790 [+0.469, +1.102]`** | **`+1.462 [+1.005, +1.867]`** | **`+1.377 [+1.011, +1.712]`** | **`+1.621 [+1.481, +1.762]`** |
+| `reverse clean` | **44.809** (`74.88`) | `0.852` | **`+0.710 [+0.423, +1.005]`** | **`+1.498 [+1.092, +1.882]`** | **`+1.469 [+1.121, +1.789]`** | **`+1.595 [+1.456, +1.727]`** |
+| `pos_jitter` | **41.101** (`73.37`) | `0.808` | **`+2.933 [+2.552, +3.350]`** (`9/9 CI+, 0 CI−`) | **`+2.446 [+1.879, +3.044]`** | **`+2.152 [+1.715, +2.600]`** | **`+2.688 [+2.466, +2.895]`** |
+| `class_confuse` | **44.342** (`75.70`) | `0.595` | **`+2.860 [+2.423, +3.295]`** (`8/9 CI+, 1 CI−`) | **`+2.547 [+2.155, +2.959]`** | **`+2.791 [+2.455, +3.146]`** | **`+2.663 [+2.348, +2.923]`** |
+| `sem_wrong` | **27.287** (`70.30`) | `0.429` | **`+9.952 [+9.148, +10.767]`** (`8/9 CI+, 0 CI−`) | **`+9.528 [+8.705, +10.397]`** | **`+6.562 [+5.865, +7.270]`** | **`+9.044 [+8.294, +9.782]`** |
+| `sem_off` | **31.817** (`73.37`) | `0.276` | **`+14.143 [+13.162, +15.103]`** (`7/9 CI+, 1 CI−`) | **`+6.829 [+6.239, +7.457]`** | **`+6.300 [+5.798, +6.826]`** | **`+14.464 [+13.469, +15.448]`** |
+
+- **垂直物理负对照 `v4_zflip`**：`20.020` vs `45.646`（**`−25.626 mIoU`**, `Geo 16.32`, `road 0.00`, `walk 0.00`）。
+- **诚实边界与待改进项**：
+  1. 全部 3D/退化指标均来自受控仿真与单卡局部基准，**尚无真实 nuScenes 全验证集成绩与 4090 整网显存/延迟实测**；
+  2. 极端 `sem_wrong` 下，`v4_moe`（`27.287`）仍低于纯物理 `v4_geo_only`（`31.469`, `−4.182`），因 `g_trust=0.429` 仍放行部分错标语义，后续可在真实 nuScenes 验证集上进一步校准 `PhysSemGate` 阈值与温度。
+
+### 9.3 正式集成文件与 RTX 4090 上机命令
+
+- 新增核心模块：[`priorocc_v4.py`](../projects/mmdet3d_plugin/models/model_utils/priorocc_v4.py)（含 `SemanticDepthConditioner`、`lift_layered_k4` / `compute_layered_k4_batch`、`PriorOccV4GeoSemMoE` 与自监督 `compute_aux_losses`）。
+- 向后兼容接线（默认全部关闭 / 零改动）：[`depthnet.py`](../projects/mmdet3d_plugin/models/model_utils/depthnet.py)、[`semantic_footprint.py`](../projects/mmdet3d_plugin/models/model_utils/semantic_footprint.py)、[`view_transformer.py`](../projects/mmdet3d_plugin/models/necks/view_transformer.py)、[`semantic_history.py`](../projects/mmdet3d_plugin/models/model_utils/semantic_history.py)（新增可选 `maneuver_gamma` / `maneuver_deadzone`，`0.0` 时严格 `0.000e+00` 等价）、[`priorocc_4d_next.py`](../projects/mmdet3d_plugin/models/detectors/priorocc_4d_next.py)、[`check_4d_next.py`](../tools/check_4d_next.py)、[`run_4d_next.sh`](../tools/run_4d_next.sh)（已统一 LF 换行）。
+- 新增配置：[`priorocc-4d-next-v4.py`](../projects/configs/priorocc/priorocc-4d-next-v4.py)（默认 `base` 与 `unified` 保持 **100% 未改动**）。
+- 新增测试：[`test_priorocc_v4.py`](../tests/test_priorocc_v4.py)（**`8/8 passed`**）。
+
+```bash
+export NEXT_VARIANT=v4
+export WORK_DIR=work_dirs/priorocc_4d_next-v4
+bash tools/run_4d_next.sh check
+# bash tools/run_4d_next.sh train
+# bash tools/run_4d_next.sh 3d 0
+# bash tools/run_4d_next.sh eval 0
+# bash tools/run_4d_next.sh stream 300
+```
