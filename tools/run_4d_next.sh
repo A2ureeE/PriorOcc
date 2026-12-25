@@ -6,7 +6,7 @@ export PYTHONPATH="$PWD:${PYTHONPATH:-}"
 py="${PYTHON:-python}"
 case "${NEXT_VARIANT:-base}" in
     base) suffix="" ;;
-    ordered|directional|footprint|footprint-mass|footprint-fast|footprint-nucleus|footprint-ground|footprint-clipped|footprint-bregman|footprint-coherent|kinematic|ovvr|unified|ground-lift|depth-rows) suffix="-$NEXT_VARIANT" ;;
+    ordered|directional|footprint|footprint-mass|footprint-fast|footprint-nucleus|footprint-ground|footprint-clipped|footprint-bregman|footprint-coherent|kinematic|ovvr|unified|3b|ground-lift|depth-rows) suffix="-$NEXT_VARIANT" ;;
     split|no-sgdm|split-no-sgdm|local|subcell|subcell-lean|register|passage|distance|root|balanced|returns|regions|links|links-uniform) suffix="-$NEXT_VARIANT" ;;
     *) echo "Unknown NEXT_VARIANT: $NEXT_VARIANT" >&2; exit 1 ;;
 esac

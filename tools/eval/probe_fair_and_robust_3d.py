@@ -170,12 +170,38 @@ def _nparams(m_):
     return sum(p.numel() for p in m_.parameters())
 
 
+def _stratified_sampler_rng(target_cls, seed):
+    """Isolated RNG sampler so adding auxiliary heads NEVER shifts training samples."""
+    sizes = torch.bincount(target_cls, minlength=18)
+    counts = sizes.float()
+    pool = target_cls.argsort()
+    start = sizes.cumsum(0) - sizes
+    w = counts.sqrt()
+    rng = torch.Generator().manual_seed(seed + 424242)
+
+    def sample(batch=1024):
+        cls = torch.multinomial(w, batch, replacement=True, generator=rng)
+        u = torch.rand(batch, generator=rng)
+        return pool[start[cls] + (u * counts[cls]).long().minimum(sizes[cls] - 1)]
+
+    return sample
+
+
 def _perturb_q(q, mode, seed):
     """Apply realistic 2D semantic prior degradations strictly per camera view."""
     if mode == 'clean':
         return q
     rng = torch.Generator().manual_seed(seed + 77777)
     q_out = q.float().clone()
+    if mode == 'sem_off':
+        return torch.full_like(q_out, 1.0 / q_out.shape[1])
+    if mode == 'sem_shuffle':
+        n, c, h, w = q_out.shape
+        perm = torch.randperm(h * w, generator=rng)
+        return q_out.reshape(n, c, h * w).index_select(2, perm).reshape(n, c, h, w)
+    if mode == 'sem_wrong':
+        # Cyclic shift by 5 classes (every road/walk/ped/moto/car/wall becomes a wrong class!)
+        return torch.roll(q_out, shifts=5, dims=1)
     if mode in ('pos_jitter', 'combined_hard'):
         dx = int(torch.randint(-1, 2, (1,), generator=rng).item())
         dy = int(torch.randint(-1, 2, (1,), generator=rng).item())
@@ -259,17 +285,28 @@ def fit_res2d(data, ux, uy, ax, ay, seed, steps=1000):
     return net.eval()
 
 
-def fit_fac_e2e(data, v_pad, ux, uy, ax, ay, seed, *, breg=None, mode='both', steps=1000):
+def fit_fac_e2e(data, v_pad, ux, uy, ax, ay, seed, *, breg=None, mode='both', steps=1000, isolated_rng=False, return_first_batch=False):
     """If breg is provided, trains base + FactorizedRayHead + 321-param GroundHead JOINTLY in ONE loop!"""
     torch.manual_seed(seed)
     net = SparseFactorizedE2E(mode=mode)
-    g_head = ray.DecoupledGroundHead() if breg is not None else None
+    if breg is not None:
+        if isolated_rng:
+            with torch.random.fork_rng():
+                torch.manual_seed(seed + 9999)
+                g_head = ray.DecoupledGroundHead()
+        else:
+            g_head = ray.DecoupledGroundHead()
+    else:
+        g_head = None
     g_feat = F.pad(breg, (1, 1, 1, 1)).permute(0, 3, 2, 1).reshape(-1, 2) if breg is not None else None
     params = list(net.parameters()) + (list(g_head.parameters()) if g_head is not None else [])
     moments = [(torch.zeros_like(w), torch.zeros_like(w)) for w in params]
-    sample = _stratified_sampler(data.target[:, 1])
+    sample = _stratified_sampler_rng(data.target[:, 1], seed) if isolated_rng else _stratified_sampler(data.target[:, 1])
+    first_idxs = None
     for step in range(1, steps + 1):
         idxs = sample(1024)
+        if step == 1:
+            first_idxs = idxs.clone()
         u, inv = data.col[idxs].unique(return_inverse=True)
         vg = _sparse_gauge_from_padded(v_pad, u, ux, uy, ax, ay)
         vc = v_pad.index_select(0, u)
@@ -290,6 +327,8 @@ def fit_fac_e2e(data, v_pad, ux, uy, ax, ay, seed, *, breg=None, mode='both', st
     net.eval()
     if g_head is not None:
         g_head.eval()
+    if return_first_batch:
+        return (net, g_head, first_idxs) if g_head is not None else (net, first_idxs)
     return (net, g_head) if g_head is not None else net
 
 
@@ -528,10 +567,141 @@ def run(out_csv, rob_csv):
     print(f'[fair] ALL DONE in {time.perf_counter()-t_start:.1f}s -> {out_csv}, {rob_csv}', flush=True)
 
 
+def run_audit_fix(joint_csv, causal_csv):
+    """Fast RNG-confound fix verification + 2D semantic prior causal ablation."""
+    t_start = time.perf_counter()
+    ux, uy, ax, ay = _gauge_tables()
+    tr_nuc, tr_v, tr_b = build_dataset(TRAIN, 'train', include_bregman=True, q_mode='clean')
+
+    # 1. Bit-exact proof that isolated_rng eliminates the RNG-consumption confound!
+    print('[audit-fix] Verifying bit-exact isolated RNG between fac_e2e and fac_joint_breg...', flush=True)
+    for k in range(3):
+        ne, idx_e = fit_fac_e2e(tr_nuc, tr_v, ux, uy, ax, ay, k, breg=None, steps=12, isolated_rng=True, return_first_batch=True)
+        nj, _, idx_j = fit_fac_e2e(tr_nuc, tr_v, ux, uy, ax, ay, k, breg=tr_b, steps=12, isolated_rng=True, return_first_batch=True)
+        same_idx = int((idx_e == idx_j).sum().item())
+        max_wdiff = max((pe - pj).abs().max().item() for pe, pj in zip(ne.parameters(), nj.parameters()))
+        print(f'  seed {k}: first_batch_match={same_idx}/1024 | max |W_joint - W_e2e| = {max_wdiff:.3e}', flush=True)
+        assert same_idx == 1024, f'Sample mismatch: {same_idx}/1024'
+        assert max_wdiff == 0.0, f'Main weight diff nonzero: {max_wdiff}'
+
+    # 2. Full 1000-step fixed-RNG training (3 seeds) for fac_e2e, fac_joint_breg, and fac_posthoc_breg
+    fac_e2e_m = [fit_fac_e2e(tr_nuc, tr_v, ux, uy, ax, ay, k, breg=None, steps=1000, isolated_rng=True) for k in range(3)]
+    joint_pairs = [fit_fac_e2e(tr_nuc, tr_v, ux, uy, ax, ay, k, breg=tr_b, steps=1000, isolated_rng=True) for k in range(3)]
+    # Verify exact main-network weight equality after ALL 1000 steps!
+    for k in range(3):
+        md = max((pe - pj).abs().max().item() for pe, pj in zip(fac_e2e_m[k].parameters(), joint_pairs[k][0].parameters()))
+        print(f'[audit-fix] 1000-step seed {k}: max |W_joint - W_e2e| = {md:.3e}', flush=True)
+    # Also train matched wide_2d with exact same isolated RNG for 2D prior causal ablation
+    wide_m = []
+    for k in range(3):
+        torch.manual_seed(k)
+        wn = Wide2DMatched()
+        wp = list(wn.parameters())
+        wm = [(torch.zeros_like(w), torch.zeros_like(w)) for w in wp]
+        sp = _stratified_sampler_rng(tr_nuc.target[:, 1], k)
+        for step in range(1, 1001):
+            idxs = sp(1024)
+            u, inv = tr_nuc.col[idxs].unique(return_inverse=True)
+            loss = F.cross_entropy(wn(tr_nuc.features, u)[inv, tr_nuc.target[idxs, 0]], tr_nuc.target[idxs, 1])
+            wn.zero_grad(); loss.backward(); _adam_step(wp, wm, step, 0.004)
+        wide_m.append(wn.eval())
+    g_post = [he.fit_breg_on_logits(
+        lambda u, k=k: fac_e2e_m[k].forward_gauge(
+            tr_nuc.features, _sparse_gauge_from_padded(tr_v, u, ux, uy, ax, ay),
+            tr_v.index_select(0, u), u),
+        tr_nuc, tr_b, k) for k in range(3)]
+    del tr_nuc, tr_v, tr_b
+
+    j_rows = []
+    for case in ('bend', 'junction', 'transverse', 'reverse'):
+        te_n, te_v, te_b = build_dataset(TEST, case, include_bregman=True, q_mode='clean')
+        uniq_n, inv_n = te_n.col.unique(return_inverse=True)
+        vg_n = _sparse_gauge_from_padded(te_v, uniq_n, ux, uy, ax, ay)
+        vc_n = te_v.index_select(0, uniq_n)
+        g_feat = F.pad(te_b, (1, 1, 1, 1)).permute(0, 3, 2, 1).reshape(-1, 2)
+
+        def apply_g(scores, pred, gm):
+            is_g = (pred == ROAD) | (pred == WALK)
+            if is_g.any():
+                delta = gm(g_feat, te_n.col[is_g])
+                pred = pred.clone()
+                pred[is_g] = torch.where((scores[is_g, WALK] - scores[is_g, ROAD] + delta) > 0, WALK, ROAD)
+            return pred
+
+        pe_l, pj_l, pp_l = [], [], []
+        with torch.no_grad():
+            for k in range(3):
+                sc_e = fac_e2e_m[k].forward_gauge(te_n.features, vg_n, vc_n, uniq_n)[inv_n, te_n.target[:, 0]]
+                pe = sc_e.argmax(-1)
+                pe_l.append(pe)
+                pp_l.append(apply_g(sc_e, pe, g_post[k]))
+                jm, jg = joint_pairs[k]
+                sc_j = jm.forward_gauge(te_n.features, vg_n, vc_n, uniq_n)[inv_n, te_n.target[:, 0]]
+                pj_l.append(apply_g(sc_j, sc_j.argmax(-1), jg))
+        he_h = np.stack([probe.g.histograms(te_n, y, len(TEST)) for y in pe_l])
+        hp_h = np.stack([probe.g.histograms(te_n, y, len(TEST)) for y in pp_l])
+        hj_h = np.stack([probe.g.histograms(te_n, y, len(TEST)) for y in pj_l])
+        st = s.paired_metrics(hp_h, hj_h)
+        print(f'[audit-fix] {case:10s} posthoc={st["miou"]["before"]:.3f} -> joint={st["miou"]["after"]:.3f} '
+              f'(delta={st["miou"]["delta"]:+.3f} [{st["miou"]["interval"][0]:+.3f},{st["miou"]["interval"][1]:+.3f}]) | '
+              f'geo_d={st["geometry"]["delta"]:+.3f} ped_d={st["pedestrian"]["delta"]:+.3f} '
+              f'road_d={st["road"]["delta"]:+.3f} walk_d={st["sidewalk"]["delta"]:+.3f}', flush=True)
+        for metric in ('miou', 'geometry', 'road', 'sidewalk', 'pedestrian', 'motorcycle', 'car', 'truck', 'wall', 'vegetation'):
+            v = st[metric]
+            j_rows.append([case, 'fac_posthoc_breg', 'fac_joint_breg', metric,
+                           f'{v["before"]:.5f}', f'{v["after"]:.5f}', f'{v["delta"]:.5f}',
+                           f'{v["interval"][0]:.5f}', f'{v["interval"][1]:.5f}'])
+        del te_n, te_v, te_b, vg_n, vc_n
+
+    with joint_csv.open('w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['case', 'reference', 'candidate', 'metric', 'before', 'after', 'delta', 'low95', 'high95'])
+        w.writerows(j_rows)
+
+    # 3. Reviewer Item #2: 2D Semantic Prior Causal Ablation (clean / sem_off / sem_shuffle / sem_wrong)
+    print('\n=== 2D Semantic Prior Causal Ablation (bend 416000..416063, NO ground head) ===', flush=True)
+    c_rows = []
+    for q_mode in ('clean', 'sem_off', 'sem_shuffle', 'sem_wrong'):
+        te_n, te_v, _ = build_dataset(TEST, 'bend', include_bregman=False, q_mode=q_mode)
+        uniq_n, inv_n = te_n.col.unique(return_inverse=True)
+        vg_n = _sparse_gauge_from_padded(te_v, uniq_n, ux, uy, ax, ay)
+        vc_n = te_v.index_select(0, uniq_n)
+        with torch.no_grad():
+            pw = [wide_m[k](te_n.features, uniq_n)[inv_n, te_n.target[:, 0]].argmax(-1) for k in range(3)]
+            pf = [fac_e2e_m[k].forward_gauge(te_n.features, vg_n, vc_n, uniq_n)[inv_n, te_n.target[:, 0]].argmax(-1) for k in range(3)]
+        hw = np.stack([probe.g.histograms(te_n, y, len(TEST)) for y in pw])
+        hf = np.stack([probe.g.histograms(te_n, y, len(TEST)) for y in pf])
+        for mname, h in (('wide_2d_matched', hw), ('fac_e2e', hf)):
+            sc = s.metrics(h.sum(1))
+            print(f'[prior-ab] {q_mode:12s} {mname:16s} miou={sc["miou"].mean():.3f} geo={sc["geometry"].mean():.2f} '
+                  f'road={sc["road"].mean():.2f} walk={sc["sidewalk"].mean():.2f} '
+                  f'ped={sc["pedestrian"].mean():.2f} moto={sc["motorcycle"].mean():.2f} '
+                  f'car={sc["car"].mean():.2f} truck={sc["truck"].mean():.2f} wall={sc["wall"].mean():.2f}', flush=True)
+        st = s.paired_metrics(hw, hf)
+        for metric in ('miou', 'geometry', 'road', 'sidewalk', 'pedestrian', 'motorcycle', 'car', 'truck', 'wall'):
+            v = st[metric]
+            c_rows.append([q_mode, 'wide_2d_matched', 'fac_e2e', metric,
+                           f'{v["before"]:.5f}', f'{v["after"]:.5f}', f'{v["delta"]:.5f}',
+                           f'{v["interval"][0]:.5f}', f'{v["interval"][1]:.5f}'])
+        del te_n, te_v, vg_n, vc_n
+
+    with causal_csv.open('w', newline='') as f:
+        w = csv.writer(f, lineterminator='\n')
+        w.writerow(['q_mode', 'reference', 'candidate', 'metric', 'before', 'after', 'delta', 'low95', 'high95'])
+        w.writerows(c_rows)
+    print(f'[audit-fix] DONE in {time.perf_counter()-t_start:.1f}s -> {joint_csv}, {causal_csv}', flush=True)
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--audit-fix', action='store_true')
     ap.add_argument('--csv', type=Path, default=Path('experiment_reports/fair_capacity_3d_confirm.csv'))
     ap.add_argument('--rob-csv', type=Path, default=Path('experiment_reports/prior_robustness_3d.csv'))
+    ap.add_argument('--joint-csv', type=Path, default=Path('experiment_reports/fair_joint_fixed_rng.csv'))
+    ap.add_argument('--causal-csv', type=Path, default=Path('experiment_reports/prior_causal_ablation_3d.csv'))
     args = ap.parse_args()
     torch.set_num_threads(1)
-    run(args.csv, args.rob_csv)
+    if args.audit_fix:
+        run_audit_fix(args.joint_csv, args.causal_csv)
+    else:
+        run(args.csv, args.rob_csv)

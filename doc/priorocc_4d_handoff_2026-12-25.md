@@ -61,18 +61,22 @@
 - **诚实暴露 `yaw` 局限**：在 `yaw` 旋转场景上，无约束的 `Stream B` 导致 `Geo` 下降 **`−0.88`**（`fac_e2e 31.773, 4/9 CI+ vs tri_base`）；而仅含连续 Z 物理投影的 **`stream_a_only`（`35.1k` 参，不到 `80.8k` 一半）**在 `yaw` 上达到 `31.843`（`Geo 62.66`，**`7/9 CI+` vs `tri_base`**）。在旧 `413000/414000` 上独立审查复测的 `ray_e2e` 也仅 `6/9` 类别 95% CI 严格为正（非 9/9）。
 - **负对照严格闭环**：`fac_zero` vs `nuc_base` 在全部 5 布局上精确 **`+0.000 [+0.000, +0.000]`**；`fac_swap` 崩溃 **`−7.74 ~ −9.57 mIoU`**；`fac_zflip` 崩溃 **`−2.76 ~ −3.40 mIoU`**。
 
-### 3.2 真单阶段 E2E 联合训练 `fac_joint_breg` vs 两阶段后拟合 `fac_posthoc_breg`
+### 3.2 单阶段 E2E 联合训练 vs 两阶段后拟合（已修复 RNG 混杂！撤回旧 `+0.46~+0.62` 结论）
 
-（仅 4 个含道路布局；`yaw` 场景无 `GroundHead`，单独列于上表。）
+> **重要更正（独立审查抓出 RNG 混杂）**：此前 `fair_capacity_3d_confirm.csv` 中 `fac_joint_breg` 相比 `fac_posthoc_breg` 报告的 `+0.457 ~ +0.620`（及 `Geo +0.55`, `Ped +1.69`）**确系 RNG 采样混杂所致**——实例化 `DecoupledGroundHead()` 消耗了全局随机数，导致两组实验首批训练样本 `0/1024` 相同。
+>
+> 已在 [probe_fair_and_robust_3d.py](../tools/eval/probe_fair_and_robust_3d.py) 中改用独立 `sample_rng` + `fork_rng` 彻底隔离 RNG，并断言全部 3 个种子 **`first_batch_match = 1024/1024`**、跑满 `1,000` 步后 **`max |W_joint - W_e2e| = 0.000e+00`**。
 
-| 布局 | `fac_posthoc_breg` (两阶段) | **`fac_joint_breg` (单阶段 E2E)** | 联合 vs 后拟合 Δ [95% CI] | 相对 `tri_base` ΔmIoU | `Geo` Δ / CI+ 类别 |
-|---|---:|---:|---:|---:|---|
-| `bend` | 37.289 | **37.746** | **`+0.457 [+0.339, +0.591]`** | **`+4.919 [+4.377, +5.487]`** | `+1.32` / **8/9 CI+** |
-| `junction` | 35.406 | **36.025** | **`+0.620 [+0.488, +0.760]`** | **`+5.476 [+4.937, +6.050]`** | `+1.40` / **8/9 CI+** |
-| `transverse` | 37.132 | **37.594** | **`+0.462 [+0.342, +0.601]`** | **`+4.984 [+4.421, +5.546]`** | `+1.31` / **8/9 CI+** |
-| `reverse` | 36.363 | **36.817** | **`+0.455 [+0.338, +0.590]`** | **`+4.635 [+4.118, +5.171]`** | `+1.33` / **8/9 CI+** |
+修正后精确结果（[fair_joint_fixed_rng.csv](../experiment_reports/fair_joint_fixed_rng.csv)，`415000/416000`，3 种子 × 4 布局）：
 
-单阶段联合训练（完全对齐 `PriorOcc4DNext` 的 detached-margin BCE 写法）不仅没有掉点，反而在全部 4 个布局上反超两阶段后拟合 **`+0.455 ~ +0.620 mIoU`（`Geo +0.55 ~ +0.60`）**。
+| 布局 | `fac_posthoc_breg` | **`fac_joint_breg`（同 RNG）** | ΔmIoU [95% CI] | `Geo` Δ | `Ped` Δ | `Road` Δ / `Walk` Δ |
+|---|---:|---:|---:|---:|---:|---|
+| `bend` | 37.399 | 37.396 | `−0.003 [−0.024, +0.015]` | **`+0.000`** | **`+0.000`** | `+0.015` / `−0.045` |
+| `junction` | 35.547 | 35.628 | `+0.081 [+0.051, +0.109]` | **`+0.000`** | **`+0.000`** | `+0.742` / `−0.015` |
+| `transverse` | 37.239 | 37.244 | `+0.005 [−0.014, +0.023]` | **`+0.000`** | **`+0.000`** | `+0.087` / `−0.038` |
+| `reverse` | 36.476 | 36.478 | `+0.002 [−0.017, +0.019]` | **`+0.000`** | **`+0.000`** | `+0.090` / `−0.071` |
+
+真实结论更干净：**在仿真中，单阶段 detached-margin 联合训练与两阶段后拟合精度等价，且精确不改变任何非地面类别（`Geo Δ = 0.000`、`Ped Δ = 0.000`）**，一次训练即可闭环。正式检测器中共享上游特征仍可联合受益，需 4090 实测确认。
 
 ### 3.3 仿真与正式检测器的已知差异（诚实边界）
 
@@ -100,14 +104,30 @@
 
 **核验机制说明**（已实测 `clean` vs `class_confuse` 输入特征绝对差异）：`vert64` 的 13 个几何/可见性通道 `geo4[0:4]`、`vis6[4:10]`、`bm3[10:13]` 在语义软化/混淆下差异**精确为 `0.0`**（仅依赖深度与视锥射线几何）；而 2D BEV 特征 `34/36` 通道直接受 `q` 软化影响（归一化特征均值 `0.0085 → 0.0130`）。因此当 2D 语义退化时，纯 2D 网络失去几何锚点导致 `Geo` 崩塌 `−12.6` 点，而 `RayHead` 仍稳定锚定 `Geo 63.3–63.6`。**注意**：此差异也表明 `wide_2d` 依赖软化后的 `q` 均值，真实 nuScenes 上退化幅度不会像 `T=2.0` 极端设置那样剧烈，但其“几何-语义解耦抗噪”机制明确成立。
 
+### 4.2 前置 2D 语义先验因果消融（`bend 416000..416063`，无 `GroundHead`，同 RNG）
+
+明细见 [prior_causal_ablation_3d.csv](../experiment_reports/prior_causal_ablation_3d.csv)。直接检验前置 2D 语义先验的真实因果贡献：
+
+| 2D 语义先验条件 | `wide_2d_matched` (80.8k) | **`fac_e2e` (75.1k)** | `fac_e2e` 领先 | `Geo` (`fac` vs `wide`) |
+|---|---:|---:|---:|---|
+| `clean`（正常 2D 语义） | 34.795 | **35.633** | **`+0.838`** | `65.20` vs `64.83` |
+| `sem_off`（均匀 `1/17` 关闭语义） | 7.943（`−26.85`） | **13.645**（`−21.99`） | **`+5.702`** | **`56.03` vs `49.38`（`+6.65`）** |
+| `sem_shuffle`（空间打乱语义像素） | 9.299（`−25.50`） | **15.382**（`−20.25`） | **`+6.083`** | **`56.49` vs `44.48`（`+12.01`）** |
+| `sem_wrong`（类别 ID 循环错移 5 位） | 7.714（`−27.08`） | **10.582**（`−25.05`） | **`+2.868`** | **`52.27` vs `42.72`（`+9.55`）** |
+
+**双层因果结论**：(1) **前置 2D 语义先验是决定性主驱动**（关闭或错移语义时整体暴跌 `22–27 mIoU`）；(2) **垂直可见性与径向几何**在干净数据上提供 `+0.84 mIoU`，并在语义彻底毁坏时作为**类无关几何锚**保住 **`+6.65 ~ +12.01 Geo`** 与 **`+2.87 ~ +6.08 mIoU`**（`wall 14.1–17.3` vs `0.06–2.05`）。
+
 ---
 
-## 5. 4D 运动学传输测速与局限（审计 #6）
+## 5. 4D 运动学传输测速、局限与残差驱动时域阻尼新进展（审计 #6）
 
 - **稠密最坏情况**（17/17 类全部非空，`200×200`，[kinematic_4d_timing.csv](../experiment_reports/kinematic_4d_timing.csv)）：`next_coarse = 93.32 ms`（`match 78.85 + adv 14.39`），`kinematic_fullres = 89.91 ms`（`match 79.60 + adv 10.24`，平流更快）。
 - **稀疏真实 BEV**（大多数通道为空，`_peaks` 跳过空通道）：此前测得 `135.05 → 32.15 ms`（`4.20×`）。
 - **精度与局限**（`eval192`, 2 秒 IoU 相对旧 `next_learned` 变化）：停车 **`+4.81`**、拥挤 `+0.96`、缓慢 `+0.55`、混合 `+0.44`、遮挡 `+0.32`，但**刹车 `−2.06`、反向 `−3.02`** 仍有明显回退。
-- **清空阈值消融**（[kinematic_evac_ablation.csv](../experiment_reports/kinematic_evac_ablation.csv)）：证实 `vacate = 8.0` 为尖锐相变最优点；降至 `4.0` 或 `0.0` 会残留幽灵拷贝，导致 `mixed 0.5s −12.57`、`2s −2.91`、`brake 2s −3.28`。因此保留 `semantic_tracks.py` 默认值不变。
+- **清空阈值消融**（[kinematic_evac_ablation.csv](../experiment_reports/kinematic_evac_ablation.csv)）：证实 `vacate = 8.0` 为尖锐相变最优点；降至 `4.0` 或 `0.0` 会残留幽灵拷贝，导致 `mixed 0.5s −12.57`、`2s −2.91`、`brake 2s −3.28`。
+- **新探索：零切换残差驱动时域阻尼**（`probe_kinematic_uncert.py`，`96` 样本/场景，`seed=60205000`，不切换至高噪 `v_rec`）：
+  - `kin_v2`：`m1s=45.30 / m2s=22.49`（`mix=11.26, crow=11.08, slow=25.24, stop=88.62, brak=6.68, occl=11.04, reve=3.48`）
+  - **`man_g20`**：**`m1s=45.66 (+0.36) / m2s=23.05 (+0.56)`**（`mix=11.35 [+0.09], crow=10.99 [−0.09], slow=26.03 [+0.79], stop=89.65 [+1.03], brak=8.37 [+1.69], occl=11.04 [0.00], reve=3.95 [+0.47]`），而盲目全局阻尼 `damp_t10` 会导致 `mixed/crowded/occluded` 暴跌 `−4.8`。
 
 ---
 
@@ -138,40 +158,20 @@
 
 ---
 
-## 7. PriorOcc 架构级创新思路：`PriorOcc-3B`（原生三频带统一框架）
+## 7. 路线定位：安全主线 `unified`、实验性 `3b` 与全新端到端 `PriorOcc-v2` 蓝图
 
-> **命名说明**：项目与方法主名始终为 **PriorOcc / PriorOcc4D-next**；**`PriorOcc-3B`** 是 PriorOcc 下取代“拍扁 2D 主干 + 外挂残差头”的原生三频带统一架构变体。
-
-### 7.1 问题定义：打破 3D 占用预测的二元对立
-
-现有 3D 占用网络长期卡在两难之中：
-- **稠密 3D 体素网络（`Z=16`）**：保留垂直结构，但 3D 卷积与显存随 `Z` 线性/超线性爆炸，单卡 4090 难以兼顾高分辨率与多帧。
-- **拍扁 2D BEV + 外挂残差头（如当前 `2D trunk + RayHead + GroundHead`）**：虽然用 `FactorizedRayHead2D` 把显存压到了 `25.4 MiB`，但本质上主干编码器仍看不到高度与 3 频带可见性，只能靠末端单跳残差补救——既显得“模块堆叠”，也在严格等参量下对 `car`/`truck`/遮挡路面和 `yaw` 几何形成硬天花板。
-
-### 7.2 `PriorOcc-3B` 三步一体设计（单网络、单阶段 E2E、零外挂堆叠）
-
-1. **统一 `DualLift` → 原生 `K=3` 垂直基底平面**：
-   由前置 2D 语义与深度分布经同一套双预算射线直接抬升到低/中/高 **3 个物理基底平面**（`0.0m / 1.2m / 2.8m`），每个频带携带对齐的 `[geo4(4), front_b, shadow_b, mass_b, sem_b(17)]` 与共享 2D BEV 先验（共 `60` 通道/频带）。可选版本 **`PriorOcc-3B-G`** 将 2 通道 Bregman 地面图直接原生注入低层 `b=0`（单网络、单 CE 损失，无需独立 `GroundHead`）。
-2. **统一多尺度 `TriBandFPN`（`1× / 2× / 4×`）+ 跨频带垂直耦合（`BandMix`）**：
-   使用纯 batched 2D 卷积（`[B*3, C, H, W]`，零 3D 卷积，对 4090 / TensorRT 完全友好）同时完成多尺度空间推理（近尺度保 `ped/moto` 锐利边界，中远尺度桥接 `car/truck/wall` 射线间隙）和每柱 `1×1` 跨频带交互（让高处卡车/墙体把遮挡与悬垂语义直接传递给低层路面与中层目标）。
-3. **连续 Z 解析解码器（`Φ[16, 3]` + 高度邻近调制）**：
-   先在 `K=3` 基底空间完成线性投影再与高斯基底 `Φ[16, 3]` 收缩，叠加高度几何邻近项（`conf·relu(z-z_m)`, `conf·relu(z_m-z)`, `conf·exp(-0.5·((z-z_m)/(z_s+0.08))^2)`, `z_hat_k`），末端仅用一个**共享的逐体素 `C_dec → 18` 分类层**（比展平 `16×18` 小 `16×`）。在保持严格连续高度一致性的同时，彻底消除 `280.8 MiB` 中间膨胀与 `Stream B` 的 `yaw` 过拟合。
-
-### 7.3 严格公平评测协议与 CCF-A 审稿防线
-
-将在全新未见划分 `415000/416000` 上运行 [`probe_priorocc_3b.py`](../tools/eval/probe_priorocc_3b.py)，让 **`PriorOcc-3B`** 与结构完全对称的 **3 尺度纯 2D FPN（`BEV2D-FPN`，总参数量 `>= PriorOcc-3B`）** 正面对决：
-- **全 5 布局**（`bend`, `junction`, `yaw`, `transverse`, `reverse`，3 种子 + 配对 95% CI）；
-- **全 5 项 2D 语义退化压测**（`clean`, `pos_jitter`, `class_confuse`, `vru_drop`, `combined_hard`，无地面 cues）；
-- **因果消融与负对照**：`NoBandMix`（去跨频带交互）、`FlatHead`（去连续 Z 解码）、`G-Native` vs `G-Iso`（原生注入 vs 类隔离地面头）、`zero_vert` / `swap_vert` / `zflip`。
-
-**审稿防线 6 条对照**：(1) 完整 `200×200×16` 头延迟与显存实测（非局部计时）；(2) 严格等总参量/超参纯 2D FPN 对照；(3) 真单阶段 E2E 联合训练；(4) 精确 `D_4` 对称群与逐类 95% CI 统计口径；(5) 真实 2D 语义退化鲁棒性及特征不变性机理；(6) 明确区分受控 CPU 仿真与未来 4090 / nuScenes 实测边界。
+- **4090 安全主推基线**：继续保留 **`unified`**（`priorocc-4d-next-unified.py`：`DualLift` + `FactorizedRayHead2D 53,072` 参 + 类隔离 `DecoupledGroundResidual2D 321` 参 = `53,393` 参 + `KinTrack`）。
+- **实验性 `3b`（已按审查修复 3 项隐患）**：`priorocc-4d-next-3b.py` 已压至 **`c=24`（~55k 参）**、默认关闭共享地面注入并恢复**严格类隔离 `ground_res_head=True`**（精确 0 非地面体素改动），且 docstring 已诚实对齐为热启残差解码器（`logits = occ_head(bev) + delta`，展平 `3C → 16×18` + `Phi_sharp` 语义直锚）。全套回归 **`378 passed, 0 failed`**。
+- **下一阶段大胆重构：`PriorOcc-v2`（单一统一架构、保留前置 2D 语义先验核心）**：
+  - 调研对照（2024–2026）：相比 `FlashOcc`（高度拍扁 2D BEV）、`TPVFormer`（三正交平面）、`GaussianFormer-2`（稀疏高斯基元）、`SparseOcc`（稀疏查询）、`HeightFormer`（隐式高度注意力）、`Dr.Occ`（CVPR 2026 深度区域引导与 MoE）、`SDG-OCC`（多模态语义深度引导），`PriorOcc-v2` 的差异化切入点在于：**纯相机单卡 4090、从 2D→3D 抬升阶段就原生构建语义自适应的 `K` 层连续高度-可见性表示，并用峰值保留双池化护住小目标、用视觉-语义一致性门控纠正错误 2D 先验、且 3D/4D 共享同一分层空间表征。**
+  - 原型脚本：[`tools/eval/probe_priorocc_v2.py`](../tools/eval/probe_priorocc_v2.py)（对比 `K=3 / K=4 / K=6`、峰值保留 `scatter_reduce('amax')` 双池化、每层连续高度矩 `m/z_m/z_s/v_free/v_occ`、语义自适应高度分配、误差纠错门控 `g_agree` —— 单网络、单分类头、单 CE 损失、100% 隔离 RNG）。
 
 ---
 
 ## 8. nuScenes / 4090 上机命令与回归状态
 
-- 本地回归测试：`PYTHONPATH="$PWD" arch -arm64 /Users/azure.zhang/.cache/priorocc-venv/bin/python -m pytest -q tests`（已验证 `FactorizedRayHead2D` 接线、Step 0/1 梯度流、`bfloat16` AMP 混精、类隔离 `GroundHead`、Phase-2 白名单及 `D_4` 离散对称性）。
-- 可选配置：`base`（未改）、`footprint-nucleus`、`footprint-bregman`、`kinematic`、`ovvr`、**`unified`**（现已切换为低显存 `FactorizedRayHead2D`）。
+- 本地回归测试：`PYTHONPATH="$PWD" arch -arm64 /Users/azure.zhang/.cache/priorocc-venv/bin/python -m pytest -q tests`（**`378 passed, 0 failed`**）。
+- 可选配置：`base`（未改）、`footprint-nucleus`、`footprint-bregman`、`kinematic`、`ovvr`、**`unified`（当前 4090 主推）**、`3b`（实验性）。
 
 ```bash
 conda activate flash

@@ -21,7 +21,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
                  protect_surface=True, prior_registration=None, passage=None, surface_readout=None,
                  uniform_links=False, ground_lift=None,
                  kinematic_transport=False, full_res_advect=False,
-                 vertical_basis=False, ovvr_head=False, ground_res_head=False, **kwargs):
+                 vertical_basis=False, ovvr_head=False, ground_res_head=False,
+                 priorocc_3b=False, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden,
                          full_res_advect=full_res_advect, **kwargs)
@@ -29,8 +30,11 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.vertical_basis = vertical_basis
         self.use_ovvr_head = ovvr_head
         self.use_ground_res_head = ground_res_head
-        if ovvr_head and not vertical_basis:
-            raise ValueError('ovvr_head requires vertical_basis=True')
+        self.use_priorocc_3b = priorocc_3b
+        if (ovvr_head or priorocc_3b) and not vertical_basis:
+            raise ValueError('ovvr_head and priorocc_3b require vertical_basis=True')
+        if priorocc_3b and ovvr_head:
+            raise ValueError('priorocc_3b and ovvr_head are mutually exclusive')
         transport_cls = KinematicTransport if kinematic_transport else SemanticTransport
         self.transport = transport_cls(self.horizons_sec, self.forecaster.cell_size)
         self.use_height_contrast = use_height_contrast and self.direct_prior
@@ -72,8 +76,17 @@ class PriorOcc4DNext(PriorOcc4DLite):
         torch.nn.init.zeros_(self.semantic_bev.weight)
         self.vertical_bev = None
         self.ovvr_net = None
+        self.priorocc_3b_head = None
         if self.vertical_basis:
-            if self.use_ovvr_head:
+            if self.use_priorocc_3b:
+                from ..model_utils.priorocc_3b import PriorOcc3BDecoder
+                grid = self.img_view_transformer.grid_config
+                self.priorocc_3b_head = PriorOcc3BDecoder(
+                    base_dim=self.occ_head.in_dim, c=24,
+                    nz=self.occ_head.Dz, num_classes=self.occ_head.num_classes,
+                    z_range=(grid['z'][0], grid['z'][1]), vert_w=64,
+                    use_ground=False)
+            elif self.use_ovvr_head:
                 from ..model_utils.visibility_height import FactorizedRayHead2D
                 grid = self.img_view_transformer.grid_config
                 self.ovvr_net = FactorizedRayHead2D(
@@ -229,18 +242,25 @@ class PriorOcc4DNext(PriorOcc4DLite):
             priors = [empty, empty]
         motion = (priors, poses[:, 2], poses[:, 0], bda, matches, (context, temporal),
                   key_evidence, assignment)
-        if (self.use_ground_rows and self.training) or (self.ovvr_net is not None and key_vertical is not None) or (self.ground_res_head is not None and ground_map is not None):
+        need_v = (self.ovvr_net is not None or self.priorocc_3b_head is not None) and key_vertical is not None
+        need_g = (self.ground_res_head is not None or self.priorocc_3b_head is not None) and ground_map is not None
+        if (self.use_ground_rows and self.training) or need_v or need_g:
             motion += (observations[0][2] if (self.use_ground_rows and self.training) else None,)
-        if (self.ovvr_net is not None and key_vertical is not None) or (self.ground_res_head is not None and ground_map is not None):
-            motion += (key_vertical if (self.ovvr_net is not None and key_vertical is not None) else None,)
-        if self.ground_res_head is not None and ground_map is not None:
+        if need_v or need_g:
+            motion += (key_vertical if need_v else None,)
+        if need_g:
             motion += (ground_map,)
         return bev, key_depth, key_seg, motion
 
     def _decode(self, bev, motion, audit=None):
         evidence = motion[6]
         logits = self.occ_head(bev)
-        if self.ovvr_net is not None and len(motion) > 9 and motion[9] is not None:
+        if self.priorocc_3b_head is not None and len(motion) > 9 and motion[9] is not None:
+            delta = self.priorocc_3b_head(motion[9].to(bev), bev, None)
+            delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
+                               logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
+            logits = logits + delta.to(logits.dtype)
+        elif self.ovvr_net is not None and len(motion) > 9 and motion[9] is not None:
             delta = self.ovvr_net(motion[9].to(bev), bev)
             delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
                                logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
