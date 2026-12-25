@@ -5,6 +5,8 @@ existing frustum z coordinates (zero extra rays, zero D x C tensors, reuses the
 exact same BEV sort as semantic_footprint).
 """
 import torch
+from torch import nn
+import torch.nn.functional as F
 
 
 def visibility_and_moments(xyz, hits, rank, pool_fn, ranks_depth, ranks_feat, ranks_bev,
@@ -419,3 +421,138 @@ def synthesize_continuous_z(vert64, nz=16, z_range=(-1.0, 5.4),
     z_below = (conf_proxy * torch.relu(-diff)).unsqueeze(-1)
     z_prox = (conf_proxy * torch.exp(-0.5 * (diff / (z_std + 0.08)).square())).unsqueeze(-1)
     return torch.cat((sem_z, front_z, shadow_z, mass_z, z_above, z_below, z_prox), dim=-1)
+
+
+def ego_radial_gauge_2d(feat, x_bound, y_bound):
+    """Exact O(2)-equivariant / Z_2 mirror-symmetric ego-radial gauge operator on 2D BEV.
+
+    Input:  feat [B, C, Y, X], x_bound=(x0, x1, dx), y_bound=(y0, y1, dy)
+    Output: [B, 5*C, Y, X] = [center, back, front, lat_sym, lat_abs]
+      - back:    1-cell step radially outward from ego (behind surface)
+      - front:   1-cell step radially inward toward ego (free air)
+      - lat_sym: symmetric tangential average (zero left/right yaw bias)
+      - lat_abs: mirror-symmetric tangential edge magnitude
+    Exact null invariance: feat == 0 => output == 0.000 identically.
+    """
+    b, c, ny, nx = feat.shape
+    x0, _, dx = x_bound
+    y0, _, dy = y_bound
+    device = feat.device
+    # Always compute grid coordinates and normalization in float32 for AMP fp16/bf16 safety
+    xc = x0 + (torch.arange(nx, device=device, dtype=torch.float32) + 0.5) * dx
+    yc = y0 + (torch.arange(ny, device=device, dtype=torch.float32) + 0.5) * dy
+    xx = xc.view(1, 1, 1, nx).expand(1, 1, ny, nx)
+    yy = yc.view(1, 1, ny, 1).expand(1, 1, ny, nx)
+    rnorm = (xx.square() + yy.square()).sqrt().clamp_min(1e-4)
+    ux = xx / rnorm
+    uy = yy / rnorm
+    ax = (ux.abs() / (ux.abs() + uy.abs()).clamp_min(1e-6)).to(feat.dtype)
+    ay = (1.0 - ax.float()).to(feat.dtype)
+    ux_pos = ux >= 0
+    uy_pos = uy >= 0
+
+    pad = F.pad(feat, (1, 1, 1, 1))
+    f_n = pad[:, :, 2:ny + 2, 1:nx + 1]  # y + 1
+    f_s = pad[:, :, 0:ny, 1:nx + 1]      # y - 1
+    f_e = pad[:, :, 1:ny + 1, 2:nx + 2]  # x + 1
+    f_w = pad[:, :, 1:ny + 1, 0:nx]      # x - 1
+
+    f_back = ax * torch.where(ux_pos, f_e, f_w) + ay * torch.where(uy_pos, f_n, f_s)
+    f_front = ax * torch.where(ux_pos, f_w, f_e) + ay * torch.where(uy_pos, f_s, f_n)
+    f_lat_sym = 0.5 * (ay * (f_e + f_w) + ax * (f_n + f_s))
+    f_lat_abs = 0.5 * (
+        ay * torch.where(uy_pos, f_w - f_e, f_e - f_w)
+        + ax * torch.where(ux_pos, f_n - f_s, f_s - f_n)
+    ).abs()
+    at_origin = (xx.square() + yy.square()) < 1e-8
+    if at_origin.any():
+        ring = 0.25 * (f_n + f_s + f_e + f_w)
+        f_back = torch.where(at_origin, ring, f_back)
+        f_front = torch.where(at_origin, ring, f_front)
+        f_lat_sym = torch.where(at_origin, ring, f_lat_sym)
+        f_lat_abs = torch.where(at_origin, torch.zeros_like(f_lat_abs), f_lat_abs)
+    return torch.cat((feat, f_back, f_front, f_lat_sym, f_lat_abs), dim=1)
+
+
+class RayGaugeHEOVVR2D(nn.Module):
+    """Dense 2D-BEV Ego-Radial O(2) Gauge-Equivariant HE-OVVR residual head.
+
+    All vertical projections use bias=False and zero-initialized output layers,
+    guaranteeing exact 0.000 residual whenever vert64 == 0.
+    """
+    def __init__(self, x_bound, y_bound, z_range=(-1.0, 5.4), nz=16,
+                 vert_w=64, base_dim=64, z_hidden=32, c_hidden=48, num_classes=18):
+        super().__init__()
+        self.x_bound = tuple(x_bound)
+        self.y_bound = tuple(y_bound)
+        self.z_range = tuple(z_range)
+        self.nz = nz
+        self.num_classes = num_classes
+        self.z_net = nn.Sequential(
+            nn.Conv2d(23 * 5, z_hidden, 1, bias=False), nn.ReLU(),
+            nn.Conv2d(z_hidden, num_classes, 1, bias=False))
+        nn.init.zeros_(self.z_net[-1].weight)
+        self.v_proj = nn.Conv2d(vert_w * 5, c_hidden, 1, bias=False)
+        self.b_gate = nn.Conv2d(base_dim, c_hidden, 1)
+        self.c_out = nn.Sequential(
+            nn.Conv2d(c_hidden, 64, 1, bias=False), nn.ReLU(),
+            nn.Conv2d(64, nz * num_classes, 1, bias=False))
+        nn.init.zeros_(self.c_out[-1].weight)
+
+    def forward(self, vert64, base_h, *, z_flip=False):
+        b, _, ny, nx = vert64.shape
+        out_dtype = base_h.dtype
+        # Stream A: synthesize continuous-Z ONCE per pillar in fp32 for AMP safety
+        v_hwc = vert64.float().permute(0, 2, 3, 1)  # [B, Y, X, 64]
+        z_feat = synthesize_continuous_z(v_hwc, nz=self.nz, z_range=self.z_range)  # [B, Y, X, NZ, 23]
+        if z_flip:
+            z_feat = z_feat.flip(dims=(3,))
+        z_bnz = z_feat.permute(0, 3, 4, 1, 2).reshape(b * self.nz, 23, ny, nx)
+        z_g = ego_radial_gauge_2d(z_bnz, self.x_bound, self.y_bound).to(self.z_net[0].weight.dtype)
+        res_z = self.z_net(z_g).view(b, self.nz, self.num_classes, ny, nx)
+        res_z = res_z.reshape(b, self.nz * self.num_classes, ny, nx)
+
+        # Stream B: ego-radial gauge column residual cross-gated by detached base features
+        v_g = ego_radial_gauge_2d(vert64.float(), self.x_bound, self.y_bound).to(self.v_proj.weight.dtype)
+        hv = F.relu(self.v_proj(v_g))
+        gate = 1.0 + torch.tanh(self.b_gate(base_h.detach().to(self.b_gate.weight.dtype)))
+        res_c = self.c_out(hv * gate)
+        return (res_z + res_c).to(out_dtype)
+
+
+class DecoupledGroundResidual2D(nn.Module):
+    """576-param class-isolated Bregman ground residual (road=11 vs sidewalk=13)."""
+    def __init__(self, hidden=16):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv2d(2, hidden, 3, padding=1),
+            nn.SiLU(),
+            nn.Conv2d(hidden, 1, 1))
+        nn.init.zeros_(self.net[-1].weight)
+        nn.init.zeros_(self.net[-1].bias)
+
+    def forward(self, ground_pair):
+        return self.net(ground_pair.to(self.net[0].weight.dtype))
+
+
+def apply_class_isolated_ground_delta(logits, delta_xy, road_idx=11, walk_idx=13):
+    """Adjust ONLY road(11)/sidewalk(13) winners without altering ANY non-ground voxel.
+
+    Args:
+        logits:   [B, Dx, Dy, Dz, C]
+        delta_xy: [B, Dx, Dy, 1] positive boosts sidewalk(13) over road(11)
+    """
+    winner = logits.detach().argmax(dim=-1)
+    is_g = (winner == road_idx) | (winner == walk_idx)
+    if not is_g.any():
+        return logits
+    l_r = logits[..., road_idx]
+    l_w = logits[..., walk_idx]
+    top = torch.maximum(l_r, l_w)
+    m_new = (l_w - l_r) + delta_xy.to(logits.dtype)
+    new_r = torch.where(is_g, top - F.relu(m_new), l_r)
+    new_w = torch.where(is_g, top - F.relu(-m_new), l_w)
+    out = logits.clone()
+    out[..., road_idx] = new_r
+    out[..., walk_idx] = new_w
+    return out

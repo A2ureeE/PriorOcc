@@ -14,7 +14,10 @@ def load_weights(model, path, resume):
     weights = {k[7:] if k.startswith('module.') else k: v for k, v in weights.items()}
     missing, extra = model.load_state_dict(weights, strict=False)
     missing = [k for k in missing if not k.endswith('num_batches_tracked')]
-    bad = [k for k in missing if resume or not (k.startswith(('forecaster.', 'transport.', 'ray_order.', 'semantic_bev.')) or k == 'xyz_gain')]
+    bad = [k for k in missing if resume or not (k.startswith((
+        'forecaster.', 'transport.', 'ray_order.', 'semantic_bev.',
+        'ovvr_net.', 'vertical_bev.', 'ground_res_head.',
+    )) or k == 'xyz_gain')]
     if bad or (resume and (extra or 'optimizer' not in checkpoint)):
         raise ValueError(f'Incompatible checkpoint, missing {bad[:10]}, extra {extra[:10]}')
     print(f'Loaded {len(weights) - len(extra)} tensors, '
@@ -43,7 +46,10 @@ def check_batch(model, batch):
     # A single frame may contain no usable motion or height votes. A
     # zero gradient is legal in that case. No graph connection is not.
     for name, parameter in model.module.named_parameters():
-        if (name.startswith(('transport.', 'ray_order.', 'semantic_bev.')) or name == 'xyz_gain') and parameter.requires_grad:
+        if (name.startswith((
+            'transport.', 'ray_order.', 'semantic_bev.',
+            'ovvr_net.', 'vertical_bev.', 'ground_res_head.',
+        )) or name == 'xyz_gain') and parameter.requires_grad:
             if parameter.grad is None:
                 raise RuntimeError(f'Disconnected semantic parameter {name}')
     norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 5.)

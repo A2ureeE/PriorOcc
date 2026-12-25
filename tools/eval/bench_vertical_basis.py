@@ -30,9 +30,11 @@ def measure(output, rounds, warmup):
         **runpy.run_path(str(Path(__file__).resolve().parents[2] /
                              'projects/mmdet3d_plugin/models/model_utils/visibility_height.py')))
     frames = [bench.frame(413000 + 6 * i, directional=True) for i in range(3)]
-    modes = ['conditional_3f', 'dual_nucleus_3f', 'dual_vis6_47ch']
+    modes = ['conditional_3f', 'dual_nucleus_3f', 'dual_vis6_47ch', 'dual_vis64_ray_he']
     rng = random.Random(20261225)
     rows = []
+    vh_mod = sys.modules['_ray_cpu.models.model_utils.visibility_height']
+    xb, yb = tuple(vt.grid_config['x']), tuple(vt.grid_config['y'])
     for trial in range(-warmup, rounds):
         rng.shuffle(modes)
         for mode in modes:
@@ -44,10 +46,18 @@ def measure(output, rounds, warmup):
                     out = sf.pool_footprint(*inputs, vt.grid_config, passage, 'conditional', pool)
                 elif mode == 'dual_nucleus_3f':
                     out = sf.pool_footprint(*inputs, vt.grid_config, passage, 'nucleus', pool)
-                else:
+                elif mode == 'dual_vis6_47ch':
                     if i == 0:
                         out, vert = sf.pool_footprint(*inputs, vt.grid_config, passage, 'nucleus', pool, return_vertical=True)
                         del vert
+                    else:
+                        out = sf.pool_footprint(*inputs, vt.grid_config, None, 'nucleus', pool)
+                else:
+                    if i == 0:
+                        out, vert64 = sf.pool_footprint(*inputs, vt.grid_config, passage, 'nucleus', pool,
+                                                        return_vertical=True, return_low_c=True)
+                        vg = vh_mod.ego_radial_gauge_2d(vert64, xb, yb)
+                        del vert64, vg
                     else:
                         out = sf.pool_footprint(*inputs, vt.grid_config, None, 'nucleus', pool)
                 elapsed.append((time.perf_counter_ns() - t0) * 1e-6)

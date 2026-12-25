@@ -262,7 +262,7 @@ class LSSViewTransformer(BaseModule):
             if getattr(self, 'vertical_basis', False) and passage == 'signed':
                 bev_out, vertical = pool_footprint(
                     coor, depth, feat, association, self.grid_config, passage,
-                    footprint, bev_pool_v2, return_vertical=True)
+                    footprint, bev_pool_v2, return_vertical=True, return_low_c=True)
                 return torch.cat((bev_out, vertical.to(bev_out)), dim=1)
             return pool_footprint(coor, depth, feat, association, self.grid_config, passage,
                                   footprint, bev_pool_v2)

@@ -168,3 +168,71 @@ def test_noise_tail_suppression_side_vis6_geo_conservation_and_cont_z():
     assert peak_k in (7, 8)
     assert float(z_col[0, 21]) > float(z_col[15, 21])  # z_below large at bottom
     assert float(z_col[15, 20]) > float(z_col[0, 20])  # z_above large at top
+
+
+def test_ego_radial_gauge_equivariance_reflection_and_ray_head():
+    # Centered odd grid so 90-degree rot90 maps cell centers exactly onto cell centers
+    xb, yb = (-4.5, 4.5, 1.0), (-4.5, 4.5, 1.0)
+    torch.manual_seed(7)
+    x = torch.randn(2, 3, 9, 9)
+
+    # Exact zero invariance
+    z_out = vh.ego_radial_gauge_2d(torch.zeros_like(x), xb, yb)
+    assert z_out.shape == (2, 15, 9, 9)
+    assert z_out.abs().max() == 0.0
+
+    # Exact 90-degree rotational equivariance around ego origin (0, 0)
+    # Note: in [B, C, Y, X] with +Y up (increasing row index), rot90(k=1, dims=(-2, -1))
+    # rotates (+X, +Y) -> (-Y, +X) = 90° CCW in BEV plane.
+    gx = vh.ego_radial_gauge_2d(x, xb, yb)
+    g_rot = vh.ego_radial_gauge_2d(torch.rot90(x, 1, dims=(-2, -1)), xb, yb)
+    torch.testing.assert_close(g_rot, torch.rot90(gx, 1, dims=(-2, -1)), atol=1e-5, rtol=1e-5)
+
+    # Exact left-right reflection invariance across the +Y ray (flip X)
+    x_flip = x.flip(dims=(-1,))
+    g_flip = vh.ego_radial_gauge_2d(x_flip, xb, yb)
+    torch.testing.assert_close(g_flip, gx.flip(dims=(-1,)), atol=1e-5, rtol=1e-5)
+
+    # RayGaugeHEOVVR2D zero-input null invariance, shape, and finite grads
+    head = vh.RayGaugeHEOVVR2D(xb, yb, nz=8, base_dim=16)
+    base_h = torch.randn(2, 16, 9, 9)
+    out_zero = head(torch.zeros(2, 64, 9, 9), base_h)
+    assert out_zero.shape == (2, 8 * 18, 9, 9)
+    assert out_zero.abs().max() == 0.0
+
+    v = torch.randn(2, 64, 9, 9, requires_grad=True)
+    # Perturb output heads slightly from zero init so gradients flow cleanly through both streams
+    with torch.no_grad():
+        head.z_net[-1].weight.fill_(0.01)
+        head.c_out[-1].weight.fill_(0.01)
+    out = head(v, base_h)
+    out.sum().backward()
+    assert torch.isfinite(out).all() and torch.isfinite(v.grad).all()
+    assert v.grad.abs().sum() > 0
+
+
+def test_dual_nucleus_fg_floor_extends_only_foreground_rays():
+    sf = importlib.import_module('_vh_test.semantic_footprint')
+    rc = importlib.import_module('_vh_test.ray_coupling')
+    n, d, h, w = 1, 20, 1, 2
+    pts = torch.zeros(n, d, h, w, 3)
+    pts[..., 0] = 5.0
+    pts[..., 1] = torch.linspace(2.0, 20.0, d).view(1, d, 1, 1)
+    depth = torch.full((n, d, h, w), 0.005)
+    depth[:, 0] = 0.85
+    depth[:, 1] = 0.03  # 0.03 > 0.25/20 = 0.0125, but 0.03 < 1.0/20 = 0.05!
+    depth = depth / depth.sum(1, keepdim=True)
+    q = torch.zeros(n, 17, h, w)
+    q[:, 7, 0, 0] = 1.0   # pixel 0: pedestrian (foreground)
+    q[:, 11, 0, 1] = 1.0  # pixel 1: road (background)
+    assoc, _ = rc.directional_split(depth, q)
+    grid = dict(x=[0., 20., 1.], y=[0., 25., 1.], z=[-1., 5.4, 6.4])
+    hit_std, _ = sf.dual_nucleus_footprint(pts, depth, assoc, None, grid)
+    hit_fg, _ = sf.dual_nucleus_footprint(pts, depth, assoc, None, grid, fg_prior=q, fg_floor=0.25)
+    # Foreground pixel 0 gains the extra diffuse bin; background pixel 1 is unchanged
+    assert hit_fg[0].numel() > hit_std[0].numel()
+    p0_std = (hit_std[3] == 0).sum()
+    p0_fg = (hit_fg[3] == 0).sum()
+    p1_std = (hit_std[3] == 1).sum()
+    p1_fg = (hit_fg[3] == 1).sum()
+    assert p0_fg > p0_std and p1_fg == p1_std

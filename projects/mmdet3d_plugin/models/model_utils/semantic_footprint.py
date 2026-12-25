@@ -204,13 +204,16 @@ def _project_live_sites(points, live_d, d, hw, grid, triangle=True):
 
 
 def dual_nucleus_footprint(points, depth, assignment, sides, grid, eps=.10, triangle=True,
-                           max_bins=None, return_live_d=False):
+                           max_bins=None, return_live_d=False, fg_prior=None,
+                           fg_classes=(2, 6, 7), fg_floor=None):
     """Decoupled dual-budget excess-nucleus compaction.
 
     Separates the sharp Hit-Nucleus (~5.5% of bins, p > 1/D) from the wider
     signed Side-Support (~25% of bins, |sides| > 4*eps/D) so the expensive
     81-channel visual+semantic BEVPoolv2 call runs ONLY on hit bins, while
     history frames (sides=None) skip side computation and expansion completely.
+    When `fg_prior` and `fg_floor` are supplied, rare foreground rays (VRU)
+    relax the hit floor to `fg_floor / D`.
     """
     p = depth.float()
     n, d, h, w = p.shape
@@ -225,6 +228,9 @@ def dual_nucleus_footprint(points, depth, assignment, sides, grid, eps=.10, tria
         peak = torch.maximum(r * t.amax(1, True), r * t.amin(1, True))
         hit_scores = p * (1. + peak)
         keep_hit = p > (1. / d)
+        if fg_prior is not None and fg_floor is not None:
+            fg_mass = fg_prior[:, list(fg_classes)].sum(dim=1, keepdim=True)
+            keep_hit = keep_hit | ((fg_mass > 0.25) & (p > (fg_floor / d)))
         keep_hit.scatter_(1, hit_scores.argmax(1, keepdim=True), True)
         if cap < d and (keep_hit.sum(1).max().item() > cap):
             k_sel = hit_scores.topk(cap, dim=1, sorted=False).indices
@@ -272,24 +278,34 @@ def dual_nucleus_footprint(points, depth, assignment, sides, grid, eps=.10, tria
 
 
 def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix,
-                            side_w, view, b, n, z_range, *, side_pack=None):
-    """Compute 47-channel vertical-visibility features (site_tri_band_vis6).
+                            side_w, view, b, n, z_range, *, side_pack=None,
+                            return_low_c=False):
+    """Compute 47-ch (or 64-ch with return_low_c=True) vertical-visibility features.
 
     When `side_pack=(pts_s, sw_s, bev_s, view_s)` is supplied (dual-budget nucleus),
-    `vis6` is pooled strictly on the Side-Support sites while `(geo4, band_mass,
-    mid_c, high_c)` are pooled strictly on the sharp Hit-Nucleus sites!
+    `vis6` and `(vis_low, vis_high)` are pooled strictly on Side-Support sites while
+    `(z_mean, z_std, band_mass, [low_c,] mid_c, high_c)` come from Hit-Nucleus sites.
     """
     from .visibility_height import side_vis6_geo, site_tri_band_vis6
+    c_vert = 64 if return_low_c else 47
 
     def _one(pl, hl, rl, bl, pxl, swl, sp_bi):
         if sp_bi is None:
-            geo4, vis6, bm, mc, hc = site_tri_band_vis6(
-                pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range, side_w=swl)
-        else:
-            geo4, _, bm, mc, hc = site_tri_band_vis6(
-                pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range, side_w=None)
+            res = site_tri_band_vis6(
+                pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range,
+                side_w=swl, return_low_c=return_low_c)
+            return torch.cat(res, dim=1)
+        if return_low_c:
+            geo4, _, bm, lc, mc, hc = site_tri_band_vis6(
+                pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range,
+                side_w=None, return_low_c=True)
             vis6, vis_lh = side_vis6_geo(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
             geo4 = torch.cat((vis_lh, geo4[:, 2:]), dim=1)
+            return torch.cat((geo4, vis6, bm, lc, mc, hc), dim=1)
+        geo4, _, bm, mc, hc = site_tri_band_vis6(
+            pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range, side_w=None)
+        vis6, vis_lh = side_vis6_geo(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
+        geo4 = torch.cat((vis_lh, geo4[:, 2:]), dim=1)
         return torch.cat((geo4, vis6, bm, mc, hc), dim=1)
 
     if b == 1:
@@ -306,11 +322,11 @@ def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, 
             sp_bi = (side_pack[0][sm], side_pack[1][sm], side_pack[2][sm] - bi * n_bev)
         if not mask.any():
             if sp_bi is None:
-                outs.append(hits.new_zeros(1, 47, ny, nx))
+                outs.append(hits.new_zeros(1, c_vert, ny, nx))
             else:
                 v6, vis_lh = side_vis6_geo(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
                 outs.append(torch.cat((vis_lh, hits.new_zeros(1, 2, ny, nx), v6,
-                                       hits.new_zeros(1, 37, ny, nx)), dim=1))
+                                       hits.new_zeros(1, c_vert - 10, ny, nx)), dim=1))
             continue
         bev_bi = bev[mask] - bi * n_bev
         sw_bi = None if side_w is None else side_w[mask]
@@ -320,11 +336,13 @@ def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, 
 
 
 def pool_footprint(points, depth, features, assignment, grid, passage, policy, pool,
-                   return_vertical=False):
+                   return_vertical=False, return_low_c=False, fg_floor=None,
+                   fg_classes=(2, 6, 7)):
     """One shared sort for the three existing BEVPoolv2 calls, one height plane."""
     from .ray_coupling import surface_sides, passage_code
 
     b, n, d, h, w = depth.shape
+    c_vert = 64 if return_low_c else 47
     nx, ny, nz = (round((grid[key][1]-grid[key][0])/grid[key][2]) for key in 'xyz')
     z_range = (grid['z'][0], grid['z'][1])
     if (nz != 1 or assignment is None or passage not in (None, 'signed')
@@ -335,8 +353,11 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
     if policy == 'nucleus':
         # History frames (passage=None) skip surface_sides completely!
         sides = surface_sides(p) if passage else None
+        fg_prior = features[:, :, -17:].flatten(0, 1) if fg_floor is not None else None
         hit_out, side_out = dual_nucleus_footprint(
-            points.flatten(0, 1), p, assignment, sides, grid, return_live_d=return_vertical)
+            points.flatten(0, 1), p, assignment, sides, grid,
+            return_live_d=return_vertical, fg_prior=fg_prior,
+            fg_classes=fg_classes, fg_floor=fg_floor)
         if return_vertical:
             bev, hits, ordered, pixel, view, live_d_site = hit_out
         else:
@@ -347,7 +368,7 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
             c = features.size(2) + (17 if passage else 0)
             empty = features.new_zeros(b, c, ny, nx) + (p.sum() + features.sum()) * 0.
             if return_vertical:
-                return empty, features.new_zeros(b, 47, ny, nx)
+                return empty, features.new_zeros(b, c_vert, ny, nx)
             return empty
         if b > 1:
             bev = bev + (view // n) * (ny * nx)
@@ -406,7 +427,7 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
             vert = _compute_vertical_batch(
                 pts_live, hits, rank_live, bev.long(), ny, nx,
                 prior.reshape(-1, 17), pixel.long(), None, view_ord, b, n, z_range,
-                side_pack=side_pack)
+                side_pack=side_pack, return_low_c=return_low_c)
             return out, vert
         return out
     sides = surface_sides(p)
@@ -421,7 +442,7 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
         c = features.size(2)+(17 if passage else 0)
         empty = features.new_zeros(b, c, ny, nx)+(p.sum()+features.sum())*0.
         if return_vertical:
-            return empty, features.new_zeros(b, 47, ny, nx)
+            return empty, features.new_zeros(b, c_vert, ny, nx)
         return empty
     bev = f.index.flatten()[live]
     if b > 1:
@@ -465,6 +486,7 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
         view_s = live // (width * h * w)
         vert = _compute_vertical_batch(
             pts_live, hits_s, rank_live, bev.long(), ny, nx,
-            prior.reshape(-1, 17), pixel.long(), sw_s, view_s, b, n, z_range)
+            prior.reshape(-1, 17), pixel.long(), sw_s, view_s, b, n, z_range,
+            return_low_c=return_low_c)
         return out, vert
     return out

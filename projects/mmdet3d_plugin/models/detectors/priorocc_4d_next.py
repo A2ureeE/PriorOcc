@@ -21,13 +21,14 @@ class PriorOcc4DNext(PriorOcc4DLite):
                  protect_surface=True, prior_registration=None, passage=None, surface_readout=None,
                  uniform_links=False, ground_lift=None,
                  kinematic_transport=False, full_res_advect=False,
-                 vertical_basis=False, ovvr_head=False, **kwargs):
+                 vertical_basis=False, ovvr_head=False, ground_res_head=False, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden,
                          full_res_advect=full_res_advect, **kwargs)
         self.kinematic_transport = kinematic_transport
         self.vertical_basis = vertical_basis
         self.use_ovvr_head = ovvr_head
+        self.use_ground_res_head = ground_res_head
         if ovvr_head and not vertical_basis:
             raise ValueError('ovvr_head requires vertical_basis=True')
         transport_cls = KinematicTransport if kinematic_transport else SemanticTransport
@@ -73,17 +74,23 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.ovvr_net = None
         if self.vertical_basis:
             if self.use_ovvr_head:
-                # Bias-free, zero-init orthogonal residual: zero 47-ch input => exact 0.000 delta.
-                self.ovvr_net = torch.nn.Sequential(
-                    torch.nn.Conv2d(47, 48, 3, padding=1, bias=False),
-                    torch.nn.ReLU(inplace=True),
-                    torch.nn.Conv2d(48, 64, 1, bias=False),
-                    torch.nn.ReLU(inplace=True),
-                    torch.nn.Conv2d(64, self.occ_head.Dz * 18, 1, bias=False))
-                torch.nn.init.zeros_(self.ovvr_net[-1].weight)
+                from ..model_utils.visibility_height import RayGaugeHEOVVR2D
+                grid = self.img_view_transformer.grid_config
+                self.ovvr_net = RayGaugeHEOVVR2D(
+                    grid['x'], grid['y'], (grid['z'][0], grid['z'][1]),
+                    nz=self.occ_head.Dz, vert_w=64,
+                    base_dim=self.occ_head.in_dim,
+                    num_classes=self.occ_head.num_classes)
             else:
-                self.vertical_bev = torch.nn.Conv2d(47, channels, 1, bias=False)
+                self.vertical_bev = torch.nn.Conv2d(64, channels, 1, bias=False)
                 torch.nn.init.zeros_(self.vertical_bev.weight)
+        self.ground_res_head = None
+        self._train_ground_delta = None
+        if self.use_ground_res_head:
+            if self.ground_lift is None:
+                raise ValueError('ground_res_head requires ground_lift')
+            from ..model_utils.visibility_height import DecoupledGroundResidual2D
+            self.ground_res_head = DecoupledGroundResidual2D()
         # Zero start preserves the pretrained classifier. Keep the same
         # parameter layout for inference-time counterfactuals.
         self.xyz_gain = torch.nn.Parameter(torch.zeros(17), requires_grad=self.use_height_contrast)
@@ -114,7 +121,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
             if key and self.passage is not None:
                 # Keep passage and vertical basis out of the stream cache and class matches.
                 if self.vertical_basis:
-                    lifted, passage, vertical = lifted.split((vt.out_channels + 17, 17, 47), 1)
+                    lifted, passage, vertical = lifted.split((vt.out_channels + 17, 17, 64), 1)
                 else:
                     lifted, passage = lifted.split((vt.out_channels + 17, 17), 1)
             if key and self.prior_registration is not None:
@@ -196,6 +203,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
             features, temporal = self.transport.fuse(features, priors, matches)
         # The current 3D encoder sees the joint distribution even if the
         # trajectory module has no match. Empty columns have no residual.
+        ground_map = None
         if self.direct_prior:
             # Never feed transferred identities back into matching or the stream cache.
             previous = priors[1] if self.prior_recovery is not None and len(priors) > 1 else None
@@ -209,6 +217,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
                     ground = ground_maps(observations, geometry, frame_to_key, images[0].shape[-2:],
                                          self.img_view_transformer.grid_config, current.shape[-2:],
                                          'sharp' if self.row_control == 'sharp' else self.ground_lift)
+                ground_map = ground
                 current[:, 11:14:2] = ground.to(current)
             features[0] = features[0] + self._semantic_residual(current, passage, previous)
             if self.vertical_bev is not None and key_vertical is not None:
@@ -220,22 +229,22 @@ class PriorOcc4DNext(PriorOcc4DLite):
             priors = [empty, empty]
         motion = (priors, poses[:, 2], poses[:, 0], bda, matches, (context, temporal),
                   key_evidence, assignment)
-        if self.use_ground_rows and self.training:
-            motion += (observations[0][2],)
-        if self.ovvr_net is not None and key_vertical is not None:
-            if len(motion) == 8:
-                motion += (None,)
-            motion += (key_vertical,)
+        if (self.use_ground_rows and self.training) or (self.ovvr_net is not None and key_vertical is not None) or (self.ground_res_head is not None and ground_map is not None):
+            motion += (observations[0][2] if (self.use_ground_rows and self.training) else None,)
+        if (self.ovvr_net is not None and key_vertical is not None) or (self.ground_res_head is not None and ground_map is not None):
+            motion += (key_vertical if (self.ovvr_net is not None and key_vertical is not None) else None,)
+        if self.ground_res_head is not None and ground_map is not None:
+            motion += (ground_map,)
         return bev, key_depth, key_seg, motion
 
     def _decode(self, bev, motion, audit=None):
         evidence = motion[6]
         logits = self.occ_head(bev)
         if self.ovvr_net is not None and len(motion) > 9 and motion[9] is not None:
-            delta = self.ovvr_net(motion[9].to(logits))
-            delta = delta.view(logits.size(0), self.occ_head.Dz, 18,
+            delta = self.ovvr_net(motion[9].to(bev), bev)
+            delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
                                logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
-            logits = logits + delta
+            logits = logits + delta.to(logits.dtype)
         if audit is not None:
             if self.training or self.swap_height_evidence or evidence is None:
                 raise ValueError('Run the voxel audit only on intact Next inference')
@@ -247,13 +256,34 @@ class PriorOcc4DNext(PriorOcc4DLite):
             if self.training or evidence is None:
                 raise ValueError('Height swaps require intact Next inference')
             evidence = swap_heights(evidence, self.occ_head.Dz)
-        return reclassify(logits, evidence, self.xyz_gain)
+        logits = reclassify(logits, evidence, self.xyz_gain)
+        if self.ground_res_head is not None and len(motion) > 10 and motion[10] is not None:
+            g_delta = self.ground_res_head(motion[10].to(logits)).permute(0, 3, 2, 1)
+            if self.training:
+                # Stateless handoff to _current_losses for detached ground-margin BCE
+                self._train_ground_delta = (g_delta, logits.detach())
+            else:
+                from ..model_utils.visibility_height import apply_class_isolated_ground_delta
+                logits = apply_class_isolated_ground_delta(logits, g_delta)
+        return logits
 
     def _current_losses(self, logits, labels, mask):
         losses = super()._current_losses(logits, labels, mask)
         if self.overlap_weight:
             losses['loss_semantic_overlap'] = self.overlap_weight * semantic_overlap(
                 logits, labels, mask)
+        pending = self._train_ground_delta
+        self._train_ground_delta = None
+        if pending is not None:
+            g_delta, base_logits = pending
+            g_mask = ((labels == 11) | (labels == 13)) & mask.bool()
+            if g_mask.any():
+                y_g = (labels[g_mask] == 13).float()
+                margin = (base_logits[..., 13] - base_logits[..., 11]).float() + g_delta.float()
+                loss_g = torch.nn.functional.binary_cross_entropy_with_logits(margin[g_mask], y_g)
+            else:
+                loss_g = g_delta.float().sum() * 0.
+            losses['loss_ground_breg'] = loss_g
         return losses
 
     def _surface_training(self, seg, motion, logits, batch, losses):
