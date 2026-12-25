@@ -309,3 +309,18 @@ def site_tri_band_vis6(pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix,
     mid_c = (h_mid / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
     high_c = (h_high / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
     return geo4, vis6, band_mass, mid_c, high_c
+
+
+def side_vis6(pts_side, side_w, bev_s, ny, nx, *, centers=(0.0, 1.2, 2.8), width=0.9):
+    """Fast 6-channel 3-band free-air vs shadow pooling on Side-Support sites only."""
+    n_bev = ny * nx
+    acc = side_w.new_zeros((n_bev, 6), dtype=torch.float32)
+    if bev_s.numel() > 0:
+        z = pts_side[:, 2].float()
+        ctr = z.new_tensor(centers)[None, :]
+        basis = (-0.5 * ((z[:, None] - ctr) / width).square()).softmax(dim=1)
+        sw = side_w.float()
+        vals = torch.cat((sw.clamp_min(0.)[:, None] * basis,
+                          (-sw).clamp_min(0.)[:, None] * basis), dim=-1)
+        acc.index_add_(0, bev_s, vals)
+    return torch.log1p(acc * 2.0).transpose(0, 1).contiguous().view(1, 6, ny, nx)

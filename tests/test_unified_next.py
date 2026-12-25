@@ -42,11 +42,17 @@ def test_new_configs_and_default_unchanged():
     assert uni['model']['img_view_transformer']['footprint'] == 'nucleus'
     assert uni['model']['img_view_transformer']['vertical_basis'] is True
     assert uni['model']['vertical_basis'] is True
+    assert uni['model']['ovvr_head'] is True
     assert uni['model']['kinematic_transport'] is True
     assert uni['model']['full_res_advect'] is True
 
+    ovvr = runpy.run_path(str(CONFIGS / 'priorocc-4d-next-ovvr.py'))
+    assert ovvr['_base_'] == ['./priorocc-4d-next-footprint-bregman.py']
+    assert ovvr['model']['ovvr_head'] is True
+    assert ovvr['model']['vertical_basis'] is True
 
-@pytest.mark.parametrize('variant', ('footprint-nucleus', 'kinematic', 'unified'))
+
+@pytest.mark.parametrize('variant', ('footprint-nucleus', 'kinematic', 'ovvr', 'unified'))
 def test_run_4d_next_accepts_new_variants(variant):
     proc = subprocess.run(
         ['bash', 'tools/run_4d_next.sh', 'help'],
@@ -72,7 +78,7 @@ def test_pool_footprint_return_vertical_shapes_and_grads(policy, batch):
     bev_out, vert = sf.pool_footprint(
         pts, depth, feat, assoc, grid, 'signed', policy, pool, return_vertical=True)
     assert bev_out.shape == (batch, 6 + 17 + 17, 20, 20)
-    assert vert.shape == (batch, 41, 20, 20)
+    assert vert.shape == (batch, 47, 20, 20)
     assert torch.isfinite(bev_out).all() and torch.isfinite(vert).all()
     (bev_out.sum() + vert.sum()).backward()
     assert torch.isfinite(feat.grad).all() and feat.grad.abs().sum() > 0

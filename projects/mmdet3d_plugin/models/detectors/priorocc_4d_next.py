@@ -21,12 +21,15 @@ class PriorOcc4DNext(PriorOcc4DLite):
                  protect_surface=True, prior_registration=None, passage=None, surface_readout=None,
                  uniform_links=False, ground_lift=None,
                  kinematic_transport=False, full_res_advect=False,
-                 vertical_basis=False, **kwargs):
+                 vertical_basis=False, ovvr_head=False, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden,
                          full_res_advect=full_res_advect, **kwargs)
         self.kinematic_transport = kinematic_transport
         self.vertical_basis = vertical_basis
+        self.use_ovvr_head = ovvr_head
+        if ovvr_head and not vertical_basis:
+            raise ValueError('ovvr_head requires vertical_basis=True')
         transport_cls = KinematicTransport if kinematic_transport else SemanticTransport
         self.transport = transport_cls(self.horizons_sec, self.forecaster.cell_size)
         self.use_height_contrast = use_height_contrast and self.direct_prior
@@ -67,9 +70,20 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.semantic_bev = torch.nn.Conv2d(17, channels, 1, bias=False)
         torch.nn.init.zeros_(self.semantic_bev.weight)
         self.vertical_bev = None
+        self.ovvr_net = None
         if self.vertical_basis:
-            self.vertical_bev = torch.nn.Conv2d(41, channels, 1, bias=False)
-            torch.nn.init.zeros_(self.vertical_bev.weight)
+            if self.use_ovvr_head:
+                # Bias-free, zero-init orthogonal residual: zero 47-ch input => exact 0.000 delta.
+                self.ovvr_net = torch.nn.Sequential(
+                    torch.nn.Conv2d(47, 48, 3, padding=1, bias=False),
+                    torch.nn.ReLU(inplace=True),
+                    torch.nn.Conv2d(48, 64, 1, bias=False),
+                    torch.nn.ReLU(inplace=True),
+                    torch.nn.Conv2d(64, self.occ_head.Dz * 18, 1, bias=False))
+                torch.nn.init.zeros_(self.ovvr_net[-1].weight)
+            else:
+                self.vertical_bev = torch.nn.Conv2d(47, channels, 1, bias=False)
+                torch.nn.init.zeros_(self.vertical_bev.weight)
         # Zero start preserves the pretrained classifier. Keep the same
         # parameter layout for inference-time counterfactuals.
         self.xyz_gain = torch.nn.Parameter(torch.zeros(17), requires_grad=self.use_height_contrast)
@@ -100,7 +114,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
             if key and self.passage is not None:
                 # Keep passage and vertical basis out of the stream cache and class matches.
                 if self.vertical_basis:
-                    lifted, passage, vertical = lifted.split((vt.out_channels + 17, 17, 41), 1)
+                    lifted, passage, vertical = lifted.split((vt.out_channels + 17, 17, 47), 1)
                 else:
                     lifted, passage = lifted.split((vt.out_channels + 17, 17), 1)
             if key and self.prior_registration is not None:
@@ -197,7 +211,7 @@ class PriorOcc4DNext(PriorOcc4DLite):
                                          'sharp' if self.row_control == 'sharp' else self.ground_lift)
                 current[:, 11:14:2] = ground.to(current)
             features[0] = features[0] + self._semantic_residual(current, passage, previous)
-            if self.vertical_basis and key_vertical is not None:
+            if self.vertical_bev is not None and key_vertical is not None:
                 features[0] = features[0] + self.vertical_bev(key_vertical.to(features[0]))
         levels = self.img_bev_encoder_backbone(torch.cat(features, dim=1))
         bev, context = self.img_bev_encoder_neck(levels, return_context=True)
@@ -208,11 +222,20 @@ class PriorOcc4DNext(PriorOcc4DLite):
                   key_evidence, assignment)
         if self.use_ground_rows and self.training:
             motion += (observations[0][2],)
+        if self.ovvr_net is not None and key_vertical is not None:
+            if len(motion) == 8:
+                motion += (None,)
+            motion += (key_vertical,)
         return bev, key_depth, key_seg, motion
 
     def _decode(self, bev, motion, audit=None):
         evidence = motion[6]
         logits = self.occ_head(bev)
+        if self.ovvr_net is not None and len(motion) > 9 and motion[9] is not None:
+            delta = self.ovvr_net(motion[9].to(logits))
+            delta = delta.view(logits.size(0), self.occ_head.Dz, 18,
+                               logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
+            logits = logits + delta
         if audit is not None:
             if self.training or self.swap_height_evidence or evidence is None:
                 raise ValueError('Run the voxel audit only on intact Next inference')

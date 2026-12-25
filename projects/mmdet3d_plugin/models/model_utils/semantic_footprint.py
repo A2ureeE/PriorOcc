@@ -259,39 +259,62 @@ def dual_nucleus_footprint(points, depth, assignment, sides, grid, eps=.10, tria
             if live_side.numel() == 0:
                 el = live_side
                 ef = p.new_zeros((0,))
-                side_out = (el, ef, el, el)
+                side_out = (el, ef, el, el, el) if return_live_d else (el, ef, el, el)
             else:
                 bev_s, w_s, pix_s, view_s, ld_s = _project_live_sites(
                     points, live_side, d, hw, grid, triangle)
         if live_side.numel() > 0:
             sd_s = sides.flatten().index_select(0, ld_s)
             side_out = (bev_s, w_s * sd_s, pix_s, view_s)
+            if return_live_d:
+                side_out += (ld_s,)
     return hit_out, side_out
 
 
 def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix,
-                            side_w, view, b, n, z_range):
-    from .visibility_height import site_tri_band_height
+                            side_w, view, b, n, z_range, *, side_pack=None):
+    """Compute 47-channel vertical-visibility features (site_tri_band_vis6).
+
+    When `side_pack=(pts_s, sw_s, bev_s, view_s)` is supplied (dual-budget nucleus),
+    `vis6` is pooled strictly on the Side-Support sites while `(geo4, band_mass,
+    mid_c, high_c)` are pooled strictly on the sharp Hit-Nucleus sites!
+    """
+    from .visibility_height import side_vis6, site_tri_band_vis6
+
+    def _one(pl, hl, rl, bl, pxl, swl, sp_bi):
+        if sp_bi is None:
+            geo4, vis6, bm, mc, hc = site_tri_band_vis6(
+                pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range, side_w=swl)
+        else:
+            geo4, _, bm, mc, hc = site_tri_band_vis6(
+                pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range, side_w=None)
+            vis6 = side_vis6(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
+        return torch.cat((geo4, vis6, bm, mc, hc), dim=1)
+
     if b == 1:
-        geo4, bmass, mid_c, high_c = site_tri_band_height(
-            pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix,
-            z_range=z_range, side_w=side_w)
-        return torch.cat((geo4, bmass, mid_c, high_c), dim=1)
-    # Multi-batch: compute per batch item on local BEV indices [0, ny*nx)
+        sp1 = None if side_pack is None else side_pack[:3]
+        return _one(pts_live, hits, rank_live, bev, pix, side_w, sp1)
     outs = []
     batch_id = view // n
     n_bev = ny * nx
     for bi in range(b):
         mask = batch_id == bi
+        sp_bi = None
+        if side_pack is not None:
+            sm = (side_pack[3] // n) == bi
+            sp_bi = (side_pack[0][sm], side_pack[1][sm], side_pack[2][sm] - bi * n_bev)
         if not mask.any():
-            outs.append(hits.new_zeros(1, 41, ny, nx))
+            if sp_bi is None:
+                outs.append(hits.new_zeros(1, 47, ny, nx))
+            else:
+                v6 = side_vis6(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
+                outs.append(torch.cat((hits.new_zeros(1, 4, ny, nx), v6,
+                                       hits.new_zeros(1, 37, ny, nx)), dim=1))
             continue
         bev_bi = bev[mask] - bi * n_bev
         sw_bi = None if side_w is None else side_w[mask]
-        geo4, bmass, mid_c, high_c = site_tri_band_height(
-            pts_live[mask], hits[mask], rank_live[mask], bev_bi, ny, nx,
-            prior_flat, pix[mask], z_range=z_range, side_w=sw_bi)
-        outs.append(torch.cat((geo4, bmass, mid_c, high_c), dim=1))
+        outs.append(_one(pts_live[mask], hits[mask], rank_live[mask], bev_bi,
+                         pix[mask], sw_bi, sp_bi))
     return torch.cat(outs, dim=0)
 
 
@@ -323,7 +346,7 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
             c = features.size(2) + (17 if passage else 0)
             empty = features.new_zeros(b, c, ny, nx) + (p.sum() + features.sum()) * 0.
             if return_vertical:
-                return empty, features.new_zeros(b, 41, ny, nx)
+                return empty, features.new_zeros(b, 47, ny, nx)
             return empty
         if b > 1:
             bev = bev + (view // n) * (ny * nx)
@@ -348,8 +371,12 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
         tilt = assignment.tilt.reshape(b, n, 17, h, w).permute(0, 1, 3, 4, 2)
         hit = (main[:, -17:] + apply_h(ordered, prior * tilt)).clamp_min(0)
         pieces = [main[:, :-17], hit]
+        side_pack = None
         if passage:
-            bev_s, sw_s, pix_s, view_s = side_out
+            if return_vertical:
+                bev_s, sw_s, pix_s, view_s, ld_s = side_out
+            else:
+                bev_s, sw_s, pix_s, view_s = side_out
             if bev_s.numel() == 0:
                 pieces.append(features.new_zeros(b, 17, ny, nx))
             else:
@@ -366,6 +393,9 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
                 side_raw = pool(sw_s.reshape(1, 1, -1, 1, 1), prior, dr_s, pix_s, bev_s.int(),
                                 (b, 1, ny, nx, 17), st_s, en_s - st_s).squeeze(2)
                 pieces.append(passage_code(side_raw))
+                if return_vertical:
+                    pts_s = points.float().reshape(-1, 3).index_select(0, ld_s[ord_s])
+                    side_pack = (pts_s, sw_s, bev_s.long(), view_s[ord_s])
         out = torch.cat(pieces, 1)
         if return_vertical:
             live_d_ord = live_d_site[order]
@@ -374,7 +404,8 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
             rank_live = assignment.rank.reshape(-1).index_select(0, live_d_ord)
             vert = _compute_vertical_batch(
                 pts_live, hits, rank_live, bev.long(), ny, nx,
-                prior.reshape(-1, 17), pixel.long(), None, view_ord, b, n, z_range)
+                prior.reshape(-1, 17), pixel.long(), None, view_ord, b, n, z_range,
+                side_pack=side_pack)
             return out, vert
         return out
     sides = surface_sides(p)
@@ -389,7 +420,7 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
         c = features.size(2)+(17 if passage else 0)
         empty = features.new_zeros(b, c, ny, nx)+(p.sum()+features.sum())*0.
         if return_vertical:
-            return empty, features.new_zeros(b, 41, ny, nx)
+            return empty, features.new_zeros(b, 47, ny, nx)
         return empty
     bev = f.index.flatten()[live]
     if b > 1:
