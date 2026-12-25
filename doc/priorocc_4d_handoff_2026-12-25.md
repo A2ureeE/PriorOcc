@@ -111,16 +111,64 @@
 
 ---
 
-## 6. 下一步架构创新计划：`BasisOcc`
+## 6. 完整实验纪要（时间线、正结果、负结果与剪枝复盘）
 
-当前 `PriorOcc4DNext` 已可用 **`FactorizedRayHead2D`** 在 4090 上安全验证，但它本质上仍是“拍扁 2D 主干 + 末端外挂 `RayHead` + 外挂 `GroundHead`”，且 `Stream B` 在 `yaw` 上仍有 `−0.88` Geo 退化。下一步将在同一划分 `415000/416000` 和严格等总参量预算下探索并验证真正的单网络架构创新 **`BasisOcc`**：
-- 原生在 **`K=3` 物理垂直基底平面**（低/中/高）上运行单一多尺度空间 + 跨频带编码器（同步桥接车体/卡车/墙体射线间隙并传递垂直可见性）；
-- 末端直接用解析高斯基底 `Φ[16, 3]` 合成 16 层 3D 体素 logits，消除外挂残差堆叠；
-- 正面对比等参量纯 2D 多尺度 FPN（`BEV2D-FPN`）与 `fac_e2e` / `fac_joint_breg`。
+### 6.1 里程碑时间线与证据索引（分支 `PriorOcc4D-next`）
+
+| 提交 | 核心改动 | 关键证据 CSV / 报告 | 核心结论 |
+|---|---|---|---|
+| `69e089b` | 亚格容忍度曲线、摩托车回退定位、Bregman/解耦地面残差 | [subcell_validation.csv](../experiment_reports/subcell_validation.csv) · [motorcycle_mechanism.csv](../experiment_reports/motorcycle_mechanism.csv) · [doc](subcell_robustness_and_anisotropic_study.md) | 确认 4 行亚像素位置分配与类隔离地面残差的独立价值（327 passed） |
+| `0352f6b` | 精确凸包 Tile 裁剪稀疏地面查询 | [efficient_ground_timing.csv](../experiment_reports/efficient_ground_timing.csv) | 地面投影提速 `2.70×–3.21×`（误差 `5.96e-08`） |
+| `8c8730f` | 三频带垂直-可见性分解（初版 `vis_v1`） | [vertical_basis_confirm.csv](../experiment_reports/vertical_basis_confirm.csv) · [visibility_height_ablation.csv](../experiment_reports/visibility_height_ablation.csv) | 初步验证垂直可见性与 3 频带基底方向（后续被 `aeb1ed7` 去尾噪升级） |
+| `d816f9d` / `fd06707` | **`DualLift`** 双预算稀疏抬升（`footprint='nucleus'`） | [nucleus_pareto_eval.csv](../experiment_reports/nucleus_pareto_eval.csv) · [nucleus_footprint_timing.csv](../experiment_reports/nucleus_footprint_timing.csv) | 3 帧抬升提速 `2.47×–2.62×`（历史帧跳过 Side-Support） |
+| `171ef39` / `9f1ad2f` | **`KinTrack`** 4D 运动学传输 + 稀疏 `_peaks` + 单网格静态 warp | [kinematic_4d_results.csv](../experiment_reports/kinematic_4d_results.csv) · [kinematic_4d_timing.csv](../experiment_reports/kinematic_4d_timing.csv) | 停车 `+4.81`、稀疏 BEV `4.20×`；稠密最坏 `93.32 → 89.91 ms`；刹车/反向仍有回退 |
+| `b2a2198` | 负结果归档：稀疏体素 `Z-Field` | [z_field_3d_confirm.csv](../experiment_reports/z_field_3d_confirm.csv) | 未通过负对照（`Geo −2.84`），未并入主线 |
+| `aeb1ed7` | **`vis_v2`**（贝叶斯收缩 `tau=0.05` + 单次 `side_vis6_geo` + 64ch 守恒 + 连续 Z 基底） | [he_ovvr_3d_confirm.csv](../experiment_reports/he_ovvr_3d_confirm.csv) | 消除 `1e-5` 远端尾噪伪影；`he_zero=0.000`、`he_zflip −4.50` |
+| `9031f37` | `RayGaugeHEOVVR2D`（未分解）+ `GroundHead` 整网接线 + 白名单 | [ray_he_ovvr_3d_confirm.csv](../experiment_reports/ray_he_ovvr_3d_confirm.csv) | 精度可复现（369 passed），但独立审查暴露 6 项问题（见第 1 节） |
+| `7b10065` | **`FactorizedRayHead2D`** 接线 + 6 项审查全部闭环 | [vertical_basis_timing.csv](../experiment_reports/vertical_basis_timing.csv) · [fair_capacity_3d_confirm.csv](../experiment_reports/fair_capacity_3d_confirm.csv) · [prior_robustness_3d.csv](../experiment_reports/prior_robustness_3d.csv) · [kinematic_evac_ablation.csv](../experiment_reports/kinematic_evac_ablation.csv) | 头快 **`8.1×`**、张量小 **`11.1×`**、真 E2E 联合训练胜两阶段 **`+0.46 ~ +0.62`**、2D 退化鲁棒领先 **`+3.33 ~ +13.76`**（371 passed） |
+
+### 6.2 负结果与诚实剪枝清单（全部保留证据，绝不粉饰）
+
+1. **稀疏体素 `Z-Field`（`b2a2198`，已弃用）**：未能通过 `z_zero` / `z_swap` / `vis_flip` 因果负对照（`Geo −2.84`），说明直接把粗体素高度当残差字段会引入伪关联，未并入主线。
+2. **`vis_v1` 无收缩归一化（已修复）**：旧版 `1e-5` 分母会把视锥边缘极小尾噪放大到 `±1.0`，已在 `aeb1ed7` 用贝叶斯置信收缩（`tau=0.05`）和单次 `side_vis6_geo` 彻底消除。
+3. **前景保底预算 `fg_floor=0.25`（已剪枝）**：在 `413000/414000` 上相对默认几乎无差（`bend −0.010 [−0.110, +0.098]`），不增加复杂度。
+4. **未分解 `RayGaugeHEOVVR2D`（已替换）**：正式配置下展开 `[16, 115, 200, 200]` FP32 中间张量达 `280.8 MiB`、单线程 CPU 头耗时 `769.86 ms`，已被数学等价的代数分解 **`FactorizedRayHead2D`**（`25.4 MiB`, `95.20 ms`）替换。
+5. **降低 4D 清空阈值 `vacate < 5.0`（已剪枝）**：在 [kinematic_evac_ablation.csv](../experiment_reports/kinematic_evac_ablation.csv) 中证实 `vacate=8.0` 是尖锐相变最优点；降至 `4.0/0.0` 会残留幽灵拷贝，导致 `mixed 0.5s −12.57`、`2s −2.91`、`brake 2s −3.28`。
+6. **`Stream B` 无约束 `64 → 16×18` 展平头（直接推动架构升级）**：在 `fair_capacity_3d_confirm.csv` 中定位出 `Stream B` 在 `yaw` 旋转场景上造成 **`Geo −0.88`** 下滑（`fac_e2e` vs `tri_base` 为 `4/9 CI+`），而仅含连续 Z 物理投影的 **`stream_a_only`（`35.1k` 参）** 在 `yaw` 上保持 **`Geo 62.66`（`7/9 CI+`）**。
 
 ---
 
-## 7. nuScenes / 4090 上机命令与回归状态
+## 7. PriorOcc 架构级创新思路：`PriorOcc-3B`（原生三频带统一框架）
+
+> **命名说明**：项目与方法主名始终为 **PriorOcc / PriorOcc4D-next**；**`PriorOcc-3B`** 是 PriorOcc 下取代“拍扁 2D 主干 + 外挂残差头”的原生三频带统一架构变体。
+
+### 7.1 问题定义：打破 3D 占用预测的二元对立
+
+现有 3D 占用网络长期卡在两难之中：
+- **稠密 3D 体素网络（`Z=16`）**：保留垂直结构，但 3D 卷积与显存随 `Z` 线性/超线性爆炸，单卡 4090 难以兼顾高分辨率与多帧。
+- **拍扁 2D BEV + 外挂残差头（如当前 `2D trunk + RayHead + GroundHead`）**：虽然用 `FactorizedRayHead2D` 把显存压到了 `25.4 MiB`，但本质上主干编码器仍看不到高度与 3 频带可见性，只能靠末端单跳残差补救——既显得“模块堆叠”，也在严格等参量下对 `car`/`truck`/遮挡路面和 `yaw` 几何形成硬天花板。
+
+### 7.2 `PriorOcc-3B` 三步一体设计（单网络、单阶段 E2E、零外挂堆叠）
+
+1. **统一 `DualLift` → 原生 `K=3` 垂直基底平面**：
+   由前置 2D 语义与深度分布经同一套双预算射线直接抬升到低/中/高 **3 个物理基底平面**（`0.0m / 1.2m / 2.8m`），每个频带携带对齐的 `[geo4(4), front_b, shadow_b, mass_b, sem_b(17)]` 与共享 2D BEV 先验（共 `60` 通道/频带）。可选版本 **`PriorOcc-3B-G`** 将 2 通道 Bregman 地面图直接原生注入低层 `b=0`（单网络、单 CE 损失，无需独立 `GroundHead`）。
+2. **统一多尺度 `TriBandFPN`（`1× / 2× / 4×`）+ 跨频带垂直耦合（`BandMix`）**：
+   使用纯 batched 2D 卷积（`[B*3, C, H, W]`，零 3D 卷积，对 4090 / TensorRT 完全友好）同时完成多尺度空间推理（近尺度保 `ped/moto` 锐利边界，中远尺度桥接 `car/truck/wall` 射线间隙）和每柱 `1×1` 跨频带交互（让高处卡车/墙体把遮挡与悬垂语义直接传递给低层路面与中层目标）。
+3. **连续 Z 解析解码器（`Φ[16, 3]` + 高度邻近调制）**：
+   先在 `K=3` 基底空间完成线性投影再与高斯基底 `Φ[16, 3]` 收缩，叠加高度几何邻近项（`conf·relu(z-z_m)`, `conf·relu(z_m-z)`, `conf·exp(-0.5·((z-z_m)/(z_s+0.08))^2)`, `z_hat_k`），末端仅用一个**共享的逐体素 `C_dec → 18` 分类层**（比展平 `16×18` 小 `16×`）。在保持严格连续高度一致性的同时，彻底消除 `280.8 MiB` 中间膨胀与 `Stream B` 的 `yaw` 过拟合。
+
+### 7.3 严格公平评测协议与 CCF-A 审稿防线
+
+将在全新未见划分 `415000/416000` 上运行 [`probe_priorocc_3b.py`](../tools/eval/probe_priorocc_3b.py)，让 **`PriorOcc-3B`** 与结构完全对称的 **3 尺度纯 2D FPN（`BEV2D-FPN`，总参数量 `>= PriorOcc-3B`）** 正面对决：
+- **全 5 布局**（`bend`, `junction`, `yaw`, `transverse`, `reverse`，3 种子 + 配对 95% CI）；
+- **全 5 项 2D 语义退化压测**（`clean`, `pos_jitter`, `class_confuse`, `vru_drop`, `combined_hard`，无地面 cues）；
+- **因果消融与负对照**：`NoBandMix`（去跨频带交互）、`FlatHead`（去连续 Z 解码）、`G-Native` vs `G-Iso`（原生注入 vs 类隔离地面头）、`zero_vert` / `swap_vert` / `zflip`。
+
+**审稿防线 6 条对照**：(1) 完整 `200×200×16` 头延迟与显存实测（非局部计时）；(2) 严格等总参量/超参纯 2D FPN 对照；(3) 真单阶段 E2E 联合训练；(4) 精确 `D_4` 对称群与逐类 95% CI 统计口径；(5) 真实 2D 语义退化鲁棒性及特征不变性机理；(6) 明确区分受控 CPU 仿真与未来 4090 / nuScenes 实测边界。
+
+---
+
+## 8. nuScenes / 4090 上机命令与回归状态
 
 - 本地回归测试：`PYTHONPATH="$PWD" arch -arm64 /Users/azure.zhang/.cache/priorocc-venv/bin/python -m pytest -q tests`（已验证 `FactorizedRayHead2D` 接线、Step 0/1 梯度流、`bfloat16` AMP 混精、类隔离 `GroundHead`、Phase-2 白名单及 `D_4` 离散对称性）。
 - 可选配置：`base`（未改）、`footprint-nucleus`、`footprint-bregman`、`kinematic`、`ovvr`、**`unified`**（现已切换为低显存 `FactorizedRayHead2D`）。
