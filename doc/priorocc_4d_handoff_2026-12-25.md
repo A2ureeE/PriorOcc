@@ -18,7 +18,7 @@
 |---|---|---|
 | 1 | 旧测速遗漏 `RayGaugeHEOVVR2D`，正式配置下产生 `280.8 MiB` 张量且头耗时极高 | 实现精确代数 3 频带分解 + 稀疏活跃柱执行的 **`FactorizedRayHead2D`** 并接入检测器；重测**完整 256 通道 `200×200×16` 头**：头耗时 **`769.86 → 95.20 ms`（`8.1×`）**，峰值中间张量 **`280.8 → 25.4 MiB`（`11.1×`）**，3 帧全流程中位数 **`241.75 ms`**（快于基线纯抬升 `274.30 ms`）。见第 2 节。 |
 | 2 | 模拟地面分支使用了理想 4 行亚像素位置 | 补做**完全去掉 `GroundHead`** 的公平对照与 4 种 2D 语义退化压测（第 3、4 节）：干净数据上 `fac_e2e` 仍稳超等参纯 2D `+0.75 ~ +0.94 mIoU`（`bend/junction/transverse/reverse`），退化下扩大至 `+3.33 ~ +13.76 mIoU`。 |
-| 3 | 模拟地面残差为后拟合（600 步），与正式网联合训练不对齐 | 补做**真单阶段 E2E 同步联合训练 `fac_joint_breg`**（单循环 1,000 步同时优化基础层 + `FactorizedRayHead` + `321` 参 `GroundHead`，detached-margin BCE），在全部 4 个道路布局上**严格击败两阶段后拟合 `fac_posthoc_breg` `+0.46 ~ +0.62 mIoU`**（第 3.2 节）。仿真与正式网差异仍诚实保留（见第 3.3 节）。 |
+| 3 | 模拟地面残差为后拟合（600 步），与正式网联合训练不对齐 | 已修复独立审查抓出的 RNG 采样混杂并公开撤回旧 `+0.46 ~ +0.62` 结论；隔离 RNG 后复测 `fac_joint_breg` vs `fac_posthoc_breg`（1,000 步全 3 种子 `max \|W_joint - W_e2e\| = 0.000e+00`，`Geo Δ = 0.000`、`Ped Δ = 0.000`，详见第 3.2 节与 [fair_joint_fixed_rng.csv](../experiment_reports/fair_joint_fixed_rng.csv)）。仿真与正式网差异仍诚实保留（见第 3.3 节）。 |
 | 4 | 任意角度 `O(2)` 表述过强；`yaw` 配置不同且非 9/9 CI 全正 | 全部文档与源码 docstring 修正为**精确 `D_4` 离散对称群（`90°` 旋转 + 双轴镜面反射）**；`yaw`（无 `GroundHead`）单独列出并给出精确 CI+ 类别数（第 3.1 节）。 |
 | 5 | 等参量对照漏算基础分类器；地面头参数量误写为 `576` | 统一报告**完整总参数量**并新增严格等参/超参纯 2D 对照 `wide_2d_matched`（`80,768`）与同构残差纯 2D `res_2d_matched`（`80,704`），均大于 `fac_e2e`（`75,088`）；更正 `GroundHead` 实际参数量为 **`321`**。 |
 | 6 | 4D 加速 CSV 过时；刹车与反向运动仍有回退 | 已刷新 [kinematic_4d_timing.csv](../experiment_reports/kinematic_4d_timing.csv) 并明确区分**稠密最坏情况（`93.32 → 89.91 ms`）**与**稀疏真实 BEV（`135.05 → 32.15 ms`, `4.20×`）**；诚实保留刹车 (`−2.06`) 与反向 (`−3.02`) 局限，并归档清空阈值消融（第 5 节）。 |
@@ -125,9 +125,11 @@
 - **稀疏真实 BEV**（大多数通道为空，`_peaks` 跳过空通道）：此前测得 `135.05 → 32.15 ms`（`4.20×`）。
 - **精度与局限**（`eval192`, 2 秒 IoU 相对旧 `next_learned` 变化）：停车 **`+4.81`**、拥挤 `+0.96`、缓慢 `+0.55`、混合 `+0.44`、遮挡 `+0.32`，但**刹车 `−2.06`、反向 `−3.02`** 仍有明显回退。
 - **清空阈值消融**（[kinematic_evac_ablation.csv](../experiment_reports/kinematic_evac_ablation.csv)）：证实 `vacate = 8.0` 为尖锐相变最优点；降至 `4.0` 或 `0.0` 会残留幽灵拷贝，导致 `mixed 0.5s −12.57`、`2s −2.91`、`brake 2s −3.28`。
-- **新探索：零切换残差驱动时域阻尼**（`probe_kinematic_uncert.py`，`96` 样本/场景，`seed=60205000`，不切换至高噪 `v_rec`）：
-  - `kin_v2`：`m1s=45.30 / m2s=22.49`（`mix=11.26, crow=11.08, slow=25.24, stop=88.62, brak=6.68, occl=11.04, reve=3.48`）
-  - **`man_g20`**：**`m1s=45.66 (+0.36) / m2s=23.05 (+0.56)`**（`mix=11.35 [+0.09], crow=10.99 [−0.09], slow=26.03 [+0.79], stop=89.65 [+1.03], brak=8.37 [+1.69], occl=11.04 [0.00], reve=3.95 [+0.47]`），而盲目全局阻尼 `damp_t10` 会导致 `mixed/crowded/occluded` 暴跌 `−4.8`。
+- **残差驱动时域阻尼 `eval192` 学习态确认**（[kinematic_maneuver_confirm.csv](../experiment_reports/kinematic_maneuver_confirm.csv) · [probe_kinematic_uncert_confirm.py](../tools/eval/probe_kinematic_uncert_confirm.py)，`192` 样本 × 7 场景，60 步同种子学习优化，已修复 `sqrt(0)` 反向 `NaN` 梯度并校验 `gamma=0` 精确等价 `max_abs_diff=0.000e+00`）：
+  - **`kin_man_learned`**（`gamma=2.0012`，无死区）：`d1s = +0.20`、`d2s = +0.40`（`stopped +0.95`、`brake +0.82`、`reverse +0.50`、`slow +0.28`、`crowded +0.17`、`occluded +0.13`、`mixed −0.08`；唯一小幅回退为 `crowded 1.0s −0.33`）。
+  - **`kin_man_dz_learned`**（`gamma=1.2007, deadzone=0.15`）：`d1s = +0.01`、`d2s = +0.12`（**7/7 场景 2.0s 全为正**：`mixed +0.14`、`crowded +0.30`、`slow +0.08`、`stopped +0.07`、`brake +0.08`、`occluded +0.13`、`reverse +0.03`；全部 1.0s 位于 `[−0.07, +0.15]`）。
+  - 初态 `kin_man_init` vs `kin_v2_init`（`eval192`）：`d1s = +0.46`、`d2s = +0.59`（`brake +1.65`、`stopped +1.29`、`slow +0.81`、`reverse +0.61`）。
+  - （此前 `96` 样本探索记录见 [kinematic_uncert_ablation.csv](../experiment_reports/kinematic_uncert_ablation.csv)：`man_g20` `m1s +0.36 / m2s +0.57`，而全局阻尼 `damp_t10` 导致 `mixed/crowded/occluded` 暴跌 `−4.8`。）
 
 ---
 
@@ -145,7 +147,9 @@
 | `b2a2198` | 负结果归档：稀疏体素 `Z-Field` | [z_field_3d_confirm.csv](../experiment_reports/z_field_3d_confirm.csv) | 未通过负对照（`Geo −2.84`），未并入主线 |
 | `aeb1ed7` | **`vis_v2`**（贝叶斯收缩 `tau=0.05` + 单次 `side_vis6_geo` + 64ch 守恒 + 连续 Z 基底） | [he_ovvr_3d_confirm.csv](../experiment_reports/he_ovvr_3d_confirm.csv) | 消除 `1e-5` 远端尾噪伪影；`he_zero=0.000`、`he_zflip −4.50` |
 | `9031f37` | `RayGaugeHEOVVR2D`（未分解）+ `GroundHead` 整网接线 + 白名单 | [ray_he_ovvr_3d_confirm.csv](../experiment_reports/ray_he_ovvr_3d_confirm.csv) | 精度可复现（369 passed），但独立审查暴露 6 项问题（见第 1 节） |
-| `7b10065` | **`FactorizedRayHead2D`** 接线 + 6 项审查全部闭环 | [vertical_basis_timing.csv](../experiment_reports/vertical_basis_timing.csv) · [fair_capacity_3d_confirm.csv](../experiment_reports/fair_capacity_3d_confirm.csv) · [prior_robustness_3d.csv](../experiment_reports/prior_robustness_3d.csv) · [kinematic_evac_ablation.csv](../experiment_reports/kinematic_evac_ablation.csv) | 头快 **`8.1×`**、张量小 **`11.1×`**、真 E2E 联合训练胜两阶段 **`+0.46 ~ +0.62`**、2D 退化鲁棒领先 **`+3.33 ~ +13.76`**（371 passed） |
+| `7b10065` | **`FactorizedRayHead2D`** 接线 + 审查闭环（注：RNG 混杂已在 `bb5518f` 撤回） | [vertical_basis_timing.csv](../experiment_reports/vertical_basis_timing.csv) · [fair_capacity_3d_confirm.csv](../experiment_reports/fair_capacity_3d_confirm.csv) · [prior_robustness_3d.csv](../experiment_reports/prior_robustness_3d.csv) · [kinematic_evac_ablation.csv](../experiment_reports/kinematic_evac_ablation.csv) | 头快 **`8.1×`**、张量小 **`11.1×`**、2D 退化鲁棒领先 **`+3.33 ~ +13.76`**；旧 `+0.46 ~ +0.62` 联合训练结论后于 `bb5518f` 隔离 RNG 更正（371 passed） |
+| `bb5518f` | RNG 隔离复测 + 2D 语义因果消融 + 类隔离 `3b` | [fair_joint_fixed_rng.csv](../experiment_reports/fair_joint_fixed_rng.csv) · [prior_causal_ablation_3d.csv](../experiment_reports/prior_causal_ablation_3d.csv) | 撤回旧 `+0.46 ~ +0.62`（`max \|W_joint-W_e2e\|=0.000e+00`, `Geo Δ=0`, `Ped Δ=0`）；证实前置 2D 语义为主驱动（378 passed） |
+| 本次存档 | 3 问题统一 `PriorOcc-v2` 蓝图、Q2 `SemanticDepthConditioner`、4D 残差阻尼 `eval192`、`v2 / v2.1 / v2.2` 探针 | [semantic_depth_q2.csv](../experiment_reports/semantic_depth_q2.csv) · [kinematic_maneuver_confirm.csv](../experiment_reports/kinematic_maneuver_confirm.csv) · [priorocc_v2_summary.csv](../experiment_reports/priorocc_v2_summary.csv) · [priorocc_v21_summary.csv](../experiment_reports/priorocc_v21_summary.csv) | Q2 干净深度误差 `−40%` 且抗 30% 错标；连续 Z Taylor 头全布局胜展平头 `+0.71~+1.90`；`PriorDrop` 提升坏先验 `+2.95~+5.91`；`v2.2` 烟测通过后按用户要求暂停存档 |
 
 ### 6.2 负结果与诚实剪枝清单（全部保留证据，绝不粉饰）
 
@@ -158,13 +162,120 @@
 
 ---
 
-## 7. 路线定位：安全主线 `unified`、实验性 `3b` 与全新端到端 `PriorOcc-v2` 蓝图
+## 7. 用户确立的统一架构蓝图、设计原则与 `PriorOcc-v2` 最新进展
 
-- **4090 安全主推基线**：继续保留 **`unified`**（`priorocc-4d-next-unified.py`：`DualLift` + `FactorizedRayHead2D 53,072` 参 + 类隔离 `DecoupledGroundResidual2D 321` 参 = `53,393` 参 + `KinTrack`）。
-- **实验性 `3b`（已按审查修复 3 项隐患）**：`priorocc-4d-next-3b.py` 已压至 **`c=24`（~55k 参）**、默认关闭共享地面注入并恢复**严格类隔离 `ground_res_head=True`**（精确 0 非地面体素改动），且 docstring 已诚实对齐为热启残差解码器（`logits = occ_head(bev) + delta`，展平 `3C → 16×18` + `Phi_sharp` 语义直锚）。全套回归 **`378 passed, 0 failed`**。
-- **下一阶段大胆重构：`PriorOcc-v2`（单一统一架构、保留前置 2D 语义先验核心）**：
-  - 调研对照（2024–2026）：相比 `FlashOcc`（高度拍扁 2D BEV）、`TPVFormer`（三正交平面）、`GaussianFormer-2`（稀疏高斯基元）、`SparseOcc`（稀疏查询）、`HeightFormer`（隐式高度注意力）、`Dr.Occ`（CVPR 2026 深度区域引导与 MoE）、`SDG-OCC`（多模态语义深度引导），`PriorOcc-v2` 的差异化切入点在于：**纯相机单卡 4090、从 2D→3D 抬升阶段就原生构建语义自适应的 `K` 层连续高度-可见性表示，并用峰值保留双池化护住小目标、用视觉-语义一致性门控纠正错误 2D 先验、且 3D/4D 共享同一分层空间表征。**
-  - 原型脚本：[`tools/eval/probe_priorocc_v2.py`](../tools/eval/probe_priorocc_v2.py)（对比 `K=3 / K=4 / K=6`、峰值保留 `scatter_reduce('amax')` 双池化、每层连续高度矩 `m/z_m/z_s/v_free/v_occ`、语义自适应高度分配、误差纠错门控 `g_agree` —— 单网络、单分类头、单 CE 损失、100% 隔离 RNG）。
+### 7.1 核心理念与「三问题」端到端统一架构（用户完整指令沉淀）
+
+- **保留名称与已验证主线**：**绝不改名 `PriorOcc`**（不改为 `BasisOcc`）；**绝非推倒重来**，而是把已验证站稳的研究积木（前置 2D 语义先验、`DualLift` 双预算稀疏抬升、`vis_v2` 贝叶斯置信收缩、类隔离细小目标保护、`KinTrack` 运动学传输）收束为一个**简洁、统一、真正有方法创新**的端到端架构，避免模块堆叠。
+- **当前基线定位**：
+  - 默认 `base`（[priorocc-4d-next.py](../projects/configs/priorocc/priorocc-4d-next.py)）：**100% 未改动**；
+  - **4090 安全主推基线**：继续保留 **`unified`**（`priorocc-4d-next-unified.py`：`DualLift` + `FactorizedRayHead2D 53,072` 参 + 类隔离 `DecoupledGroundResidual2D 321` 参 = `53,393` 参 + `KinTrack`），不过早淘汰；
+  - **实验性 `3b`**（`priorocc-4d-next-3b.py`）：已按审查压至 **`c=24`（~55k 参）**、恢复严格类隔离 `ground_res_head=True`（精确 0 非地面体素改动），全套回归 **`378 passed, 0 failed`**。
+- **整个网络只围绕三个核心问题展开（对应用户架构图）**：
+
+```text
+多视角图像
+  → 共享图像编码器
+      ├─→ [Q1] 前置二维语义先验（回答：图像中的物体是什么？）
+      └─→ 视觉特征
+            → [Q2a] 语义条件深度预测（结合前置语义 + 视觉特征）
+                  → [Q2b] 语义与深度联合抬升（回答：这些物体应该出现在三维空间的什么位置？）
+                        (+ 历史空间表示)
+                        → 统一分层三维空间表示（原生 K 层、连续高度矩、小目标峰值保留）
+                              → [Q3] 轻量化统一空间网络（回答：这些物体在三维空间中如何组织和变化？）
+                                    ├─→ 3D Occupancy（单一主解码器，静态 3D 优先）
+                                    └─→ 4D Occupancy（共享空间特征的自然延伸）
+```
+
+- **旧模块合并去向清单**：
+
+| 现有功能 / 旧模块 | 未来统一方向 |
+|---|---|
+| `SGDM` | 融入语义条件深度学习（`SemanticDepthConditioner`） |
+| `GroundHead` | 融入分层空间表示（**必须严格验证 `ped/moto/bike/cone` 不被 `road` 吞掉、道路/人行道混淆不退化**） |
+| `RayHead` | 融入统一几何解码（精确代数连续 Z Taylor Readout） |
+| 高度修正 | 在空间构建阶段原生保留（语义自适应高度 + 每层连续高度矩） |
+| `OccHead` | 统一单一主分类解码（消除 `occ_head + delta` 双重预测） |
+| 运动预测 | 基于共享空间特征预测（`KinTrack` + 残差驱动时域阻尼） |
+
+- **8 条不可丢失的设计原则与研究纪律**（用户明确要求）：
+  1. **二维语义先验必须前置**，并且实际影响深度和空间构建；
+  2. **允许删除/重构任何旧模块**，但必须验证其原有能力是否得到继承（尤其是小目标保护与几何物理约束）；
+  3. **保留必要的几何物理约束**（不退化成普通多尺度卷积网络）；
+  4. **允许网络纠正 SegFormer 的错误先验**；
+  5. **不依赖推理阶段额外运行大型语义模型**（无推理期 ZoeDepth / CLIP / 大型分割模型）；
+  6. **单张 RTX 4090 能够完成训练和推理**；
+  7. **控制参数量、显存和推理延迟**（不为了效率牺牲精度，追求平衡）；
+  8. **整体 mIoU 优先**，同时重点关注动态目标、细小结构（行人/摩托/自行车/交通锥）、道路与人行道、错误语义鲁棒性和计算效率；**优先保证 3D 静态重建质量，再研究 4D 收益**。
+  9. **科研与工程纪律**：坚持理性客观、辩证严谨（孤立 RNG 杜绝混杂、公平总参数量对照、诚实区分 CPU 仿真与 4090/nuScenes、持续文献调研确认新颖性）；**绝不将 `doc/priorocc_4d_handoff_2026-12-25.md` 加入 `.gitignore`**；重大进展及时 `git commit && git push origin PriorOcc4D-next`；聚焦主线深挖，不盲目横向铺开多个 Track。
+- **2024–2026 文献差异化定位**：相比 `FlashOcc`（高度拍扁 2D BEV）、`TPVFormer`（三正交平面）、`GaussianFormer-2`（稀疏高斯基元）、`SparseOcc`（稀疏查询）、`HeightFormer`（隐式高度注意力）、`Dr.Occ`（CVPR 2026 深度区域引导与 MoE）、`SDG-OCC`（多模态语义深度引导），`PriorOcc-v2` 的核心切入点是：**纯相机单卡 4090、从 2D→3D 抬升阶段就原生构建语义自适应的 `K` 层连续高度-可见性表示，并用峰值保留双池化护住小目标、用视觉-语义一致性门控纠正错误 2D 先验、且 3D/4D 共享同一分层空间表征。**
+
+### 7.2 `PriorOcc-v2` 已完成实验结果（Phase 1 – Phase 3A）与暂停存档状态
+
+#### (A) Q2 语义条件深度预测 `SemanticDepthConditioner`（重大突破，已完成）
+
+数据来源：[semantic_depth_q2.csv](../experiment_reports/semantic_depth_q2.csv) · [probe_semantic_depth_q2.py](../tools/eval/probe_semantic_depth_q2.py)（`H=16, W=44, D=44`, `C_vis=64`, `C_sem=17` 透视地面 + 模糊前景仿真）。
+
+| 方法 | 参数增量 | 6 视角 CPU 耗时 | CLEAN 误差 / `w1`（地面 / VRU） | NOISY30（30% 错标）误差 / `w1`（地面 / VRU） |
+|---|---:|---:|---|---|
+| `depth_only`（无语义） | `+0` | `4.15 ms` | `2.805 m` / `61.8%`（`1.84` / `8.11`） | `2.805 m` / `61.8%`（`1.84` / `8.11`） |
+| `legacy_sgdm`（全局 SE 门控） | `+4,368` | `5.03 ms` | `2.467 m` / `64.7%`（`1.62` / `6.91`） | `4.858 m` / `42.0%`（`4.89` / `6.76`，**崩溃**） |
+| `legacy_sdp`（位置无关类表） | `+748` | `5.12 ms` | `2.589 m` / `62.4%`（`1.72` / `7.44`） | `2.734 m` / `62.2%`（`1.78` / `7.69`） |
+| `sem_depth_cond`（无 `PriorDrop`） | `+4,676` | `6.01 ms` | **`1.483 m` / `74.1%`**（`0.82` / `5.18`） | `7.112 m` / `33.8%`（过信干净 `q`） |
+| **`sem_depth_cond_pdrop`**（15% `PriorDrop`） | **`+4,676`** | **`5.94 ms`** | **`1.483 m` / `73.9%`**（`0.82` / `5.18`） | **`2.394 m` / `66.4%`**（`1.51` / `7.01`，**超 `depth_only`！**） |
+
+> 结论：置信度门控空间语义 FiLM + 射线俯仰基 `[1, v, v²]` 残差深度表配合 15% `PriorDrop`，在干净先验下相对 `legacy_sgdm` 将深度误差砍掉 **`−40%`**（地面 **`−49%`**、VRU **`−25%`**），同时在 30% 错标噪声下仍击败纯视觉 `depth_only`（**零精度-鲁棒性权衡代价**）。
+
+#### (B) Phase 1：`PriorOcc-v2` 层数扫描 `K=3/4/6`（已完成）
+
+数据来源：[priorocc_v2_summary.csv](../experiment_reports/priorocc_v2_summary.csv) · [probe_priorocc_v2.py](../tools/eval/probe_priorocc_v2.py)（1 种子 × 350 步，隔离 RNG，`200×200×16` 基准）。
+
+- **层数结论**：**`K=4` 为最优甜点**——`v2_k4_full`（**`44,990` 参**，`112.04 ms`，特征张量 **`12.2 MiB`**，比旧 `280.8 MiB` 小 **`23.0×`**）优于 `K=3`（`47,705` 参，`bend 41.233 / yaw 37.815`）与 `K=6`（`44,610` 参，`132.46 ms / 14.6 MiB`，`bend 41.826 / yaw 37.890`）。
+- **核心亮点**：在 **`2.58×` 参数劣势**下（`44,990` vs `116,280` `bev2d_fpn`），`v2_k4_full` **正面击败** `bev2d_fpn` 于 `yaw`（**`38.855 / Geo 68.22`** vs `38.337 / Geo 65.80`），并在 `sem_wrong` 上保住 **`Geo 57.94–60.40`**（vs `bev2d_fpn 49.50`）。
+- **诚实暴露问题**：`bend` 上 `v2_k4_full 41.993` 落后 `bev2d_fpn 43.606`（主要差在 `road −5.83`、`veg −6.40`），且单独用 `sem_peak` 替换 `sem_mean`（`v2_k4_peak`）放大了边界噪声（`bend −0.97`、`yaw −1.13`）。
+
+#### (C) Phase 2：`PriorOcc-v2.1`（连续 Z Taylor 头 + `PriorDrop` + 同输入对照，已完成）
+
+数据来源：[priorocc_v21_summary.csv](../experiment_reports/priorocc_v21_summary.csv) · [probe_priorocc_v2_breakthrough.py](../tools/eval/probe_priorocc_v2_breakthrough.py)（精确总参数量：`bev2d_fpn = 116,280`、`bev2d_fpn_plus` [同 `192` 通道拍扁 2D] `= 111,436`、`v21_k4_taylor = 108,619`、`v21_k4_flat = 108,079`、`v21_k4_pdrop = 108,619`；特征张量 `14.6 MiB`）。
+
+- **突破 #1 — 连续 Z Taylor Readout 全布局碾压展平头**（严格等参、同主干）：
+  - `bend`：**`39.911` vs `38.875`（`+1.04` mIoU**；`car +5.93`、`moto +2.98`、`walk +7.92`、`road +4.02`）
+  - `yaw`：**`37.031` vs `35.128`（`+1.90` mIoU**；`car +4.56`、`moto +4.01`、`walk +7.84`、`ped +1.84`）
+  - `junction`：**`39.402` vs `38.695`（`+0.71` mIoU**；`car +6.65`、`moto +2.92`、`walk +6.19`、`road +1.26`）
+  - 相对同输入拍扁对照 `bev2d_fpn_plus`，`v21_k4_taylor` 已在 `geo`（`+2.53 / +4.41 / +2.86`）、`car`、`truck`、`moto` 与 `junction road`（**`50.20` vs `42.28`, `+7.92`**）全面领先。
+- **突破 #2 — `PriorDrop`（`p_drop=0.20`）显著抬升坏先验鲁棒性**：
+  - `class_confuse`：`34.111 → 37.061`（**`+2.95`**，`moto 14.37 → 19.59`）
+  - `sem_wrong`：`12.547 → 18.085`（**`+5.54`**，`Geo 55.60 → 60.88`，`wall 82.36 → 96.35`）
+  - `sem_off`：`17.853 → 23.764`（**`+5.91`**，`Geo 61.98 → 65.98`，**超越 `bev2d_fpn_plus 22.862` 与 `bev2d_fpn 16.343`**）
+- **精准定位的 3 处 `v2.1` 缺陷**（已在 `v2.2` 代码中修复）：
+  1. **`sidewalk`（`walk`）崩塌 `−22 ~ −30` 点**（`55.26 / 54.83 / 45.54` vs Phase 1 `75.26` / `bev2d_fpn 77.08`）：原因查明为 `groups=K` 剥夺了稀疏 `walk`（均值仅 `0.035`）的跨层空间权重共享 + 单层 `3×3` 感受野减半；
+  2. **`hit_conf = 4*hits` 压瘪峰值**（实测 `sem_p < sem_m`：`walk 0.014 vs 0.035`，`ped 0.106 vs 0.232`），导致 `peak_ex` 近乎为零；
+  3. **未分解 Taylor 额外耗时 `+51 ms`**（`174.10 vs 123.17 ms`），且 **`g_agree` 无自监督而饱和在 `0.971–0.985`**（对错标/关语义无区分度）。
+
+#### (D) Phase 3A：`PriorOcc-v2.2`（已编码并烟测通过，按用户要求暂停存档）
+
+脚本：[probe_priorocc_v22_ablation.py](../tools/eval/probe_priorocc_v22_ablation.py)
+
+- **已合入的 4 项精准修复**：
+  1. **权重共享双卷积残差块 `SharedLayerResBlock(K=4, c=36)`**：总参数 **`105,879`**（严格 `< 111,436` `bev2d_fpn_plus` 与 `< 116,280` `bev2d_fpn`）；
+  2. **饱和置信度峰值池化 `hit_conf = hits / (hits + 0.02)`**：烟测验证 `road sem_p 0.087→0.150`、`walk 0.014→0.046`、`ped 0.106→0.179/0.185`、`car 0.041→0.072`；
+  3. **精确代数分解连续 Z Taylor Readout**（`M_basis = cat(phi, z_hat*phi)` `[16, 8]` 单次矩阵乘）：烟测校验与未分解公式误差 **`max_abs_diff = 1.788e-07`**；
+  4. **自监督视觉-语义一致性纠错门控 `g_agree`**（输入 `[hp.detach(), phys_p, sem_m, peak_ex, cos_agree, sem_sum]`，温和 `p_drop=0.10` + `0.05 * BCE(g_logit, 1 - is_corrupt)`，零额外 GT 标签）。
+- **当前暂停状态**：`--smoke` 已通过（`41.2s`，`exit 0`）；`--quick --steps 350` 在完成 `bench200`（`bev2d_fpn 36.54 ms / 5.5 MiB`、`bev2d_fpn_plus 42.28 ms / 5.5 MiB`、`priorocc_v22 216.67 ms / 22.0 MiB`）与前两套基线拟合后，按用户指令**已干净中止暂停**，尚未写出 `priorocc_v22_summary.csv`。
+
+### 7.3 下次会话一键续跑清单
+
+1. **先跑完 `PriorOcc-v2.2` 快速消融**（验证 `walk` 恢复、`priorocc_v22` 超越 `bev2d_fpn / bev2d_fpn_plus`、以及 `g_agree` 在错标/关语义下真正下降）：
+   ```bash
+   cd /Users/azure.zhang/Desktop/work/priorocc/PriorOcc
+   PYTHONPATH="$PWD" arch -arm64 /Users/azure.zhang/.cache/priorocc-venv/bin/python \
+     tools/eval/probe_priorocc_v22_ablation.py --quick --steps 350
+   ```
+2. **达标后跑 3 种子 × 5 布局 + 退化压测确认**，然后把验证通过的三问题架构正式落盘至 `projects/mmdet3d_plugin/`：
+   - Q1：`SemanticInjector`（复用现有前置 2D 语义先验）；
+   - Q2：`SemanticDepthConditioner`（接入 `depthnet.py`）+ `lift_semantic_layered`（接入 `semantic_footprint.py`）；
+   - Q3：单一统一网络 `PriorOccV2` + 单一主 Occ 解码器 + `KinematicTransport(maneuver_gamma)` + 新配置 `projects/configs/priorocc/priorocc-4d-next-v2.py`（保持 `base` 与 `unified` 100% 不变）；
+   - 补齐 `tests/test_priorocc_v2.py` 并全量运行 `pytest -q tests`，最后上单卡 4090 跑 nuScenes 真实数据验证。
 
 ---
 
