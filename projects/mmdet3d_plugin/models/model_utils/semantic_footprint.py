@@ -279,7 +279,7 @@ def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, 
     `vis6` is pooled strictly on the Side-Support sites while `(geo4, band_mass,
     mid_c, high_c)` are pooled strictly on the sharp Hit-Nucleus sites!
     """
-    from .visibility_height import side_vis6, site_tri_band_vis6
+    from .visibility_height import side_vis6_geo, site_tri_band_vis6
 
     def _one(pl, hl, rl, bl, pxl, swl, sp_bi):
         if sp_bi is None:
@@ -288,7 +288,8 @@ def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, 
         else:
             geo4, _, bm, mc, hc = site_tri_band_vis6(
                 pl, hl, rl, bl, ny, nx, prior_flat, pxl, z_range=z_range, side_w=None)
-            vis6 = side_vis6(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
+            vis6, vis_lh = side_vis6_geo(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
+            geo4 = torch.cat((vis_lh, geo4[:, 2:]), dim=1)
         return torch.cat((geo4, vis6, bm, mc, hc), dim=1)
 
     if b == 1:
@@ -307,8 +308,8 @@ def _compute_vertical_batch(pts_live, hits, rank_live, bev, ny, nx, prior_flat, 
             if sp_bi is None:
                 outs.append(hits.new_zeros(1, 47, ny, nx))
             else:
-                v6 = side_vis6(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
-                outs.append(torch.cat((hits.new_zeros(1, 4, ny, nx), v6,
+                v6, vis_lh = side_vis6_geo(sp_bi[0], sp_bi[1], sp_bi[2], ny, nx)
+                outs.append(torch.cat((vis_lh, hits.new_zeros(1, 2, ny, nx), v6,
                                        hits.new_zeros(1, 37, ny, nx)), dim=1))
             continue
         bev_bi = bev[mask] - bi * n_bev

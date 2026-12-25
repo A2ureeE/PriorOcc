@@ -58,15 +58,17 @@ def test_visibility_and_height_moments_exactness():
     assert (geo4[:, :2].abs() <= 1.0 + 1e-6).all()
 
     g = geo4[0].reshape(4, -1)
-    # Pillar 0: z_mean=0.5, z_std=0.0
-    torch.testing.assert_close(g[2, 0], torch.tensor(0.5), atol=1e-5, rtol=0)
+    # Pillar 0: Bayesian confidence-shrunk z_mean = 0.5 * (1.0 / 1.05), z_std = 0.0
+    conf1 = 1.0 / 1.05
+    torch.testing.assert_close(g[2, 0], torch.tensor(0.5 * conf1), atol=1e-5, rtol=0)
     torch.testing.assert_close(g[3, 0], torch.tensor(0.0), atol=1e-5, rtol=0)
-    # Pillar 5: z_mean=0.5, z_std=0.25
-    torch.testing.assert_close(g[2, 5], torch.tensor(0.5), atol=1e-5, rtol=0)
-    torch.testing.assert_close(g[3, 5], torch.tensor(0.25), atol=1e-4, rtol=0)
-    # Pillar 6: vis_low = -1, vis_high = +1
-    torch.testing.assert_close(g[0, 6], torch.tensor(-1.0), atol=1e-5, rtol=0)
-    torch.testing.assert_close(g[1, 6], torch.tensor(1.0), atol=1e-5, rtol=0)
+    # Pillar 5: z_mean = 0.5 * conf, z_std = 0.25 * conf
+    torch.testing.assert_close(g[2, 5], torch.tensor(0.5 * conf1), atol=1e-5, rtol=0)
+    torch.testing.assert_close(g[3, 5], torch.tensor(0.25 * conf1), atol=1e-4, rtol=0)
+    # Pillar 6: confidence-shrunk vis_low < 0, vis_high > 0
+    vis_conf = 0.5001 / 0.5501
+    torch.testing.assert_close(g[0, 6], torch.tensor(-vis_conf), atol=1e-5, rtol=0)
+    torch.testing.assert_close(g[1, 6], torch.tensor(vis_conf), atol=1e-5, rtol=0)
     # Band mass sum == hit_total / (hit_total + 0.05)
     bm_sum = bmass[0].reshape(3, -1).sum(0)
     torch.testing.assert_close(bm_sum[0], torch.tensor(1.0 / 1.05), atol=1e-5, rtol=0)
@@ -115,3 +117,54 @@ def test_site_tri_band_vis6_shapes_and_signs():
     v = vis6[0].reshape(6, -1)[:, 2]
     assert v[0] > v[2] and v[5] > v[3]
     assert torch.isfinite(v).all()
+
+
+def test_noise_tail_suppression_side_vis6_geo_conservation_and_cont_z():
+    ny, nx = 4, 4
+    # (a) Tiny noise-tail hit (0.0005 at z=5.0m) must be suppressed to z_mean < 0.01
+    pts_n = torch.tensor([[0., 0., 5.0]])
+    hits_n = torch.tensor([0.0005])
+    rank_n = torch.tensor([-1.0])
+    bev_n = torch.tensor([1], dtype=torch.long)
+    prior_n = torch.zeros(1, 17)
+    prior_n[0, 10] = 1.0
+    pix_n = torch.tensor([0], dtype=torch.long)
+    geo4_n, _, _, _, _ = vh.site_tri_band_vis6(pts_n, hits_n, rank_n, bev_n, ny, nx, prior_n, pix_n)
+    assert float(geo4_n[0, 2, 0, 1]) < 0.01
+    assert float(geo4_n[0, 0, 0, 1].abs()) < 0.02
+    assert float(geo4_n[0, 1, 0, 1].abs()) < 0.02
+
+    # (b) side_vis6_geo sign correctness: positive side_w (front air) > 0, negative (shadow) < 0
+    pts_s = torch.tensor([[0., 0., 0.2], [0., 0., 2.8]])
+    sw_s = torch.tensor([0.6, -0.6])
+    bev_s = torch.tensor([3, 3], dtype=torch.long)
+    v6, vlh = vh.side_vis6_geo(pts_s, sw_s, bev_s, ny, nx)
+    assert v6.shape == (1, 6, ny, nx) and vlh.shape == (1, 2, ny, nx)
+    assert float(vlh[0, 0, 0, 3]) > 0.9 and float(vlh[0, 1, 0, 3]) < -0.9
+    torch.testing.assert_close(v6, vh.side_vis6(pts_s, sw_s, bev_s, ny, nx))
+
+    # (c) return_low_c exact conservation: low_c + mid_c + high_c sums over classes == band_mass sum
+    pts_c = torch.tensor([[0., 0., 0.0], [0., 0., 1.2], [0., 0., 2.8]])
+    hits_c = torch.tensor([0.5, 0.3, 0.2])
+    rank_c = torch.tensor([0.0, 0.0, 0.0])
+    bev_c = torch.tensor([5, 5, 5], dtype=torch.long)
+    prior_c = torch.rand(3, 17).softmax(1)
+    pix_c = torch.arange(3, dtype=torch.long)
+    geo4_c, vis6_c, bm_c, low_c, mid_c, high_c = vh.site_tri_band_vis6(
+        pts_c, hits_c, rank_c, bev_c, ny, nx, prior_c, pix_c, return_low_c=True)
+    total_norm = (low_c + mid_c + high_c).sum(dim=1, keepdim=True)
+    torch.testing.assert_close(total_norm, bm_c.sum(dim=1, keepdim=True), atol=1e-5, rtol=1e-5)
+
+    # (d) synthesize_continuous_z: exact zero invariance and z_prox peak alignment
+    z_out = vh.synthesize_continuous_z(torch.zeros(7, 64), nz=16)
+    assert z_out.shape == (7, 16, 23)
+    assert z_out.abs().max() == 0.0
+    v64 = torch.cat((geo4_c, vis6_c, bm_c, low_c, mid_c, high_c), dim=1)
+    v_col = v64[0, :, 1, 1].clone()
+    v_col[2] = 0.50  # z_mean = 0.5 -> voxel index 7 or 8
+    v_col[3] = 0.02
+    z_col = vh.synthesize_continuous_z(v_col[None], nz=16)[0]  # [16, 23]
+    peak_k = int(z_col[:, 22].argmax())
+    assert peak_k in (7, 8)
+    assert float(z_col[0, 21]) > float(z_col[15, 21])  # z_below large at bottom
+    assert float(z_col[15, 20]) > float(z_col[0, 20])  # z_above large at top
