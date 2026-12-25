@@ -424,8 +424,10 @@ def synthesize_continuous_z(vert64, nz=16, z_range=(-1.0, 5.4),
 
 
 def ego_radial_gauge_2d(feat, x_bound, y_bound):
-    """Exact O(2)-equivariant / Z_2 mirror-symmetric ego-radial gauge operator on 2D BEV.
+    """Radial-tangential 2D BEV operator with exact D_4 (90-deg) and reflection symmetry.
 
+    Not arbitrary-angle SO(2)/O(2) equivariant on the square BEV lattice; uses
+    L1-blended cardinal shifts along the outward ego-ray direction:
     Input:  feat [B, C, Y, X], x_bound=(x0, x1, dx), y_bound=(y0, y1, dy)
     Output: [B, 5*C, Y, X] = [center, back, front, lat_sym, lat_abs]
       - back:    1-cell step radially outward from ego (behind surface)
@@ -475,10 +477,11 @@ def ego_radial_gauge_2d(feat, x_bound, y_bound):
 
 
 class RayGaugeHEOVVR2D(nn.Module):
-    """Dense 2D-BEV Ego-Radial O(2) Gauge-Equivariant HE-OVVR residual head.
+    """Dense 2D-BEV radial-tangential vertical residual head (D_4 discrete symmetry).
 
     All vertical projections use bias=False and zero-initialized output layers,
     guaranteeing exact 0.000 residual whenever vert64 == 0.
+    Note: materializes [B*NZ, 115, Y, X]; prefer FactorizedRayHead2D for low VRAM/latency.
     """
     def __init__(self, x_bound, y_bound, z_range=(-1.0, 5.4), nz=16,
                  vert_w=64, base_dim=64, z_hidden=32, c_hidden=48, num_classes=18):
@@ -521,7 +524,7 @@ class RayGaugeHEOVVR2D(nn.Module):
 
 
 class DecoupledGroundResidual2D(nn.Module):
-    """576-param class-isolated Bregman ground residual (road=11 vs sidewalk=13)."""
+    """321-param class-isolated Bregman ground residual (road=11 vs sidewalk=13)."""
     def __init__(self, hidden=16):
         super().__init__()
         self.net = nn.Sequential(
@@ -556,3 +559,222 @@ def apply_class_isolated_ground_delta(logits, delta_xy, road_idx=11, walk_idx=13
     out[..., road_idx] = new_r
     out[..., walk_idx] = new_w
     return out
+
+
+def ego_radial_multiscale_2d(feat, x_bound, y_bound, *, r_scale=10.0,
+                             s_min=1.0, s_max=4.0, s_rad=2.0, fixed_tan=None):
+    """Multi-scale radial-tangential BEV operator (exact D_4 90-deg and reflection symmetry).
+
+    Combines the exact 5-component s=1 ego_radial_gauge_2d with 4 range-adaptive
+    bilinear polar bridge channels using pinhole tangential scaling
+    s_t(r) = clamp(r / r_scale, s_min, s_max) (or constant `fixed_tan`):
+      - tan_far_sym: 0.5 * (F(p + s_t u_t) + F(p - s_t u_t))
+      - tan_far_min: min(F(p + s_t u_t), F(p - s_t u_t))  (morphological ray-gap closing)
+      - rad_in_far:  F(p - s_rad u_r)  (inward toward ego)
+      - rad_out_far: F(p + s_rad u_r)  (outward behind surface)
+
+    Returns [B, 9*C, Y, X]. Exact 0.000 null invariance; float32 grid math for AMP safety.
+    """
+    g1 = ego_radial_gauge_2d(feat, x_bound, y_bound)
+    b, c, ny, nx = feat.shape
+    x0, _, dx = x_bound
+    y0, _, dy = y_bound
+    device = feat.device
+    feat_f = feat.float()
+
+    ix = torch.arange(nx, device=device, dtype=torch.float32).view(1, nx).expand(ny, nx)
+    iy = torch.arange(ny, device=device, dtype=torch.float32).view(ny, 1).expand(ny, nx)
+    xc = x0 + (ix + 0.5) * dx
+    yc = y0 + (iy + 0.5) * dy
+    r = (xc.square() + yc.square()).sqrt()
+    r_safe = r.clamp_min(1e-4)
+    ux = xc / r_safe
+    uy = yc / r_safe
+    at_origin = r < 1e-4
+    ux = torch.where(at_origin, torch.zeros_like(ux), ux)
+    uy = torch.where(at_origin, torch.zeros_like(uy), uy)
+    utx, uty = -uy, ux
+
+    if fixed_tan is None:
+        s_t = (r / float(r_scale)).clamp(float(s_min), float(s_max))
+    else:
+        s_t = torch.full_like(r, float(fixed_tan))
+    s_t = torch.where(at_origin, torch.zeros_like(s_t), s_t)
+    s_r = torch.where(at_origin, torch.zeros_like(r), torch.full_like(r, float(s_rad)))
+
+    def _sample(off_x, off_y):
+        gx = 2.0 * (ix + off_x + 0.5) / nx - 1.0
+        gy = 2.0 * (iy + off_y + 0.5) / ny - 1.0
+        grid = torch.stack((gx, gy), dim=-1).unsqueeze(0).expand(b, -1, -1, -1)
+        return F.grid_sample(feat_f, grid, mode='bilinear',
+                             padding_mode='zeros', align_corners=False)
+
+    f_tp = _sample(s_t * utx, s_t * uty)
+    f_tm = _sample(-s_t * utx, -s_t * uty)
+    f_rin = _sample(-s_r * ux, -s_r * uy)
+    f_rout = _sample(s_r * ux, s_r * uy)
+
+    f_tan_sym = 0.5 * (f_tp + f_tm)
+    f_tan_min = torch.minimum(f_tp, f_tm)
+    extra = torch.cat((f_tan_sym, f_tan_min, f_rin, f_rout), dim=1).to(feat.dtype)
+    return torch.cat((g1, extra), dim=1)
+
+
+def side_sem_3band(pts_side, side_w, bev_s, ny, nx, prior_flat, pix_s,
+                   *, centers=(0.0, 1.2, 2.8), width=0.9, tau=0.05):
+    """Pool 3-band behind-surface semantic shadow on existing Side-Support sites.
+
+    Only negative side_w (behind the return) contributes: (-side_w).clamp_min(0).
+    Returns [1, 3*C, Y, X] = log1p(2 * shadow_b_c), zero extra ray projection.
+    """
+    n_bev = ny * nx
+    c_num = prior_flat.size(-1)
+    acc = side_w.new_zeros((n_bev, 3 * c_num), dtype=torch.float32)
+    if bev_s.numel() > 0:
+        shd = (-side_w.float()).clamp_min(0.)
+        active = shd > 0.
+        if active.any():
+            z = pts_side[active, 2].float()
+            ctr = z.new_tensor(centers)[None, :]
+            basis = (-0.5 * ((z[:, None] - ctr) / width).square()).softmax(dim=1)
+            q_s = prior_flat.index_select(0, pix_s[active]).float()
+            ws = (shd[active, None] * basis)[:, :, None] * q_s[:, None, :]
+            acc.index_add_(0, bev_s[active], ws.reshape(-1, 3 * c_num))
+    return torch.log1p(acc * 2.0).transpose(0, 1).contiguous().view(1, 3 * c_num, ny, nx)
+
+
+class MultiScaleDecoupledGround2D(nn.Module):
+    """Parallel d=1 + d=3 class-isolated Bregman ground residual (641 params)."""
+    def __init__(self, hidden=16):
+        super().__init__()
+        self.b1 = nn.Sequential(nn.Conv2d(2, hidden, 3, padding=1), nn.SiLU())
+        self.b3 = nn.Sequential(nn.Conv2d(2, hidden, 3, padding=3, dilation=3), nn.SiLU())
+        self.out = nn.Conv2d(hidden * 2, 1, 1)
+        nn.init.zeros_(self.out.weight)
+        nn.init.zeros_(self.out.bias)
+
+    def forward(self, ground_pair):
+        x = ground_pair.to(self.out.weight.dtype)
+        return self.out(torch.cat((self.b1(x), self.b3(x)), dim=1))
+
+
+class FactorizedRayHead2D(nn.Module):
+    """Exact algebraic 3-band factorized + active-pillar sparse RayHead.
+
+    Eliminates the dense [B*NZ, 115, Y, X] (~281 MiB at 200x200x16) intermediate
+    tensor of RayGaugeHEOVVR2D by:
+      1. Applying ego_radial_gauge_2d ONCE on 2D BEV vert64 (never over NZ).
+      2. Factorizing the linear 3-band projection before contracting with Phi[NZ, 3].
+      3. Evaluating both residual streams ONLY on non-zero active pillars (exact
+         mathematical identity because all vertical projections use bias=False).
+
+    Guarantees exact 0.000 residual when vert64 == 0 and exact D_4 (90-deg + reflection)
+    spatial symmetry.
+    """
+    def __init__(self, x_bound, y_bound, z_range=(-1.0, 5.4), nz=16,
+                 vert_w=64, base_dim=64, z_hidden=32, c_hidden=48, num_classes=18,
+                 centers=(0.0, 1.2, 2.8), width=0.9):
+        super().__init__()
+        self.x_bound = tuple(x_bound)
+        self.y_bound = tuple(y_bound)
+        self.z_range = tuple(z_range)
+        self.nz = nz
+        self.vert_w = vert_w
+        self.num_classes = num_classes
+        c_sem = (vert_w - 13) // 3
+        if 13 + 3 * c_sem != vert_w:
+            raise ValueError(f'vert_w={vert_w} must equal 13 + 3 * C_sem')
+        self.c_sem = c_sem
+
+        z0, z1 = self.z_range
+        dz = (z1 - z0) / nz
+        z_k = torch.tensor([z0 + (k + 0.5) * dz for k in range(nz)], dtype=torch.float32)
+        ctr = torch.tensor(centers, dtype=torch.float32)[None, :]
+        phi = (-0.5 * ((z_k[:, None] - ctr) / width).square()).softmax(dim=1)  # [NZ, 3]
+        z_hat_k = ((z_k - z0) / max(z1 - z0, 1e-6)).clamp(0., 1.)  # [NZ]
+        self.register_buffer('phi', phi, persistent=False)
+        self.register_buffer('z_hat_k', z_hat_k, persistent=False)
+
+        # Precompute flat gather indices [3, 5*(3 + c_sem)] over [5*vert_w] gauge channels
+        b_rows = []
+        for b_i in range(3):
+            cols_local = [4 + b_i, 7 + b_i, 10 + b_i,
+                          *range(13 + b_i * c_sem, 13 + (b_i + 1) * c_sem)]
+            idx_g = []
+            for g_i in range(5):
+                idx_g.extend([g_i * vert_w + lc for lc in cols_local])
+            b_rows.append(idx_g)
+        self.register_buffer('band_idx', torch.tensor(b_rows, dtype=torch.long), persistent=False)
+        band_in = 5 * (3 + c_sem)
+
+        # Stream A: factorized 3-band continuous-Z physics stream
+        self.band_proj = nn.Linear(band_in, z_hidden, bias=False)
+        self.z_geom_proj = nn.Linear(3, z_hidden, bias=False)
+        self.z_out = nn.Linear(z_hidden, num_classes, bias=False)
+        nn.init.zeros_(self.z_out.weight)
+
+        # Stream B: active-pillar cross-gated column stream
+        self.v_proj = nn.Linear(vert_w * 5, c_hidden, bias=False)
+        self.b_gate = nn.Linear(base_dim, c_hidden)
+        self.c_out = nn.Sequential(
+            nn.Linear(c_hidden, 64, bias=False), nn.ReLU(),
+            nn.Linear(64, nz * num_classes, bias=False))
+        nn.init.zeros_(self.c_out[-1].weight)
+
+    def _eval_pillars(self, v_g_act, vc_act, bh_act, *, z_flip=False):
+        n_act = v_g_act.size(0)
+        w_dtype = self.band_proj.weight.dtype
+        vg = v_g_act.to(w_dtype)
+
+        # Stream A: exact linear 3-band factorization -> contract with Phi[NZ, 3]
+        band_feats = vg[:, self.band_idx]  # [N_act, 3, 5*(3+C)]
+        band_h = self.band_proj(band_feats)  # [N_act, 3, z_hidden]
+        phi = (self.phi.flip(dims=(0,)) if z_flip else self.phi).to(w_dtype)
+        h_lin = torch.einsum('kb,nbh->nkh', phi, band_h)  # [N_act, NZ, z_hidden]
+
+        # 3 non-linear height scalars computed ONLY on active center pillars
+        vc = vc_act.float()
+        z_mean = vc[:, 2:3]
+        z_std = vc[:, 3:4]
+        conf_proxy = vc[:, 10:13].sum(dim=-1, keepdim=True)
+        zh = (self.z_hat_k.flip(dims=(0,)) if z_flip else self.z_hat_k).view(1, self.nz)
+        diff = zh - z_mean
+        z_above = conf_proxy * F.relu(diff)
+        z_below = conf_proxy * F.relu(-diff)
+        z_prox = conf_proxy * torch.exp(-0.5 * (diff / (z_std + 0.08)).square())
+        z_geom = torch.stack((z_above, z_below, z_prox), dim=-1).to(w_dtype)  # [N_act, NZ, 3]
+        res_z = self.z_out(F.relu(h_lin + self.z_geom_proj(z_geom)))  # [N_act, NZ, C]
+
+        # Stream B: cross-gated column residual
+        hv = F.relu(self.v_proj(vg))
+        gate = 1.0 + torch.tanh(self.b_gate(bh_act.detach().to(self.b_gate.weight.dtype)))
+        res_c = self.c_out(hv * gate).view(n_act, self.nz, self.num_classes)
+        return res_z + res_c
+
+    def forward(self, vert64, base_h, *, z_flip=False, dense_eval=False):
+        b, _, ny, nx = vert64.shape
+        out_dtype = base_h.dtype
+        out = base_h.new_zeros(b, self.nz * self.num_classes, ny, nx)
+
+        if dense_eval:
+            v_g = ego_radial_gauge_2d(vert64.float(), self.x_bound, self.y_bound)
+            vg_flat = v_g.permute(0, 2, 3, 1).reshape(b * ny * nx, -1)
+            vc_flat = vert64.permute(0, 2, 3, 1).reshape(b * ny * nx, -1)
+            bh_flat = base_h.permute(0, 2, 3, 1).reshape(b * ny * nx, -1)
+            res = self._eval_pillars(vg_flat, vc_flat, bh_flat, z_flip=z_flip)
+            return res.reshape(b, ny, nx, self.nz * self.num_classes).permute(0, 3, 1, 2).contiguous().to(out_dtype)
+
+        with torch.no_grad():
+            has_v = (vert64.abs().amax(dim=1, keepdim=True) > 0).float()
+            active = F.max_pool2d(has_v, 3, stride=1, padding=1).squeeze(1) > 0
+            bi, yi, xi = torch.where(active)
+        if bi.numel() == 0:
+            return out + vert64.sum().to(out_dtype) * 0.
+
+        v_g = ego_radial_gauge_2d(vert64.float(), self.x_bound, self.y_bound)
+        v_g_act = v_g[bi, :, yi, xi]
+        vc_act = vert64[bi, :, yi, xi]
+        bh_act = base_h[bi, :, yi, xi]
+        res = self._eval_pillars(v_g_act, vc_act, bh_act, z_flip=z_flip)
+        out[bi, :, yi, xi] = res.reshape(bi.numel(), self.nz * self.num_classes).to(out_dtype)
+        return out

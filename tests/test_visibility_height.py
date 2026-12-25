@@ -236,3 +236,89 @@ def test_dual_nucleus_fg_floor_extends_only_foreground_rays():
     p1_std = (hit_std[3] == 1).sum()
     p1_fg = (hit_fg[3] == 1).sum()
     assert p0_fg > p0_std and p1_fg == p1_std
+
+
+def test_ego_radial_multiscale_and_side_sem_3band():
+    xb, yb = (-4.5, 4.5, 1.0), (-4.5, 4.5, 1.0)
+    torch.manual_seed(17)
+    x = torch.randn(2, 3, 9, 9)
+
+    # Exact zero invariance
+    z_out = vh.ego_radial_multiscale_2d(torch.zeros_like(x), xb, yb)
+    assert z_out.shape == (2, 27, 9, 9)
+    assert z_out.abs().max() == 0.0
+
+    # Exact 90-degree rotational equivariance around origin (including origin cell (4, 4))
+    gx = vh.ego_radial_multiscale_2d(x, xb, yb)
+    g_rot = vh.ego_radial_multiscale_2d(torch.rot90(x, 1, dims=(-2, -1)), xb, yb)
+    torch.testing.assert_close(g_rot, torch.rot90(gx, 1, dims=(-2, -1)), atol=1e-5, rtol=1e-5)
+
+    # Exact left-right reflection invariance across +Y ray
+    g_flip = vh.ego_radial_multiscale_2d(x.flip(dims=(-1,)), xb, yb)
+    torch.testing.assert_close(g_flip, gx.flip(dims=(-1,)), atol=1e-5, rtol=1e-5)
+
+    # bfloat16 AMP safety
+    with torch.autocast('cpu', dtype=torch.bfloat16):
+        g_amp = vh.ego_radial_multiscale_2d(x.to(torch.bfloat16), xb, yb)
+    assert g_amp.dtype == torch.bfloat16 and torch.isfinite(g_amp).all()
+
+    # MultiScaleDecoupledGround2D zero-init & shape
+    mg = vh.MultiScaleDecoupledGround2D()
+    g_in = torch.randn(2, 2, 9, 9)
+    assert mg(g_in).shape == (2, 1, 9, 9)
+    assert mg(g_in).abs().max() == 0.0
+
+    # side_sem_3band: positive side_w (front air) contributes 0; negative contributes > 0
+    ny, nx = 4, 4
+    pts_s = torch.tensor([[0., 0., 0.1], [0., 0., 2.8]])
+    sw_s = torch.tensor([0.7, -0.7])
+    bev_s = torch.tensor([2, 2], dtype=torch.long)
+    prior_s = torch.zeros(2, 17)
+    prior_s[0, 11] = 1.0  # front air on road -> must stay 0 in shadow
+    prior_s[1, 10] = 1.0  # behind surface on truck -> must be > 0 in high band
+    pix_s = torch.tensor([0, 1], dtype=torch.long)
+    shd = vh.side_sem_3band(pts_s, sw_s, bev_s, ny, nx, prior_s, pix_s)
+    assert shd.shape == (1, 51, ny, nx)
+    sc = shd[0].reshape(3, 17, -1)[:, :, 2]
+    assert sc[:, 11].abs().max() == 0.0
+    assert float(sc[2, 10]) > float(sc[0, 10]) and float(sc[2, 10]) > 0.0
+
+
+def test_factorized_ray_head_exactness_zero_d4_grads_and_amp():
+    xb, yb = (-4.5, 4.5, 1.0), (-4.5, 4.5, 1.0)
+    torch.manual_seed(23)
+    head = vh.FactorizedRayHead2D(xb, yb, nz=8, base_dim=16)
+
+    # Exact zero invariance
+    base_h = torch.randn(2, 16, 9, 9)
+    z_out = head(torch.zeros(2, 64, 9, 9), base_h)
+    assert z_out.shape == (2, 8 * 18, 9, 9)
+    assert z_out.abs().max() == 0.0
+
+    # Sparse active-pillar output MUST match dense all-pillar output bit-for-bit (within fp32 tol)
+    v = torch.zeros(2, 64, 9, 9)
+    v[0, :, 2:4, 3:5] = torch.randn(64, 2, 2)
+    v[1, :, 6, 7] = torch.randn(64)
+    with torch.no_grad():
+        head.z_out.weight.fill_(0.01)
+        head.c_out[-1].weight.fill_(0.01)
+    out_sp = head(v, base_h, dense_eval=False)
+    out_dn = head(v, base_h, dense_eval=True)
+    torch.testing.assert_close(out_sp, out_dn, atol=1e-5, rtol=1e-5)
+
+    # Exact D_4 symmetry (90-deg rotation and left-right reflection)
+    out_rot = head(torch.rot90(v, 1, dims=(-2, -1)), torch.rot90(base_h, 1, dims=(-2, -1)))
+    torch.testing.assert_close(out_rot, torch.rot90(out_sp, 1, dims=(-2, -1)), atol=1e-5, rtol=1e-5)
+    out_flip = head(v.flip(dims=(-1,)), base_h.flip(dims=(-1,)))
+    torch.testing.assert_close(out_flip, out_sp.flip(dims=(-1,)), atol=1e-5, rtol=1e-5)
+
+    # Gradient connectivity + bfloat16 AMP safety
+    v_g = v.clone().requires_grad_()
+    with torch.autocast('cpu', dtype=torch.bfloat16):
+        out_amp = head(v_g, base_h)
+        loss = out_amp.float().square().mean()
+    assert torch.isfinite(loss)
+    loss.backward()
+    for name, p in head.named_parameters():
+        assert p.grad is not None and torch.isfinite(p.grad).all(), f'Bad grad for {name}'
+    assert v_g.grad is not None and torch.isfinite(v_g.grad).all() and v_g.grad.abs().sum() > 0

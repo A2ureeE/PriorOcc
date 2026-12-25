@@ -74,9 +74,9 @@ class PriorOcc4DNext(PriorOcc4DLite):
         self.ovvr_net = None
         if self.vertical_basis:
             if self.use_ovvr_head:
-                from ..model_utils.visibility_height import RayGaugeHEOVVR2D
+                from ..model_utils.visibility_height import FactorizedRayHead2D
                 grid = self.img_view_transformer.grid_config
-                self.ovvr_net = RayGaugeHEOVVR2D(
+                self.ovvr_net = FactorizedRayHead2D(
                     grid['x'], grid['y'], (grid['z'][0], grid['z'][1]),
                     nz=self.occ_head.Dz, vert_w=64,
                     base_dim=self.occ_head.in_dim,

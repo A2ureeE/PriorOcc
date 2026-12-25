@@ -1,5 +1,5 @@
 grid,method,match_med_ms,match_p90_ms,adv_med_ms,adv_p90_ms,total_med_ms
-40x64,next_coarse,8.764,9.230,2.099,2.435,10.867
-40x64,kinematic_fullres,9.522,9.773,2.091,2.393,11.667
-200x200,next_coarse,77.772,79.533,14.315,15.147,92.180
-200x200,kinematic_fullres,79.712,84.817,25.451,26.334,105.117
+40x64,next_coarse,9.158,9.615,2.299,2.442,11.488
+40x64,kinematic_fullres,9.567,10.144,1.755,1.866,11.282
+200x200,next_coarse,78.848,79.704,14.390,15.114,93.316
+200x200,kinematic_fullres,79.596,81.448,10.243,10.745,89.909

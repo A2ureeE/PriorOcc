@@ -208,8 +208,12 @@ def test_full_unified_pipeline_grads_and_amp():
         return_vertical=True, return_low_c=True)
     assert vert64.shape == (b, 64, 20, 20)
 
-    ovvr = vh.RayGaugeHEOVVR2D(grid['x'], grid['y'], (grid['z'][0], grid['z'][1]),
-                               nz=4, vert_w=64, base_dim=8, num_classes=18)
+    det_src = (ROOT / 'projects/mmdet3d_plugin/models/detectors/priorocc_4d_next.py').read_text()
+    assert 'FactorizedRayHead2D' in det_src
+    assert 'RayGaugeHEOVVR2D' not in det_src
+
+    ovvr = vh.FactorizedRayHead2D(grid['x'], grid['y'], (grid['z'][0], grid['z'][1]),
+                                  nz=4, vert_w=64, base_dim=8, num_classes=18)
     ghead = vh.DecoupledGroundResidual2D()
     base_h = torch.randn(b, 8, 20, 20, requires_grad=True)
     ground_pair = torch.rand(b, 2, 20, 20, requires_grad=True)
