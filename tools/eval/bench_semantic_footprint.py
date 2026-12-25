@@ -19,13 +19,13 @@ def measure(output, rounds, warmup):
     vt = bench.cpu_view()
     frames = [bench.frame(380000+6*i, directional=True) for i in range(3)]
     rng = random.Random(9314)
-    modes = ['directional', 'compact', 'conditional', 'mass', 'trim']
+    modes = ['directional', 'compact', 'conditional', 'mass', 'trim', 'nucleus']
     rows = []
     for trial in range(-warmup, rounds):
         rng.shuffle(modes)
         for mode in modes:
             vt.ray_selection = 'compact' if mode == 'compact' else None
-            vt.footprint = mode if mode in ('conditional', 'mass', 'trim') else None
+            vt.footprint = mode if mode in ('conditional', 'mass', 'trim', 'nucleus') else None
             elapsed = []
             for i, inputs in enumerate(frames):
                 start = time.perf_counter_ns()
