@@ -243,3 +243,69 @@ def site_tri_band_height(pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix
     mid_c = (h_mid / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
     high_c = (h_high / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
     return geo4, band_mass, mid_c, high_c
+
+
+def site_tri_band_vis6(pts_live, hits, rank_live, bev, ny, nx, prior_flat, pix,
+                       *, centers=(0.0, 1.2, 2.8), width=0.9, z_split=1.2,
+                       z_range=(-1.0, 5.4), side_w=None):
+    """47-channel 3-band vertical basis + explicit 3-band free-air vs shadow split.
+
+    Channels returned (concatenated as [1, 47, Y, X] or as separate tensors):
+      - geo4:      [1, 4, Y, X]  = (vis_low, vis_high, z_mean, z_std)
+      - vis6:      [1, 6, Y, X]  = (front_low, front_mid, front_high,
+                                    shadow_low, shadow_mid, shadow_high)
+      - band_mass: [1, 3, Y, X]  = (m_low, m_mid, m_high)
+      - mid_c:     [1, 17, Y, X] = object/VRU band normalized hit share
+      - high_c:    [1, 17, Y, X] = tall-structure band normalized hit share
+    """
+    n_bev = ny * nx
+    z = pts_live[:, 2].float()
+    z0, z1 = z_range
+    z_hat = ((z - z0) / max(z1 - z0, 1e-6)).clamp(0., 1.)
+    low_m = (z < z_split).float()
+    high_m = 1. - low_m
+    vis = -rank_live.float()
+    w_hit = hits.float().clamp_min(0.)
+    sw = z.new_zeros(z.shape) if side_w is None else side_w.float()
+    w_vis = w_hit + 0.5 * sw.abs() + 1e-4
+
+    # 3 normalized vertical basis weights: b0 + b1 + b2 == 1
+    ctr = z.new_tensor(centers)[None, :]
+    basis = (-0.5 * ((z[:, None] - ctr) / width).square()).softmax(dim=1)
+    wb = w_hit[:, None] * basis
+    front_b = sw.clamp_min(0.)[:, None] * basis
+    shadow_b = (-sw).clamp_min(0.)[:, None] * basis
+
+    acc = bev.new_zeros((n_bev, 16), dtype=torch.float32)
+    vals = torch.cat((
+        torch.stack((
+            w_vis * vis * low_m, w_vis * low_m,
+            w_vis * vis * high_m, w_vis * high_m,
+            w_hit * z_hat, w_hit * z_hat.square(), w_hit,
+        ), dim=-1),
+        wb,
+        front_b,
+        shadow_b,
+    ), dim=-1)
+    if bev.numel() > 0:
+        acc.index_add_(0, bev, vals)
+    vis_low = (acc[:, 0] / acc[:, 1].clamp_min(1e-6)).clamp(-1., 1.) * (acc[:, 1] > 0).float()
+    vis_high = (acc[:, 2] / acc[:, 3].clamp_min(1e-6)).clamp(-1., 1.) * (acc[:, 3] > 0).float()
+    has_hit = (acc[:, 6] > 1e-5).float()
+    z_mean = (acc[:, 4] / acc[:, 6].clamp_min(1e-6)).clamp(0., 1.) * has_hit
+    z_std = (acc[:, 5] / acc[:, 6].clamp_min(1e-6) - z_mean.square()).clamp_min(0.).sqrt() * has_hit
+    geo4 = torch.stack((vis_low, vis_high, z_mean, z_std), dim=0).view(1, 4, ny, nx)
+    vis6 = torch.log1p(acc[:, 10:16] * 2.0).transpose(0, 1).contiguous().view(1, 6, ny, nx)
+
+    denom = acc[:, 6:7] + 0.05
+    band_mass = (acc[:, 7:10] / denom).transpose(0, 1).contiguous().view(1, 3, ny, nx)
+    c_num = prior_flat.size(-1)
+    h_mid = bev.new_zeros((n_bev, c_num), dtype=torch.float32)
+    h_high = bev.new_zeros((n_bev, c_num), dtype=torch.float32)
+    if bev.numel() > 0:
+        q_s = prior_flat.index_select(0, pix).float()
+        h_mid.index_add_(0, bev, wb[:, 1:2] * q_s)
+        h_high.index_add_(0, bev, wb[:, 2:3] * q_s)
+    mid_c = (h_mid / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
+    high_c = (h_high / denom).transpose(0, 1).contiguous().view(1, c_num, ny, nx)
+    return geo4, vis6, band_mass, mid_c, high_c

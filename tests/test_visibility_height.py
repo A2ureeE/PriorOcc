@@ -95,3 +95,23 @@ def test_site_visibility_height_and_tri_band_empty_and_grads():
     g_e, bm_e, mc_e, hc_e = vh.site_tri_band_height(e_pts, e_f, e_f, e_l, ny, nx, prior_flat.detach(), e_l)
     for t in (g_e, bm_e, mc_e, hc_e):
         assert torch.isfinite(t).all() and t.abs().max() == 0.0
+
+
+def test_site_tri_band_vis6_shapes_and_signs():
+    ny, nx = 4, 4
+    pts = torch.tensor([[0., 0., 0.1], [0., 0., 1.2], [0., 0., 2.9]])
+    hits = torch.tensor([0.4, 0.3, 0.3])
+    rank = torch.tensor([1.0, 0.0, -1.0])
+    side_w = torch.tensor([0.8, 0.0, -0.8])
+    bev = torch.tensor([2, 2, 2], dtype=torch.long)
+    prior_flat = torch.rand(3, 17).softmax(1)
+    pix = torch.arange(3, dtype=torch.long)
+    geo4, vis6, bmass, mid_c, high_c = vh.site_tri_band_vis6(
+        pts, hits, rank, bev, ny, nx, prior_flat, pix, side_w=side_w)
+    assert geo4.shape == (1, 4, ny, nx) and vis6.shape == (1, 6, ny, nx)
+    assert bmass.shape == (1, 3, ny, nx)
+    assert mid_c.shape == (1, 17, ny, nx) and high_c.shape == (1, 17, ny, nx)
+    # Front-air concentrated at ground (vis6[:, 0]), shadow concentrated at high (vis6[:, 5])
+    v = vis6[0].reshape(6, -1)[:, 2]
+    assert v[0] > v[2] and v[5] > v[3]
+    assert torch.isfinite(v).all()
