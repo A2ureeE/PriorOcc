@@ -4,7 +4,9 @@ One process per mode. Use the same train clips. Images are decoded only once
 and reused by the two encoders. Synchronization is at frame boundaries.
 """
 import argparse
+import hashlib
 from concurrent.futures import ThreadPoolExecutor
+from functools import lru_cache
 import json
 from pathlib import Path
 import runpy
@@ -36,27 +38,48 @@ def resize_rgb(im):
     return np.array(im.resize((704,256),Image.BILINEAR))
 
 
-def live_histogram(logits, height, width):
-    """Equivalent to argmax, OpenCV nearest to original, PIL nearest to 704x256.
+@lru_cache(maxsize=8)
+def sampling_index(src, raw, size, device):
+    # Compute the exact index used by the original two resizers once, including
+    # PIL boundary rounding. Only the integer map is retained on device.
+    ramp = np.arange(src, dtype=np.int32)[None, :]
+    ids = seg.cv2.resize(ramp, (raw, 1), interpolation=seg.cv2.INTER_NEAREST)
+    pixels = np.array(Image.fromarray(ids).resize((size, 1), Image.NEAREST))
+    return torch.as_tensor(pixels[0], dtype=torch.long, device=device)
+
+
+def live_histogram(logits, height, width, *, layout=False):
+    """Match argmax, OpenCV nearest to original, PIL nearest to 704x256.
 
     Map to label IDs on device. Count pixels within each feature cell, then
     exclude the same invalid/legacy IDs as the cached reference.
     """
     pred = logits.argmax(1)
-    def index(src, raw, size):
-        # PIL at exact half-way boundaries may vary across versions.
-        pixel = torch.arange(size, device=pred.device)
-        raw_i = ((2*pixel+1)*raw)//(2*size)
-        return raw_i*src//raw
-    y = index(pred.size(1),height,256)
-    x = index(pred.size(2),width,704)
-    lookup = torch.as_tensor(seg.CURRENT, device=pred.device, dtype=torch.long)
+    if len(pred) != 6:
+        raise ValueError('Expected all six views')
+    y = sampling_index(pred.size(1),height,256,pred.device)
+    x = sampling_index(pred.size(2),width,704,pred.device)
+    # Match the cached order of thresholding, quantization and filtering.
+    lookup = torch.as_tensor(seg.LEGACY, device=pred.device, dtype=torch.long)
     cls = lookup[pred[:,y[:,None],x[None,:]]].clamp_max(17)
     ids = cls.reshape(6,16,16,44,16).transpose(2,3).reshape(6,16,44,256)
     hist = torch.zeros(6,16,44,18,device=pred.device)
     hist.scatter_add_(-1,ids,torch.ones_like(ids,dtype=torch.float32))
-    counts = hist[...,:17].permute(0,3,1,2)
-    return bench.pv7.mapped_cityscapes(counts * (counts.sum(1,keepdim=True)>2))
+    counts = hist[...,:17]
+    total = counts.sum(-1,keepdim=True)
+    q = torch.where(total>2, counts / total.clamp_min(1.), 0.).half().permute(0,3,1,2)
+    q = bench.pv7.mapped_cityscapes(q)
+    if not layout:
+        return q
+    counts[...,8:10] = 0.
+    xy = (torch.arange(16,device=pred.device)-7.5)/16.
+    offsets = []
+    for coords in (xy.repeat(16),xy.repeat_interleave(16)):
+        t = torch.zeros_like(hist).scatter_add_(-1,ids,coords.expand_as(ids))[...,:17]
+        t[...,8:10] = 0.
+        delta = t / counts.clamp_min(1.) - t.sum(-1,True) / counts.sum(-1,True).clamp_min(1.)
+        offsets.append(torch.where(counts>0,delta,0.))
+    return bench.pack_prior(q,torch.stack(offsets,-2).half())
 
 
 @torch.inference_mode()
@@ -76,13 +99,15 @@ def run(args):
     bench.verify_fold(args.checkpoint,5)
     stream.check_inputs(meta, pack)
     model = stream.Stream(seg.source.CKPT_PATH, args.checkpoint, args.routes, 'fixed_flux')
-    if (model.model.requires_prior != (args.mode!='rgb') or meta['model'] in bench.LAYOUT_STUDENTS
-            or meta['model'] not in ('Real_v97_prior','Real_v90_early','Real_v97_both')):
-        raise ValueError('Select a v9.0 RGB or v9.7 direct-prior checkpoint')
+    layout = meta['model'] in bench.LAYOUT_STUDENTS
+    if (model.model.requires_prior != (args.mode!='rgb') or
+            meta['model'] not in ('Real_v90_early',) + bench.PRIOR_INPUTS):
+        raise ValueError('Select the RGB control or a direct-prior checkpoint')
     if args.mode=='online':
         teacher, processor, version = seg.local_model(args)
     times = stream.frame_times(pack)
-    durations, raw = [], []
+    durations, raw, prior_errors = [], [], []
+    digest = hashlib.sha256()
     torch.cuda.reset_peak_memory_stats()
     with ThreadPoolExecutor(max_workers=6) as pool:
         for clip in clips(pack['scenes'],train,args.count):
@@ -99,13 +124,17 @@ def run(args):
                 if args.mode=='mmap':
                     prior = bench.external_input(model.model,pack,i,'cuda')
                 elif args.mode=='png':
-                    inputs = np.stack(list(pool.map(read,[c['seg_path'] for c in cams])))
-                    prior = bench.pv7.mapped_cityscapes(torch.from_numpy(inputs).cuda())
+                    inputs = list(pool.map(lambda c:read(c['seg_path'],with_layout=layout),cams))
+                    if layout:
+                        inputs, offsets = zip(*inputs)
+                    prior = bench.pv7.mapped_cityscapes(torch.from_numpy(np.stack(inputs)).cuda())
+                    if layout:
+                        prior = bench.pack_prior(prior,torch.from_numpy(np.stack(offsets)).cuda())
                 elif args.mode=='online':
                     pixels = processor(images=images,return_tensors='pt')['pixel_values'].cuda()
                     with torch.autocast('cuda',dtype=torch.bfloat16):
                         logits = teacher(pixel_values=pixels).logits
-                    prior = live_histogram(logits,*images[0].size[::-1])
+                    prior = live_histogram(logits,*images[0].size[::-1],layout=layout)
                     del logits,pixels
                 prediction = model.push(rgb,pts,delta,prior,elapsed=dt)
                 torch.cuda.synchronize()
@@ -114,14 +143,23 @@ def run(args):
                     raise ValueError('Expected joint output')
                 if args.mode=='png':
                     torch.testing.assert_close(prior,bench.external_input(model.model,pack,i,'cuda'))
+                if args.mode=='online':
+                    ref = bench.external_input(model.model,pack,i,'cuda')
+                    prior_errors.append(float((prior[:,:17]-ref[:,:17]).abs().sum(1).mean()))
+                    del ref
                 if j>=2:
                     durations.append(ms)
                     raw.append(dict(frame=i,ms=ms))
+                    # Outside the timing interval, compare the complete label
+                    # sequence of PNG inputs and packed histograms byte for byte.
+                    digest.update(memoryview(prediction.contiguous().cpu().numpy()))
                 del prediction, prior, pts, rgb
     report = dict(mode=args.mode,model=meta['model'],seed=meta['seed'],checkpoint_sha256=meta['sha256'],
+                  measured_labels_sha256=digest.hexdigest(),
                   timing='Six JPEGs to GPU current and four future labels, including preprocessing, transfers, '
                          'computed frustum and synchronized readout. Two warmups per training scene. No output copy.',
                   online='SegFormer-B2 native BF16 with GPU pooling' if args.mode=='online' else None,
+                  prior_mean_cell_l1_vs_png=float(np.mean(prior_errors)) if prior_errors else None,
                   gpu=torch.cuda.get_device_name(),frames=len(durations),latency=seg.latency(durations),
                   peak_allocated_mib=torch.cuda.max_memory_allocated()/2**20,
                   peak_reserved_mib=torch.cuda.max_memory_reserved()/2**20,raw=raw)

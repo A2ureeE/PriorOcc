@@ -100,3 +100,22 @@ def test_live_prior_maps_sky_and_road():
     q = live_histogram(logits,900,1600)
     assert q.shape == (6,17,16,44)
     assert not q[:3].any() and (q[3:,11] == 1).all()
+
+
+@pytest.mark.parametrize('shape',[(900,1600),(128,224)])
+def test_live_sampler_matches_two_resizes_and_legacy_png(tmp_path,shape):
+    from tools.eval.bench_live_prior import live_histogram, seg
+    rng = torch.Generator().manual_seed(508)
+    logits = torch.randn(6,19,128,128,generator=rng)
+    labels = logits.argmax(1).byte().numpy()
+    pairs = []
+    for i,x in enumerate(labels):
+        path = tmp_path/f'{i}.png'
+        y = seg.cv2.resize(x,shape[::-1],interpolation=seg.cv2.INTER_NEAREST)
+        Image.fromarray(seg.LEGACY[y]).save(path)
+        pairs.append(read(path,with_layout=True))
+    q, offsets = map(lambda a:torch.from_numpy(np.stack(a)),zip(*pairs))
+    q = bench.pv7.mapped_cityscapes(q)
+    torch.testing.assert_close(live_histogram(logits,*shape),q,rtol=0,atol=0)
+    torch.testing.assert_close(live_histogram(logits,*shape,layout=True),
+                               bench.pack_prior(q,offsets),rtol=0,atol=2.e-5)

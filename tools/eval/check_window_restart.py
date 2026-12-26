@@ -28,6 +28,16 @@ def digest(path):
     return h.hexdigest()
 
 
+def cache_digest(path):
+    """Bind a restart to the manifest, segmentation cache and class centres."""
+    path = Path(path)
+    if path.name != 'v98_inputs.json':
+        return digest(path)
+    items = json.loads(path.read_text())
+    return dict(manifest=digest(path), **{key:digest(path.parent/items[key])
+                                          for key in ('cache','layout')})
+
+
 def next_batch(plan,cursor,batch):
     if cursor<0 or batch<1 or cursor%batch or cursor+batch>len(plan):
         raise ValueError('Invalid window cursor or incomplete batch')
@@ -60,13 +70,13 @@ def worker(args):
     args.recompute = True
     args.warmup,args.windows = args.batch*2,args.batch
     data,modules,scenes,order,offline,variant = w.prepare(args)
-    if offline:
-        raise ValueError('Use the geometry-only cache')
+    if bool(offline) != (variant in w.bench.PNG_STUDENTS):
+        raise ValueError('Cache does not match the prior requirements of the candidate')
     blocks,opt = modules[:3],modules[3]
     ckpt = args.temp/'checkpoint.pt'
     ref = args.temp/'reference.pt'
     protocol = dict(variant=variant,mode=args.mode,batch=args.batch,samples=args.samples,
-                    cache=digest(args.cache),backbone=digest(args.backbone),scenes=sorted(set(scenes)),
+                    cache=cache_digest(args.cache),backbone=digest(args.backbone),scenes=sorted(set(scenes)),
                     order=order,torch=str(torch.__version__),device=torch.cuda.get_device_name())
     if args.worker=='save':
         for j in range(0,args.warmup,args.batch):
@@ -127,7 +137,7 @@ def main(args):
 
 if __name__=='__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--student',choices=w.bench.SURFACE_STUDENTS,default='Real_v90_early')
+    p.add_argument('--student',choices=w.bench.SURFACE_STUDENTS+w.bench.PNG_STUDENTS,default='Real_v90_early')
     p.add_argument('--mode',choices=['surface_4d','pillar_4d','fixed_4d'],default='fixed_4d')
     p.add_argument('--batch',type=int,choices=(1,2,4),default=2)
     p.add_argument('--samples',type=int,default=2048)
