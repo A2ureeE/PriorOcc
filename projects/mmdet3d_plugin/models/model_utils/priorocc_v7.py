@@ -59,6 +59,47 @@ class JointEnergyLifterV7(JointEnergyLifter):
         return float(weight) * (-(qn * lp).sum(dim=-1).mean())
 
 
+class DensityRatioLifter(JointEnergyLifterV7):
+    """Normalized low-rank p(depth|class) relative to the visual depth prior.
+
+    Let R(d,k), A(k,c) be distributions over a latent component k. For
+    each class normalize R(d,:) @ A(:,c) in expectation under p0(d).
+    Thus J(d,c)=p0(d) R(d,:) @ B(:,c) has exactly the predicted class
+    marginal, even when the learned depth likelihoods are very unequal.
+    Only two low-rank factors are stored. No dense D x C tensor.
+    """
+    density_ratio = True
+    locked = False
+
+    def forward_marginal(self, base_depth_logits, ctx, q_2d=None):
+        if q_2d is not None:
+            raise ValueError('Only the image classifier supplies the semantic marginal')
+        x = ctx.float()
+        n, _, h, w = x.shape
+        p0 = base_depth_logits.float().softmax(1)
+        sv = self.s_vis(x)
+        p = sv.float().softmax(1)
+        r = self.u_head(x).float().view(n,self.rank,self.depth_channels,h,w)
+        a = self.v_head(x).float().view(n,self.rank,self.sem_channels,h,w)
+        # Positive floor bounds the inverse normalization even after softmax saturation.
+        r = (self.scale_d.float()*r).softmax(1) * (1.-1e-4) + (1e-4/self.rank)
+        a = (self.j_scale.float()*a).softmax(1)
+        average = (r*p0[:,None]).sum(2)
+        normalizer = (average[:,:,None]*a).sum(1)
+        b = a * (p/normalizer)[:,None]
+        # The control changes only the depth distribution used to lift.
+        dp = p0 if self.locked else p0 * (r*b.sum(2)[:,:,None]).sum(1)
+        left = r.permute(0,2,3,4,1).reshape(-1,self.rank)
+        right = b.permute(0,3,4,1,2).reshape(-1,self.rank,self.sem_channels)
+        return dp, sv, p0.new_zeros((n,1,h,w)), left, right
+
+    def compute_live_joint_q(self, s_vis_log, q_2d, alpha, u_flat, v_flat,
+                             cam_id, d_id, pix_id, hw_id, n_d, hw, use_prior=True):
+        idx = (cam_id*n_d+d_id)*hw+hw_id
+        value = torch.bmm(u_flat[idx,None,:],v_flat[pix_id]).squeeze(1)
+        return value / value.sum(1,keepdim=True).clamp_min(1e-12)
+
+
 def split_quantile(p, near_share, width, left, pixel):
     """Query conditional class distributions on a subset of depth intervals.
 

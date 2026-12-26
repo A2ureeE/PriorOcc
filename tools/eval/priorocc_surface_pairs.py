@@ -99,10 +99,22 @@ def order_margin(v, gain, pairs):
     return (db-da).sign() * (scores[pixel, ca] - scores[pixel, cb])
 
 
+def pair_margin(u, v, lifter, pairs, bins, hw):
+    if getattr(lifter, 'density_ratio', False):
+        # p0(d), depth-row and class-column normalizers cancel in the odds.
+        pixel, da, db, ca, cb = pairs.unbind(1)
+        origin = (pixel // hw) * (bins * hw) + pixel % hw
+        r = torch.stack((u[origin + da*hw], u[origin + db*hw]), 1)
+        a = torch.stack((v[pixel,:,ca], v[pixel,:,cb]), -1)
+        a = a / a.sum(1,keepdim=True).clamp_min(1e-30)
+        scores = torch.bmm(r,a).clamp_min(1e-30).log()
+        return scores[:,0,0] + scores[:,1,1] - scores[:,0,1] - scores[:,1,0]
+    if isinstance(u, tuple):
+        return order_margin(v, lifter.j_scale, pairs)
+    return assignment_margin(u, v, lifter.j_scale, pairs, bins, hw)
+
+
 def pair_loss(pack, pairs, bins, hw):
     _, _, u, v, lifter = pack
-    if isinstance(u, tuple):
-        score = order_margin(v, lifter.j_scale, pairs)
-    else:
-        score = assignment_margin(u, v, lifter.j_scale, pairs, bins, hw)
+    score = pair_margin(u, v, lifter, pairs, bins, hw)
     return F.softplus(-score).sum() / max(1, score.numel())

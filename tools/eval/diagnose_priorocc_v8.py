@@ -9,7 +9,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import eval_real_nuscenes_v7 as bench
-from tools.eval.priorocc_surface_pairs import assignment_margin, surface_pairs
+from tools.eval.priorocc_surface_pairs import pair_margin, surface_pairs
 
 
 def both_live(dp, points, pairs, grid):
@@ -54,7 +54,7 @@ def run(args):
             live = {name: both_live(dp, points, pairs, bench.GRID_CFG) for name, (dp, _, _) in preds.items()}
             common = torch.stack(list(live.values())).all(0)
             for name, (dp, u, v) in preds.items():
-                score = assignment_margin(u, v, models[name].lifter.j_scale, pairs, dp.size(1), feat.size(2)*feat.size(3))
+                score = pair_margin(u, v, models[name].lifter, pairs, dp.size(1), feat.size(2)*feat.size(3))
                 if not torch.isfinite(score).all():
                     raise ValueError('Nonfinite assignment scores')
                 for subset, s in [('all', score), ('live', score[live[name]]), ('common', score[common])]:

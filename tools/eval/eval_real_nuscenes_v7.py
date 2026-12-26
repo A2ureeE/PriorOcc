@@ -51,7 +51,8 @@ D_BINS = 88
 GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
-SURFACE_STUDENTS = ('Real_v86_surface',)
+DENSITY_STUDENTS = ('Real_v87_density', 'Real_v87_locked')
+SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS
 PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS
 CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
@@ -148,7 +149,11 @@ class RealV7BenchModel(nn.Module):
         elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled', 'Real_v74_loss_only') + WEIGHTED_VARIANTS:
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
             cls = pv7.QuantileLifterV7 if variant in QUANTILE_VARIANTS else pv7.JointEnergyLifterV7
+            if variant in DENSITY_STUDENTS:
+                cls = pv7.DensityRatioLifter
             self.lifter = cls(64, C_SEM, D_BINS, rank=2)
+            if variant in DENSITY_STUDENTS:
+                self.lifter.locked = variant == 'Real_v87_locked'
             if self.student:
                 del self.lifter.w_a, self.lifter.b_a, self.lifter.beta_p
             if variant == 'Real_v74_independent':
