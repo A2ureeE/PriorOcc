@@ -1,0 +1,21 @@
+{
+  "checkpoint_sha256": [
+    "671cbd01eb31015fce87c539f839dfbc11b6cda43e77a7a752a3087704f1e8f7",
+    "357842a94d1fdd6a1acdbe309b1d070ed930d06d0f3359b9078e9e7daf132b5a"
+  ],
+  "fold": 5,
+  "frames": 242,
+  "anchors": 206,
+  "ego": "acceleration",
+  "real": "measured future planar pose, same height index",
+  "actual": "annotated future minus anchor XY centre in anchor axes",
+  "cv": "annotated anchor minus previous XY scaled by 0.5*k / past LiDAR dt",
+  "paired": "previous box available",
+  "visible": "paired and anchor track visible",
+  "common": "paired, all methods have all nine on-grid sites",
+  "sites": "one centre or 3x3 XY, outside centre means no query",
+  "unions": "ABCD+ methods always add one probe to unchanged forecast ABCD",
+  "scores": "max FP16 class probability across sites, invalid=0, voxel-weighted percent",
+  "instance": "visible GT voxel in the same unique oriented instance box",
+  "joint": "same queried voxel must satisfy both conditions"
+}
