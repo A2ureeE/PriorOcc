@@ -1,0 +1,130 @@
+{
+  "model": "Real_v96_both",
+  "seed": 0,
+  "fold": 5,
+  "train_scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "train_anchors": 206,
+  "ego": "acceleration",
+  "mode": "shift",
+  "epochs": 3,
+  "batch": 4,
+  "samples": 4096,
+  "backbone_origin": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "spatial_origin": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d",
+  "route_origin": "3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9",
+  "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "teacher": "97386ad25d9b5ef1e6ca8e8ae0581e1e53661545e3086e6418ace6f1dbe91004",
+  "use_history": true,
+  "temporal_objective": "independent",
+  "details": {
+    "experiment": "v148",
+    "runner": "643c4d7514340b7e9ab59c790aadf8c0439bde7c64d6a84f9031cf3d25c8ac3e",
+    "files": {
+      "protocol_v148.py": "2cdf901dd29af38682fd60f414e047ab9acba1ed8eec5229ee18cef4c55ebd05",
+      "ray_teacher_v148.py": "97b223a67026bbbc2ea57e8a4b1b72f3c58b86cf2ad7c251162237cba889c86c",
+      "city_supervision.py": "c4cc0ef9ab06fe4ee5bb251df75e00c8adfa13b7cd771c68943b3f0819bfb707",
+      "train_camera_mini.py": "a9b0cdc13c60ed7bbcb5a6f43a11feb2a4dc04f73bf5e81125e7b60fbaae003e",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "teacher_sha256": "97386ad25d9b5ef1e6ca8e8ae0581e1e53661545e3086e6418ace6f1dbe91004"
+  },
+  "torch": "2.7.0+cu128",
+  "device": "NVIDIA GeForce RTX 5060",
+  "training": [
+    {
+      "epoch": 1,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 28.466596639000272,
+      "peak_mib": 4137.6796875,
+      "reserved_mib": 4662.0,
+      "first_norms": [
+        11.753353221094214,
+        1.3788314588325863,
+        0.5165933186273511,
+        0.9821412793021409,
+        0.03873974493423496,
+        0.004089233465492725
+      ],
+      "loss_occ": 1.9911386179692536,
+      "loss_depth": 2.376760667967565,
+      "loss_pair": 0.1060094753804716,
+      "loss_pvg": 0.23819715941993935,
+      "loss_visible": 0.29340044647744556,
+      "loss_ray": 0.11321392127321762,
+      "loss_temporal": 2.8455089110772587,
+      "loss": 7.964229204122303,
+      "live_sites": 83649.71844660194,
+      "norm": 21.33788245858498
+    },
+    {
+      "epoch": 2,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 28.050320356000157,
+      "peak_mib": 4137.52783203125,
+      "reserved_mib": 4662.0,
+      "first_norms": [
+        12.236938687170928,
+        2.142531349241828,
+        0.6502264625771327,
+        1.3326558214284883,
+        0.0392925708553808,
+        0.007172322366386652
+      ],
+      "loss_occ": 1.8773556311153672,
+      "loss_depth": 2.324602083095069,
+      "loss_pair": 0.10457353988318767,
+      "loss_pvg": 0.22968016232101662,
+      "loss_visible": 0.2779956448425367,
+      "loss_ray": 0.10748075455137827,
+      "loss_temporal": 2.655101616405746,
+      "loss": 7.576789439303203,
+      "live_sites": 82613.75242718446,
+      "norm": 17.419296079468957
+    },
+    {
+      "epoch": 3,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 27.96078585900068,
+      "peak_mib": 4137.07861328125,
+      "reserved_mib": 4664.0,
+      "first_norms": [
+        15.4340164157138,
+        2.219685949783933,
+        0.9578751716210392,
+        1.5835445092581124,
+        0.031146836849780056,
+        0.004722424317151308
+      ],
+      "loss_occ": 1.8304476518075443,
+      "loss_depth": 2.307398363224511,
+      "loss_pair": 0.10379923778830223,
+      "loss_pvg": 0.22643061459643168,
+      "loss_visible": 0.27275895074154566,
+      "loss_ray": 0.10586734998573377,
+      "loss_temporal": 2.6202677916554573,
+      "loss": 7.466970027071758,
+      "live_sites": 82152.56310679612,
+      "norm": 14.855608264219414
+    }
+  ],
+  "initial_lr": {
+    "encoder": 1e-05,
+    "spatial": 0.0001,
+    "readout": 0.003
+  },
+  "training_code": "a9b0cdc13c60ed7bbcb5a6f43a11feb2a4dc04f73bf5e81125e7b60fbaae003e",
+  "core_code": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+  "sha256": "85fdd347596d2fca1bb24b969a70110c65e6ba96b44530a5a32f7fec2df4d2bf"
+}
