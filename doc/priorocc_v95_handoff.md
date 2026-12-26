@@ -70,3 +70,26 @@ CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$py" tools/eval/bench_prior_cache.py 
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 "$py" -B tools/eval/bench_local_segformer.py --device cuda --sizes native --precision fp32 bf16 --frames 6 --warmup 2 --repeat 2 --out experiment_reports/segformer_b2_gpu.json
 "$py" tools/eval/run_v95.py --experiment v97
 ```
+
+## 20:10 续接 · v9.7 先验前向与 v9.8 格内位置
+
+优先看 work_dirs/v97_run.log 和真实进程。会话 17498 已完成三组各两种子空间训练、prior 的时序、实图、运动，正在做 supervise 后续。先不要并行启动 GPU。所有 v9.7 阶段包含分距离核对，最后一项是 v97_both_ranges。完成后用 audit_geometry_change.py 分解三组相对 v90_early 的几何变化。完整汇总、留一场景、运动、先验关闭及远距离对照仍需写回。
+
+先验直接参与前向、分类仍用可见表面监督的 [v97_prior](../experiment_reports/v97_prior/metrics.csv) 对 v9.0 同两种子，当前 14.198 → 14.844，未来四步约 13.742、12.764、12.032、11.497，均值 12.092 → 12.509。行人当前 / 未来 17.315 / 11.161，动态八类未来 7.171。两个种子的当前与未来均值都提高，但种子 1 的 1.5 与 2 秒退步。几何降到 52.714 / 51.937。移动汽车 2 秒进入 / 残留 7.21 / 27.65%，行人 12.58 / 6.54%，新位置更好且旧位置残留增多。种子 0 六路实图加预先备好先验的网络时延 23.71 / 25.02 ms，峰值分配 305.90 MiB。未计生成和读取先验。不能据此宣称综合最优。
+
+v9.8 关心同一个图像格内的前后景顺序。只加与深度无关的类别偏置，在两类别和两距离正确配对与交换配对的对数比中会抵消。对原始六张先验图在每个 16×16 区域保留各类别相对所有有效像素的横纵重心。图像分类和深度共用 RGB 编码。用邻格同一深度概率的有界差分为方向，和类别重心做内积，直接进入深度与类别联合分数。原有低秩交互加两维，不构造每像素 88×17 体积，不增加学习参数。打散、翻转、缺失的先验干预需要同步处理位置，否则泄漏类别信息。当前做原图、翻转格内位置、取消位置、关闭先验、错类、漏检对照。
+
+[全部 2424 张直方图](../experiment_reports/v98_layout.json) 与旧缓存逐项一致，偏移另存约 116 MB。[训练场景配对](../experiment_reports/v98_order.csv) 在 CPU 有 250362 对，比 GPU 构造多 2 对，未查清临界边界差异，不能宣称逐点相同。其中只有 40787 对在外部图有两类同时支持。在这些配对上，用 v97_prior 两个种子作冻结探针，正确率从 69.83% 到 70.59%，反转偏移为 65.96%。汽车 80.51% → 83.48%，行人 64.70% → 66.23%。没有两类同时支持时不可外推，种子 0 全配对反而下降约 0.063 点。这个诊断不等于重训 mIoU。
+
+下一次显卡空闲后，先用同批输入分别测整条链路，再连续启动 v9.8。分割采用本地缓存与离线 Transformers。已生成 work_dirs/v98_inputs.json、v98_layout.pt。下列前两条仅从空目录重建时需要。已有清单在添加自动生成前手工写入，内容指向同目录两个缓存。注册数据集仍只提供直方图，位置输入先在 mini 和独立清单验证。CPU 回归 579 项通过、7 项跳过，修正候选目录名与汇总目录重名后，位置与先验专项 16 项通过。完整 GPU 回归待空闲。
+
+```bash
+CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$py" tools/eval/prepare_prior_layout.py --out work_dirs/v98_layout.pt --report experiment_reports/v98_layout.json
+CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$py" tools/eval/audit_prior_layout.py work_dirs/v90_spatial/Real_v90_early_0.pth work_dirs/v90_spatial/Real_v90_early_1.pth work_dirs/v97_geometry/Real_v97_prior_0.pth work_dirs/v97_geometry/Real_v97_prior_1.pth --out experiment_reports/v98_order.csv
+export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1
+"$py" tools/eval/bench_live_prior.py --mode rgb --cache work_dirs/v86_rgb.pt --checkpoint work_dirs/v90_spatial/Real_v90_early_0.pth --routes experiment_reports/v90_early/Real_v90_early_0.json --out experiment_reports/v97_end_rgb.json
+for mode in mmap png online; do
+  "$py" tools/eval/bench_live_prior.py --mode "$mode" --cache work_dirs/mini_aligned.pt --checkpoint work_dirs/v97_geometry/Real_v97_prior_0.pth --routes experiment_reports/v97_prior/Real_v97_prior_0.json --out "experiment_reports/v97_end_${mode}.json"
+done
+"$py" tools/eval/run_v95.py --experiment v98
+```
