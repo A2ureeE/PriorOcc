@@ -1,0 +1,104 @@
+{
+  "train_index": 0,
+  "views": 6,
+  "K_exact": true,
+  "s2e_exact": true,
+  "comparisons": [
+    {
+      "variant": "Real_v8_pair",
+      "seed": 0,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 286865,
+      "cached_occupied": 286865,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v8_pair",
+      "seed": 1,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 293179,
+      "cached_occupied": 293179,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v86_surface",
+      "seed": 0,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 295928,
+      "cached_occupied": 295928,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v86_surface",
+      "seed": 1,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 287540,
+      "cached_occupied": 287540,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v87_density",
+      "seed": 0,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 302670,
+      "cached_occupied": 302670,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v87_density",
+      "seed": 1,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 295718,
+      "cached_occupied": 295718,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v87_locked",
+      "seed": 0,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 302039,
+      "cached_occupied": 302039,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v87_locked",
+      "seed": 1,
+      "fold": 5,
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 300528,
+      "cached_occupied": 300528,
+      "agreement_percent": 100.0
+    }
+  ]
+}
