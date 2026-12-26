@@ -34,3 +34,9 @@ with CameraReader() as reader:
 ```
 
 首次完整核查在回放程序内调用相同的归一化、投影和推理，随后将三步提取成 push_pixels 供复用。使用 python tools/eval/bench_causal_camera.py --checkpoint work_dirs/v109_geometry/Real_v109_both_0.pth --routes experiment_reports/v109_both/Real_v109_both_0.json --out 新文件.json --repeat-reference 复查。
+
+## 第二次复测与原程序自重复
+
+[完整记录](../experiment_reports/v114_repeat.json)。6 个训练场景每段取 14 帧，前两帧只预热，每种方案计时 72 帧，比较输出 84 帧。所有方案缩放后的 RGB 字节一致。冻结 v109_both 第一个种子，含读图和当前及四步预测，时延从 64.47 降到 47.47 毫秒，P90 从 72.87 降至 56.27 毫秒。吞吐从 15.60 提升到 20.57 帧每秒。预取时吞吐 30.80 帧每秒，但单帧中位时延为 64.39 毫秒。优先低延迟时使用直接读取。
+
+原程序自身重复一次，有 12 / 268,800,000 个体素标签不同。直接读取与预取分别有 14 和 11 处。首轮和复测都能复现加速，标签差异与自身重跑在同一量级。没有证实逐位等价或所有显卡速度一致。
