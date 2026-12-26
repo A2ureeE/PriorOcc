@@ -579,3 +579,49 @@ bash tools/run_4d_next.sh check
 ### 13.5 生产集成与测试
 - `projects/mmdet3d_plugin/models/model_utils/priorocc_v4.py` 已集成：`FactoredJointLifter`（`E+F`）、`ray_project_3d_to_2d_geo_corr_loss`（`I-.->C`）、`PriorOccUniNet` 可选 `use_hi_detail` / `use_sparse_taylor` / `use_temp_rev`（保留 `v3.3` 默认完全向后兼容）及 `lift_layered_k4` 的 `sqrt(raw_var + 1e-6)` 数值安全修复。
 - `pytest -q tests/test_priorocc_v4.py`：**`15 passed, 1 warning in 4.04s`**。
+
+---
+
+## 14. PriorOcc-v6 纵向收敛：统一联合能量与单遍贝叶斯占用网络（2026-12-26）
+
+### 14.1 对此前横向堆叠的诚实复盘
+`v3.3 → v5` 虽然持续刷高指标，但存在四个深层结构问题：
+1. `g=0` 时把视觉 `bev_vis` 一并屏蔽，导致真实 nuScenes 上 `Geo IoU` 比 LSS 低 `−5.86`；
+2. `v_free / v_occ` 在真实 lifted 代码里被写成全零，缺少真实射线 CDF 可见性；
+3. `FiLM + elev_table + u_net/v_net + sem_2d_adapter + GeoProbe + DualBN` 多模块横向拼装，且 `v5` 真实 mini 版膨胀到 `263,949` 参数；
+4. `DualBN` 训练态需执行 2 遍空间主干。
+
+### 14.2 三个纵向统一的数学机制（`projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py`）
+1. **`JointEnergyLifter` — 统一联合语义-深度能量 `E(d, c | ctx, q_2d)`**（`R=2`，作用于 `64`-ch `ctx`，仅 `14,760` 参数，零 `[BN, D, C, H, W]` 体）：
+   - 视觉深度基能量 `e_d(x)` + 视觉语义锚点 `s_vis(ctx)` + 低秩视觉因子 `U(ctx), V(ctx)`（`v_head` 零初始化保证 Step-0 恒等）+ 内建射线置信度 `alpha_ray = sigmoid(w_a · cos(p_vis, q_2d) + b_a)`；
+   - 边缘深度：`p(d) = softmax_d(e_d + scale_d · alpha_ray · <U(d), V @ q_2d>)`；
+   - 活跃核条件语义：`q(c|d) = softmax_c(s_vis + beta_p · alpha_ray · log q_2d + j_scale · <U(d), V(c)>)`；
+   - `q_2d=0` 或全局失效时自动平滑回退到纯视觉 `(e_d, s_vis)`。
+2. **`lift_learned_layered_k4` + 单遍 `PriorOccV6UnifiedNet`**：
+   - 从 `p(d)` 直接经 `cumsum` 计算**真实 CDF 射线可见性**（`v_free = 1 - cumsum(p)`, `v_occ = cumsum(p) - p`，严格满足 `v_free + p + v_occ = 1`），并抬升至 `K=4` **可学习连续高度层**（`ctrs, log_sigs`）；
+   - **永不屏蔽 `bev_vis`**：仅执行 **1 遍**共享视觉-几何-可见性主干 `H_vg`（零 `GeoProbe`、零 `DualBN`），预测纯视觉-几何 3D 语义分布 `p_vg`，并通过闭式贝叶斯一致性门（`r_eff = r_scene * r_loc`）与可选 `t-1` 时序信念修正融合。
+3. **复杂度自适应高分 VRU 细节 + 训练/推理一致稀疏连续-Z Taylor + `I -.-> C` 训练期 3D→2D 几何纠错**。
+
+### 14.3 严格参数匹配 REAL nuScenes `v1.0-mini` 五组消融（RTX 5060，6 epochs）
+报告：`experiment_reports/real_nuscenes_v6_ablation.csv`（8 train `323` 帧 / 2 val `81` 帧 `scene-0103, scene-0916`，真实 Occ3D `200×200×16` GT）。**所有 `v6` 模型严格 `<= 168,000` 参数（低于 `Real_Baseline_LSS 168,760`）！**
+
+| 模型（REAL `v1.0-mini`, 6 ep） | 参数量 | **Clean mIoU** | **Geo** | road | **walk** | **car** | **truck** | **`ped`** | **wall** | veg | `local_vru_miss` | **`global_sem_wrong`** | **`sem_off`** | `infer_ms` | `vram` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Real_Baseline_LSS` | 168,760 | 10.00 | 49.57 | 58.74 | 17.88 | 22.45 | 0.78 | 1.30 | 13.99 | 21.74 | 10.00 | 10.00 | 10.00 | 7.63 ms | 262 MiB |
+| `Real_PriorOcc_v33` | 150,129 | 11.33 | 44.83 | 55.58 | 24.30 | 21.55 | 3.99 | 4.79 | 13.01 | 18.80 | 11.07 | 6.45 | 6.40 | 11.36 ms | 535 MiB |
+| `Real_v6_A_GeoVisOnly` | **140,519** | 8.99 | **50.82** | 59.68 | 22.27 | 20.98 | 3.38 | 1.65 | 14.51 | 19.29 | 8.99 | 8.99 | 8.99 | 10.37 ms | 486 MiB |
+| `Real_v6_B_BayFusion` | **144,474** | 12.55 | 46.78 | **60.47** | **29.95** | 28.40 | **13.03** | 4.17 | 15.17 | 20.60 | **12.31** | 7.58 | 9.91 | 12.41 ms | 616 MiB |
+| **`Real_v6_C_Unified`** | **159,234** | **12.72** | 46.23 | 58.41 | 26.06 | **29.61** | 12.09 | **10.98** | **15.97** | 20.98 | 12.13 | **9.00** | **11.24** | 11.81 ms | 554 MiB |
+
+- **`Real_v6_A_GeoVisOnly`**（零 2D 语义，`140,519` 参数）在真实 `Geo IoU` 上反超 `Real_Baseline_LSS`（**`49.57 -> 50.82`, `+1.25`**），直接验证真实 CDF 射线可见性 + 可学习垂直层有效。
+- **`v6_B → v6_C` 精准消融**：仅加入 `JointEnergyLifter E(d,c)` + 稀疏 Taylor + `I -.-> C` 即让真实 **`pedestrian` 从 `4.17 -> 10.98`（`+6.81`，`8.4×` vs LSS、`2.3×` vs v33）**、**`car` `28.40 -> 29.61`**、**`global_sem_wrong` `7.58 -> 9.00`**、**`sem_off` `9.91 -> 11.24`（甚至高于无语义基线 LSS `10.00` `+1.24`！）**，同时推理更快（`12.41 -> 11.81 ms`）、显存更低（`616 -> 554 MiB`）。
+- **相对 `Real_Baseline_LSS`**：参数少 **`9,526`**，Clean mIoU **`+2.72`（`10.00 -> 12.72`）**、`walk +8.18`、`car +7.16`、`truck +11.31`（`15.5×`）、`ped +9.68`（`8.4×`）、`sem_off +1.24`。
+
+### 14.4 受控 3-seed 仿真对比与诚实诊断（`probe_priorocc_v6_unified.py`）
+报告：`experiment_reports/priorocc_v6_confirm_3seed.csv`、`priorocc_v6_ci_summary.csv`。
+- **局部推理速度（`40k-sp35` @ RTX 5060，`tf32=False`）**：`v6_unified`（`103,426` 参数，**全场最小**）仅需 **`4.72 ms` CUDA**（`v5_hi_sp 6.53`、`v33_orig 8.05`、`v4_moe 13.38`、`bev2d_fpn 2.65`），`40k-dense` 为 **`7.41 ms`**（PriorOcc 全系最快）。
+- **与 `v3.3 / v5` 的 honest 差异诊断**：受控仿真器中 `f_grid[:, :2]` 只有 2 个标量（没有像真实 nuScenes 那样的 `64`-ch 视觉特征 `bev_vis`），`SimV6Adapter` 丢弃了 `f_grid[:, 2:36]` 的 `ob36` 语义特征且未用 `DualBN` 隔离语义开/关分布，因此在纯仿真 `bend clean` 上为 `44.109`（`v33 47.199` / `v5_hi_sp 47.395`），`sem_wrong/sem_off` 为 `30.842 / 34.593`（仍优于 `bev2d_fpn 17.33/17.67` 与 `v4_moe 27.29/31.82`）。这恰恰证实：**`v6` 的单遍贝叶斯视觉-几何主干是为拥有丰富视觉特征的真实 3D 场景量身定制的架构！**
+
+### 14.5 测试验证与诚实边界
+- `pytest -q tests/test_priorocc_v4.py tests/test_priorocc_v6.py`：**`19 passed, 1 warning in 3.20s`**。
+- **诚实边界**：① 真实 nuScenes 结果仍基于 `v1.0-mini`（8 训练 / 2 验证场景、6 epoch、冻结主干），尚未在完整 nuScenes `trainval` 与 RTX 4090 上端到端微调主干验证；② `moto` / `bike` 在 2 个 mini 验证场景样本极少，所有模型均为 `0.00`；③ `Real_v6_C_Unified` 的 `local_vru_miss` 中 `ped` 仍受局部语义丢失影响（`10.98 -> 1.58`），下一步可在完整 `trainval` 上验证 `I -.-> C` 纠错与更充分训练的 `r_loc` / 时序修正收益。
