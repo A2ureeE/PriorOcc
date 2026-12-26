@@ -1,0 +1,13 @@
+{
+  "split": "fold 5 train only",
+  "teacher_cache_sha256": "97386ad25d9b5ef1e6ca8e8ae0581e1e53661545e3086e6418ace6f1dbe91004",
+  "frames": 242,
+  "torch": "2.7.0+cu128",
+  "device": "cpu",
+  "threads": 2,
+  "checkpoints": {
+    "0": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d",
+    "1": "8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957"
+  },
+  "seconds": 206.91501484800028
+}
