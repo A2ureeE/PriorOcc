@@ -15,6 +15,60 @@ pv7 = importlib.import_module('_pv7_test.priorocc_v7')
 sh = importlib.import_module('_pv7_test.semantic_history')
 
 
+def test_free_probability_not_only_raw_free_logit():
+    torch.manual_seed(710)
+    net = pv7.PriorOccV7DecoupledNet(vis_dim=8, c=8, nz=4).eval()
+    vis = torch.randn(1, 8, 8, 10)
+    state = torch.rand(1, 71, 8, 10)
+    other = state.clone()
+    other[:, 20:] *= 20
+    a = net(vis, state)
+    b = net(vis, other)
+    torch.testing.assert_close(a[..., -1], b[..., -1])
+    assert not torch.allclose(a[..., :-1], b[..., :-1])
+    torch.testing.assert_close(a.softmax(-1)[..., -1], b.softmax(-1)[..., -1], atol=2e-7, rtol=1e-6)
+    torch.testing.assert_close(a.softmax(-1)[..., -1], a[..., -1].sigmoid())
+
+
+def test_lift_bounds_do_not_alias_negative_cells_to_zero():
+    grid = dict(x=(0., 2., 1.), y=(0., 2., 1.), z=(-1., 5.4, .4))
+    pts = torch.tensor([[-.1, 0., 0.], [0., -.1, 0.]]).view(1, 1, 1, 2, 3)
+    p = torch.ones(1, 1, 1, 2)
+    bev, state = pv7.lift_compact_v7(pts, p, p, None, pv7.LearnableVerticalBasis(), grid)
+    assert bev.count_nonzero().item() == state.count_nonzero().item() == 0
+
+
+def test_identity_warp_keeps_grid_centres():
+    from tools.eval.eval_real_nuscenes_v7 import warp_bev_se3
+    image = torch.zeros(1, 1, 200, 200)
+    image[0, 0, 0, 0] = image[0, 0, 175, 15] = 1
+    torch.testing.assert_close(warp_bev_se3(image, torch.eye(4)), image, atol=3e-5, rtol=0)
+
+
+def test_prior_before_lift_after_nonzero_joint_training():
+    torch.manual_seed(712)
+    vb = pv7.LearnableVerticalBasis()
+    lifter = pv7.JointEnergyLifterV7(8, 17, 5)
+    with torch.no_grad():
+        lifter.v_head.weight.normal_()
+    ctx = torch.randn(2, 8, 3, 4)
+    logits = torch.randn(2, 5, 3, 4)
+    q = torch.rand(2, 17, 3, 4).pow(4)
+    grid = dict(x=(-2., 2., 1.), y=(-3., 3., 1.), z=(-1., 5.4, .4))
+    pts = torch.rand(2, 5, 3, 4, 3) * 3 - 1
+
+    def lift(prior):
+        dp, sv, alpha, u, v = lifter.forward_marginal(logits, ctx, prior)
+        return pv7.lift_compact_v7(pts, dp, ctx, prior, vb, grid,
+                                   lifter_pack=(sv, alpha, u, v, lifter))
+
+    vis, state = lift(q)
+    other_vis, other = lift(q.roll(5, dims=1))
+    assert not torch.allclose(state[:, 20:], other[:, 20:])
+    torch.testing.assert_close(vis, other_vis)
+    torch.testing.assert_close(state[:, :20], other[:, :20])
+
+
 def test_v7_nuscenes_param_budget_under_165k():
     depth_conv = torch.nn.Conv2d(256, 88 + 64, 1)
     lifter = pv7.JointEnergyLifterV7(ctx_channels=64, sem_channels=17, depth_channels=88, rank=2)

@@ -81,6 +81,8 @@ class JointEnergyLifter(nn.Module):
     Operates on compact visual context `ctx [BN, C_ctx, H, W]`. Zero `[BN, D, C, H, W]` volume.
     """
 
+    visual_marginal = False
+
     def __init__(self, ctx_channels=64, sem_channels=17, depth_channels=88, rank=2,
                  j_scale_init=1.5, beta_init=1.0):
         super().__init__()
@@ -128,10 +130,13 @@ class JointEnergyLifter(nn.Module):
             qn_n = (qn.square().sum(dim=1, keepdim=True) + 1e-8).sqrt()
             cos_vq = (p_vis * qn).sum(dim=1, keepdim=True) / (pv_n * qn_n)
             alpha = torch.sigmoid(self.w_a.float() * cos_vq + self.b_a.float()) * has_q
-            # Exact 1st-order cumulant marginal depth shift: <U(d), V @ q_2d>
-            vq = torch.einsum('brchw,bchw->brhw', v, qn)
+        # In the decoupled model the external prior enters q(c|d) only.
+        # The visual depth update must also run for missing or all-zero priors.
+        if self.visual_marginal or q_2d is not None:
+            vq = torch.einsum('brchw,bchw->brhw', v, p_vis if self.visual_marginal else qn)
             d_shift = torch.einsum('brdhw,brhw->bdhw', u, vq)
-            d_log = base_depth_logits.float() + self.scale_d.float() * alpha * d_shift
+            gain = self.scale_d.float() if self.visual_marginal else self.scale_d.float() * alpha
+            d_log = base_depth_logits.float() + gain * d_shift
 
         d_prob = F.softmax(d_log, dim=1)
         u_flat = u.permute(0, 2, 3, 4, 1).reshape(-1, self.rank)            # [BN*D*H*W, R]
@@ -214,8 +219,8 @@ def lift_learned_layered_k4(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_co
         keep.scatter_(1, depth_prob.argmax(1, keepdim=True), True)
         live = keep.flatten().nonzero(as_tuple=False).squeeze(-1)
         pts_l = pts_ego.reshape(-1, 3).index_select(0, live)
-        ix = ((pts_l[:, 0] - x0) / dx).long()
-        iy = ((pts_l[:, 1] - y0) / dy).long()
+        ix = ((pts_l[:, 0] - x0) / dx).floor().long()
+        iy = ((pts_l[:, 1] - y0) / dy).floor().long()
         z = pts_l[:, 2]
         valid = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny) & (z >= z0) & (z < z1)
         live = live[valid]
@@ -310,9 +315,9 @@ def ray_project_3d_to_2d_geo_corr_loss(s_vis_log, occ_logits_3d, depth_prob, pts
         y0, _, dy = grid_config['y']
         z0, _, dz = grid_config['z']
         nx, ny, nz = occ_logits_3d.shape[1], occ_logits_3d.shape[2], occ_logits_3d.shape[3]
-        ix = ((pts_s[..., 0] - x0) / dx).long()
-        iy = ((pts_s[..., 1] - y0) / dy).long()
-        iz = ((pts_s[..., 2] - z0) / dz).long()
+        ix = ((pts_s[..., 0] - x0) / dx).floor().long()
+        iy = ((pts_s[..., 1] - y0) / dy).floor().long()
+        iz = ((pts_s[..., 2] - z0) / dz).floor().long()
         valid = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny) & (iz >= 0) & (iz < nz)
         occ_prob = F.softmax(occ_logits_3d.detach().float()[0], dim=-1)[..., :num_sem_classes]
         sampled = occ_prob[ix.clamp(0, nx - 1), iy.clamp(0, ny - 1), iz.clamp(0, nz - 1)]

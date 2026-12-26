@@ -1,4 +1,4 @@
-"""Stage 2 (/goal): Strict 2-Seed Parameter-Matched REAL nuScenes v1.0-mini Benchmark for PriorOcc-v7.
+"""Frozen-feature nuScenes mini comparison. Parameter counts differ across architectures.
 
 Compares 4 models across 2 seeds (0, 1), 6 epochs, identical `323 train / 81 val` keyframes
 (`scene-0103, scene-0916`), real Occ3D `200x200x16` GT, RTX 5060:
@@ -6,16 +6,20 @@ Compares 4 models across 2 seeds (0, 1), 6 epochs, identical `323 train / 81 val
   2. `Real_PriorOcc_v33`       (150,129 params): previous v3.3
   3. `Real_PriorOcc_v6_C`      (159,234 params): v6 unified single-pass
   4. `Real_PriorOcc_v7_Unified`(<= 165,000 params): v7 Decoupled Geo-Sem + fused 71-ch lift
-     + direct `vis_2d_ce` + `I -.-> C` + exact spatial binary corruption mask for `1/2x` `r_loc`!
+     + direct visual CE and a visible-VRU proxy for local corruption.
+  5. Real_v7_coupled: previous v7 equations on the same corrected evaluation protocol.
 """
 import argparse
 import csv
+import hashlib
 import importlib
+import json
 import math
 from pathlib import Path
 import sys
 import time
 import types
+import random
 
 import numpy as np
 import torch
@@ -64,7 +68,7 @@ def warp_bev_se3(bev, prev2cur):
     xp = c2p[0, 0] * xx + c2p[0, 1] * yy + c2p[0, 3]
     yp = c2p[1, 0] * xx + c2p[1, 1] * yy + c2p[1, 3]
     grid = torch.stack((2.0 * (xp - x0) / (x1 - x0) - 1.0, 2.0 * (yp - y0) / (y1 - y0) - 1.0), dim=-1).unsqueeze(0)
-    return F.grid_sample(bev.float(), grid, mode='bilinear', padding_mode='zeros', align_corners=True)
+    return F.grid_sample(bev.float(), grid, mode='bilinear', padding_mode='zeros', align_corners=False)
 
 
 def _augment_prior_train(seg_prob, rng):
@@ -126,16 +130,21 @@ class RealV7BenchModel(nn.Module):
             self.net = pv6.PriorOccV6UnifiedNet(
                 64, 4, 32, 64, NZ, C_OCC, True, True, True, True, 0.01, self.vbasis,
             )
-        else:
+        elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled'):
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
             self.lifter = pv7.JointEnergyLifterV7(64, C_SEM, D_BINS, rank=2)
+            self.lifter.visual_marginal = variant != 'Real_v7_coupled'
             self.net = pv7.PriorOccV7DecoupledNet(
                 vis_dim=64, k_layers=4, c=32, out_c_geo=24, out_c_sem=40,
                 nz=NZ, num_classes=C_OCC, use_sem_prior=True, use_bayesian_rev=True,
                 use_hi_detail=True, use_sparse_taylor=True, active_thresh=0.01, vbasis=self.vbasis,
+                factorized=variant != 'Real_v7_coupled',
             )
+        else:
+            raise ValueError(variant)
 
-    def forward_frame(self, feat, seg_prob, pts_ego, prev_state=None, prev2cur=None, return_aux=False):
+    def forward_frame(self, feat, seg_prob, pts_ego, prev_state=None, prev2cur=None,
+                      return_aux=False, state_only=False):
         raw_d = self.depth_conv(feat.float())
         d_log, ctx = raw_d[:, :D_BINS], raw_d[:, D_BINS:]
 
@@ -167,6 +176,8 @@ class RealV7BenchModel(nn.Module):
                 pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
                 lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True,
             )
+            if state_only:
+                return state.detach()
             if self.training and return_aux:
                 logits, aux = self.net(bev_vis, state, hist_layered=hist_w, return_aux=True)
                 aux['s_vis_log'] = s_vis_log
@@ -178,6 +189,8 @@ class RealV7BenchModel(nn.Module):
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
             lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True,
         )
+        if state_only:
+            return state.detach()
         if self.training and return_aux:
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log
@@ -240,21 +253,44 @@ def evaluate_real(model, pack, val_ids, gts_sem, gts_msk, q_mode, device, measur
     return miou, geo_iou, ious, med_ms, vram
 
 
+def load_mini(cache):
+    pack = torch.load(cache, map_location='cpu', weights_only=True)
+    tr = (~pack['is_val']).nonzero().flatten().tolist()
+    va = pack['is_val'].nonzero().flatten().tolist()
+    train_scenes = {pack['scenes'][i] for i in tr}
+    val_scenes = {pack['scenes'][i] for i in va}
+    if (len(tr), len(va), len(train_scenes)) != (323, 81, 8) or train_scenes & val_scenes:
+        raise ValueError('Unexpected train/validation counts or overlapping scenes')
+    if val_scenes != {'scene-0103', 'scene-0916'} or len(set(pack['gt_paths'])) != 404:
+        raise ValueError('Unexpected validation split or repeated samples')
+    labels, masks = [], []
+    for scene, path in zip(pack['scenes'], pack['gt_paths']):
+        if Path(path).parent.parent.name != scene:
+            raise ValueError(f'Scene mismatch for {path}')
+        with np.load(path) as gt:
+            labels.append(torch.from_numpy(gt['semantics']))
+            masks.append(torch.from_numpy(gt['mask_camera'].astype(bool)))
+    return pack, tr, va, labels, masks
+
+
 def run(args):
     t0 = time.perf_counter()
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
-    pack = torch.load(CACHE_FILE, map_location='cpu', weights_only=False)
-    tr_ids = (~pack['is_val']).nonzero(as_tuple=False).squeeze(-1).tolist()
-    va_ids = pack['is_val'].nonzero(as_tuple=False).squeeze(-1).tolist()
-    gts_sem, gts_msk = [], []
-    for gp in pack['gt_paths']:
-        gd = np.load(gp)
-        gts_sem.append(torch.from_numpy(gd['semantics']))
-        gts_msk.append(torch.from_numpy(gd['mask_camera'].astype(bool)))
-
-    variants = ('Real_Baseline_LSS', 'Real_PriorOcc_v33', 'Real_PriorOcc_v6_C', 'Real_PriorOcc_v7_Unified')
+    pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache)
+    variants = args.variants
+    args.csv.parent.mkdir(parents=True, exist_ok=True)
+    if args.csv.exists():
+        raise FileExistsError(f'Choose an unused --csv path: {args.csv}')
+    if args.save_dir:
+        args.save_dir.mkdir(parents=True, exist_ok=False)
+        sources = [__file__, pv6.__file__, pv7.__file__]
+        meta = dict(args=vars(args), argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
+                    gpu=torch.cuda.get_device_name() if device == 'cuda' else 'cpu',
+                    numpy=np.__version__, python=sys.version, train=tr_ids, val=va_ids,
+                    sources={Path(f).name: hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in sources})
+        (args.save_dir / 'run.json').write_text(json.dumps(meta, default=str, indent=2))
     print('[real-v7] EXACT PARAMETER BUDGET:', flush=True)
     for var in variants:
         mt = RealV7BenchModel(var, pack['depth_w'], pack['depth_b'])
@@ -270,12 +306,14 @@ def run(args):
 
     raw_rows = []
     agg = {}
-    seeds = tuple(range(args.n_seeds))
+    seeds = tuple(range(args.first_seed, args.first_seed + args.n_seeds))
     for var in variants:
         agg[var] = {qm: [] for qm in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')}
         for sd in seeds:
             tv = time.perf_counter()
             torch.manual_seed(sd)
+            random.seed(sd)
+            np.random.seed(sd)
             rng = np.random.default_rng(sd)
             model = RealV7BenchModel(var, pack['depth_w'], pack['depth_b']).to(device)
             n_params = sum(p.numel() for p in model.parameters())
@@ -288,10 +326,10 @@ def run(args):
                     feat = pack['feats'][idx].to(device)
                     seg_raw = pack['segs'][idx].float()
                     aug_kind = 'clean'
-                    if var in ('Real_PriorOcc_v6_C', 'Real_PriorOcc_v7_Unified'):
-                        seg_in, aug_kind = _augment_prior_train(seg_raw, rng)
-                    else:
-                        seg_in = seg_raw
+                    # Consume the same RNG sequence even for non-augmented controls.
+                    seg_in, aug_kind = _augment_prior_train(seg_raw, rng)
+                    if not hasattr(model, 'lifter'):
+                        seg_in, aug_kind = seg_raw, 'clean'
                     seg = seg_in.to(device)
                     lid_d = pack['lidar_d'][idx].to(device)
                     pts = make_frustum_ego(pack['s2e'][idx], pack['K'][idx], device)
@@ -299,12 +337,12 @@ def run(args):
                     gt_m = gts_msk[idx].to(device).unsqueeze(0)
 
                     prev_st = p2c = None
-                    if var in ('Real_PriorOcc_v6_C', 'Real_PriorOcc_v7_Unified') and idx in prev_idx_of:
+                    if hasattr(model, 'lifter') and idx in prev_idx_of:
                         pid = prev_idx_of[idx]
                         with torch.no_grad():
-                            _, _, _, prev_st = model.forward_frame(
+                            prev_st = model.forward_frame(
                                 pack['feats'][pid].to(device), pack['segs'][pid].float().to(device),
-                                make_frustum_ego(pack['s2e'][pid], pack['K'][pid], device), return_aux=False)
+                                make_frustum_ego(pack['s2e'][pid], pack['K'][pid], device), state_only=True)
                         p2c = pack['prev2cur'][idx]
 
                     logits, d_prob, aux, _ = model.forward_frame(
@@ -322,10 +360,10 @@ def run(args):
                         l_lc = pv6._balanced_bce(aux['r_loc_logit'], torch.full_like(aux['r_loc_logit'], t_lc), aux['w_pil'] > 0.05)
                         loss = loss + 0.25 * 0.5 * (l_sc + l_lc)
                         loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=0.15)
-                    elif var == 'Real_PriorOcc_v7_Unified' and aux is not None:
+                    elif var in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled') and aux is not None:
                         sv = aux.pop('s_vis_log', None)
                         loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=0.25)
-                        # Exact spatial binary corruption mask for 1/2x r_loc!
+                        # Visible 3D VRU pillars are a proxy for corrupted pixels.
                         t_sc = 0.0 if aug_kind in ('global', 'off') else 0.95
                         l_sc = F.binary_cross_entropy_with_logits(aux['r_scene_logit'], torch.full_like(aux['r_scene_logit'], t_sc))
                         rl = aux['r_loc_logit']
@@ -333,7 +371,7 @@ def run(args):
                             t_lc = torch.zeros_like(rl)
                         elif aug_kind == 'local_vru':
                             # Strictly 0.0 on actual 3D VRU pillars (bike 2, moto 6, ped 7), 0.95 elsewhere!
-                            vru_3d = ((gt_s == 2) | (gt_s == 6) | (gt_s == 7)).any(dim=3).float().permute(0, 2, 1).unsqueeze(1)  # [1, 1, Y, X]
+                            vru_3d = (gt_m & ((gt_s == 2) | (gt_s == 6) | (gt_s == 7))).any(dim=3).float().permute(0, 2, 1).unsqueeze(1)
                             vru_h = (F.max_pool2d(vru_3d, 2, ceil_mode=True) > 0.5)
                             t_lc = torch.where(vru_h, torch.zeros_like(rl), torch.full_like(rl, 0.95))
                         else:
@@ -348,12 +386,17 @@ def run(args):
                     loss.backward()
                     if not torch.isfinite(loss):
                         raise FloatingPointError(f'Non-finite loss in {var} sd={sd} ep={ep} idx={idx}')
-                    torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0, error_if_nonfinite=True)
                     opt.step()
                     sched.step()
+                print(f'{var} seed={sd} epoch={ep+1} elapsed={time.perf_counter()-tv:.1f}s', flush=True)
+            if args.save_dir:
+                torch.save(model.state_dict(), args.save_dir / f'{var}_{sd}.pth')
+            del logits, d_prob, aux, loss, opt, sched, prev_st
+            model.zero_grad(set_to_none=True)
             print(f'[{var}] seed={sd} trained {args.epochs}ep in {time.perf_counter()-tv:.1f}s', flush=True)
             for qm in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off'):
-                miou, geo, ious, ms, vram = evaluate_real(model, pack, va_ids, gts_sem, gts_msk, qm, device, measure_timing=(qm == 'clean' and sd == 0))
+                miou, geo, ious, ms, vram = evaluate_real(model, pack, va_ids, gts_sem, gts_msk, qm, device, measure_timing=(qm == 'clean' and device == 'cuda'))
                 agg[var][qm].append((miou, geo, ious, ms, vram, n_params))
                 raw_rows.append([qm, var, sd, n_params, f'{miou:.3f}', f'{geo:.2f}',
                                  f'{ious[11]:.2f}', f'{ious[13]:.2f}', f'{ious[4]:.2f}', f'{ious[10]:.2f}',
@@ -386,7 +429,12 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--epochs', type=int, default=6)
     ap.add_argument('--n-seeds', type=int, default=2)
+    ap.add_argument('--first-seed', type=int, default=0)
+    ap.add_argument('--cache', type=Path, default=CACHE_FILE)
+    ap.add_argument('--save-dir', type=Path)
+    ap.add_argument('--variants', nargs='+', default=['Real_Baseline_LSS', 'Real_PriorOcc_v33',
+                    'Real_PriorOcc_v6_C', 'Real_v7_coupled', 'Real_PriorOcc_v7_Unified'])
     ap.add_argument('--lr', type=float, default=1e-3)
-    ap.add_argument('--csv', type=Path, default=Path('experiment_reports/real_nuscenes_v7_2seed.csv'))
+    ap.add_argument('--csv', type=Path, default=Path('experiment_reports/real_nuscenes_v7_repaired.csv'))
     args = ap.parse_args()
     run(args)

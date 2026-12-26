@@ -17,10 +17,11 @@ nuScenes — > 18k FEWER than `Real_Baseline_LSS 168,760`!):
      - Shared single-pass visual-geo-vis FPN (`bev_vis` NEVER blindfolded!).
      - `1/2x` closed-form Bayesian consistency & temporal belief revision (`r_scene * r_loc` + `r_temp`).
      - Decoupled single primary decoder `P(occ) * P(c | occ)`:
-         * Geometry branch (`z_free [B, X, Y, Z, 1]`, **100% immune** to 2D semantic corruption:
-           `max_abs_diff == 0.0` under arbitrary scrambling of `sem_51` and `hist_51`!).
+         * Geometry branch predicts log odds of free space. The external semantic prior
+           does not enter visual depth, live-bin selection, or the free-space posterior.
          * Semantic branch (`z_sem [B, X, Y, Z, 17]`, receives Bayesian-revised `sem_rev_51`).
-       Unified 18-class output: `logits = torch.cat((z_sem, z_free), dim=-1)`.
+       The occupied block is log-normalized before concatenation. Joint MAP can still
+       choose free when occupied probability is spread over several semantic classes.
      - Both branches use complexity-gated high-res detail + train/eval-consistent sparse `O(K)` Taylor.
 """
 import math
@@ -42,6 +43,8 @@ from .priorocc_v6 import (
 
 class JointEnergyLifterV7(JointEnergyLifter):
     """Unified `O(R*(D+C))` Joint Energy Lifter with direct visual-2D calibration helper."""
+
+    visual_marginal = True
 
     def vis_2d_ce_loss(self, s_vis_log, clean_seg_prob, weight=0.25):
         """Soft cross-entropy supervising visual-only anchor `s_vis(ctx)` from clean 2D semantics."""
@@ -82,8 +85,8 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
         keep.scatter_(1, depth_prob.argmax(1, keepdim=True), True)
         live = keep.flatten().nonzero(as_tuple=False).squeeze(-1)
         pts_l = pts_ego.reshape(-1, 3).index_select(0, live)
-        ix = ((pts_l[:, 0] - x0) / dx).long()
-        iy = ((pts_l[:, 1] - y0) / dy).long()
+        ix = ((pts_l[:, 0] - x0) / dx).floor().long()
+        iy = ((pts_l[:, 1] - y0) / dy).floor().long()
         z = pts_l[:, 2]
         valid = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny) & (z >= z0) & (z < z1)
         live = live[valid]
@@ -180,7 +183,7 @@ class PriorOccV7DecoupledNet(nn.Module):
     def __init__(self, vis_dim=64, k_layers=4, c=32, out_c_geo=24, out_c_sem=40,
                  nz=16, num_classes=18, use_sem_prior=True, use_bayesian_rev=True,
                  use_hi_detail=True, use_sparse_taylor=True, active_thresh=0.01,
-                 vbasis=None, z_range=(-1.0, 5.4), extra_sem_dim=0):
+                 vbasis=None, z_range=(-1.0, 5.4), extra_sem_dim=0, factorized=True):
         super().__init__()
         self.vis_dim = int(vis_dim)
         self.k_layers = int(k_layers)
@@ -190,6 +193,7 @@ class PriorOccV7DecoupledNet(nn.Module):
         self.nz = int(nz)
         self.num_classes = int(num_classes)
         self.c_sem = num_classes - 1  # 17
+        self.factorized = factorized
         self.use_sem_prior = bool(use_sem_prior)
         self.use_bayesian_rev = bool(use_bayesian_rev)
         self.use_hi_detail = bool(use_hi_detail)
@@ -236,7 +240,7 @@ class PriorOccV7DecoupledNet(nn.Module):
             nn.init.zeros_(self.hi_gate_g.weight); nn.init.constant_(self.hi_gate_g.bias, -1.0)
             nn.init.zeros_(self.hi_gate_s.weight); nn.init.constant_(self.hi_gate_s.bias, -1.0)
 
-        # Decoupled Single Primary 3D Occupancy Decoder: P(free) * P(c | occ)
+        # P(c) = (1 - P(free)) * P(c | occ) for occupied classes.
         self.fuse_geo = nn.Sequential(
             nn.Conv2d(c, out_c_geo, 3, padding=1, bias=False), nn.BatchNorm2d(out_c_geo, momentum=0.05), nn.SiLU(),
         )
@@ -319,7 +323,7 @@ class PriorOccV7DecoupledNet(nn.Module):
         k_geo = (phys_k[:, :, 2].sum(dim=1, keepdim=True) * 2.5
                  + (m_k * (1.0 - m_k)).sum(dim=1, keepdim=True) * 2.0).clamp(0.0, 1.0)
 
-        # 1. Geometry branch: 100% mathematically IMMUNE to 2D semantic corruption!
+        # 1. No direct semantic input. Requires prior-independent BEV and moments upstream.
         u1_geo = u1 + (torch.sigmoid(self.hi_gate_g(k_geo)) * hi_feat if self.use_hi_detail else 0.0)
         hb_geo = self.fuse_geo(u1_geo).permute(0, 2, 3, 1)
 
@@ -383,6 +387,9 @@ class PriorOccV7DecoupledNet(nn.Module):
         phi, basis = self.vbasis.phi_and_taylor_basis()
         z_free = self._decode_branch(hb_geo, pp, self.head_free, self.k_proj_g, self.k_mlp_g, 4, 1, basis)
         z_sem = self._decode_branch(hb_sem, pp, self.head_sem, self.k_proj_s, self.k_mlp_s, 8, self.c_sem, basis)
+        if self.factorized:
+            # sum_c exp(z_sem[c]) = 1, hence P(free) = sigmoid(z_free).
+            z_sem = F.log_softmax(z_sem, dim=-1)
         logits = torch.cat((z_sem, z_free), dim=-1).permute(0, 2, 1, 3, 4)  # [B, X, Y, Z, 18]
 
         if not return_aux:
