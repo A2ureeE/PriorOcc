@@ -1,0 +1,19 @@
+{
+  "runs": [
+    "open",
+    "winner",
+    "longer",
+    "reflect"
+  ],
+  "matrices": 5712,
+  "visible_per_seed": [
+    10452690,
+    9415318,
+    9350784,
+    9256805,
+    9141824
+  ],
+  "checked_fields": 2400,
+  "max_abs_error": 3.552713678800501e-15,
+  "peak_mib": 39.36328125
+}
