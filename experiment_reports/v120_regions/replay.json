@@ -1,0 +1,9 @@
+{
+  "scene": "scene-0553",
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.7.0+cu128",
+  "corner_axis_bound_m": 0.06837221075248667,
+  "xy_index_origin_m": -40.0,
+  "xy_pitch_m": 0.4
+}
