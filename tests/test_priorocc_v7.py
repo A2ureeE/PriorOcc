@@ -67,6 +67,39 @@ def test_prior_before_lift_after_nonzero_joint_training():
     assert not torch.allclose(state[:, 20:], other[:, 20:])
     torch.testing.assert_close(vis, other_vis)
     torch.testing.assert_close(state[:, :20], other[:, :20])
+    net = pv7.PriorOccV7DecoupledNet(vis_dim=8, c=8, vbasis=vb).eval()
+    a = net(vis, state, hist_compact=state)
+    b = net(other_vis, other, hist_compact=other)
+    torch.testing.assert_close(a.softmax(-1)[..., -1], b.softmax(-1)[..., -1])
+    off = lifter.forward_marginal(logits, ctx, None)[0]
+    torch.testing.assert_close(off, lifter.forward_marginal(logits, ctx, q)[0])
+    torch.testing.assert_close(off, lifter.forward_marginal(logits, ctx, q * 0)[0])
+
+
+def test_audit_distinguishes_joint_and_binary_readout():
+    import numpy as np
+    from tools.eval.audit_priorocc_v7 import confusion, decisions, summary
+
+    # Two equally plausible classes, together more likely than free.
+    logits = torch.tensor([[.3, .3] + [0.] * 15 + [.4]]).log()
+    joint, binary, pfree = decisions(logits)
+    torch.testing.assert_close(joint, logits.argmax(-1))
+    assert joint.item() == 17 and binary.item() == 0
+    torch.testing.assert_close(pfree, torch.tensor([.4]))
+    cm = confusion(np.array([0, 0, 7, 17]), np.array([0, 7, 17, 17]))
+    stats = summary(cm)
+    np.testing.assert_allclose([stats['miou'], stats['geo'], stats['precision'], stats['recall']],
+                               [25., 200/3, 100., 200/3])
+
+
+def test_history_only_does_not_update_spatial_batchnorm():
+    from tools.eval.eval_real_nuscenes_v7 import RealV7BenchModel
+    for name in ('Real_v7_coupled', 'Real_PriorOcc_v7_Unified', 'Real_PriorOcc_v6_C'):
+        model = RealV7BenchModel(name, torch.zeros(152, 256, 1, 1), torch.zeros(152))
+        state = model.forward_frame(torch.randn(1, 256, 1, 2), torch.rand(1, 17, 1, 2),
+                                    torch.zeros(1, 88, 1, 2, 3), state_only=True)
+        assert not state.requires_grad
+        assert model.net.stem_vg[1].num_batches_tracked.item() == 0
 
 
 def test_v7_nuscenes_param_budget_under_165k():

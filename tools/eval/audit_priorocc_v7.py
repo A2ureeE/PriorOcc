@@ -1,0 +1,140 @@
+"""Replay paired mini checkpoints with separated inference and scoring memory.
+
+Measure batch-one cached-feature -> logits, including the previous BEV warp.
+Compare the usual joint MAP readout with the fixed binary occupancy decision.
+All frame confusion matrices and timing traces are retained locally.
+"""
+import argparse
+import csv
+import hashlib
+from pathlib import Path
+import sys
+import time
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.eval import eval_real_nuscenes_v7 as bench
+
+
+def summary(cm):
+    """Rows are camera-visible GT, columns are predictions, last class is free."""
+    a = np.asarray(cm, dtype=np.int64)
+    hits = np.diag(a)
+    union = a.sum(0) + a.sum(1) - hits
+    iou = 100 * hits / union.clip(min=1)
+    occupied = a[:-1, :-1].sum()
+    fp, fn = a[-1, :-1].sum(), a[:-1, -1].sum()
+    return dict(miou=iou[:-1][union[:-1] > 0].mean(),
+                geo=100 * occupied / max(occupied + fp + fn, 1),
+                precision=100 * occupied / max(occupied + fp, 1),
+                recall=100 * occupied / max(occupied + fn, 1),
+                ped=iou[7], car=iou[4], truck=iou[10], road=iou[11], walk=iou[13],
+                classes=int((union[:-1] > 0).sum()))
+
+
+def decisions(logits):
+    """Flat class MAP and occupancy-first MAP, both from exactly the same output."""
+    free = logits[..., -1]
+    score, label = logits[..., :-1].max(-1)
+    log_odds = free - torch.logsumexp(logits[..., :-1], dim=-1)
+    return (label.masked_fill(free > score, 17),
+            label.masked_fill(log_odds > 0, 17), log_odds.sigmoid())
+
+
+def confusion(gt, pred):
+    return np.bincount(18 * gt.astype(np.int64) + pred, minlength=324).reshape(18, 18)
+
+
+@torch.inference_mode()
+def replay(model, data, mode, clean_probs, save_predictions):
+    pack, _, ids, labels, masks = data
+    prev = None
+    elapsed, peak, cms, changes, predictions = [], [], [], [], []
+    for j, i in enumerate(ids):
+        if not (j and ids[j-1] == i-1 and pack['scenes'][i] == pack['scenes'][i-1]
+                and pack['has_prev'][i]):
+            prev = None
+        pose = pack['prev2cur'][i] if prev is not None else None
+        seg = bench._corrupt_val_seg(pack['segs'][i].float(), mode).cuda()
+        feat = pack['feats'][i].cuda()
+        pts = bench.make_frustum_ego(pack['s2e'][i], pack['K'][i], 'cuda')
+        torch.cuda.synchronize()
+        torch.cuda.reset_peak_memory_stats()
+        start = time.perf_counter_ns()
+        logits, depth, aux, prev = model.forward_frame(feat, seg, pts, prev, pose)
+        torch.cuda.synchronize()
+        elapsed.append((time.perf_counter_ns() - start) / 1e6)
+        peak.append(torch.cuda.max_memory_allocated() / 2**20)
+        if not torch.isfinite(logits).all():
+            raise FloatingPointError(f'Nonfinite logits {mode=} frame={i}')
+        joint, binary, free = decisions(logits[0])
+        valid = masks[i].numpy()
+        gt = labels[i].numpy()[valid]
+        pair = torch.stack((joint, binary)).byte().cpu().numpy()
+        cms.append([confusion(gt, p[valid]) for p in pair])
+        if save_predictions:
+            predictions.append(pair[0])
+        free = free.cpu().numpy()
+        if mode == 'clean' and i not in clean_probs:
+            clean_probs[i] = free
+        changes.append(np.abs(free - clean_probs[i]).max())
+        del logits, depth, aux, joint, binary, free, feat, seg, pts
+    return dict(cm=np.asarray(cms), elapsed=elapsed, peak=peak, delta=changes,
+                pred=np.asarray(predictions, dtype=np.uint8), ids=ids)
+
+
+def make_rows(artifact, pack, model, seed, mode, digest):
+    ids = artifact['ids']
+    names = np.asarray([pack['scenes'][i] for i in ids])
+    for scene in ['all', *np.unique(names)]:
+        take = np.ones(len(ids), dtype=bool) if scene == 'all' else names == scene
+        cm = artifact['cm'][take].sum(0)
+        for j, readout in enumerate(['joint', 'binary']):
+            row = dict(model=model, seed=seed, mode=mode, scene=scene, frames=int(take.sum()),
+                       readout=readout, **summary(cm[j]),
+                       max_dfree=np.max(np.asarray(artifact['delta'])[take]))
+            if scene == 'all' and mode == 'clean':
+                row.update(ms=np.median(artifact['elapsed'][5:]),
+                           p90_ms=np.percentile(artifact['elapsed'][5:], 90),
+                           peak_mib=max(artifact['peak']))
+            row['checkpoint_sha256'] = digest
+            yield row
+
+
+def run(args):
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    data = bench.load_mini(args.cache)
+    pack = data[0]
+    args.out.mkdir(parents=True, exist_ok=False)
+    with (args.out / 'audit.csv').open('w', newline='') as f:
+        writer = None
+        for path in args.checkpoints:
+            variant, seed = path.stem.rsplit('_', 1)
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            model = bench.RealV7BenchModel(variant, pack['depth_w'], pack['depth_b'])
+            model.load_state_dict(torch.load(path, weights_only=True, map_location='cpu'))
+            model.cuda().eval()
+            probs = {}
+            for mode in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off'):
+                artifact = replay(model, data, mode, probs, True)
+                np.savez_compressed(args.out / f'{path.stem}_{mode}.npz', **artifact)
+                rows = list(make_rows(artifact, pack, variant, seed, mode, digest))
+                if writer is None:
+                    writer = csv.DictWriter(f, fieldnames=rows[0].keys(), lineterminator='\n')
+                    writer.writeheader()
+                writer.writerows(rows)
+                f.flush()
+                print(f'{path.stem} {mode} joint={rows[0]["miou"]:.3f} binary={rows[1]["miou"]:.3f}'
+                      f' dPfree={rows[0]["max_dfree"]:.6g}', flush=True)
+            del model
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('checkpoints', nargs='+', type=Path)
+    parser.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
+    parser.add_argument('--out', type=Path, required=True)
+    run(parser.parse_args())
