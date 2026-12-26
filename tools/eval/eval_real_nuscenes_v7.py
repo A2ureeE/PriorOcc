@@ -304,16 +304,18 @@ class RealV7BenchModel(nn.Module):
             probe = getattr(self,'subcell_probe','clean')
             prior_logits = classes
             if probe=='view_shift':
-                prior_logits = classes.roll(1,0)
+                prior_logits = subcell.shift_views(classes,batch_size)
             elif probe=='global_sem_wrong':
                 prior_logits = classes.roll(5,2)
-            elif probe not in ('clean','sem_off','zero_match','reverse_match'):
+            elif probe not in ('clean','sem_off','zero_match','reverse_match','mean_match','centered_match'):
                 raise ValueError('Unknown subcell intervention')
             q = prior_logits.float().softmax(2).mean(1)
             anchor = s_vis_log if probe=='sem_off' else pv7.prior_anchor(s_vis_log,q,learned=True)
             if self.variant!='Real_v101_pooled' and probe not in ('sem_off','zero_match'):
                 linked = prior_logits.flip(1) if probe=='reverse_match' else prior_logits
                 du,dv = subcell.factors(linked,ownership)
+                if probe in ('mean_match','centered_match'):
+                    du = subcell.depth_component(du,d_prob,probe)
                 u_flat = torch.cat((u_flat,du),1)
                 v_flat = torch.cat((v_flat,dv),1)
         elif self.variant in CAMERA_STUDENTS:
@@ -606,10 +608,23 @@ def input_cache(cache, mmap=False):
     return pack
 
 
+def verify_scales(pack):
+    """Verify before reading cached activations, once per open dataset.
+
+    RGB deployment generates activations itself and never consumes this file.
+    """
+    if not pack.get('_scales_verified',False):
+        actual = hashlib.sha256(memoryview(pack['scales'].view(torch.int16).numpy())).hexdigest()
+        if actual!=pack['scale_sha256']:
+            raise ValueError('Mismatched RGB scale content')
+        pack['_scales_verified'] = True
+
+
 def frame_features(pack,i,device,variant):
     top = pack['feats'][i].to(device)
     if variant not in SCALE_STUDENTS:
         return top
+    verify_scales(pack)
     x = pack['scales'][i].to(device)
     k = 6*256*32*88
     return top,x[:k].view(6,256,32,88),x[k:].view(6,512,16,44)
@@ -652,8 +667,7 @@ def run(args):
             raise ValueError('Use paired scale variants on split 5')
         if set(variants).intersection(SCALE_TEACHER) and 'subcell_labels' not in pack:
             raise ValueError('Training teacher variants requires train-only labels')
-        if hashlib.sha256(memoryview(pack['scales'].view(torch.int16).numpy())).hexdigest()!=pack['scale_sha256']:
-            raise ValueError('Mismatched RGB scale content')
+        verify_scales(pack)
     elif set(variants).issubset(SURFACE_STUDENTS):
         pack.pop('segs', None)
     elif 'segs' not in pack:
@@ -825,7 +839,8 @@ def run(args):
                 raw_rows.append([qm, var, sd, n_params, f'{miou:.3f}', f'{geo:.2f}',
                                  f'{ious[11]:.2f}', f'{ious[13]:.2f}', f'{ious[4]:.2f}', f'{ious[10]:.2f}',
                                  f'{ious[7]:.2f}', f'{ious[6]:.2f}', f'{ious[2]:.2f}', f'{ious[15]:.2f}', f'{ious[16]:.2f}',
-                                 '' if math.isnan(ms) else f'{ms:.2f}', '' if math.isnan(vram) else f'{vram:.1f}'])
+                                 '' if math.isnan(ms) else f'{ms:.2f}', '' if math.isnan(vram) else f'{vram:.1f}',
+                                 f'{float(ious[:C_SEM].mean()):.6f}'])
 
         print(f'--- {args.n_seeds}-SEED MEAN: {var} ---', flush=True)
         for qm in modes:
@@ -835,7 +850,7 @@ def run(args):
             mi = np.mean([r[2] for r in rs], axis=0)
             ms0, vr0, np0 = rs[0][3], rs[0][4], rs[0][5]
             t_str = f'  ms={ms0:5.2f} vram={vr0:4.0f}MiB' if not math.isnan(ms0) else ''
-            print(f'[REAL-V7-MEAN] {qm:16s} {var:24s} p={np0:7,}  mIoU={mm:5.2f}  Geo={mg:5.2f}  '
+            print(f'[REAL-V7-MEAN] {qm:16s} {var:24s} p={np0:7,}  mIoU={mm:5.2f}  miou17={mi[:C_SEM].mean():.4f}  Geo={mg:5.2f}  '
                   f'road={mi[11]:5.2f} walk={mi[13]:5.2f} car={mi[4]:5.2f} trk={mi[10]:5.2f} '
                   f'ped={mi[7]:5.2f} wall={mi[15]:5.2f} veg={mi[16]:5.2f}{t_str}', flush=True)
 
@@ -844,7 +859,7 @@ def run(args):
         w = csv.writer(f, lineterminator='\n')
         w.writerow(['q_mode', 'model', 'seed', 'params', 'miou', 'geo_iou', 'road', 'sidewalk',
                     'car', 'truck', 'pedestrian', 'motorcycle', 'bicycle', 'wall', 'vegetation',
-                    'infer_ms', 'peak_vram_mib'])
+                    'infer_ms', 'peak_vram_mib','miou17'])
         w.writerows(raw_rows)
     print(f'[real-v7] Saved -> {args.csv} in {time.perf_counter()-t0:.1f}s', flush=True)
 

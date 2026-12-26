@@ -93,7 +93,7 @@ def run(args):
                 raise ValueError('Use RGB-only features, no teacher for evaluation')
             probes = ('clean','sem_off','view_shift','global_sem_wrong')
             if name!='Real_v101_pooled':
-                probes += ('zero_match','reverse_match')
+                probes += ('zero_match','reverse_match','mean_match','centered_match')
         for probe in probes:
             model.prior_probe = probe
             if name in bench.CAMERA_STUDENTS:

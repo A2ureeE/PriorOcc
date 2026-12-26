@@ -34,6 +34,26 @@ def factors(semantics,ownership):
     return u,v
 
 
+def depth_component(u,probability,mode):
+    """Split the added energy into depth-constant and depth-varying parts.
+
+    Average the factors under the visual depth marginal, before live-bin
+    selection. A constant class intercept can change mIoU but cannot alter
+    the paired-versus-crossed log odds. These are diagnostic interventions.
+    """
+    if mode not in ('mean_match','centered_match'):
+        raise ValueError('Choose the mean or centered contribution')
+    x = u.reshape(*probability.shape,-1)
+    mean = (probability.float().unsqueeze(-1)*x).sum(1,keepdim=True)
+    return (mean.expand_as(x) if mode=='mean_match' else x-mean).reshape_as(u)
+
+
+def shift_views(classes,batch_size):
+    if batch_size<1 or classes.size(0)!=batch_size*6:
+        raise ValueError('Expected six cameras per sample')
+    return classes.reshape(batch_size,6,*classes.shape[1:]).roll(1,1).reshape_as(classes)
+
+
 class SubcellPrior(nn.Module):
     """Read existing R50 features immediately before the last two downsamplings."""
     def __init__(self, classes=17, bins=88, width=32):

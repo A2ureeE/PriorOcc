@@ -60,6 +60,31 @@ def test_ray_factors_preserve_signed_joint_and_gradients():
     assert sc.factors(c[:,0:1].expand_as(c),r)[1].count_nonzero()==0
 
 
+def test_scale_integrity_and_no_cross_sample_camera_permutation():
+    import hashlib
+    x = torch.arange(24).view(12,2)
+    assert sc.shift_views(x,2)[:,0].tolist()==[10,0,2,4,6,8,22,12,14,16,18,20]
+    expected = hashlib.sha256(memoryview(x.to(torch.int16).numpy())).hexdigest()
+    package = dict(scales=x.to(torch.int16),scale_sha256=expected)
+    b.verify_scales(package)
+    with pytest.raises(ValueError):
+        b.verify_scales(dict(scales=x.flip(0).to(torch.int16),scale_sha256=expected))
+
+
+def test_depth_component_recombination_and_constant_class_intercept():
+    torch.manual_seed(42)
+    p = torch.rand(2,9,3,4).softmax(1)
+    u = torch.randn(p.numel(),3)
+    mean,centered = (sc.depth_component(u,p,key) for key in ('mean_match','centered_match'))
+    torch.testing.assert_close(mean+centered,u)
+    avg = (centered.reshape(*p.shape,3)*p[...,None]).sum(1)
+    torch.testing.assert_close(avg,torch.zeros_like(avg),atol=5.e-7,rtol=0)
+    y = mean.reshape(*p.shape,3)
+    torch.testing.assert_close(y,y[:,:1].expand_as(y))
+    torch.testing.assert_close(sc.depth_component(mean,p,'centered_match'),torch.zeros_like(mean),
+                               atol=5.e-7,rtol=0)
+
+
 def test_quadrant_pairing_changes_without_changing_the_average_class_map():
     c = torch.zeros(1,4,17,1,1)
     c[:,0,7] = c[:,3,11] = 4.
