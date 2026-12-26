@@ -1,0 +1,22 @@
+{
+  "fold": 5,
+  "seeds": [
+    0,
+    1
+  ],
+  "scenes": [
+    "scene-0103",
+    "scene-0553",
+    "scene-0796",
+    "scene-0916"
+  ],
+  "step_zero": "all 162 development frames",
+  "future": "138 eligible anchors per step",
+  "averages": "pool scenes first, then average per-step scores and counts over named seeds/steps",
+  "geometry": "all nonfree x nonfree count as TP. Class 17 is free",
+  "delta": "candidate minus base. Changes in marginal counts cannot identify voxel transitions",
+  "fn": "GT class predicted as free",
+  "fp": "free GT predicted as class",
+  "attribution": "average of FN-first and FP-first substitutions, positive pp improves IoU",
+  "class_contribution": "sum of class-specific fn_pp and fp_pp. Sum across 17 classes equals delta_geo_pp"
+}
