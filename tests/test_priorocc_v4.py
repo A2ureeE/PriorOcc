@@ -133,45 +133,46 @@ def test_duallift_6cam_layered_k4_and_peak_ge_mean():
     assert lg[:, :, 22:39].sum() > 0
 
 
-def test_v4_algebraic_taylor_parity_and_geo_invariance():
+def test_uninet_geo_invariance_and_empty_air_inheritance():
     torch.manual_seed(42)
-    net = pv4.PriorOccV4GeoSemMoE(base_dim=16, nz=16, num_classes=18, warm_start_residual=False).eval()
+    net = pv4.PriorOccUniNet(base_dim=16, nz=16, num_classes=18,
+                             gate_mode='smooth', warm_start_residual=False).eval()
     with torch.no_grad():
-        net.sem_l1.weight.normal_(0, 0.05)
-        net.sem_l1.bias.normal_(0, 0.05)
-        net.geo_l1.weight.normal_(0, 0.05)
-        net.geo_l1.bias.normal_(0, 0.05)
+        net.local_gate[-1].weight.normal_(0, 0.2)
+        net.local_gate[-1].bias.normal_(0, 0.2)
     layered = torch.rand(2, 156, 12, 10)
     base_bev = torch.randn(2, 16, 12, 10)
+    # Zero out (0, 2, 3) completely to test exact empty-air g_trust == g_scene
+    lg = layered.view(2, 4, 39, 12, 10)
+    lg[0, :, 0, 2, 3] = 0.0
+    lg[0, :, 5:22, 2, 3] = 0.0
 
-    # Exact GeoExpert semantic invariance (diff == 0.0)
+    # 1. Exact GeoProbe semantic invariance (diff == 0.0)
+    phys_k = lg[:, :, :5]
     l_bad = layered.clone()
     lg_bad = l_bad.view(2, 4, 39, 12, 10)
     lg_bad[:, :, 5:] = torch.rand_like(lg_bad[:, :, 5:]) * 5.0
+    b_bad = torch.randn_like(base_bev) * 10.0
+
+    _, _, hg1, grp1 = net.forward_geo_probe(phys_k)
+    _, _, hg2, grp2 = net.forward_geo_probe(lg_bad[:, :, :5])
+    assert (hg1 - hg2).abs().max().item() == 0.0
+    assert (grp1 - grp2).abs().max().item() == 0.0
+
+    # 2. Full-network g=0 exact semantic invariance (diff == 0.0 under scrambled base_bev AND sem_m/sem_p)
     g1 = net(layered, base_bev, mode='geo_only')
-    g2 = net(l_bad, base_bev, mode='geo_only')
+    g2 = net(l_bad, b_bad, mode='geo_only')
     assert (g1 - g2).abs().max().item() == 0.0
 
-    # Exact algebraic Taylor parity for GeoExpert
-    phys_k = layered.view(2, 4, 39, 12, 10)[:, :, :5]
-    _, h_geo_k, _ = net.forward_geo(phys_k)
-    pp = phys_k.permute(0, 3, 4, 1, 2)
-    z_m = pp[..., 1].clamp(0.0, 1.0)
-    fg = torch.cat((h_geo_k.permute(0, 3, 4, 1, 2), pp), dim=-1)
-    l0, l1 = net.geo_l0(fg), net.geo_l1(fg)
-    z_hat = (torch.arange(16, dtype=torch.float32) + 0.5) / 16.0
-    dz = z_hat[None, None, None, :, None] - z_m[:, :, :, None, :]
-    ref_g = (
-        torch.einsum('zk,byxkc->byxzc', net.phi, l0)
-        + torch.einsum('byxzk,byxkc->byxzc', net.phi[None, None, None] * dz, l1)
-        + net.geo_z_bias.view(1, 1, 1, 16, 18)
-    ).permute(0, 2, 1, 3, 4)
-    assert (g1 - ref_g).abs().max().item() < 1e-5
+    # 3. Exact empty-air inheritance: g_trust == g_scene
+    gs_l, _, gt, _, _ = net.compute_gate(phys_k, grp1, lg[:, :, 5:22])
+    assert (gt[0, 0, 2, 3] - torch.sigmoid(gs_l[0, 0])).abs().item() == 0.0
 
 
-def test_v4_warm_start_aux_losses_grads_amp_and_modes():
+def test_uninet_warm_start_aux_losses_grads_amp_and_modes():
     torch.manual_seed(17)
     net = pv4.PriorOccV4GeoSemMoE(base_dim=16, nz=8, num_classes=18, warm_start_residual=True).eval()
+    assert pv4.PriorOccV4GeoSemMoE is pv4.PriorOccUniNet
     layered = torch.rand(1, 156, 10, 12)
     base_bev = torch.randn(1, 16, 10, 12)
     base_logits = torch.randn(1, 12, 10, 8, 18)
@@ -181,18 +182,21 @@ def test_v4_warm_start_aux_losses_grads_amp_and_modes():
     assert out0.shape == base_logits.shape
     assert (out0 - base_logits).abs().max().item() == 0.0
 
+    # Standalone single-decoder mode (warm_start_residual=False, Section 7.1)
+    net_std = pv4.PriorOccUniNet(base_dim=16, nz=8, num_classes=18, warm_start_residual=False).eval()
+    out_std = net_std(layered, base_bev)
+    assert out_std.shape == (1, 12, 10, 8, 18) and torch.isfinite(out_std).all()
+
     # Causal modes & z_flip
     with torch.no_grad():
         net.moe_blend.fill_(0.5)
     y_moe = net(layered, base_bev, base_logits=base_logits, mode='moe')
-    y_sem = net(layered, base_bev, base_logits=base_logits, mode='sem_only')
     y_geo = net(layered, base_bev, base_logits=base_logits, mode='geo_only')
     y_flip = net(layered, base_bev, base_logits=base_logits, mode='moe', z_flip=True)
-    assert (y_moe - y_sem).abs().sum() > 0
     assert (y_moe - y_geo).abs().sum() > 0
     assert (y_moe - y_flip).abs().sum() > 0
 
-    # Training step + aux losses + BF16 AMP safety + finite non-zero grads
+    # Training step + dual-mode aux losses + BF16 AMP safety + finite non-zero grads
     net.train()
     labels = torch.randint(0, 18, (1, 12, 10, 8))
     mask = torch.ones((1, 12, 10, 8), dtype=torch.bool)
@@ -200,20 +204,21 @@ def test_v4_warm_start_aux_losses_grads_amp_and_modes():
         out_t, aux = net(layered, base_bev, base_logits=base_logits, return_aux=True)
         assert out_t.dtype == base_logits.dtype and torch.isfinite(out_t).all()
         losses = net.compute_aux_losses(aux, labels, mask, step_ratio=0.5)
-    assert set(losses.keys()) == {'loss_v4_sem', 'loss_v4_geo', 'loss_v4_gate', 'loss_v4_pool'}
+    assert set(losses.keys()) == {'loss_v4_sem', 'loss_v4_geo', 'loss_v4_gate'}
     total = out_t.float().square().mean() + sum(losses.values())
     assert torch.isfinite(total)
     total.backward()
     for name, p in net.named_parameters():
         assert p.grad is not None and torch.isfinite(p.grad).all(), f'Bad grad for {name}'
     assert net.moe_blend.grad.abs().sum() > 0
-    assert net.alpha_max.grad.abs().sum() > 0
-    assert net.phys_gate[-1].weight.grad.abs().sum() > 0
+    assert net.scene_gate[-1].weight.grad.abs().sum() > 0
+    assert net.local_gate[-1].weight.grad.abs().sum() > 0
+    assert net.z_conv[-1].weight.grad.abs().sum() > 0
 
 
 def test_v4_200x200x16_shapes_and_finiteness():
     torch.manual_seed(99)
-    net = pv4.PriorOccV4GeoSemMoE(base_dim=256, nz=16, num_classes=18, warm_start_residual=True).eval()
+    net = pv4.PriorOccUniNet(base_dim=256, nz=16, num_classes=18, warm_start_residual=True).eval()
     with torch.no_grad():
         net.moe_blend.fill_(0.5)
     layered = torch.rand(1, 156, 200, 200)

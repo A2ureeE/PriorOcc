@@ -7,14 +7,17 @@ Unified 3-question end-to-end architecture:
   - Q2b: `lift_layered_k4` / `compute_layered_k4_batch` — semantic-adaptive K=4 height
          allocation, Bayesian-shrunk continuous height moments [mass, z_mean, z_std,
          v_free, v_occ], and saturating peak-preserving pooling (`sem_p >= sem_m`).
-  - Q3:  `PriorOccV4GeoSemMoE` — Information-Geometric Dual-Expert Stratified Network:
-         * `GeoExpert` (100% semantic-free, `diff == 0.0` under arbitrary semantic corruption)
-         * `PhysSemGate` (non-circular 4-group structural consistency detector: local + 3x3
-           neighborhood + active-pillar-weighted scene diagnostics, zero extra annotations)
-         * `SemExpert` (clean-trained multi-scale 2D FPN + stratified-Z refinement + 65-dim
-           algebraic continuous-Z Taylor readout + mean/peak prior anchor)
-         * Exact KL-barycenter log-linear opinion pool with learnable clean aleatoric ceiling
-           `alpha_max` and zero-init warm-start residual `moe_blend`.
+  - Q3:  `PriorOccUniNet` (alias `PriorOccV4GeoSemMoE`) — Section 7.1 Single Unified Network:
+         * Single-backbone Dual-Mode GroupNorm FPN (`g=1` clean + `g=0` pure-geo on ONE shared
+           network) with ego-centric polar ray geometry `[x/r, y/r, r]` and visibility-gated
+           top-down fusion (`phys_k`).
+         * Lightweight semantic-free `GeoProbe` (`diff == 0.0` under arbitrary semantic corruption)
+           + factorized `Scene x Local` active `PhysSemGate` (1x 2D, exact empty-air `g == g_scene`).
+         * ONE Single Primary 3D Occ Decoder (full-rank per-Z + factorized 1D-Z continuous-physics
+           vertical refinement).
+         * Supports `mode='moe'` (default gated unified inference), `'g1'`/`'sem_only'`,
+           `'g0'`/`'geo_only'` (exact `diff == 0.0` semantic invariance), `z_flip`, and optional
+           zero-init warm-start residual `moe_blend` (Step-0 `max_abs_diff == 0.0`).
 """
 import math
 
@@ -246,8 +249,47 @@ class SemanticDepthConditioner(nn.Module):
         return (depth_logits.float() + prior_res).to(depth_logits.dtype)
 
 
-class PriorOccV4GeoSemMoE(nn.Module):
-    """Information-Geometric Dual-Expert Stratified Network (GeoSem-MoE) for PriorOcc-v4.
+def _gn(c):
+    for g in (6, 4, 2, 1):
+        if c % g == 0:
+            return nn.GroupNorm(g, c)
+    return nn.GroupNorm(1, c)
+
+
+def _polar_ray_coords(ny, nx, device, dtype=torch.float32):
+    ys = torch.linspace(-1.0, 1.0, ny, device=device, dtype=dtype)
+    xs = torch.linspace(-1.0, 1.0, nx, device=device, dtype=dtype)
+    yy, xx = torch.meshgrid(ys, xs, indexing='ij')
+    rr = (xx.square() + yy.square()).sqrt().clamp_min(1e-4)
+    return torch.stack((xx / rr, yy / rr, rr), dim=0).unsqueeze(0)  # [1, 3, Y, X]
+
+
+def _balanced_bce(logits, targets, mask):
+    if not bool(mask.any().item()):
+        return logits.sum() * 0.0
+    raw = F.binary_cross_entropy_with_logits(logits[mask], targets[mask], reduction='none')
+    t = targets[mask]
+    m_pos = t > 0.5
+    m_neg = ~m_pos
+    if bool(m_pos.any().item()) and bool(m_neg.any().item()):
+        return 0.5 * raw[m_pos].mean() + 0.5 * raw[m_neg].mean()
+    return raw.mean()
+
+
+class _UniResBlock(nn.Module):
+    def __init__(self, c):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Conv2d(c, c, 3, padding=1, bias=False), _gn(c), nn.SiLU(),
+            nn.Conv2d(c, c, 3, padding=1, bias=False), _gn(c),
+        )
+
+    def forward(self, x):
+        return F.silu(x + self.net(x))
+
+
+class PriorOccUniNet(nn.Module):
+    """Section 7.1 Single Unified Network (PriorOcc-v3.2): Dual-Mode GroupNorm FPN + 1D-Z + Scene×Local Gate.
 
     Accepts:
       - `layered_k4`: `[B, K*39, Y, X]` native K-layer lifted features
@@ -257,23 +299,20 @@ class PriorOccV4GeoSemMoE(nn.Module):
     `moe_blend` so Step-0 predictions equal `base_logits` with `max_abs_diff == 0.0`.
     """
 
-    def __init__(self, base_dim=256, k_layers=4, c_geo=20, c_gz=12, c_bev=36, bev_out=44,
-                 c_z=16, nz=16, num_classes=18, z_range=(-1.0, 5.4),
-                 warm_start_residual=True):
+    def __init__(self, base_dim=256, k_layers=4, c_gp=12, c=32, out_c=64,
+                 nz=16, num_classes=18, z_range=(-1.0, 5.4),
+                 gate_mode='scene_sharp', warm_start_residual=True):
         super().__init__()
         self.base_dim = base_dim
         self.k_layers = k_layers
-        self.c_geo = c_geo
-        self.c_gz = c_gz
-        self.c_bev = c_bev
-        self.bev_out = bev_out
-        self.c_z = c_z
+        self.c_gp = c_gp
+        self.c = c
+        self.out_c = out_c
         self.nz = nz
         self.num_classes = num_classes
+        self.gate_mode = gate_mode
         self.warm_start_residual = warm_start_residual
         self.log17 = math.log(17.0)
-        kz = k_layers * c_z
-        kgz = k_layers * c_gz
 
         p_grp = torch.zeros((17, 4), dtype=torch.float32)
         cls_to_grp = torch.full((num_classes,), 4, dtype=torch.long)
@@ -291,105 +330,65 @@ class PriorOccV4GeoSemMoE(nn.Module):
             [((z0 + (i + 0.5) * dz) - z0) / max(z1 - z0, 1e-6) for i in range(nz)],
             dtype=torch.float32,
         ).clamp(0.0, 1.0)
-        m_basis_lin = torch.cat((phi, z_hat[:, None] * phi), dim=1)  # [Z, 2K]
         self.register_buffer('phi', phi, persistent=False)
-        self.register_buffer('m_basis_lin', m_basis_lin, persistent=False)
+        self.register_buffer('z_hat', z_hat, persistent=False)
 
-        # ---- Branch G: GeoExpert (100% semantic-free multi-scale 3D geometry expert) ----
-        self.geo_stem = nn.Sequential(
-            nn.Conv2d(k_layers * 5, c_geo, 1, bias=False),
-            nn.BatchNorm2d(c_geo, momentum=0.05),
-            nn.SiLU(),
+        # ---- 1. Lightweight Semantic-Free GeoProbe (diff == 0.0) ----
+        geo_in = k_layers * 5 + 3  # phys_k(20) + polar_ray_coords(3) = 23 (100% semantic-free!)
+        self.geo_probe_stem = nn.Sequential(
+            nn.Conv2d(geo_in, c_gp, 1, bias=False), _gn(c_gp), nn.SiLU(),
         )
-        self.geo_b1 = nn.Sequential(
-            nn.Conv2d(c_geo, c_geo, 3, padding=1, groups=c_geo, bias=False),
-            nn.BatchNorm2d(c_geo, momentum=0.05),
-            nn.SiLU(),
-            nn.Conv2d(c_geo, c_geo, 1, bias=False),
-            nn.BatchNorm2d(c_geo, momentum=0.05),
+        self.geo_probe_b1 = nn.Sequential(
+            nn.Conv2d(c_gp, c_gp, 3, padding=1, groups=c_gp, bias=False), _gn(c_gp), nn.SiLU(),
+            nn.Conv2d(c_gp, c_gp, 1, bias=False), _gn(c_gp),
         )
-        self.geo_b2 = nn.Sequential(
-            nn.Conv2d(c_geo, c_geo, 3, padding=1, bias=False),
-            nn.BatchNorm2d(c_geo, momentum=0.05),
-            nn.SiLU(),
+        self.geo_probe_b2 = nn.Sequential(
+            nn.Conv2d(c_gp, c_gp, 3, padding=1, bias=False), _gn(c_gp), nn.SiLU(),
         )
-        self.geo_b3 = nn.Sequential(
-            nn.Conv2d(c_geo, c_geo, 3, padding=1, bias=False),
-            nn.BatchNorm2d(c_geo, momentum=0.05),
-            nn.SiLU(),
-        )
-        self.geo_grp_head = nn.Conv2d(c_geo, k_layers * 5, 1)
-        self.geo_z_stem = nn.Conv2d(5, c_gz, 1, bias=False)
-        self.geo_to_k = nn.Conv2d(c_geo, kgz, 1, bias=False)
-        self.geo_layer_emb = nn.Parameter(torch.zeros(1, k_layers, c_gz, 1, 1))
-        self.geo_z_bn = nn.BatchNorm2d(kgz, momentum=0.05)
-        self.geo_l0 = nn.Linear(c_gz + 5, num_classes)
-        self.geo_l1 = nn.Linear(c_gz + 5, num_classes)
-        nn.init.zeros_(self.geo_l1.weight)
-        nn.init.zeros_(self.geo_l1.bias)
-        self.geo_z_bias = nn.Parameter(torch.zeros(nz, num_classes))
+        self.geo_grp_head = nn.Conv2d(c_gp, k_layers * 5, 1)
 
-        # ---- Non-Circular 4-Group PhysSemGate (23 ch: phys5 + loc6 + nbhd6 + scene6) ----
-        self.phys_gate = nn.Sequential(
-            nn.Conv2d(23, 16, 1),
-            nn.SiLU(),
-            nn.Conv2d(16, 1, 1),
+        # ---- 2. Factorized Scene × Local Active PhysSemGate (1x 2D) ----
+        self.scene_gate = nn.Sequential(
+            nn.Linear(8, 16), nn.SiLU(), nn.Linear(16, 1),
         )
-        nn.init.zeros_(self.phys_gate[-1].weight)
-        nn.init.constant_(self.phys_gate[-1].bias, 2.0)
+        nn.init.zeros_(self.scene_gate[-1].weight)
+        nn.init.constant_(self.scene_gate[-1].bias, 2.5)
 
-        # ---- Branch S: SemExpert (clean-trained 2D FPN + stratified-Z refinement) ----
-        self.bev_stem = nn.Sequential(
-            nn.Conv2d(base_dim, c_bev, 1, bias=False),
-            nn.BatchNorm2d(c_bev, momentum=0.05),
-            nn.SiLU(),
+        self.local_gate = nn.Sequential(
+            nn.Conv2d(23, 16, 1), nn.SiLU(), nn.Conv2d(16, 1, 1),
+        )
+        nn.init.zeros_(self.local_gate[-1].weight)
+        nn.init.constant_(self.local_gate[-1].bias, 2.5)
+
+        # ---- 3. ONE Single Unified Dual-Mode GroupNorm FPN ----
+        self.stem_geo = nn.Sequential(
+            nn.Conv2d(geo_in, c, 1, bias=False), _gn(c),
+        )
+        self.stem_sem = nn.Sequential(
+            nn.Conv2d(base_dim, c, 1, bias=False), _gn(c),
+        )
+        self.b1 = _UniResBlock(c)
+        self.b2 = _UniResBlock(c)
+        self.b3 = _UniResBlock(c)
+        self.vg2 = nn.Conv2d(k_layers * 5, c, 1)
+        self.vg1 = nn.Conv2d(k_layers * 5, c, 1)
+        nn.init.zeros_(self.vg2.weight); nn.init.zeros_(self.vg2.bias)
+        nn.init.zeros_(self.vg1.weight); nn.init.zeros_(self.vg1.bias)
+        self.fuse = nn.Sequential(
+            nn.Conv2d(c, out_c, 3, padding=1, bias=False), _gn(out_c), nn.SiLU(),
         )
 
-        def _res2d():
-            return nn.Sequential(
-                nn.Conv2d(c_bev, c_bev, 3, padding=1, bias=False),
-                nn.BatchNorm2d(c_bev, momentum=0.05),
-                nn.SiLU(),
-                nn.Conv2d(c_bev, c_bev, 3, padding=1, bias=False),
-                nn.BatchNorm2d(c_bev, momentum=0.05),
-            )
-
-        self.b1 = _res2d()
-        self.b2 = _res2d()
-        self.b3 = _res2d()
-        self.bev_fuse = nn.Sequential(
-            nn.Conv2d(c_bev, bev_out, 3, padding=1, bias=False),
-            nn.BatchNorm2d(bev_out, momentum=0.05),
+        # ---- 4. ONE Single Primary 3D Occ Decoder (Full-Rank Per-Z + 1D-Z Continuous Physics) ----
+        self.head = nn.Linear(out_c, nz * num_classes)
+        self.z_proj = nn.Linear(out_c, nz * 8)
+        self.z_conv = nn.Sequential(
+            nn.Conv1d(8 + 6, 16, kernel_size=3, padding=1),
             nn.SiLU(),
+            nn.Conv1d(16, num_classes, kernel_size=3, padding=1),
         )
+        nn.init.zeros_(self.z_conv[-1].weight)
+        nn.init.zeros_(self.z_conv[-1].bias)
 
-        self.z_stem_k = nn.Conv2d(39, c_z, 1, bias=False)
-        self.bev_to_k = nn.Conv2d(bev_out, kz, 1, bias=False)
-        self.geo_to_k_sem = nn.Conv2d(c_geo, kz, 1, bias=False)
-        self.layer_emb = nn.Parameter(torch.zeros(1, k_layers, c_z, 1, 1))
-        self.z_bn0 = nn.BatchNorm2d(kz, momentum=0.05)
-        self.z_dw = nn.Sequential(
-            nn.Conv2d(kz, kz, 3, padding=1, groups=kz, bias=False),
-            nn.BatchNorm2d(kz, momentum=0.05),
-            nn.SiLU(),
-        )
-        self.z_pw = nn.Sequential(
-            nn.Conv2d(kz, kz, 1, bias=False),
-            nn.BatchNorm2d(kz, momentum=0.05),
-        )
-        self.sharp_skip = nn.Conv2d(39, c_z, 1, bias=False)
-
-        s_in = c_z + bev_out + 5
-        self.sem_l0 = nn.Linear(s_in, num_classes)
-        self.sem_l1 = nn.Linear(s_in, num_classes)
-        nn.init.zeros_(self.sem_l1.weight)
-        nn.init.zeros_(self.sem_l1.bias)
-        self.sem_z_bias = nn.Parameter(torch.zeros(nz, num_classes))
-        self.prior_gain_m = nn.Parameter(torch.full((17,), 0.5))
-        self.prior_gain_p = nn.Parameter(torch.full((17,), 0.1))
-
-        # 1-param aleatoric-vs-epistemic clean routing ceiling (sigmoid(1.7346) ~= 0.85)
-        self.alpha_max = nn.Parameter(torch.tensor(1.7346))
         if warm_start_residual:
             self.moe_blend = nn.Parameter(torch.zeros(()))
 
@@ -401,193 +400,218 @@ class PriorOccV4GeoSemMoE(nn.Module):
         l_grid = layered_k4.float().view(b, self.k_layers, 39, ny, nx)
         phys_k = l_grid[:, :, :5]
         sem_m = l_grid[:, :, 5:22].clamp_min(0.0)
-        sem_p = l_grid[:, :, 22:39].clamp_min(0.0)
-        peak_ex = (sem_p - sem_m).clamp_min(0.0)
-        return phys_k, sem_m, peak_ex
+        return phys_k, sem_m
 
-    def forward_geo(self, phys_k):
-        """100% semantic-free multi-scale geometry encoder."""
+    def forward_geo_probe(self, phys_k):
+        """100% semantic-free GeoProbe (diff == 0.0 under any semantic corruption)."""
         b, k, _, ny, nx = phys_k.shape
-        gs = self.geo_stem(phys_k.reshape(b, k * 5, ny, nx))
-        g1 = F.silu(gs + self.geo_b1(gs))
-        g2 = self.geo_b2(F.avg_pool2d(g1, 2, ceil_mode=True))
-        g3 = self.geo_b3(F.avg_pool2d(g2, 2, ceil_mode=True))
-        gu2 = g2 + F.interpolate(g3, size=g2.shape[-2:], mode='bilinear', align_corners=False)
-        h_geo = g1 + F.interpolate(gu2, size=(ny, nx), mode='bilinear', align_corners=False)
+        phys = phys_k.float().reshape(b, k * 5, ny, nx)
+        polar = _polar_ray_coords(ny, nx, phys.device, dtype=phys.dtype).expand(b, -1, -1, -1)
+        x_g = torch.cat((phys, polar), dim=1)
+        gs = self.geo_probe_stem(x_g)
+        g1 = F.silu(gs + self.geo_probe_b1(gs))
+        g2 = self.geo_probe_b2(F.avg_pool2d(g1, 2, ceil_mode=True))
+        h_geo = g1 + F.interpolate(g2, size=(ny, nx), mode='bilinear', align_corners=False)
         geo_grp_logits = self.geo_grp_head(h_geo).view(b, k, 5, ny, nx)
-        gz_s = self.geo_z_stem(phys_k.reshape(b * k, 5, ny, nx)).view(b, k, self.c_gz, ny, nx)
-        g_to_k = self.geo_to_k(h_geo).view(b, k, self.c_gz, ny, nx)
-        h_geo_k = F.silu(self.geo_z_bn((gz_s + g_to_k + self.geo_layer_emb).reshape(b, k * self.c_gz, ny, nx)))
-        h_geo_k = h_geo_k.view(b, k, self.c_gz, ny, nx)
-        return h_geo, h_geo_k, geo_grp_logits
+        return x_g, phys, h_geo, geo_grp_logits
 
     def compute_gate(self, phys_k, geo_grp_logits, sem_m):
-        """Non-circular 4-group consistency detector (standalone for fast clean+corrupt training)."""
+        """Factorized Scene × Local active consistency detector (exact empty-air g == g_scene)."""
         b, k, _, ny, nx = phys_k.shape
         q_geo_occ = F.softmax(geo_grp_logits.detach().float(), dim=2)[:, :, :4]
         q_geo_grp = q_geo_occ / q_geo_occ.sum(dim=2, keepdim=True).clamp_min(1e-4)
+
+        w_k = phys_k[:, :, 0:1].float().clamp_min(0.0)
         sem_m_c = sem_m.float().clamp_min(0.0)
         sem_mass = sem_m_c.sum(dim=2, keepdim=True)
+        sem_mass_ratio = (sem_mass / (w_k + 0.05)).clamp(0.0, 2.0)
         sem_prob = sem_m_c / sem_mass.clamp_min(1e-4)
         sem_grp = torch.einsum('bkcyx,cg->bkgyx', sem_prob, self.p_grp.float())
         sem_ent = -(sem_prob * sem_prob.clamp_min(1e-6).log()).sum(dim=2, keepdim=True) / self.log17
+
         geo_sem_dot = (q_geo_grp * sem_grp).sum(dim=2, keepdim=True)
         geo_sem_l1 = (q_geo_grp - sem_grp).abs().sum(dim=2, keepdim=True)
         geo_top1_in_sem = sem_grp.gather(2, q_geo_grp.argmax(dim=2, keepdim=True))
         sem_top1_in_geo = q_geo_grp.gather(2, sem_grp.argmax(dim=2, keepdim=True))
-        diag_loc = torch.cat(
-            (sem_mass, sem_ent, geo_sem_dot, geo_sem_l1, geo_top1_in_sem, sem_top1_in_geo),
+        diag_k = torch.cat(
+            (sem_mass_ratio, sem_ent, geo_sem_dot, geo_sem_l1, geo_top1_in_sem, sem_top1_in_geo),
             dim=2,
         )
-        diag_nbhd = F.avg_pool2d(diag_loc.reshape(b * k, 6, ny, nx), 3, stride=1, padding=1).view(b, k, 6, ny, nx)
-        w_act = phys_k[:, :, 0:1].float().clamp_min(1e-3)
-        diag_scene = (diag_loc * w_act).sum(dim=(3, 4), keepdim=True) / w_act.sum(dim=(3, 4), keepdim=True)
-        diag_scene = diag_scene.expand_as(diag_loc)
-        gate_in = torch.cat((phys_k.float(), diag_loc, diag_nbhd, diag_scene), dim=2).reshape(b * k, 23, ny, nx)
-        g_logit_k = self.phys_gate(gate_in).view(b, k, 1, ny, nx)
-        return g_logit_k, torch.sigmoid(g_logit_k)
 
-    def _algebraic_taylor(self, feat, z_m, l0_head, l1_head, z_bias, anchor_k=None, z_flip=False):
-        # feat: [B, Y, X, K, D], z_m: [B, Y, X, K]
-        l0 = l0_head(feat)
-        l1 = l1_head(feat)
-        a_term = l0 - z_m.unsqueeze(-1) * l1
-        if anchor_k is not None:
-            a_term = torch.cat((a_term[..., :17] + anchor_k, a_term[..., 17:]), dim=-1)
-        basis = self.m_basis_lin.flip(dims=(0,)) if z_flip else self.m_basis_lin  # [Z, 2K]
-        ab = torch.cat((a_term, l1), dim=3)  # [B, Y, X, 2K, C]
-        out = torch.einsum('zk,byxkc->byxzc', basis.float(), ab.float()) + z_bias.float().view(1, 1, 1, self.nz, self.num_classes)
-        return out  # [B, Y, X, Z, C]
+        w_pil = w_k.sum(dim=1)
+        w_pil_safe = w_pil.clamp_min(1e-4)
+        diag_pil = (diag_k * w_k).sum(dim=1) / w_pil_safe
+        sem_pil_mass = sem_mass.sum(dim=1)
+
+        dw_pil = diag_pil * w_pil
+        w_sc_sum = w_pil.sum(dim=(2, 3))
+        diag_scene = dw_pil.sum(dim=(2, 3)) / w_sc_sum.clamp_min(1e-4)
+        sem_scene_ratio = (sem_pil_mass.sum(dim=(2, 3)) / (w_sc_sum + 1e-3)).clamp(0.0, 2.0)
+        act_geom = (w_pil > 0.05).float()
+        sem_cov = ((sem_pil_mass > 0.02) & (w_pil > 0.05)).float().sum(dim=(2, 3)) / act_geom.sum(dim=(2, 3)).clamp_min(1.0)
+        scene_in = torch.cat((diag_scene, sem_scene_ratio, sem_cov), dim=1)
+        g_scene_logit = self.scene_gate(scene_in)
+        g_scene = torch.sigmoid(g_scene_logit).view(b, 1, 1, 1)
+
+        # Fast eval path when gate_mode == 'scene_sharp' (exact 0.0 diff)
+        if (not self.training) and self.gate_mode == 'scene_sharp':
+            g_loc_logit = g_scene_logit.new_zeros((b, 1, ny, nx))
+            g_trust = torch.sigmoid(3.0 * g_scene_logit).view(b, 1, 1, 1).expand(b, 1, ny, nx)
+            return g_scene_logit, g_loc_logit, g_trust, w_pil, sem_pil_mass
+
+        nb3_den = F.avg_pool2d(w_pil, 3, stride=1, padding=1).clamp_min(1e-4)
+        diag_nbhd3 = F.avg_pool2d(dw_pil, 3, stride=1, padding=1) / nb3_den
+        nb7_den = F.avg_pool2d(w_pil, 7, stride=1, padding=3).clamp_min(1e-4)
+        diag_nbhd7 = F.avg_pool2d(dw_pil, 7, stride=1, padding=3) / nb7_den
+        sem_pil_ratio = (sem_pil_mass / (w_pil + 0.05)).clamp(0.0, 2.0)
+        v_free_max = phys_k[:, :, 3:4].float().amax(dim=1)
+        v_occ_max = phys_k[:, :, 4:5].float().amax(dim=1)
+        phys_pil = torch.cat((w_pil, sem_pil_mass, sem_pil_ratio, v_free_max, v_occ_max), dim=1)
+
+        loc_in = torch.cat((phys_pil, diag_pil, diag_nbhd3, diag_nbhd7), dim=1)
+        g_loc_logit = self.local_gate(loc_in)
+        act_w = ((w_pil + sem_pil_mass) / (w_pil + sem_pil_mass + 0.05)).clamp(0.0, 1.0)
+        g_local = 1.0 - act_w * (1.0 - torch.sigmoid(g_loc_logit))
+
+        if self.gate_mode == 'sharp':
+            g_trust = torch.sigmoid(3.0 * g_scene_logit).view(b, 1, 1, 1) * g_local
+        elif self.gate_mode == 'scene_sharp':
+            g_trust = torch.sigmoid(3.0 * g_scene_logit).view(b, 1, 1, 1).expand(b, 1, ny, nx)
+        elif self.gate_mode == 'scene_snap':
+            g_s_raw = torch.sigmoid(g_scene_logit).view(b, 1, 1, 1)
+            g_trust = ((g_s_raw - 0.25) / 0.55).clamp(0.0, 1.0) * g_local
+        else:
+            g_trust = g_scene * g_local
+        return g_scene_logit, g_loc_logit, g_trust, w_pil, sem_pil_mass
+
+    def _encode_decode_mode(self, x_g, phys, phys_k, base_bev, g_use, z_flip=False):
+        b, _, ny, nx = phys.shape
+        g_term = self.stem_geo(x_g)
+        if isinstance(g_use, float) and g_use == 0.0:
+            s0 = F.silu(g_term)
+        else:
+            s0 = F.silu(g_term + g_use * self.stem_sem(base_bev.float()))
+
+        p1 = self.b1(s0)
+        p2 = self.b2(F.avg_pool2d(p1, 2, ceil_mode=True))
+        p3 = self.b3(F.avg_pool2d(p2, 2, ceil_mode=True))
+        vg2_m = 1.0 + torch.tanh(self.vg2(F.avg_pool2d(phys, 2, ceil_mode=True)))
+        vg1_m = 1.0 + torch.tanh(self.vg1(phys))
+        u2 = p2 + vg2_m * F.interpolate(p3, size=p2.shape[-2:], mode='bilinear', align_corners=False)
+        u1 = p1 + vg1_m * F.interpolate(u2, size=(ny, nx), mode='bilinear', align_corners=False)
+        h_bev = self.fuse(u1)  # [B, out_c, Y, X]
+
+        # Single primary 3D Occ decoder: full-rank per-Z + factorized 1D-Z continuous physics
+        hb = h_bev.permute(0, 2, 3, 1)  # [B, Y, X, out_c]
+        out = self.head(hb).view(b, ny, nx, self.nz, self.num_classes)
+        if z_flip:
+            out = out.flip(dims=(3,))
+        phi_u = self.phi.flip(dims=(0,)) if z_flip else self.phi
+        zh_u = self.z_hat.flip(dims=(0,)) if z_flip else self.z_hat
+        pp = phys_k.float().permute(0, 3, 4, 1, 2)  # [B, Y, X, K, 5]
+        pz = torch.einsum('zk,byxkd->byxzd', phi_u.float(), pp)  # [B, Y, X, Z, 5]
+        dz_rel = zh_u.float().view(1, 1, 1, self.nz, 1) - pz[..., 1:2]
+        zf = self.z_proj(hb).view(b, ny, nx, self.nz, 8)
+        z_in = torch.cat((zf, pz, dz_rel), dim=-1).reshape(b * ny * nx, self.nz, 14).transpose(1, 2)
+        z_res = self.z_conv(z_in).transpose(1, 2).view(b, ny, nx, self.nz, self.num_classes)
+        return (out + z_res).permute(0, 2, 1, 3, 4)  # [B, X, Y, Z, C]
 
     def forward(self, layered_k4, base_bev, base_logits=None, *, mode='moe',
                 z_flip=False, return_aux=False):
         out_dtype = base_logits.dtype if base_logits is not None else base_bev.dtype
-        # Compute in FP32 for rock-solid AMP safety
         with torch.autocast(device_type=layered_k4.device.type, enabled=False):
-            phys_k, sem_m, peak_ex = self._unpack_layered(layered_k4)
-            b, k, _, ny, nx = phys_k.shape
-            h_geo, h_geo_k, geo_grp_logits = self.forward_geo(phys_k)
-            g_logit_k, g_trust_k = self.compute_gate(phys_k, geo_grp_logits, sem_m)
+            phys_k, sem_m = self._unpack_layered(layered_k4)
+            x_g, phys, _, geo_grp_logits = self.forward_geo_probe(phys_k)
+            g_scene_logit, g_loc_logit, g_trust, w_pil, sem_pil = self.compute_gate(
+                phys_k, geo_grp_logits, sem_m)
 
-            bs = self.bev_stem(base_bev.float())
-            p1 = F.silu(bs + self.b1(bs))
-            p2_in = F.avg_pool2d(p1, 2, ceil_mode=True)
-            p2 = F.silu(p2_in + self.b2(p2_in))
-            p3_in = F.avg_pool2d(p2, 2, ceil_mode=True)
-            p3 = F.silu(p3_in + self.b3(p3_in))
-            u2 = p2 + F.interpolate(p3, size=p2.shape[-2:], mode='bilinear', align_corners=False)
-            u1 = p1 + F.interpolate(u2, size=(ny, nx), mode='bilinear', align_corners=False)
-            h_bev = self.bev_fuse(u1)
-
-            raw_k = torch.cat((phys_k, sem_m, peak_ex), dim=2).reshape(b * k, 39, ny, nx)
-            zk_s = self.z_stem_k(raw_k).view(b, k, self.c_z, ny, nx)
-            b_to_k = self.bev_to_k(h_bev).view(b, k, self.c_z, ny, nx)
-            g_to_k_sem = self.geo_to_k_sem(h_geo.detach()).view(b, k, self.c_z, ny, nx)
-            z0 = F.silu(self.z_bn0((zk_s + b_to_k + g_to_k_sem + self.layer_emb).reshape(b, k * self.c_z, ny, nx)))
-            z1 = F.silu(z0 + self.z_pw(self.z_dw(z0))).view(b, k, self.c_z, ny, nx)
-            h_sem_k = z1 + self.sharp_skip(raw_k).view(b, k, self.c_z, ny, nx)
-
-            # Reshape to [B, Y, X, K, ...] for algebraic continuous-Z Taylor readout
-            pp = phys_k.permute(0, 3, 4, 1, 2)
-            z_m = pp[..., 1].clamp(0.0, 1.0)
-            feat_g = torch.cat((h_geo_k.permute(0, 3, 4, 1, 2), pp), dim=-1)
-            l_geo = self._algebraic_taylor(feat_g, z_m, self.geo_l0, self.geo_l1, self.geo_z_bias, z_flip=z_flip)
-
-            hb = h_bev.permute(0, 2, 3, 1).unsqueeze(3).expand(-1, -1, -1, k, -1)
-            feat_s = torch.cat((h_sem_k.permute(0, 3, 4, 1, 2), hb, pp), dim=-1)
-            sm_p = sem_m.permute(0, 3, 4, 1, 2)
-            pe_p = peak_ex.permute(0, 3, 4, 1, 2)
-            anchor_k = (
-                torch.log1p(4.0 * sm_p) * self.prior_gain_m.float().view(1, 1, 1, 1, 17)
-                + torch.log1p(4.0 * pe_p) * self.prior_gain_p.float().view(1, 1, 1, 1, 17)
-            )
-            l_sem = self._algebraic_taylor(feat_s, z_m, self.sem_l0, self.sem_l1, self.sem_z_bias,
-                                           anchor_k=anchor_k, z_flip=z_flip)
-
-            # Exact KL-barycenter log-linear opinion pool
-            phi_u = self.phi.flip(dims=(0,)) if z_flip else self.phi
-            g_t = g_trust_k[:, :, 0]  # [B, K, Y, X]
-            alpha = torch.sigmoid(self.alpha_max.float())
-            g_z = (alpha * torch.einsum('zk,bkyx->byxz', phi_u.float(), g_t)).unsqueeze(-1)  # [B, Y, X, Z, 1]
-
-            if mode == 'sem_only':
-                moe = l_sem
-            elif mode == 'geo_only':
-                moe = l_geo
+            if mode in ('g1', 'sem_only'):
+                g_use = 1.0
+            elif mode in ('g0', 'geo_only'):
+                g_use = 0.0
             elif mode == 'moe':
-                moe = g_z * F.log_softmax(l_sem, dim=-1) + (1.0 - g_z) * F.log_softmax(l_geo, dim=-1)
+                g_use = g_trust
             else:
-                raise ValueError(f'Unknown PriorOccV4 mode={mode}')
+                raise ValueError(f'Unknown PriorOccUniNet mode={mode}')
 
-            # Match Occ3D [B, X, Y, Z, C] layout when base_logits is supplied
-            moe_xy = moe.permute(0, 2, 1, 3, 4)  # [B, X, Y, Z, C]
+            pred_xy = self._encode_decode_mode(x_g, phys, phys_k, base_bev, g_use, z_flip=z_flip)
+            l_sem = None
+            l_geo = None
+            if return_aux:
+                l_sem = self._encode_decode_mode(x_g, phys, phys_k, base_bev, 1.0, z_flip=z_flip)
+                l_geo = self._encode_decode_mode(x_g, phys, phys_k, base_bev, 0.0, z_flip=z_flip)
+
             if base_logits is not None and self.warm_start_residual:
-                if base_logits.shape == moe_xy.shape:
-                    out = base_logits.float() + torch.tanh(self.moe_blend.float()) * moe_xy
+                if base_logits.shape == pred_xy.shape:
+                    out = base_logits.float() + torch.tanh(self.moe_blend.float()) * pred_xy
                 else:
-                    out = base_logits.float() + torch.tanh(self.moe_blend.float()) * moe_xy.permute(0, 3, 4, 2, 1)
+                    out = base_logits.float() + torch.tanh(self.moe_blend.float()) * pred_xy.permute(0, 3, 4, 2, 1)
             else:
-                out = moe_xy
+                out = pred_xy
 
         out = out.to(out_dtype)
         if not return_aux:
             return out
         aux = dict(
-            l_sem=l_sem.permute(0, 2, 1, 3, 4),        # [B, X, Y, Z, C]
-            l_geo=l_geo.permute(0, 2, 1, 3, 4),        # [B, X, Y, Z, C]
-            geo_grp_logits=geo_grp_logits,             # [B, K, 5, Y, X]
-            g_logit_k=g_logit_k,                       # [B, K, 1, Y, X]
-            g_trust_k=g_trust_k,                       # [B, K, 1, Y, X]
-            phys_k=phys_k,                             # [B, K, 5, Y, X]
-            sem_m=sem_m,                               # [B, K, 17, Y, X]
+            l_sem=l_sem,                       # [B, X, Y, Z, C] (g=1.0 clean pass)
+            l_geo=l_geo,                       # [B, X, Y, Z, C] (g=0.0 pure-geo pass)
+            geo_grp_logits=geo_grp_logits,     # [B, K, 5, Y, X]
+            g_scene_logit=g_scene_logit,       # [B, 1]
+            g_loc_logit=g_loc_logit,           # [B, 1, Y, X]
+            g_trust=g_trust,                   # [B, 1, Y, X]
+            w_pil=w_pil,                       # [B, 1, Y, X]
+            sem_pil=sem_pil,                   # [B, 1, Y, X]
+            phys_k=phys_k,                     # [B, K, 5, Y, X]
+            sem_m=sem_m,                       # [B, K, 17, Y, X]
         )
         return out, aux
 
     def compute_aux_losses(self, aux, labels, mask, step_ratio=1.0,
-                           w_sem=0.5, w_geo=0.5, w_gate_max=0.5, w_pool=0.1):
-        """Self-supervised single-stage E2E auxiliary losses (zero extra annotations)."""
+                           w_sem=0.5, w_geo=0.45, w_gate_max=0.5):
+        """Dual-mode self-supervised single-stage E2E losses (zero extra annotations)."""
         valid = mask.bool()
         if not bool(valid.any().item()):
             z = aux['l_sem'].sum() * 0.0
-            return dict(loss_v4_sem=z, loss_v4_geo=z, loss_v4_gate=z, loss_v4_pool=z)
+            return dict(loss_v4_sem=z, loss_v4_geo=z, loss_v4_gate=z)
 
         with torch.autocast(device_type=labels.device.type, enabled=False):
             y_v = labels[valid].long()
-            l_sem_v = aux['l_sem'].float()[valid]
-            l_geo_v = aux['l_geo'].float()[valid]
-            loss_sem = F.cross_entropy(l_sem_v, y_v)
-            loss_geo_occ = F.cross_entropy(l_geo_v, y_v)
+            loss_sem = F.cross_entropy(aux['l_sem'].float()[valid], y_v)
+            loss_geo_occ = F.cross_entropy(aux['l_geo'].float()[valid], y_v)
 
-            # Pure-Geo structural super-group auxiliary loss
             grp_logits = aux['geo_grp_logits'].float().permute(0, 4, 3, 1, 2)  # [B, X, Y, K, 5]
-            k_of_z = self.phi.argmax(dim=-1)  # [Z]
+            k_of_z = self.phi.argmax(dim=-1)
             idx_xy = valid.nonzero(as_tuple=False)  # [N, 4] = (b, x, y, z)
             k_star = k_of_z.index_select(0, idx_xy[:, 3])
             grp_v = grp_logits[idx_xy[:, 0], idx_xy[:, 1], idx_xy[:, 2], k_star]
             y_grp = self.cls_to_grp.index_select(0, y_v)
             loss_geo = loss_geo_occ + 0.25 * F.cross_entropy(grp_v, y_grp)
 
-            # Self-supervised 4-group PhysSemGate BCE (clean + soft-safe vs synthetic corruption)
             phys_k = aux['phys_k'].float()
             sem_m = aux['sem_m'].float()
             geo_grp = aux['geo_grp_logits'].float()
-            g_l_clean = aux['g_logit_k'].float()
+            gs_c = aux['g_scene_logit'].float()
+            gl_c = aux['g_loc_logit'].float()
+            act_pil = (aux['w_pil'].float() > 0.05) | (aux['sem_pil'].float() > 0.02)
 
-            b, k, c, ny, nx = sem_m.shape
+            b, _, c, ny, nx = sem_m.shape
             sem_corr = sem_m.clone()
             cmap = torch.zeros((b, 1, ny, nx), dtype=torch.float32, device=sem_m.device)
+            is_global = torch.zeros((b, 1), dtype=torch.float32, device=sem_m.device)
             for bi in range(b):
                 r = float(torch.rand((), device=sem_m.device).item())
                 if r < 0.35:
                     shift = int(torch.randint(1, c, (), device=sem_m.device).item())
                     sem_corr[bi] = 0.25 * sem_corr[bi] + 0.75 * torch.roll(sem_corr[bi], shift, dims=1)
                     cmap[bi].fill_(1.0)
+                    is_global[bi] = 1.0
                 elif r < 0.60:
                     if float(torch.rand((), device=sem_m.device).item()) < 0.5:
                         sem_corr[bi].zero_()
                     else:
                         sem_corr[bi] = sem_corr[bi].sum(dim=1, keepdim=True) / float(c)
                     cmap[bi].fill_(1.0)
+                    is_global[bi] = 1.0
                 elif r < 0.80:
                     dy = [-2, -1, 1, 2][int(torch.randint(0, 4, (), device=sem_m.device).item())]
                     dx = [-2, -1, 1, 2][int(torch.randint(0, 4, (), device=sem_m.device).item())]
@@ -604,45 +628,30 @@ class PriorOccV4GeoSemMoE(nn.Module):
                         sem_corr[bi, :, :, y0:y0 + ph, x0:x0 + pw], shift, dims=1)
                     cmap[bi, 0, y0:y0 + ph, x0:x0 + pw] = 1.0
 
-            g_l_corr, _ = self.compute_gate(phys_k, geo_grp, sem_corr)
-            active = phys_k[:, :, 0:1] > 1e-4
-            if not bool(active.any().item()):
-                active = torch.ones_like(g_l_clean, dtype=torch.bool)
+            gs_x, gl_x, _, _, _ = self.compute_gate(phys_k, geo_grp, sem_corr)
             if float(torch.rand((), device=sem_m.device).item()) < 0.25:
                 mass_c = sem_m.sum(dim=2, keepdim=True)
                 soft_raw = (sem_m + 1e-6).pow(0.55)
                 sem_soft = soft_raw / soft_raw.sum(dim=2, keepdim=True).clamp_min(1e-6) * mass_c
-                g_pos, _ = self.compute_gate(phys_k, geo_grp, sem_soft)
-                bce_c = F.binary_cross_entropy_with_logits(g_pos[active], torch.full_like(g_pos[active], 0.90))
+                gs_p, gl_p, _, _, _ = self.compute_gate(phys_k, geo_grp, sem_soft)
+                bce_sc_c = F.binary_cross_entropy_with_logits(gs_p, torch.full_like(gs_p, 0.92))
+                bce_loc_c = _balanced_bce(gl_p, torch.full_like(gl_p, 0.92), act_pil)
             else:
-                bce_c = F.binary_cross_entropy_with_logits(g_l_clean[active], torch.ones_like(g_l_clean[active]))
+                bce_sc_c = F.binary_cross_entropy_with_logits(gs_c, torch.ones_like(gs_c))
+                bce_loc_c = _balanced_bce(gl_c, torch.ones_like(gl_c), act_pil)
 
-            t_corr = (1.0 - cmap).unsqueeze(1).expand_as(g_l_corr)[active]
-            bce_x_raw = F.binary_cross_entropy_with_logits(g_l_corr[active], t_corr, reduction='none')
-            m_keep = t_corr > 0.5
-            m_bad = ~m_keep
-            if bool(m_bad.any().item()) and bool(m_keep.any().item()):
-                bce_x = 0.5 * bce_x_raw[m_keep].mean() + 0.5 * bce_x_raw[m_bad].mean()
-            elif bool(m_bad.any().item()):
-                bce_x = bce_x_raw[m_bad].mean()
-            else:
-                bce_x = bce_x_raw[m_keep].mean()
+            t_sc_x = torch.where(is_global > 0.5, torch.zeros_like(gs_x), torch.full_like(gs_x, 0.95))
+            bce_sc_x = _balanced_bce(gs_x, t_sc_x, torch.ones_like(gs_x, dtype=torch.bool))
+            bce_loc_x = _balanced_bce(gl_x, 1.0 - cmap, act_pil)
             ramp = min(1.0, max(0.0, float(step_ratio)))
-            loss_gate = (0.5 * bce_c + 0.5 * bce_x) * ramp
-
-            # Calibrate KL-barycenter pooled output and alpha_max (keep gate detached)
-            g_t = aux['g_trust_k'][:, :, 0].detach().float()
-            alpha = torch.sigmoid(self.alpha_max.float())
-            g_z = (alpha * torch.einsum('zk,bkyx->bxyz', self.phi.float(), g_t)).unsqueeze(-1)[valid]
-            log_p_pool = F.log_softmax(
-                g_z * F.log_softmax(l_sem_v, dim=-1) + (1.0 - g_z) * F.log_softmax(l_geo_v, dim=-1),
-                dim=-1,
-            )
-            loss_pool = F.nll_loss(log_p_pool, y_v)
+            loss_gate = (0.35 * (bce_sc_c + bce_sc_x) + 0.15 * (bce_loc_c + bce_loc_x)) * ramp
 
         return dict(
             loss_v4_sem=w_sem * loss_sem,
             loss_v4_geo=w_geo * loss_geo,
             loss_v4_gate=w_gate_max * loss_gate,
-            loss_v4_pool=w_pool * loss_pool,
         )
+
+
+# Backward-compatible alias for detector & config imports
+PriorOccV4GeoSemMoE = PriorOccUniNet
