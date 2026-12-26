@@ -1,0 +1,86 @@
+{
+  "train_index": 0,
+  "views": 6,
+  "K_exact": true,
+  "s2e_exact": true,
+  "comparisons": [
+    {
+      "variant": "Real_v86_surface",
+      "seed": 2,
+      "fold": 5,
+      "sha256": "54248a5fdb1e5c7ac45a099f9ba2fdb1d745959328377a413eab58ced792893c",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 306737,
+      "cached_occupied": 306737,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v86_surface",
+      "seed": 3,
+      "fold": 5,
+      "sha256": "90b9be492b14bf85b039f0b0bf52e9b2fa2b96be5d0b1198b024a7d6075a8abe",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 329931,
+      "cached_occupied": 329931,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v90_early",
+      "seed": 2,
+      "fold": 5,
+      "sha256": "4f13d8d1e57ee5f85f60b30b964798f0e5ebd9183bb5dd11fcd5f32dc7391ed4",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 351754,
+      "cached_occupied": 351754,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v90_early",
+      "seed": 3,
+      "fold": 5,
+      "sha256": "923ce4049eb57326427fcf65efa753d18a4cbaded6bb7a68a841b9717ae95931",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 321051,
+      "cached_occupied": 321051,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v93_detach",
+      "seed": 2,
+      "fold": 5,
+      "sha256": "d70c2d4e388fe1a6fcffd0dd82840c2d8b2092b1f8fd7314964b5aa367ffcee1",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 328801,
+      "cached_occupied": 328801,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v93_detach",
+      "seed": 3,
+      "fold": 5,
+      "sha256": "92e6801f5acfbc442e03911c9dec9311648605fd585b35d447ac0c5edc51d925",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 330732,
+      "cached_occupied": 330732,
+      "agreement_percent": 100.0
+    }
+  ]
+}
