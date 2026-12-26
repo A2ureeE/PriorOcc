@@ -12,6 +12,68 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval.audit_priorocc_v7 import bench, summary
 
 
+def pooled_counts(dirs, models):
+    """Pool out-of-fold predictions only when every model saw the same GT once."""
+    full = [s for s, n in bench.MINI_SIZES.items() for _ in range(n)]
+    totals, frame_ids, gt = {}, {}, {}
+    for root in dirs:
+        with gzip.open(root / 'counts.csv.gz', 'rt', newline='') as f:
+            rows = csv.reader(f)
+            header = next(rows)
+            if header[9:] != [f'gt{i}_pred{j}' for i in range(18) for j in range(18)]:
+                raise ValueError('Unexpected confusion matrix layout')
+            for row in rows:
+                model, seed, mode, readout, idx, scene = row[:6]
+                if readout != 'joint' or model not in models:
+                    continue
+                i = int(idx)
+                key = (model, int(seed), mode)
+                ids = frame_ids.setdefault(key, set())
+                if i in ids or not 0 <= i < len(full) or full[i] != scene:
+                    raise ValueError(f'Duplicate or mismatched frame {i} for {key}')
+                ids.add(i)
+                cm = np.asarray(row[9:], dtype=np.int64).reshape(18, 18)
+                if not np.array_equal(gt.setdefault(i, cm.sum(1)), cm.sum(1)):
+                    raise ValueError(f'Inconsistent visible GT for frame {i}')
+                totals[key] = totals.get(key, 0) + cm
+    folds = []
+    for fold in range(len(bench.MINI_FOLDS)):
+        _, va = bench.scene_split(full, fold)
+        if set(va) & gt.keys():
+            if not set(va).issubset(gt):
+                raise ValueError(f'Incomplete validation pair {fold}')
+            folds.append(fold)
+    if not folds:
+        raise ValueError('No matching predictions')
+    for m in models:
+        for sd in {key[1] for key in totals}:
+            for mode in {key[2] for key in totals}:
+                if frame_ids.get((m, sd, mode)) != gt.keys():
+                    raise ValueError(f'Missing paired frames for {m}, seed {sd}, {mode}')
+    return totals, folds, len(gt)
+
+
+def pool_reports(dirs, out, models):
+    totals, folds, n = pooled_counts(dirs, models)
+    out.mkdir(parents=True, exist_ok=False)
+    with (out / 'pooled.csv').open('x', newline='') as f, (out / 'classes.csv').open('x', newline='') as g:
+        writer = None
+        raw = csv.writer(g, lineterminator='\n')
+        raw.writerow(['model', 'seed', 'mode', 'class_id', 'gt', 'pred', 'intersection', 'union', 'iou'])
+        for (m, seed, mode), cm in sorted(totals.items()):
+            row = dict(model=m, seed=seed, mode=mode, folds=','.join(map(str, folds)), frames=n, **summary(cm))
+            if writer is None:
+                writer = csv.DictWriter(f, fieldnames=list(row), lineterminator='\n')
+                writer.writeheader()
+            writer.writerow(row)
+            for i, (count, pred, hit) in enumerate(zip(cm.sum(1), cm.sum(0), np.diag(cm))):
+                union = count + pred - hit
+                raw.writerow([m, seed, mode, i, count, pred, hit, union, 100 * hit / max(union, 1)])
+            if mode == 'clean':
+                print(m, seed, 'validation pairs', folds, 'frames', n, 'mIoU / fixed17 / Geo / ped',
+                      *(round(row[k], 3) for k in ('miou', 'miou17', 'geo', 'ped')))
+
+
 def compare_replays(dirs, out):
     """Same-weight clean comparison. Count label changes even outside the mask."""
     refs = {}
@@ -104,6 +166,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('dirs', nargs='+', type=Path)
     parser.add_argument('--out', required=True, type=Path)
-    parser.add_argument('--compare', action='store_true', help='Compare with first replay of each weight file')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--compare', action='store_true', help='Compare with first replay of each weight file')
+    mode.add_argument('--pool', nargs='+', metavar='MODEL', help='Models to pool across report archives')
     args = parser.parse_args()
-    (compare_replays if args.compare else report)(args.dirs, args.out)
+    if args.pool:
+        pool_reports(args.dirs, args.out, args.pool)
+    else:
+        (compare_replays if args.compare else report)(args.dirs, args.out)

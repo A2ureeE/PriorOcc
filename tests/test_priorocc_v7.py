@@ -161,6 +161,31 @@ def test_scene_rotation_covers_every_frame_once_and_rejects_split_mismatch(tmp_p
         b.verify_fold(path, 0)
 
 
+def test_pool_reports_rejects_duplicate_or_incomplete_pairs(tmp_path):
+    import csv
+    import gzip
+    import pytest
+    from tools.eval.report_priorocc_v7 import pooled_counts, bench
+    full = [s for s, n in bench.MINI_SIZES.items() for _ in range(n)]
+    valid = bench.scene_split(full, 1)[1]
+    def archive(ids):
+        with gzip.open(tmp_path / 'counts.csv.gz', 'wt') as f:
+            rows = csv.writer(f)
+            rows.writerow([''] * 9 + [f'gt{i}_pred{j}' for i in range(18) for j in range(18)])
+            for i in ids:
+                rows.writerow(['M', 0, 'clean', 'joint', i, full[i], 0, 0, 0, 1] + [0] * 323)
+    archive(valid)
+    totals, folds, count = pooled_counts([tmp_path], ['M'])
+    assert folds == [1] and count == totals['M', 0, 'clean'][0, 0] == 80
+    with pytest.raises(ValueError, match='Duplicate'):
+        pooled_counts([tmp_path, tmp_path], ['M'])
+    with pytest.raises(ValueError, match='Missing'):
+        pooled_counts([tmp_path], ['M', 'other'])
+    archive(valid[:-1])
+    with pytest.raises(ValueError, match='Incomplete'):
+        pooled_counts([tmp_path], ['M'])
+
+
 def test_class_utility_is_iou_derivative_and_never_rewards_unseen_class():
     import numpy as np
     from tools.eval.probe_priorocc_iou import utility_coefficients, readouts
