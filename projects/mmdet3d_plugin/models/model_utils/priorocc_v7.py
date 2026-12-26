@@ -59,6 +59,56 @@ class JointEnergyLifterV7(JointEnergyLifter):
         return float(weight) * (-(qn * lp).sum(dim=-1).mean())
 
 
+def split_quantile(p, near_share, width, left, pixel):
+    """Query conditional class distributions on a subset of depth intervals.
+
+    A class sends near_share of its probability to the front of the depth
+    CDF. Each bin takes its exact overlap with that prefix. Summing over the
+    full ray recovers p. Clipping to the grid or pruning bins discards mass.
+    """
+    near = p * near_share
+    far = p * (1. - near_share)
+    cut = near.sum(1, keepdim=True)
+    rest = far.sum(1, keepdim=True)
+    pn = torch.where(cut > 0, near / cut.clamp_min(1e-30), p)
+    pf = torch.where(rest > 0, far / rest.clamp_min(1e-30), p)
+    f = ((cut.flatten().index_select(0, pixel) - left) / width.clamp_min(1e-12)).clamp(0., 1.)
+    return torch.lerp(pf.index_select(0, pixel), pn.index_select(0, pixel), f[:, None])
+
+
+class QuantileLifterV7(JointEnergyLifterV7):
+    """Two ordered class pools, with the same parameters and visual depth as v7.
+
+    The plan lives in the return value, never on the module. A subsequent
+    history call cannot overwrite the current frame's training queries.
+    """
+    assignment = 'ordered'
+
+    def forward_marginal(self, base_depth_logits, ctx, q_2d=None):
+        dp, sv, alpha, _, v = super().forward_marginal(base_depth_logits, ctx, q_2d)
+        left = dp.cumsum(1) - dp
+        return dp, sv, alpha, (dp.flatten(), left.flatten()), v
+
+    def compute_live_joint_q(self, s_vis_log, q_2d, alpha, u_flat, v_flat,
+                             cam_id, d_id, pix_id, hw_id, n_d, hw, use_prior=True):
+        p = s_vis_log.float().softmax(1)
+        if use_prior and q_2d is not None:
+            q = q_2d.float().clamp_min(0.)
+            q = q / q.sum(1, keepdim=True).clamp_min(1e-6)
+            p = torch.lerp(p, q, alpha * self.beta_p.sigmoid())
+        p = p.permute(0, 2, 3, 1).reshape(-1, self.sem_channels)
+        if self.assignment == 'independent':
+            return p.index_select(0, pix_id)
+        if self.assignment not in ('ordered', 'reverse') or self.rank != 2:
+            raise ValueError('Expected rank two with ordered or reverse assignment')
+        a = (self.j_scale * (v_flat[:, 0] - v_flat[:, 1])).sigmoid()
+        if self.assignment == 'reverse':
+            a = 1. - a
+        idx = (cam_id * n_d + d_id) * hw + hw_id
+        width, left = u_flat
+        return split_quantile(p, a, width.index_select(0, idx), left.index_select(0, idx), pix_id)
+
+
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
                     lifter_pack=None, use_prior=True, cap_p=None, tau=0.05):
     """Fused 2-op GPU nucleus lift -> `(bev_vis [1, C_ctx, NY, NX], compact_71 [1, 71, NY, NX])`.

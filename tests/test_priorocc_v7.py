@@ -15,6 +15,53 @@ pv7 = importlib.import_module('_pv7_test.priorocc_v7')
 sh = importlib.import_module('_pv7_test.semantic_history')
 
 
+def test_quantile_partition_preserves_both_marginals_and_splits_one_bin():
+    # 50% pedestrian, 50% building, with the partition inside bin 1.
+    p = torch.tensor([[.5, .5]])
+    alloc = torch.tensor([[1., 0.]])
+    dp = torch.tensor([.3, .4, .3])
+    q = pv7.split_quantile(p, alloc, dp, dp.cumsum(0) - dp, torch.zeros(3, dtype=torch.long))
+    torch.testing.assert_close(q, torch.tensor([[1., 0.], [.5, .5], [0., 1.]]))
+    torch.testing.assert_close((dp[:, None] * q).sum(0), p[0])
+    for side in [0., 1.]:
+        q = pv7.split_quantile(p, torch.full_like(p, side), dp, dp.cumsum(0) - dp,
+                               torch.zeros(3, dtype=torch.long))
+        torch.testing.assert_close(q, p.expand_as(q))
+
+
+def test_quantile_sparse_queries_and_ablation_match_same_dense_marginals():
+    torch.manual_seed(718)
+    lifter = pv7.QuantileLifterV7(6, 17, 7, rank=2)
+    torch.nn.init.normal_(lifter.v_head.weight)
+    logits = torch.randn(2, 7, 2, 3, requires_grad=True)
+    ctx = torch.randn(2, 6, 2, 3, requires_grad=True)
+    prior = torch.rand(2, 17, 2, 3)
+    prior[1].zero_()
+    dp, sv, alpha, plan, v = lifter.forward_marginal(logits, ctx, prior)
+    torch.testing.assert_close(lifter.forward_marginal(logits, ctx, None)[0], dp)
+    cam, depth, y, x = torch.ones_like(dp).nonzero(as_tuple=True)
+    cell = y * 3 + x
+    pixel = cam * 6 + cell
+    def query(index):
+        return lifter.compute_live_joint_q(sv, prior, alpha, plan, v, cam[index],
+                                           depth[index], pixel[index], cell[index], 7, 6)
+    qs = []
+    for mode in ('ordered', 'reverse', 'independent'):
+        lifter.assignment = mode
+        q = query(slice(None))
+        assert q.min() >= 0
+        torch.testing.assert_close(q.sum(1), torch.ones(q.shape[0]))
+        torch.testing.assert_close(query(slice(1, None, 3)), q[1::3])
+        qs.append(q)
+    for q in qs[:2]:
+        assert not torch.allclose(q, qs[2])
+        err = (dp[..., None] * (q - qs[2]).view(*dp.shape, 17)).sum(1)
+        torch.testing.assert_close(err, torch.zeros_like(err), atol=5e-7, rtol=0)
+    (qs[0][:, 7] * dp.flatten() * depth).sum().backward()
+    for g in (logits.grad, ctx.grad, lifter.v_head.weight.grad, lifter.j_scale.grad):
+        assert torch.isfinite(g).all() and g.abs().sum() > 0
+
+
 def test_free_probability_not_only_raw_free_logit():
     torch.manual_seed(710)
     net = pv7.PriorOccV7DecoupledNet(vis_dim=8, c=8, nz=4).eval()

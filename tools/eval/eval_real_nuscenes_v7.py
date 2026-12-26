@@ -10,6 +10,7 @@ Compares 4 models across 2 seeds (0, 1), 6 epochs, identical `323 train / 81 val
   5. Real_v7_coupled: previous v7 equations on the same corrected evaluation protocol.
   6. Real_PriorOcc_v61: v6 with full K4 fused lift and v7 supervision.
   7. Real_v7_weighted and Real_v7_joint: training-only controls for ray attribution.
+  8. Real_v72_quantile: J training with a two-pool quantile transport plan.
 """
 import argparse
 import csv
@@ -48,6 +49,8 @@ D_BINS = 88
 GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
+JOINT_VARIANTS = ('Real_v7_joint', 'Real_v72_quantile')
+WEIGHTED_VARIANTS = JOINT_VARIANTS + ('Real_v7_weighted',)
 
 
 def make_frustum_ego(s2e, K, device):
@@ -134,9 +137,10 @@ class RealV7BenchModel(nn.Module):
             self.net = pv6.PriorOccV6UnifiedNet(
                 64, 4, 32, 64, NZ, C_OCC, True, True, True, True, 0.01, self.vbasis,
             )
-        elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled', 'Real_v7_weighted', 'Real_v7_joint'):
+        elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled') + WEIGHTED_VARIANTS:
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
-            self.lifter = pv7.JointEnergyLifterV7(64, C_SEM, D_BINS, rank=2)
+            cls = pv7.QuantileLifterV7 if variant == 'Real_v72_quantile' else pv7.JointEnergyLifterV7
+            self.lifter = cls(64, C_SEM, D_BINS, rank=2)
             self.lifter.visual_marginal = variant != 'Real_v7_coupled'
             self.net = pv7.PriorOccV7DecoupledNet(
                 vis_dim=64, k_layers=4, c=32, out_c_geo=24, out_c_sem=40,
@@ -199,7 +203,7 @@ class RealV7BenchModel(nn.Module):
         if self.training and return_aux:
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log
-            if self.variant == 'Real_v7_joint':
+            if self.variant in JOINT_VARIANTS:
                 aux['joint'] = (s_vis_log, alpha, u_flat, v_flat, self.lifter)
             return logits, d_prob, aux, state.detach()
         return self.net(bev_vis, state, hist_compact=hist_w, return_aux=False), d_prob, None, state.detach()
@@ -355,7 +359,7 @@ def run(args):
     pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache)
     variants = args.variants
     weights = occupied_weights(gts_sem, gts_msk, tr_ids).to(device) if any(
-        v in ('Real_v7_weighted', 'Real_v7_joint') for v in variants) else None
+        v in WEIGHTED_VARIANTS for v in variants) else None
     args.csv.parent.mkdir(parents=True, exist_ok=True)
     if args.csv.exists():
         raise FileExistsError(f'Choose an unused --csv path: {args.csv}')
@@ -385,7 +389,7 @@ def run(args):
     seeds = tuple(range(args.first_seed, args.first_seed + args.n_seeds))
     for var in variants:
         agg[var] = {qm: [] for qm in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')}
-        ce_weights = weights if var in ('Real_v7_weighted', 'Real_v7_joint') else None
+        ce_weights = weights if var in WEIGHTED_VARIANTS else None
         for sd in seeds:
             tv = time.perf_counter()
             torch.manual_seed(sd)
@@ -426,7 +430,7 @@ def run(args):
                         feat, seg, pts, prev_state=prev_st, prev2cur=p2c, return_aux=True)
                     loss = F.cross_entropy(logits[gt_m].float(), gt_s[gt_m].long(), weight=ce_weights)
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
-                    if var == 'Real_v7_joint':
+                    if var in JOINT_VARIANTS:
                         loss = loss + 0.2 * joint_support_loss(
                             d_prob, pts, aux.pop('joint'), seg, seg_raw.to(device), gt_s, gt_m, ce_weights)
 
