@@ -17,7 +17,9 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v98': ['Real_v98_layout', 'Real_v98_norm', 'Real_v98_combined'],
           'v100': ['Real_v100_surface','Real_v100_prior','Real_v100_repair'],
           'v101': ['Real_v101_surface','Real_v101_pooled','Real_v101_assign'],
-          'v105': ['Real_v105_product','Real_v105_paired','Real_v105_support']}
+          'v105': ['Real_v105_product','Real_v105_paired','Real_v105_support'],
+          'v106': ['Real_v106_'+tag for tag in
+                   ('plain','binary','prob','edge','full','masked','shared')]}
 
 
 def stages(experiment='v95'):
@@ -29,7 +31,8 @@ def stages(experiment='v95'):
     variants = GROUPS[experiment]
     yield 'train', ['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',0,'--n-seeds',2,
                     '--variants',*variants,'--cache',cache,'--save-dir',weights,
-                    '--csv',root/(experiment + '_geometry_train.csv')]
+                    '--csv',root/(experiment + '_geometry_train.csv'),
+                    *(['--curve',root/'v106_curve.csv'] if experiment=='v106' else [])]
     if experiment=='v101':
         for seed in (0,1):
             yield 'pairing_'+str(seed),['diagnose_priorocc_v8.py',
@@ -57,16 +60,20 @@ def stages(experiment='v95'):
         refs = [root/'v98_layout',root/'v100_repair',root/'v96_both',root/'v90_early']
     if experiment == 'v105':
         refs = [root/'v98_layout',root/'v101_assign',root/'v90_early',root/'v96_both']
+    if experiment == 'v106':
+        refs = [root/'v98_layout',root/'v103_early',root/'v103_add',root/'v96_both']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
-    yield 'classes', ['decompose_priorocc_iou.py',refs[-1]/'fixed_flux',
-                      *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_iou.csv')]
+    base = cases[0] if experiment=='v106' else refs[-1]
+    compared = cases[1:] if experiment=='v106' else cases
+    yield 'classes', ['decompose_priorocc_iou.py',base/'fixed_flux',
+                      *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_iou.csv')]
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else replay,
                        '--out',root/(experiment + '_manifest.json')]
-    if experiment in ('v100','v101','v105'):
-        yield 'geometry', ['audit_geometry_change.py',refs[-1]/'fixed_flux',
-                           *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_geometry_change')]
+    if experiment in ('v100','v101','v105','v106'):
+        yield 'geometry', ['audit_geometry_change.py',base/'fixed_flux',
+                           *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_geometry_change')]
         for v in (['Real_v96_both',*variants] if experiment=='v105' else variants):
             key = v[5:]
             stem = v+'_0'
@@ -96,6 +103,10 @@ def stages(experiment='v95'):
 def run(args, stages_fn=stages):
     jobs = list(stages_fn(args.experiment))
     first = [k for k,_ in jobs].index(args.start)
+    if getattr(args, 'train_only', False):
+        if first != 0 or jobs[0][0] != 'train':
+            raise ValueError('Use --train-only only at the beginning of a fresh run')
+        jobs = jobs[:1]
     if Path.cwd()!=Path(__file__).resolve().parents[2]:
         raise ValueError('Run from repository root')
     if args.list:
@@ -121,6 +132,7 @@ if __name__=='__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--experiment',choices=GROUPS,default='v95')
     cli.add_argument('--start',default='train')
+    cli.add_argument('--train-only',action='store_true',help='Run spatial fitting only before scheduling forecasts')
     cli.add_argument('--log',type=Path)
     cli.add_argument('--list',action='store_true')
     run(cli.parse_args())

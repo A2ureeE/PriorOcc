@@ -1,0 +1,44 @@
+{
+  "frames": 242,
+  "names": [
+    "road",
+    "sidewalk",
+    "building",
+    "wall",
+    "fence",
+    "pole",
+    "traffic light",
+    "traffic sign",
+    "vegetation",
+    "terrain",
+    "sky",
+    "person",
+    "rider",
+    "car",
+    "truck",
+    "bus",
+    "train",
+    "motorcycle",
+    "bicycle"
+  ],
+  "shape": [
+    242,
+    6,
+    19,
+    32,
+    88
+  ],
+  "processor": {
+    "height": 512,
+    "width": 512
+  },
+  "teacher_sha256": "9da37afadcec53d31c5f5c5c8a4eedd6b9d04f89bd1a31c7794c56599a97a550",
+  "cache_sha256": "97386ad25d9b5ef1e6ca8e8ae0581e1e53661545e3086e6418ace6f1dbe91004",
+  "torch": "2.7.0+cu128",
+  "transformers": "4.57.3",
+  "device": "NVIDIA GeForce RTX 5060",
+  "seconds": 69.33522699999958,
+  "bytes": 233075813,
+  "split": "fold 5 train only",
+  "timing": "Six JPEGs to CPU 19-class soft and hard subcell targets. Excludes model load and final save."
+}
