@@ -18,6 +18,7 @@ from tools.eval import train_camera_mini as train, report_priorocc_joint as repo
 from tools.eval import decompose_priorocc_iou as decompose
 from tools.eval.mini_scores import Writer
 from tools.eval.export_rgb_windows import digest
+from tools.eval.refit_joint_student import Motion,Strata
 
 
 def load_data():
@@ -53,7 +54,7 @@ def checked(path,origin,arm,seed,epochs,details):
     if (meta['model']!=train.BASE_MODEL or meta['mode']!=arm or meta['seed']!=seed or
         meta['train_scenes']!=base['train_scenes'] or meta['epochs']!=epochs or
         meta['batch']!=train.BATCH or meta['samples']!=train.SAMPLES or
-        meta['teacher'] is not None or meta['fold']!=5 or meta['details']!=details or
+        meta['teacher']!=details.get('teacher_sha256') or meta['fold']!=5 or meta['details']!=details or
         not meta['use_history'] or meta['windows']!=digest(train.ar.MANIFEST) or
         meta['backbone_origin']!=digest(train.ar.BACKBONE) or not path.with_suffix('.optimizer.pt').is_file()
         or meta['sha256']!=digest(path) or meta['spatial_origin']!=digest(ckpt)
@@ -75,6 +76,34 @@ def setup(tag):
     return spec,details
 
 
+def observed(motion,mode,seed,predictions):
+    """Read annotations only on the scoring side, after the camera prediction."""
+    for j,token,pred in predictions:
+        motion(seed,j,{mode:pred})
+        yield j,token,pred
+
+
+def reference_motion_runs(out,motion,pack,ids,test,labels,masks):
+    """Pair the raw batch scorer with the actual open, mute and now inputs."""
+    trials = [('open','v131/open'),('mute','v143/mute'),('now','v143/now'),('winner','v143/winner')]
+    paths = []
+    for mode,name in trials:
+        root = out.parent/name
+        work = Path('work_dirs')/('v143_finetune/'+mode if mode in ('now','winner') else 'v131_finetune/open')
+        case = out/'reference'/mode
+        paths.append(case)
+        with Writer(case,pack,ids) as w:
+            for seed in (0,1):
+                path = work/f'student_{seed}.pt'
+                meta = json.loads((root/f'{train.BASE_MODEL}_{seed}.json').read_text())
+                if (meta['mode']!=mode or meta['seed']!=seed or meta.get('use_history',True)!=(mode in ('open','winner'))
+                    or meta['windows']!=digest(train.ar.MANIFEST)):
+                    raise ValueError('Invalid temporal control')
+                it = train.predictions(path,meta,test)
+                w.score(meta,labels,masks,observed(motion,mode,seed,it))
+    report.run(paths,out/'reference'/'summary',leave_one_out=True)
+
+
 def run(args):
     torch.set_num_threads(2)
     torch.backends.cudnn.allow_tf32 = False
@@ -85,12 +114,16 @@ def run(args):
     if root.exists() or (work.exists() and not args.resume):
         raise FileExistsError('Fresh destinations required. --resume reuses completed matching students')
     pack,origin,data,val = load_data()
+    if hasattr(spec,'attach'):
+        spec.attach(data,pack)
+        details['teacher_sha256'] = data.teacher_sha256
     print('Verified',len(data.ids),'training windows',details,flush=True)
     rows = OrderedDict()
     for mode,epochs in spec.ARMS.items():
         for seed in (0,1):
             path = work/mode/f'student_{seed}.pt'
-            base = origin[seed]
+            base = (spec.restore(mode,seed,origin[seed][2]) if hasattr(spec,'restore')
+                    else origin[seed])
             if not (args.resume and path.is_file()):
                 model = student(spec,mode,seed,base,data)
                 train.save(mode,seed,base,data,epochs,path,model=model,details=details)
@@ -102,22 +135,29 @@ def run(args):
     labels,masks = train.score_targets(pack,val)
     test = train.ar.Windows(pack,'test')
     train.ar.geometry(pack,test)
+    scenes,anchors = train.fp.tr.fc.chronology(pack,val)
+    motion = Motion(Strata(pack,val,labels,masks),val,scenes,anchors)
     ref = root.parent/'v131/open'
     folders = [ref]
     for mode in spec.ARMS:
         with Writer(root/mode,pack,val) as w:
             for seed in (0,1):
                 path,meta = rows[mode,seed]
-                w.score(meta,labels,masks,train.predictions(path,meta,test))
+                it = train.predictions(path,meta,test)
+                w.score(meta,labels,masks,observed(motion,mode,seed,it))
         folders.append(root/mode)
     report.run(folders,root/'summary',leave_one_out=True)
     from argparse import Namespace
     decompose.main(Namespace(base=ref/'fixed_flux',candidates=[p/'fixed_flux' for p in folders[1:]],
                              seeds=(0,1),out=root/'iou.csv'))
+    if args.references:
+        reference_motion_runs(root,motion,pack,val,test,labels,masks)
+    motion.save(root/'motion.csv')
 
 
 if __name__=='__main__':
     ap = ArgumentParser(description=__doc__)
     ap.add_argument('experiment')
     ap.add_argument('--resume',action='store_true')
+    ap.add_argument('--references',action='store_true')
     run(ap.parse_args())

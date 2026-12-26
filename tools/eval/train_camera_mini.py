@@ -86,7 +86,9 @@ def norms(model):
     return vals
 
 
-def fit(mode,seed,model,data,epochs):
+def fit(mode,seed,model,data,epochs,*,expected_windows=206):
+    if len(data.ids)!=expected_windows or expected_windows<1:
+        raise ValueError('Unexpected count in a checked mini training partition')
     if mode=='before':
         return [],None
     groups = [dict(params=model.spatial.parameters(),lr=1.e-4),
@@ -131,7 +133,8 @@ def fit(mode,seed,model,data,epochs):
             n += len(ids)
             del inputs,results
         torch.cuda.synchronize()
-        if n!=206 or len(order)!=52 or len(order[-1])!=2:
+        if (n!=expected_windows or len(order)!=(n+BATCH-1)//BATCH
+                or len(order[-1])!=(n-1)%BATCH+1):
             raise ValueError('Incomplete train epoch')
         record = dict(epoch=epoch+1,actual_samples=n,batches=len(order),seconds=time.perf_counter()-start,
                       peak_mib=torch.cuda.max_memory_allocated()/2**20,
@@ -155,7 +158,9 @@ def save(mode,seed,source,data,epochs,path,*,model=None,details=None):
     meta = dict(model=model.spatial.variant,seed=seed,fold=5,train_scenes=base['train_scenes'],
                 train_anchors=206,ego='acceleration',mode=mode,epochs=len(curve),batch=BATCH,samples=SAMPLES,
                 backbone_origin=digest(ar.BACKBONE),spatial_origin=digest(ckpt),route_origin=digest(config),
-                windows=digest(ar.MANIFEST),teacher=digest(ar.FOREGROUND) if data.foreground is not None else None,
+                windows=digest(ar.MANIFEST),
+                teacher=(digest(ar.FOREGROUND) if data.foreground is not None
+                         else getattr(data,'teacher_sha256',None)),
                 use_history=model.use_history,temporal_objective=model.temporal_objective,
                 details=details,
                 torch=str(torch.__version__),device=torch.cuda.get_device_name(),training=curve,
