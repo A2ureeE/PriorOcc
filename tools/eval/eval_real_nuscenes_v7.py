@@ -40,6 +40,7 @@ from tools.eval import foreground_order
 from tools.eval import edge_transport
 from tools.eval import physical_surface
 from tools.eval import teacher_response
+from tools.eval import teacher_members
 from tools.eval import bev_orientation
 from tools.eval import temporal_credit
 
@@ -82,8 +83,9 @@ ORDER_STUDENTS = tuple('Real_v113_' + tag for tag in foreground_order.MODES)
 GROUND_STUDENTS = tuple('Real_v115_' + tag for tag in ground_ray.MODES)
 RESPONSE_STUDENTS = tuple('Real_v117_' + tag for tag in teacher_response.MODES)
 COLUMN_STUDENTS = tuple('Real_v125_' + tag for tag in column_semantics.MODES)
+MEMBER_STUDENTS = tuple('Real_v127_' + tag for tag in teacher_members.MODES)
 FOREGROUND_STUDENTS = TRANSFER_STUDENTS + COLUMN_STUDENTS
-CITY_TRAIN = CITY_STUDENTS[1:] + FOREGROUND_STUDENTS + EDGE_STUDENTS[1:] + RESPONSE_STUDENTS
+CITY_TRAIN = CITY_STUDENTS[1:] + FOREGROUND_STUDENTS + EDGE_STUDENTS[1:] + RESPONSE_STUDENTS + MEMBER_STUDENTS
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1] + ORDER_STUDENTS
 NORMALIZED_STUDENTS = (FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS
                        + PROXY_STUDENTS + GROUND_STUDENTS)
@@ -781,6 +783,8 @@ def run(args):
             sources.append(column_semantics.__file__)
         if set(variants).intersection(RESPONSE_STUDENTS):
             sources.append(teacher_response.__file__)
+        if set(variants).intersection(MEMBER_STUDENTS):
+            sources.append(teacher_members.__file__)
         if set(variants).intersection(PROXY_STUDENTS):
             sources.append(physical_surface.__file__)
         if set(variants).intersection(ORDER_STUDENTS):
@@ -953,10 +957,14 @@ def run(args):
                         if var in CITY_STUDENTS[1:]:
                             loss = loss + .25 * city_supervision.loss(
                                 sv, city_data[int(idx)], var.rsplit('_',1)[1])
-                        if var in FOREGROUND_STUDENTS:
+                        if var in FOREGROUND_STUDENTS + MEMBER_STUDENTS:
                             q = city_supervision.distribution(city_data[int(idx)][0].to(device))
                             loss = loss + .25 * foreground_transfer.loss(
-                                sv,q,seg_raw.to(device),'both' if var in COLUMN_STUDENTS else var.rsplit('_',1)[1])
+                                sv,q,seg_raw.to(device),'both' if var in COLUMN_STUDENTS + MEMBER_STUDENTS
+                                else var.rsplit('_',1)[1])
+                        if var in MEMBER_STUDENTS:
+                            loss = loss + .25 * teacher_members.loss(
+                                sv,city_data[int(idx)],seg_raw.to(device),var.rsplit('_',1)[1])
                         if var in RESPONSE_STUDENTS:
                             q = city_supervision.distribution(city_data[int(idx)][0].to(device))
                             table = tables[pack['scenes'][int(idx)]]

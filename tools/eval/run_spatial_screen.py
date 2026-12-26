@@ -24,6 +24,9 @@ EXPERIMENTS = {
     'v126':dict(
         cases={k:('v96_both',('--temporal',k)) for k in ('future','guard','strict','now')},
         refs=('v96_both','v109_both'),seeds=(0,1)),
+    'v127':dict(
+        cases={k:('v127_'+k,()) for k in ('soft','wrong','masked','hard')},
+        refs=('v96_both','v109_both','v113_rank','v117_within'),seeds=(0,1)),
 }
 
 
