@@ -37,6 +37,7 @@ from .priorocc_v6 import (
     _balanced_bce,
     _polar_ray_coords,
     compute_ray_visibility,
+    pillar_amax,
     ray_project_3d_to_2d_geo_corr_loss,
 )
 
@@ -146,8 +147,7 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     hc = p_l / (p_l + 0.02)
     b_elev = basis_h[:, 1:].amax(dim=1, keepdim=True)
     pk_vals = (hc[:, None] * b_elev) * q_l
-    elev_p = torch.zeros((n_bev, c_sem), device=dev, dtype=torch.float32)
-    elev_p = elev_p.scatter_reduce(0, bev_idx[:, None].expand(-1, c_sem), pk_vals, reduce='amax', include_self=True)
+    elev_p = pillar_amax(bev_idx, pk_vals, n_bev)
 
     # Unpack moments (NaN-safe sqrt gradient on empty pillars)
     bev_c = acc[:, :c_ctx]

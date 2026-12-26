@@ -1,7 +1,5 @@
 import torch
 
-from . import bev_pool_ext
-
 
 class QuickBevPoolingCuda(torch.autograd.Function):
     @staticmethod
@@ -19,6 +17,7 @@ class QuickBevPoolingCuda(torch.autograd.Function):
         Returns:
             out: (B, D, H, W, C)
         """
+        from . import bev_pool_ext
         kept = torch.ones(feats.shape[0], device=feats.device, dtype=torch.bool)    # (N, )
         kept[1:] = ranks[1:] != ranks[:-1]      # 边界点=1, 其余为0（pillar id发生变化）    eg:(1, 0, 1, 0, 0, 1, 0)
         interval_starts = torch.where(kept)[0].int()    # 该pillar的起始位置  (N_pillar, )    eg: (0, 2, 5)
@@ -65,6 +64,7 @@ class QuickBevPoolingCuda(torch.autograd.Function):
         Returns:
             x_grad: (N, C)
         """
+        from . import bev_pool_ext
         # (N_pillar, ),  (N_pillar, ),  (N, 4)   4: (x_id, y_id, z_id, batch_id)
         interval_starts, interval_lengths, geom_coords = ctx.saved_tensors
         B, D, H, W = ctx.saved_shapes

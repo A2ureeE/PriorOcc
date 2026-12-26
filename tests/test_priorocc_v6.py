@@ -15,6 +15,19 @@ pv6 = importlib.import_module('_pv6_test.priorocc_v6')
 sh = importlib.import_module('_pv6_test.semantic_history')
 
 
+def test_legacy_max_pool_empty_pillars_uneven_groups_and_ties():
+    ids = torch.tensor([2, 1, 1, 4, 4, 4, 4, 4, 1])
+    values = torch.tensor([[3., -1.], [0., 4.], [0., 4.], [1., 3.], [1., 2.],
+                           [2., 1.], [5., 8.], [1., 8.], [-1., 1.]], requires_grad=True)
+    expected = torch.stack([torch.cat((values.new_zeros(1, 2), values[ids == i])).amax(0)
+                            for i in range(6)])
+    actual = pv6._grouped_amax(ids, values, 6)
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(torch.autograd.grad(actual.sum(), values)[0],
+                               torch.autograd.grad(expected.sum(), values)[0])
+    assert pv6._grouped_amax(ids[:0], values[:0], 6).count_nonzero().item() == 0
+
+
 def test_fused_k4_preserves_features_and_gradients():
     torch.manual_seed(42)
     grid = dict(x=(-2., 2., 1.), y=(-1., 2., 1.), z=(-1., 5.4, .4))

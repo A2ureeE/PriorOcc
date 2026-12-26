@@ -3,8 +3,6 @@
 import numpy as np
 import torch
 
-from . import nearest_assign_ext
-
 __all__ = ['nearest_assign']
 
 
@@ -19,6 +17,7 @@ class QuickNearestAssignCuda(torch.autograd.Function):
                 inst_id_list,
                 ):
 
+        from . import nearest_assign_ext
         occ_pred = occ_pred.contiguous().int()
         l2s_key = l2s_key.contiguous().int()
         occind2detind = occind2detind.contiguous().int()

@@ -2,6 +2,8 @@
 # Modified by Haisong Liu
 import math
 import copy
+from functools import lru_cache
+from pathlib import Path
 import numpy as np
 import torch
 from torch.utils.cpp_extension import load
@@ -10,7 +12,14 @@ from prettytable import PrettyTable
 from .ray_pq import Metric_RayPQ
 
 
-dvr = load("dvr", sources=["lib/dvr/dvr.cpp", "lib/dvr/dvr.cu"], verbose=True, extra_cuda_cflags=['-allow-unsupported-compiler'])
+@lru_cache(maxsize=1)
+def _dvr():
+    """Compile the CUDA renderer only for evaluation paths that need RayIoU."""
+    root = Path(__file__).resolve().parents[4] / 'lib' / 'dvr'
+    return load("dvr", sources=[str(root / 'dvr.cpp'), str(root / 'dvr.cu')],
+                verbose=True, extra_cuda_cflags=['-allow-unsupported-compiler'])
+
+
 _pc_range = [-40, -40, -1.0, 40, 40, 5.4]
 _voxel_size = 0.4
 
@@ -107,7 +116,7 @@ def process_one_sample(sem_pred, lidar_rays, output_origin, instance_pred=None):
         output_tindex_render = lidar_tindex  # [1, N], all zeros
 
         with torch.no_grad():
-            pred_dist, _, coord_index = dvr.render_forward(
+            pred_dist, _, coord_index = _dvr().render_forward(
                 occ_pred.cuda(),
                 output_origin_render.cuda(),
                 output_points_render.cuda(),

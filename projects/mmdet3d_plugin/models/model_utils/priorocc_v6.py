@@ -35,6 +35,40 @@ import torch.nn.functional as F
 _POLAR_CACHE = {}
 
 
+def _grouped_amax(index, values, size):
+    """Fallback for pre-scatter_reduce PyTorch, including ties with the zero seed.
+
+    Group pillars by powers of two so one crowded pillar cannot force all other
+    pillars to allocate the same number of rows. Each source appears once.
+    """
+    out = values.new_zeros((size, values.size(1)))
+    if not index.numel():
+        return out
+    ids, order = index.sort()
+    unique, counts = ids.unique_consecutive(return_counts=True)
+    starts = counts.cumsum(0) - counts
+    keys, maxima = [], []
+    for level in range((int(counts.max()) - 1).bit_length() + 1):
+        width = 1 << level
+        group = (counts > width // 2) & (counts <= width)
+        offsets = torch.arange(width, device=index.device)
+        valid = offsets < counts[group, None]
+        positions = (starts[group, None] + offsets).masked_fill(~valid, 0)
+        block = values[order[positions]].masked_fill(~valid[..., None], -torch.inf)
+        seed = values.new_zeros((block.size(0), 1, values.size(1)))
+        maxima.append(torch.cat((seed, block), 1).amax(1))
+        keys.append(unique[group])
+    return out.index_copy_(0, torch.cat(keys), torch.cat(maxima))
+
+
+def pillar_amax(index, values, size):
+    if not hasattr(values, 'scatter_reduce'):
+        return _grouped_amax(index, values, size)
+    out = values.new_zeros((size, values.size(1)))
+    return out.scatter_reduce(0, index[:, None].expand_as(values), values,
+                              reduce='amax', include_self=True)
+
+
 def _polar_ray_coords(ny, nx, device, dtype=torch.float32):
     key = (int(ny), int(nx), device, dtype)
     out = _POLAR_CACHE.get(key)
@@ -281,11 +315,9 @@ def lift_learned_layered_k4(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_co
     bev_vis = bev_c.view(ny, nx, c_ctx).permute(2, 0, 1).unsqueeze(0)
     if fused:
         bev_vis = bev_vis.contiguous()
-    sem_max = torch.zeros((n_bev, k_l * c_sem), device=dev, dtype=torch.float32)
     hc = p_l / (p_l + 0.02)
     pk = ((hc[:, None] * basis_h)[:, :, None] * q_l[:, None, :]).reshape(-1, k_l * c_sem)
-    idx_e = bev_idx[:, None].expand(-1, k_l * c_sem)
-    sem_max = sem_max.scatter_reduce(0, idx_e, pk, reduce='amax', include_self=True)
+    sem_max = pillar_amax(bev_idx, pk, n_bev)
 
     w_tot = w_acc.sum(dim=1, keepdim=True) + tau
     den = w_acc + tau
