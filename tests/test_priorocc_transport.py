@@ -1,0 +1,56 @@
+import numpy as np
+import torch
+
+from tools.eval import forecast_priorocc_mini as fc
+from tools.eval import forecast_semantic_transport as tr
+from tools.eval.audit_semantic_roles import neutralize, conditional
+
+
+def test_semantics_neutralized_without_changing_any_mass_or_physical_input():
+    x = torch.rand(1,71,10,10)
+    y = neutralize(x)
+    assert neutralize(None) is None
+    assert torch.equal(y[:,:20], x[:,:20])
+    a, b = [s[:,20:].reshape(1,3,17,10,10) for s in (x,y)]
+    torch.testing.assert_close(a.sum(2), b.sum(2))
+    assert b.std(2).max() < 1e-6
+    cm = np.zeros((18,18),dtype=int)
+    cm[7,7], cm[7,4] = 3, 1
+    assert conditional(cm)['acc'] == 75.
+    assert conditional(cm)['fg_ped'] == 75.
+
+
+def test_transport_samples_aligned_older_frames_and_never_wraps():
+    poses = np.repeat(np.eye(4)[None],2,axis=0)
+    poses[:,0,3] = -.8
+    x = torch.arange(12*12*2).reshape(12,12,2)
+    ps = tuple((x+1+q*300).float()[...,None] for q in range(3))
+    idx = tr.index_map(poses, 1, 12, 12, 'cpu')
+    features = tr.gather(ps, idx)
+    assert features.shape == (288,4,1)
+    for a in range(3):
+        expected = fc.warp(ps[2-a].numpy(),np.linalg.matrix_power(fc.planar(poses[1]),1+a),fill=0)
+        np.testing.assert_array_equal(features[:,a].numpy(),expected.reshape(-1,1))
+    assert torch.equal(features[:,3],ps[2].reshape(-1,1))
+    chosen = torch.tensor([2,59,256])
+    torch.testing.assert_close(tr.gather(ps,idx,chosen),features[chosen])
+
+
+def test_routing_identity_on_agreement_and_out_of_view_fallback():
+    p = torch.rand(4,18).softmax(-1)
+    x = p[:,None,:].repeat(1,4,1)
+    x[0,:3] = 0
+    x[1,1:3] = 0
+    for method in ['static', 'blind', 'semantic']:
+        model = tr.Transport(method)
+        with torch.no_grad():
+            model.routes.normal_()
+        torch.testing.assert_close(model(x,3),p)
+        x2 = torch.rand(16,4,18).softmax(-1)
+        loss = tr.objective(model(x2,1), torch.arange(16))
+        loss.backward()
+        assert model.routes.grad.abs().sum() > 0 and torch.isfinite(model.routes.grad).all()
+        if method == 'static':
+            torch.testing.assert_close(model(x2,1),model(x2[:,[0,2,1,3]],1))
+        if method == 'blind':
+            torch.testing.assert_close(model(x2,1),model(x2.flip(-1),1).flip(-1))
