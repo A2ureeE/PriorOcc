@@ -87,6 +87,7 @@ GROUND_STUDENTS = tuple('Real_v115_' + tag for tag in ground_ray.MODES)
 RESPONSE_STUDENTS = tuple('Real_v117_' + tag for tag in teacher_response.MODES)
 COLUMN_STUDENTS = tuple('Real_v125_' + tag for tag in column_semantics.MODES)
 MEMBER_STUDENTS = tuple('Real_v127_' + tag for tag in teacher_members.MODES)
+MEMBER_STUDENTS += tuple('Real_v138_' + tag for tag in teacher_members.GROUPED)
 VISUAL_STUDENTS = tuple('Real_v128_' + tag for tag in visual_transport.MODES)
 BEAM_STUDENTS = tuple('Real_v135_' + tag for tag in beam_transport.MODES)
 FOREGROUND_STUDENTS = TRANSFER_STUDENTS + COLUMN_STUDENTS

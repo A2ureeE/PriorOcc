@@ -33,6 +33,12 @@ EXPERIMENTS = {
     'v135':dict(
         cases={k:('v135_'+k,()) for k in ('joint','depth','equal','reverse')},
         refs=('v96_both','v109_both'),seeds=(0,1)),
+    'v138':dict(
+        cases={k:('v138_'+k,()) for k in ('stop','row','ordinary','tied')},
+        refs=('v109_both','v96_both','v127/soft','v127/wrong'),seeds=(0,1)),
+    'v115':dict(
+        cases={k:('v115_'+k,()) for k in ('group','transport','rotated','label','simple')},
+        refs=('v96_both','v109_both','v112_plain'),seeds=(0,1)),
 }
 
 
