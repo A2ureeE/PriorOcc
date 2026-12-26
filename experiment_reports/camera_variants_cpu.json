@@ -1,0 +1,369 @@
+{
+  "torch": "1.10.0+cu111",
+  "device": "cpu",
+  "threads": 1,
+  "seed": 0,
+  "split": 5,
+  "variants": [
+    {
+      "config": "projects/configs/priorocc/priorocc-camera-v96.py",
+      "variant": "Real_v96_both",
+      "samples": 4096,
+      "prior_usage": "none",
+      "training": {
+        "token": "356d81f38dd9473ba590f39e266f54e5",
+        "fields": [
+          "K",
+          "gaps",
+          "gt",
+          "image_valid",
+          "lidar_path",
+          "mask",
+          "prev2cur",
+          "rgb",
+          "s2e",
+          "token"
+        ],
+        "num_samples": 1,
+        "losses": {
+          "loss_occ": 6.250894546508789,
+          "loss_depth": 4.419860363006592,
+          "loss_pair": 0.13862945139408112,
+          "loss_pvg": 0.797749400138855,
+          "loss_visible": 0.809548556804657,
+          "loss_ray": 0.16511334478855133,
+          "loss_temporal": 6.7982354164123535,
+          "loss": 19.38003158569336
+        },
+        "rgb_reads": 12,
+        "current_png_reads": 0,
+        "previous_png_reads": 0,
+        "nonzero_grad_tensors": {
+          "encoder": 165,
+          "spatial": 60,
+          "head": 6
+        },
+        "zero_grad_tensors": [
+          "spatial.lifter.scale_d",
+          "spatial.lifter.j_scale",
+          "spatial.lifter.u_head.weight",
+          "spatial.lifter.u_head.bias",
+          "spatial.net.k_proj_g.weight",
+          "spatial.net.k_proj_g.bias",
+          "spatial.net.k_mlp_g.0.weight",
+          "spatial.net.k_mlp_g.0.bias",
+          "spatial.net.k_proj_s.weight",
+          "spatial.net.k_proj_s.bias",
+          "spatial.net.k_mlp_s.0.weight",
+          "spatial.net.k_mlp_s.0.bias"
+        ],
+        "missing_grad_tensors": []
+      },
+      "inference": {
+        "rgb_views": 18,
+        "history_lengths": [
+          0,
+          2
+        ],
+        "test_fields": [
+          "K",
+          "gaps",
+          "image_valid",
+          "prev2cur",
+          "rgb",
+          "s2e",
+          "token"
+        ],
+        "rejected_test_fields": [
+          "gt",
+          "mask",
+          "subcell_target",
+          "lidar_path",
+          "future_poses",
+          "seg_input"
+        ],
+        "xyz": [
+          200,
+          200,
+          16
+        ],
+        "horizons_sec": [
+          0,
+          0.5,
+          1,
+          1.5,
+          2
+        ],
+        "target_reads_blocked": true,
+        "future_sensor_metadata_removed": true,
+        "outputs": [
+          {
+            "token": "3e8750f331d7499e9b5123e9eb70f2e2",
+            "visible_voxels": [
+              31365,
+              37198,
+              41512,
+              45403,
+              48821
+            ],
+            "eligible_for_4d_metric": false
+          },
+          {
+            "token": "e9a1c915c0d641d0b0a3019112a1ee90",
+            "visible_voxels": [
+              9749,
+              9911,
+              9943,
+              9924,
+              9874
+            ],
+            "eligible_for_4d_metric": true
+          }
+        ],
+        "png_reads": 0,
+        "sha256": "9b9153951f35b4779a0c6e197e59ea9246f4ef16f916569967bde098e1482706"
+      }
+    },
+    {
+      "config": "projects/configs/priorocc/priorocc-camera-v103.py",
+      "variant": "Real_v103_correct",
+      "samples": 4096,
+      "prior_usage": "supervise",
+      "training": {
+        "token": "356d81f38dd9473ba590f39e266f54e5",
+        "fields": [
+          "K",
+          "gaps",
+          "gt",
+          "image_valid",
+          "lidar_path",
+          "mask",
+          "prev2cur",
+          "rgb",
+          "s2e",
+          "seg_target",
+          "token"
+        ],
+        "num_samples": 1,
+        "losses": {
+          "loss_occ": 6.2479352951049805,
+          "loss_depth": 4.419860363006592,
+          "loss_pair": 0.13862945139408112,
+          "loss_pvg": 0.8000853657722473,
+          "loss_visible": 0.809548556804657,
+          "loss_ray": 0.16811111569404602,
+          "loss_teacher": 0.19254571199417114,
+          "loss_temporal": 6.799324035644531,
+          "loss": 19.576038360595703
+        },
+        "rgb_reads": 12,
+        "current_png_reads": 6,
+        "previous_png_reads": 0,
+        "nonzero_grad_tensors": {
+          "encoder": 165,
+          "spatial": 60,
+          "head": 6
+        },
+        "zero_grad_tensors": [
+          "spatial.lifter.scale_d",
+          "spatial.lifter.j_scale",
+          "spatial.lifter.u_head.weight",
+          "spatial.lifter.u_head.bias",
+          "spatial.net.k_proj_g.weight",
+          "spatial.net.k_proj_g.bias",
+          "spatial.net.k_mlp_g.0.weight",
+          "spatial.net.k_mlp_g.0.bias",
+          "spatial.net.k_proj_s.weight",
+          "spatial.net.k_proj_s.bias",
+          "spatial.net.k_mlp_s.0.weight",
+          "spatial.net.k_mlp_s.0.bias"
+        ],
+        "missing_grad_tensors": []
+      },
+      "inference": {
+        "rgb_views": 18,
+        "history_lengths": [
+          0,
+          2
+        ],
+        "test_fields": [
+          "K",
+          "gaps",
+          "image_valid",
+          "prev2cur",
+          "rgb",
+          "s2e",
+          "token"
+        ],
+        "rejected_test_fields": [
+          "gt",
+          "mask",
+          "subcell_target",
+          "lidar_path",
+          "future_poses",
+          "seg_input"
+        ],
+        "xyz": [
+          200,
+          200,
+          16
+        ],
+        "horizons_sec": [
+          0,
+          0.5,
+          1,
+          1.5,
+          2
+        ],
+        "target_reads_blocked": true,
+        "future_sensor_metadata_removed": true,
+        "outputs": [
+          {
+            "token": "3e8750f331d7499e9b5123e9eb70f2e2",
+            "visible_voxels": [
+              31365,
+              37198,
+              41512,
+              45403,
+              48821
+            ],
+            "eligible_for_4d_metric": false
+          },
+          {
+            "token": "e9a1c915c0d641d0b0a3019112a1ee90",
+            "visible_voxels": [
+              9749,
+              9911,
+              9943,
+              9924,
+              9874
+            ],
+            "eligible_for_4d_metric": true
+          }
+        ],
+        "png_reads": 0,
+        "sha256": "0cdfbb28cbdf5286bc707d953115d1d1cde05cdac51f65075652c453aea258d0"
+      }
+    },
+    {
+      "config": "projects/configs/priorocc/priorocc-camera-v105.py",
+      "variant": "Real_v105_paired",
+      "samples": 4096,
+      "prior_usage": "none",
+      "training": {
+        "token": "356d81f38dd9473ba590f39e266f54e5",
+        "fields": [
+          "K",
+          "gaps",
+          "gt",
+          "image_valid",
+          "lidar_path",
+          "mask",
+          "prev2cur",
+          "rgb",
+          "s2e",
+          "token"
+        ],
+        "num_samples": 1,
+        "losses": {
+          "loss_occ": 6.250894546508789,
+          "loss_depth": 4.673406600952148,
+          "loss_pair": 0.13862945139408112,
+          "loss_pvg": 0.797749400138855,
+          "loss_visible": 0.809548556804657,
+          "loss_ray": 0.16511334478855133,
+          "loss_temporal": 6.7982354164123535,
+          "loss": 19.633577346801758
+        },
+        "rgb_reads": 12,
+        "current_png_reads": 0,
+        "previous_png_reads": 0,
+        "nonzero_grad_tensors": {
+          "encoder": 165,
+          "spatial": 60,
+          "head": 6
+        },
+        "zero_grad_tensors": [
+          "spatial.lifter.scale_d",
+          "spatial.lifter.j_scale",
+          "spatial.lifter.u_head.weight",
+          "spatial.lifter.u_head.bias",
+          "spatial.net.k_proj_g.weight",
+          "spatial.net.k_proj_g.bias",
+          "spatial.net.k_mlp_g.0.weight",
+          "spatial.net.k_mlp_g.0.bias",
+          "spatial.net.k_proj_s.weight",
+          "spatial.net.k_proj_s.bias",
+          "spatial.net.k_mlp_s.0.weight",
+          "spatial.net.k_mlp_s.0.bias"
+        ],
+        "missing_grad_tensors": []
+      },
+      "inference": {
+        "rgb_views": 18,
+        "history_lengths": [
+          0,
+          2
+        ],
+        "test_fields": [
+          "K",
+          "gaps",
+          "image_valid",
+          "prev2cur",
+          "rgb",
+          "s2e",
+          "token"
+        ],
+        "rejected_test_fields": [
+          "gt",
+          "mask",
+          "subcell_target",
+          "lidar_path",
+          "future_poses",
+          "seg_input"
+        ],
+        "xyz": [
+          200,
+          200,
+          16
+        ],
+        "horizons_sec": [
+          0,
+          0.5,
+          1,
+          1.5,
+          2
+        ],
+        "target_reads_blocked": true,
+        "future_sensor_metadata_removed": true,
+        "outputs": [
+          {
+            "token": "3e8750f331d7499e9b5123e9eb70f2e2",
+            "visible_voxels": [
+              31365,
+              37198,
+              41512,
+              45403,
+              48821
+            ],
+            "eligible_for_4d_metric": false
+          },
+          {
+            "token": "e9a1c915c0d641d0b0a3019112a1ee90",
+            "visible_voxels": [
+              9749,
+              9911,
+              9943,
+              9924,
+              9874
+            ],
+            "eligible_for_4d_metric": true
+          }
+        ],
+        "png_reads": 0,
+        "sha256": "9b9153951f35b4779a0c6e197e59ea9246f4ef16f916569967bde098e1482706"
+      }
+    }
+  ],
+  "note": "One training window and two inference anchors per config. No optimizer or GPU. Untrained output hashes identify these smoke runs only. No mIoU or speed estimate."
+}

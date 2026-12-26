@@ -1,6 +1,12 @@
 # PriorOcc4D-next 研究交接与 nuScenes 上机验证清单
 
-## 2026-12-26 最新交接 · v10.1 复核及 v9 教师对照
+## 2026-12-26 最新交接 · v10.4 已审计，v9 教师与 v10.5 两条线
+
+从 [架构交互图](priorocc_architecture.html) 切换主参照 v9.6、v10.1、v10.3、v10.5。[v10.4 结果](priorocc_v104_handoff.md)不支持直接移动落点。真实 MMCV 批数据进入同一计算核心，RTX 5060 上 4 段并行与优化器恢复已短测，最高 allocated 4357 MiB。注册检测器的 [v9.6、v10.3 和 v10.5 接口](../experiment_reports/camera_variants_cpu.json)在 flash 通过每组一条真实训练窗反向和两条冷热测试，只有 v10.3 在训练读取 6 张当前先验图，历史和推理均不读。正式 GPU runner 尚未整合。
+
+21:28:46 已启动 [v10.3](priorocc_v103_plan.md) 的四组两种子队列，先看 work_dirs/v103_run.log、experiment_reports/v103_curve.csv 和真实进程。v101 和 v104_checks 已结束。单卡队列结束后接 [v10.5 首表面联合监督](priorocc_v105_plan.md)。v10.5 已有独立深度覆盖审计，行人优先解决类别混淆，20 米外要评估深度筛选损失。先查 work_dirs/v105_run.log 再运行，避免重复。不要把局部命中、CPU 接入或 B4 短测当作正式训练许可。
+
+## 2026-12-26 v10.1 复核及 v9 教师对照
 
 先读 [v10.1 结果和正式接口](priorocc_v101_handoff.md)、[v10.2 运动反例](priorocc_motion_v102_probe.md) 与 [v10.3 收敛实验](priorocc_v103_plan.md)。v10.1 的 assign 当前 / 未来为 14.196 / 12.105，未超过纯 RGB 参照 v96_both 的 14.287 / 12.241。距离配对的未来增量 92.4% 来自一个场景的锥桶。保留历史，继续检验投影落点和类别与距离分配。另一条线在原 v9.0 权重结构上检验三种教师梯度。先看 work_dirs/v101_run.log 和 work_dirs/v103_run.log 的末尾及真实 GPU 进程，单卡顺序运行。检查接口用的配置尚不能作为付费训练建议。
 
