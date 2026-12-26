@@ -1,0 +1,123 @@
+"""Re-score both tasks from per-frame counts, refusing mismatched evaluation data."""
+import argparse
+import csv
+import gzip
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.eval.forecast_priorocc_mini import bench, metrics
+
+
+def score_folder(root, reference):
+    records = {}
+    with (root/'metrics.csv').open() as f:
+        for r in csv.DictReader(f):
+            if r['scene'] in ('all','full_3d'):
+                k = int(2*float(r['seconds'])) if r['scene']=='all' else -1
+                key = int(r['seed']), r['method'], k
+                if key in records:
+                    raise ValueError('Duplicate summary')
+                records[key] = r
+    names = {r['model'] for r in records.values()}
+    name, = names
+    full = [s for s,n in bench.MINI_SIZES.items() for _ in range(n)]
+    tr, va = bench.scene_split(full,5)
+    ids = set(va)
+    for seed in (0,1):
+        meta = json.loads((root/f'{name}_{seed}.json').read_text())
+        if (meta['fold']!=5 or meta['train_scenes']!=sorted({full[i] for i in tr}) or
+                meta['seed']!=seed or meta['model']!=name or meta['train_anchors']!=206):
+            raise ValueError('Training split mismatch')
+        if any(meta['sha256']!=r['checkpoint_sha256'] for key,r in records.items() if key[0]==seed):
+            raise ValueError('Base model changed')
+    maps = {}
+    with gzip.open(root/'counts.csv.gz','rt') as f:
+        rows = csv.reader(f)
+        if next(rows)[6:] != [f'gt{i}_pred{j}' for i in range(18) for j in range(18)]:
+            raise ValueError('Wrong matrix order')
+        for row in rows:
+            seed, scene, anchor, target, method, step = row[:6]
+            a, t, k = int(anchor),int(target),int(step)
+            if (a not in ids or t not in ids or t!=a+k or full[a]!=scene or full[t]!=scene
+                    or not 0<=k<=4 or k and (a-2 not in ids or full[a-2]!=scene)):
+                raise ValueError(f'Invalid sequence {row[:6]}')
+            cm = np.array(row[6:],dtype=np.int64).reshape(18,18)
+            if cm.min()<0 or not np.array_equal(reference.setdefault(t,cm.sum(1)), cm.sum(1)):
+                raise ValueError('Inconsistent visible GT')
+            frames = maps.setdefault((int(seed),method,k), {})
+            if a in frames:
+                raise ValueError('Duplicate prediction')
+            frames[a] = cm
+    if set(records) != set(maps).union({(s,m,-1) for s,m,k in maps}):
+        raise ValueError('Reported and archived methods differ')
+    methods = sorted({key[1] for key in maps})
+    expected = {a for a in va if a-2 in ids and a+4 in ids and full[a-2]==full[a]==full[a+4]}
+    if len(expected)!=138:
+        raise ValueError('Check temporal eligibility')
+    for method in methods:
+        for seed in (0,1):
+            for k in range(5):
+                if set(maps[seed,method,k])!=(expected if k else ids):
+                    raise ValueError(f'Incomplete protocol {root} {seed} {method} step {k}')
+            def score(k, scene):
+                subset = ids if k==-1 else expected
+                cm = sum(v for i,v in maps[seed,method,max(k,0)].items()
+                         if i in subset and scene in ('all',full[i]))
+                stats = metrics(cm)
+                if scene=='all':
+                    record = records[seed,method,k]
+                    assert int(record['anchors'])==len(subset)
+                    for key in ('miou17','geo','ped','dynamic8','car','truck','road'):
+                        np.testing.assert_allclose(stats[key],float(record[key]),rtol=0,atol=1e-8)
+                return stats
+            for scene in ('all',*bench.FULL_VAL_MINI):
+                now = score(-1,scene)
+                seq = [score(k,scene) for k in range(5)]
+                data = dict(run=root.name, model=name, method=method, seed=seed, scene=scene,
+                            miou3d=now['miou17'], anchors3d=seq[0]['miou17'],
+                            **{f'f{k}':seq[k]['miou17'] for k in range(1,5)})
+                for key in ('miou17','geo','dynamic8','ped','car','truck','road'):
+                    if key != 'miou17':
+                        data[key+'_3d'] = now[key]
+                    data['miou4d' if key=='miou17' else key+'_4d'] = np.mean([v[key] for v in seq[1:]])
+                yield data
+
+
+def write(path, rows):
+    with path.open('x',newline='') as f:
+        w = csv.DictWriter(f,fieldnames=list(rows[0]),lineterminator='\n')
+        w.writeheader()
+        w.writerows(rows)
+
+
+def run(roots,out):
+    reference = {}
+    rows = [r for root in roots for r in score_folder(root,reference)]
+    pairs = {}
+    for r in rows:
+        if r['scene']=='all':
+            pairs.setdefault((r['run'],r['method']),[]).append(r)
+    means = []
+    for key, pair in pairs.items():
+        if sorted(r['seed'] for r in pair)!=[0,1]:
+            raise ValueError('Need exactly two seeds')
+        x = {k:v for k,v in pair[0].items() if k in ('run','model','method')}
+        for k in list(pair[0])[5:]:
+            x[k] = np.mean([r[k] for r in pair])
+        means.append(x)
+        print(*key,*(round(x[k],3) for k in ('miou3d','miou4d','f4','ped_3d','dynamic8_4d')))
+    out.mkdir(parents=True,exist_ok=False)
+    write(out/'scene_seed.csv',rows)
+    write(out/'paired.csv',means)
+
+
+if __name__=='__main__':
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('roots',type=Path,nargs='+')
+    ap.add_argument('--out',type=Path,required=True)
+    args = ap.parse_args()
+    run(args.roots,args.out)
