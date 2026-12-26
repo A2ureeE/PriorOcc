@@ -61,3 +61,24 @@ def test_order_counterbalanced_and_throughput_uses_mean_interval():
             for mode in bench.MODES for i,x in enumerate([999.,10.,20.,30.])]
     for result in bench.summary(rows).values():
         assert result['fps']==50 and result['latency']['median_ms']==100
+
+
+def test_stream_entry_uses_only_current_calibration_and_the_past_gap(monkeypatch):
+    import types
+    stream = bench.live.stream
+    poses = torch.eye(4).expand(6,4,4)
+    k = torch.eye(3).expand(6,3,3)
+    data = torch.zeros(6,256,704,3,dtype=torch.uint8)
+    seen = []
+    def push(images,pts,delta,**kw):
+        seen.append((images,pts,delta,kw))
+        return 'labels'
+    obj = types.SimpleNamespace(model=types.SimpleNamespace(requires_prior=False),push=push)
+    monkeypatch.setattr(stream,'normalized',lambda x,d:x)
+    monkeypatch.setattr(stream.tr.bench,'make_frustum_ego',lambda s,k,d:(s,k))
+    assert stream.Stream.push_pixels(obj,data,poses,k,'past',elapsed=.49)=='labels'
+    assert seen[0][0] is data and seen[0][1][0] is poses and seen[0][1][1] is k
+    assert seen[0][2]=='past' and seen[0][3]['elapsed']==.49
+    obj.model.requires_prior=True
+    with pytest.raises(ValueError):
+        stream.Stream.push_pixels(obj,data,poses,k)

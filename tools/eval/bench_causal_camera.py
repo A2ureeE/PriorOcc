@@ -56,11 +56,9 @@ def evaluate_clip(mode,model,reader,pool,clip,records,times,pack):
     for j,i in enumerate(clip):
         start,images = next(frames)
         cpu.append(images)
-        rgb = live.stream.normalized(images,'cuda')
-        pts = live.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
         delta = pack['prev2cur'][i].numpy() if j else None
         dt = times[i]-times[i-1] if j else None
-        out = model.push(rgb,pts,delta,None,elapsed=dt)
+        out = model.push_pixels(images,pack['s2e'][i],pack['K'][i],delta,elapsed=dt)
         torch.cuda.synchronize()
         now = time.perf_counter()
         if out.shape!=(5,200,200,16) or out.dtype!=torch.uint8:
@@ -69,7 +67,7 @@ def evaluate_clip(mode,model,reader,pool,clip,records,times,pack):
         timing.append(dict(frame=i,measured=j>=2,mode=mode,latency_ms=1000*(now-start),
                            interval_ms=1000*(now-last)))
         last = now
-        del rgb,pts,out
+        del out
     high = torch.cuda.max_memory_allocated()/2**20
     digest = hashlib.sha256()
     for data in cpu:
@@ -108,8 +106,9 @@ def run(args):
     model = live.stream.Stream(live.seg.source.CKPT_PATH,args.checkpoint,args.routes,'fixed_flux')
     live.check_mode(meta['model'],'rgb',model.model.requires_prior)
     groups = io.clips(records,args.count)
-    digests = {m:hashlib.sha256() for m in MODES}
-    diffs = {m:np.zeros(5,np.int64) for m in MODES}
+    labels = MODES+('repeat',) if args.repeat_reference else MODES
+    digests = {m:hashlib.sha256() for m in labels}
+    diffs = {m:np.zeros(5,np.int64) for m in labels}
     alloc = dict.fromkeys(MODES,0.)
     frames, orders = [], []
     with io.fast.CameraReader() as reader,ThreadPoolExecutor(max_workers=6) as pool:
@@ -121,6 +120,10 @@ def run(args):
                     mode,model,reader,pool,clip,records,times,pack)
                 frames.extend(rows)
                 alloc[mode] = max(alloc[mode],peak)
+            if args.repeat_reference:
+                # The original path, again. Keep this out of the timed comparison.
+                _,_,inputs['repeat'],arms['repeat'] = evaluate_clip(
+                    'reference',model,reader,pool,clip,records,times,pack)
             if len(set(inputs.values()))!=1:
                 raise ValueError(f'Changed input pixels on clip {g}')
             for mode,outputs in arms.items():
@@ -149,4 +152,6 @@ if __name__=='__main__':
     cli.add_argument('--routes',type=Path,required=True)
     cli.add_argument('--out',type=Path,required=True)
     cli.add_argument('--count',type=int,default=6)
+    cli.add_argument('--repeat-reference',action='store_true',
+                     help='Also quantify repeated-inference differences with unchanged preprocessing')
     run(cli.parse_args())

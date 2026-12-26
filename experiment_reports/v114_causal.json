@@ -1,0 +1,1134 @@
+{
+  "model": "Real_v109_both",
+  "seed": 0,
+  "checkpoint_sha256": "f1ba349bd4d4dae25b097751ff3aab30bb496f0f841fa83c3eb6da93c2aa4d61",
+  "routes_sha256": "6f9d5d21f11b579509fdf48e90aa8e3e5128d327fd4454018df2bdcb6160e0a4",
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "protocol": "Compare six-camera JPEG ingestion under one frozen, causal RGB model.\n\nEvery result uses only the current frame and stream state. The overlap mode\nsubmits a CPU decode for the next queued set of files while processing the\ncurrent image. Its inter-output time is throughput, not single-frame latency.\nVerification tensors are kept identically on the GPU up to the clip boundary.",
+  "train_clips": 6,
+  "frames": 48,
+  "warmups_per_clip": 2,
+  "measured_per_clip": 6,
+  "order": [
+    [
+      "reference",
+      "direct",
+      "overlap"
+    ],
+    [
+      "reference",
+      "overlap",
+      "direct"
+    ],
+    [
+      "direct",
+      "reference",
+      "overlap"
+    ],
+    [
+      "direct",
+      "overlap",
+      "reference"
+    ],
+    [
+      "overlap",
+      "reference",
+      "direct"
+    ],
+    [
+      "overlap",
+      "direct",
+      "reference"
+    ]
+  ],
+  "changed_rgb_values": 0,
+  "checked_voxels_per_mode": 153600000,
+  "differences_per_horizon": {
+    "reference": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "direct": [
+      1,
+      2,
+      1,
+      1,
+      0
+    ],
+    "overlap": [
+      1,
+      1,
+      2,
+      1,
+      0
+    ]
+  },
+  "labels_sha256": {
+    "reference": "4178bc9baeeede81ce7e6ae16d335b3c0e4d97a946572b5d317270928c3d6462",
+    "direct": "5ddc78a597e2edb0b2f2ffc2bbc02bb99cd8a3338a931fa13f7993d050bbfec4",
+    "overlap": "8828b59417a9ca911dbf5178d30e3a835f36f5ba194c50b29ef89ed9cd29db5b"
+  },
+  "peak_mib_including_verification": {
+    "reference": 322.99462890625,
+    "direct": 322.99462890625,
+    "overlap": 322.99462890625
+  },
+  "stats": {
+    "reference": {
+      "n": 36,
+      "latency": {
+        "median_ms": 64.09911499997634,
+        "p90_ms": 69.65294700006552,
+        "mean_ms": 63.13830525000854
+      },
+      "interval": {
+        "median_ms": 64.11263050000571,
+        "p90_ms": 69.66998400002922,
+        "mean_ms": 63.1532243333355
+      },
+      "fps": 15.834504264133809
+    },
+    "direct": {
+      "n": 36,
+      "latency": {
+        "median_ms": 47.379266500001904,
+        "p90_ms": 52.53897199997937,
+        "mean_ms": 47.73227755554722
+      },
+      "interval": {
+        "median_ms": 47.4008019999701,
+        "p90_ms": 52.55115500000329,
+        "mean_ms": 47.746557833335146
+      },
+      "fps": 20.943918166637584
+    },
+    "overlap": {
+      "n": 36,
+      "latency": {
+        "median_ms": 65.14563900003623,
+        "p90_ms": 68.99410299996589,
+        "mean_ms": 64.98829677778733
+      },
+      "interval": {
+        "median_ms": 32.127449500023886,
+        "p90_ms": 34.73596399999224,
+        "mean_ms": 32.2443501388913
+      },
+      "fps": 31.01318512212336
+    }
+  },
+  "raw": [
+    {
+      "frame": 0,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 1093.1962529999737,
+      "interval_ms": 1093.1980459999977
+    },
+    {
+      "frame": 1,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 68.87943499998528,
+      "interval_ms": 68.89686800002437
+    },
+    {
+      "frame": 2,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 62.508858000001055,
+      "interval_ms": 62.517745000036484
+    },
+    {
+      "frame": 3,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 54.08498099995995,
+      "interval_ms": 54.10202299992761
+    },
+    {
+      "frame": 4,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 58.668952999937574,
+      "interval_ms": 58.68941200003519
+    },
+    {
+      "frame": 5,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 60.132715999998254,
+      "interval_ms": 60.1421640000126
+    },
+    {
+      "frame": 6,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 63.81850000002487,
+      "interval_ms": 63.82860899998377
+    },
+    {
+      "frame": 7,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 65.11016199999631,
+      "interval_ms": 65.12537100002191
+    },
+    {
+      "frame": 0,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 65.89475499993114,
+      "interval_ms": 65.89745999997376
+    },
+    {
+      "frame": 1,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 47.132551999993666,
+      "interval_ms": 47.14521599998989
+    },
+    {
+      "frame": 2,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 44.74213799994686,
+      "interval_ms": 44.756255000038436
+    },
+    {
+      "frame": 3,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 45.40861700002097,
+      "interval_ms": 45.43571800002155
+    },
+    {
+      "frame": 4,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 42.93840699995144,
+      "interval_ms": 42.95760299999074
+    },
+    {
+      "frame": 5,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 44.69527100002324,
+      "interval_ms": 44.70808500002477
+    },
+    {
+      "frame": 6,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 44.346954000047845,
+      "interval_ms": 44.35544000000391
+    },
+    {
+      "frame": 7,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 44.66855399994074,
+      "interval_ms": 44.67829299994719
+    },
+    {
+      "frame": 0,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 44.22793800006275,
+      "interval_ms": 44.23004200009473
+    },
+    {
+      "frame": 1,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 59.86960299992461,
+      "interval_ms": 31.57937999992555
+    },
+    {
+      "frame": 2,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 69.62995399999272,
+      "interval_ms": 38.25944000004711
+    },
+    {
+      "frame": 3,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 72.71317599997928,
+      "interval_ms": 34.639367999943715
+    },
+    {
+      "frame": 4,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 67.84557500009214,
+      "interval_ms": 33.43209500008015
+    },
+    {
+      "frame": 5,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 65.12354100004814,
+      "interval_ms": 31.977076999964993
+    },
+    {
+      "frame": 6,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 61.50009800001044,
+      "interval_ms": 29.792993000000934
+    },
+    {
+      "frame": 7,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 58.899343999996745,
+      "interval_ms": 29.323523000016394
+    },
+    {
+      "frame": 120,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 55.701569999996536,
+      "interval_ms": 55.70407499999419
+    },
+    {
+      "frame": 121,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 55.978051000010964,
+      "interval_ms": 55.986967999956505
+    },
+    {
+      "frame": 122,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 54.99917400004506,
+      "interval_ms": 55.00843100003294
+    },
+    {
+      "frame": 123,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 53.76291300001412,
+      "interval_ms": 53.77204000001257
+    },
+    {
+      "frame": 124,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 53.7308990000156,
+      "interval_ms": 53.74013699997704
+    },
+    {
+      "frame": 125,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 53.367919000038455,
+      "interval_ms": 53.37682599997606
+    },
+    {
+      "frame": 126,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 54.76052100004836,
+      "interval_ms": 54.771842000036486
+    },
+    {
+      "frame": 127,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 57.120626000028096,
+      "interval_ms": 57.133660999966196
+    },
+    {
+      "frame": 120,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 45.62316600004124,
+      "interval_ms": 45.62535000002299
+    },
+    {
+      "frame": 121,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 59.88683099997161,
+      "interval_ms": 30.423738999957095
+    },
+    {
+      "frame": 122,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 66.21924099999887,
+      "interval_ms": 35.962419000043155
+    },
+    {
+      "frame": 123,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 67.39436500004103,
+      "interval_ms": 31.614912999998523
+    },
+    {
+      "frame": 124,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 63.31781400001546,
+      "interval_ms": 31.904041999951005
+    },
+    {
+      "frame": 125,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 61.7946810000376,
+      "interval_ms": 30.112019000057444
+    },
+    {
+      "frame": 126,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 62.15438499998527,
+      "interval_ms": 32.25490899990291
+    },
+    {
+      "frame": 127,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 58.59020299999429,
+      "interval_ms": 26.539331000094535
+    },
+    {
+      "frame": 120,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 43.21821700000328,
+      "interval_ms": 43.22046100003263
+    },
+    {
+      "frame": 121,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 44.188645000076576,
+      "interval_ms": 44.20077800000399
+    },
+    {
+      "frame": 122,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 44.38482800003385,
+      "interval_ms": 44.39828299996407
+    },
+    {
+      "frame": 123,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 42.648288000009416,
+      "interval_ms": 42.661463000058575
+    },
+    {
+      "frame": 124,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 41.39181899995492,
+      "interval_ms": 41.4068169999382
+    },
+    {
+      "frame": 125,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 45.2261279999675,
+      "interval_ms": 45.241175999990446
+    },
+    {
+      "frame": 126,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 44.30224099996849,
+      "interval_ms": 44.31174900003043
+    },
+    {
+      "frame": 127,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 43.42980199999147,
+      "interval_ms": 43.438327999979265
+    },
+    {
+      "frame": 161,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 44.94440899998153,
+      "interval_ms": 44.94730399994751
+    },
+    {
+      "frame": 162,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 48.46344199995656,
+      "interval_ms": 48.478339999974196
+    },
+    {
+      "frame": 163,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 47.647935000100006,
+      "interval_ms": 47.66442600009668
+    },
+    {
+      "frame": 164,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 48.60678400007146,
+      "interval_ms": 48.62671099999716
+    },
+    {
+      "frame": 165,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 46.087415999977566,
+      "interval_ms": 46.10507899997174
+    },
+    {
+      "frame": 166,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 47.123837000071944,
+      "interval_ms": 47.14347399999497
+    },
+    {
+      "frame": 167,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 49.89313599992329,
+      "interval_ms": 49.9099579999438
+    },
+    {
+      "frame": 168,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 58.34030000005441,
+      "interval_ms": 58.37142900008985
+    },
+    {
+      "frame": 161,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 58.71945900003084,
+      "interval_ms": 58.72262499997305
+    },
+    {
+      "frame": 162,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 61.172083999963434,
+      "interval_ms": 61.18134199994074
+    },
+    {
+      "frame": 163,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 64.12582400002975,
+      "interval_ms": 64.13775700002589
+    },
+    {
+      "frame": 164,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 59.915357000022595,
+      "interval_ms": 59.92592699999477
+    },
+    {
+      "frame": 165,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 58.13958999999613,
+      "interval_ms": 58.16540900002565
+    },
+    {
+      "frame": 166,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 58.51959300002818,
+      "interval_ms": 58.53020300003209
+    },
+    {
+      "frame": 167,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 62.90944599993509,
+      "interval_ms": 62.92754999992667
+    },
+    {
+      "frame": 168,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 73.80938599999354,
+      "interval_ms": 73.84248900007151
+    },
+    {
+      "frame": 161,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 51.46027099999628,
+      "interval_ms": 51.463506999994024
+    },
+    {
+      "frame": 162,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 73.50664000000506,
+      "interval_ms": 40.78794700001254
+    },
+    {
+      "frame": 163,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 72.39200800006529,
+      "interval_ms": 31.850068000039755
+    },
+    {
+      "frame": 164,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 63.731707999977516,
+      "interval_ms": 32.16616999998223
+    },
+    {
+      "frame": 165,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 64.27195200001279,
+      "interval_ms": 32.35526499997832
+    },
+    {
+      "frame": 166,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 64.24325400007547,
+      "interval_ms": 32.08872900006554
+    },
+    {
+      "frame": 167,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 65.8641230000967,
+      "interval_ms": 33.9639009999928
+    },
+    {
+      "frame": 168,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 61.94967800001905,
+      "interval_ms": 28.193800999929408
+    },
+    {
+      "frame": 283,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 45.0054899999941,
+      "interval_ms": 45.00749300007101
+    },
+    {
+      "frame": 284,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 48.13384600004156,
+      "interval_ms": 48.1507590000092
+    },
+    {
+      "frame": 285,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 51.20942299993203,
+      "interval_ms": 51.21898099991995
+    },
+    {
+      "frame": 286,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 53.14356600001702,
+      "interval_ms": 53.15405600003942
+    },
+    {
+      "frame": 287,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 52.55832599993937,
+      "interval_ms": 52.571931999978005
+    },
+    {
+      "frame": 288,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 52.31235999997352,
+      "interval_ms": 52.32203900004606
+    },
+    {
+      "frame": 289,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 53.86422699996274,
+      "interval_ms": 53.88068799993562
+    },
+    {
+      "frame": 290,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 52.51961800001936,
+      "interval_ms": 52.53037800002858
+    },
+    {
+      "frame": 283,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 55.140173000040704,
+      "interval_ms": 55.14319799999612
+    },
+    {
+      "frame": 284,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 67.88278599992736,
+      "interval_ms": 30.884737999940626
+    },
+    {
+      "frame": 285,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 68.61083499995857,
+      "interval_ms": 37.94606400003886
+    },
+    {
+      "frame": 286,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 69.08154699999614,
+      "interval_ms": 31.349368999940452
+    },
+    {
+      "frame": 287,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 62.717881000025955,
+      "interval_ms": 31.58154600009766
+    },
+    {
+      "frame": 288,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 64.62873800001034,
+      "interval_ms": 33.27106699998694
+    },
+    {
+      "frame": 289,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 61.73694599999635,
+      "interval_ms": 28.68391199990583
+    },
+    {
+      "frame": 290,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 57.01787800001057,
+      "interval_ms": 28.57133600002726
+    },
+    {
+      "frame": 283,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 63.104006999992635,
+      "interval_ms": 63.10645200005638
+    },
+    {
+      "frame": 284,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 61.48725999992166,
+      "interval_ms": 61.49713899992548
+    },
+    {
+      "frame": 285,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 64.07240599992292,
+      "interval_ms": 64.08750399998553
+    },
+    {
+      "frame": 286,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 66.20021399999132,
+      "interval_ms": 66.21775700000399
+    },
+    {
+      "frame": 287,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 61.951608000072156,
+      "interval_ms": 61.96712800010573
+    },
+    {
+      "frame": 288,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 68.91831200005072,
+      "interval_ms": 68.93412199997329
+    },
+    {
+      "frame": 289,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 71.1151290000771,
+      "interval_ms": 71.13036800001282
+    },
+    {
+      "frame": 290,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 67.08439599992744,
+      "interval_ms": 67.1033719999059
+    },
+    {
+      "frame": 324,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 50.716182999963166,
+      "interval_ms": 50.71927799997411
+    },
+    {
+      "frame": 325,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 62.66212600007748,
+      "interval_ms": 33.13758600006622
+    },
+    {
+      "frame": 326,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 67.5972129999991,
+      "interval_ms": 34.707658000002084
+    },
+    {
+      "frame": 327,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 68.84162300002572,
+      "interval_ms": 34.472692000008465
+    },
+    {
+      "frame": 328,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 68.90665899993564,
+      "interval_ms": 34.697485999913624
+    },
+    {
+      "frame": 329,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 66.25495699995554,
+      "interval_ms": 31.793859000003977
+    },
+    {
+      "frame": 330,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 61.470522000036,
+      "interval_ms": 29.91095800007315
+    },
+    {
+      "frame": 331,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 58.795613000029334,
+      "interval_ms": 29.06044799999563
+    },
+    {
+      "frame": 324,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 60.30502099997648,
+      "interval_ms": 60.307505999958266
+    },
+    {
+      "frame": 325,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 64.04286199995113,
+      "interval_ms": 64.05411299999741
+    },
+    {
+      "frame": 326,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 64.51428699995176,
+      "interval_ms": 64.52351500001896
+    },
+    {
+      "frame": 327,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 65.59372900005656,
+      "interval_ms": 65.60475000003407
+    },
+    {
+      "frame": 328,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 64.3589730000258,
+      "interval_ms": 64.37170699996386
+    },
+    {
+      "frame": 329,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 64.63778099998763,
+      "interval_ms": 64.64767900001789
+    },
+    {
+      "frame": 330,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 63.8660480000226,
+      "interval_ms": 63.88888100002532
+    },
+    {
+      "frame": 331,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 66.51661500006867,
+      "interval_ms": 66.54551899998751
+    },
+    {
+      "frame": 324,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 44.14281800006847,
+      "interval_ms": 44.14565299998685
+    },
+    {
+      "frame": 325,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 47.405303000005006,
+      "interval_ms": 47.41560299999037
+    },
+    {
+      "frame": 326,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 48.78798899994763,
+      "interval_ms": 48.80041199999141
+    },
+    {
+      "frame": 327,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 46.263444000032905,
+      "interval_ms": 46.27717000005305
+    },
+    {
+      "frame": 328,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 46.386848999986796,
+      "interval_ms": 46.39744899998277
+    },
+    {
+      "frame": 329,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 48.47606599992105,
+      "interval_ms": 48.48432199992203
+    },
+    {
+      "frame": 330,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 49.94338299991341,
+      "interval_ms": 49.95808000001034
+    },
+    {
+      "frame": 331,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 51.09680999999,
+      "interval_ms": 51.109745000076146
+    },
+    {
+      "frame": 364,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 50.34336699998221,
+      "interval_ms": 50.34652299991649
+    },
+    {
+      "frame": 365,
+      "measured": false,
+      "mode": "overlap",
+      "latency_ms": 63.323874999923646,
+      "interval_ms": 32.616769000014756
+    },
+    {
+      "frame": 366,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 65.6147450000617,
+      "interval_ms": 33.17109400006757
+    },
+    {
+      "frame": 367,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 66.18446899994979,
+      "interval_ms": 33.21720099995673
+    },
+    {
+      "frame": 368,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 67.7821030000132,
+      "interval_ms": 34.76426999998239
+    },
+    {
+      "frame": 369,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 66.7732409999644,
+      "interval_ms": 32.19579500000691
+    },
+    {
+      "frame": 370,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 65.16773700002432,
+      "interval_ms": 33.14653300003556
+    },
+    {
+      "frame": 371,
+      "measured": true,
+      "mode": "overlap",
+      "latency_ms": 64.7608769999124,
+      "interval_ms": 31.82525399995484
+    },
+    {
+      "frame": 364,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 51.57959500002107,
+      "interval_ms": 51.58237000000554
+    },
+    {
+      "frame": 365,
+      "measured": false,
+      "mode": "direct",
+      "latency_ms": 48.88618799998312,
+      "interval_ms": 48.896147000050405
+    },
+    {
+      "frame": 366,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 49.408175000053234,
+      "interval_ms": 49.418243999980405
+    },
+    {
+      "frame": 367,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 47.673911999936536,
+      "interval_ms": 47.68489299999601
+    },
+    {
+      "frame": 368,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 48.45505800005867,
+      "interval_ms": 48.47104800001034
+    },
+    {
+      "frame": 369,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 47.634695999931864,
+      "interval_ms": 47.65812999994523
+    },
+    {
+      "frame": 370,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 46.840631000009125,
+      "interval_ms": 46.85218300005545
+    },
+    {
+      "frame": 371,
+      "measured": true,
+      "mode": "direct",
+      "latency_ms": 45.90500400001929,
+      "interval_ms": 45.91604500001267
+    },
+    {
+      "frame": 364,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 65.8678490000284,
+      "interval_ms": 65.87020299991764
+    },
+    {
+      "frame": 365,
+      "measured": false,
+      "mode": "reference",
+      "latency_ms": 67.72341500004586,
+      "interval_ms": 67.73237200002313
+    },
+    {
+      "frame": 366,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 69.9500310000758,
+      "interval_ms": 69.967494000025
+    },
+    {
+      "frame": 367,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 69.35586300005525,
+      "interval_ms": 69.37247400003344
+    },
+    {
+      "frame": 368,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 68.34301200001391,
+      "interval_ms": 68.35607699997581
+    },
+    {
+      "frame": 369,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 73.24088299992582,
+      "interval_ms": 73.25638299994353
+    },
+    {
+      "frame": 370,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 68.49391399998694,
+      "interval_ms": 68.51228900006845
+    },
+    {
+      "frame": 371,
+      "measured": true,
+      "mode": "reference",
+      "latency_ms": 65.28036999998221,
+      "interval_ms": 65.29146099990157
+    }
+  ]
+}

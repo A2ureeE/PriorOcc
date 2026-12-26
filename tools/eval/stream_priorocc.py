@@ -69,6 +69,24 @@ class Stream:
         self.previous = None
 
     @torch.inference_mode()
+    def push_pixels(self, views, s2e, intrinsics, delta=None, *, elapsed=None):
+        """Causal RGB-only entry for CameraReader output and resized intrinsics.
+
+        Views are in sensor order, calibrated into this reference ego frame.
+        Use delta=None to start a scene. Otherwise delta maps the previous
+        ego coordinates into this one, elapsed is the *past* gap in seconds.
+        """
+        if self.model.requires_prior:
+            raise ValueError('Use the explicit prior input for external-prior checkpoints')
+        if views.shape!=(6,256,704,3) or views.dtype!=torch.uint8:
+            raise ValueError('Expected six 256x704 RGB byte images')
+        if s2e.shape!=(6,4,4) or intrinsics.shape!=(6,3,3):
+            raise ValueError('Expected six calibrated poses and resized intrinsics')
+        rgb_views = normalized(views,'cuda')
+        points = tr.bench.make_frustum_ego(s2e,intrinsics,'cuda')
+        return self.push(rgb_views,points,delta,elapsed=elapsed,calibration=(s2e,intrinsics))
+
+    @torch.inference_mode()
     def push(self, images, frustum, delta, prior=None, *, elapsed=None, calibration=None):
         """elapsed is the measured duration in seconds of the *past* increment."""
         if self.model.requires_prior != (prior is not None):
