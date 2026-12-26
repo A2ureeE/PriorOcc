@@ -3,6 +3,8 @@
 Compares actual RGB training with and without offline semantic targets. The
 current image path has gradients, the previous image path is stop-gradient.
 Two past pose increments span three keyframes. No future RGB or pose input.
+Optional PNG histograms and offsets are cached inputs. Their transfer and
+mapping are timed, but no online segmentation or PNG generation is included.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -26,6 +28,86 @@ from tools.eval import check_priorocc_v7_images as images
 
 bench = fp.tr.bench
 MODES = ('offline_3d', 'offline_4d', 'surface_4d', 'pillar_4d', 'fixed_4d')
+WINDOW_STUDENTS = bench.SURFACE_STUDENTS + bench.PNG_STUDENTS
+
+
+def semantic_protocol(variant):
+    if variant not in WINDOW_STUDENTS + ('Real_v8_pair',):
+        raise ValueError('Unsupported window student')
+    external = variant in bench.PRIOR_INPUTS
+    layout = variant in bench.LAYOUT_STUDENTS
+    target = 'legacy_png' if variant == 'Real_v8_pair' else 'visible_surface'
+    return dict(model_input='rgb_cached_png_layout' if layout else 'rgb_cached_png' if external else 'rgb',
+                prior_channels=51 if layout else 17 if external else 0,
+                classification_target='mapped_png' if variant in bench.PNG_TARGETS else target,
+                joint_target=target, online_segmentation=False,
+                prior_augmentation='current_per_anchor_history_clean' if external else 'none')
+
+
+def prepare_cache(pack, variant):
+    """Drop frozen RGB features and every unused source of segmentation."""
+    policy = semantic_protocol(variant)
+    pack.pop('feats', None)
+    if policy['prior_channels'] != 51:
+        pack.pop('layout', None)
+    if not policy['prior_channels'] and policy['classification_target'] == 'visible_surface':
+        pack.pop('segs', None)
+        return
+    shape = (len(pack['scenes']), 6, 17, bench.FH, bench.FW)
+    if 'segs' not in pack or tuple(pack['segs'].shape) != shape:
+        raise ValueError('Expected matching six-view PNG histograms, e.g. mini_aligned.pt')
+    if policy['prior_channels'] == 51:
+        if 'layout' not in pack or tuple(pack['layout'].shape) != (*shape[:2], *shape[3:], 2, 17):
+            raise ValueError('Expected matching class offsets from v98_inputs.json')
+
+
+def semantic_batch(net, pack, batch, offset, device):
+    """Return input, clean auxiliary PNG target (if used), augmentation and transfer bytes.
+
+    Flatten only batch and view axes. For a 51-channel input each corruption
+    moves the histogram and both sets of first moments together. A local RNG
+    keeps this single-pass benchmark invariant to batch grouping and restart.
+    """
+    if offset not in (-1, 0):
+        raise ValueError('Only current and previous frames are available')
+    current = offset == 0
+    target = current and net.variant in bench.PNG_TARGETS + ('Real_v8_pair',)
+    if not (net.requires_prior or target):
+        return None, None, (), 0
+    ids = [int(i) + offset for i in batch]
+    if min(ids) < 0 or any(pack['scenes'][i] != pack['scenes'][j] for i, j in zip(batch, ids)):
+        raise ValueError('Previous prior crosses a scene boundary')
+    fields = ('segs', 'layout') if net.variant in bench.LAYOUT_STUDENTS else ('segs',)
+    selected = {k: pack[k][ids].flatten(0, 1) for k in fields}
+    if net.variant == 'Real_v8_pair':
+        # Preserve the unfiltered historical offline supervision and transfer.
+        q = selected['segs'].float().to(device)
+        return None, q, (), q.numel() * q.element_size()
+    size = sum(v.numel() * v.element_size() for v in selected.values())
+    clean = bench.external_input(net, selected, slice(None), device)
+    classification = clean[:, :17].clone() if target else None
+    if not net.requires_prior:
+        return None, classification, (), size
+    if not current:
+        return clean, None, ('clean',) * len(ids), size
+    priors, kinds = [], []
+    for i, q in zip(ids, clean.chunk(len(ids))):
+        augmented, kind = bench._augment_prior_train(
+            q.reshape(-1, 17, *q.shape[2:]), np.random.default_rng([97, i]))
+        priors.append(augmented.reshape_as(q))
+        kinds.append(kind)
+    return torch.cat(priors), classification, tuple(kinds), size
+
+
+def training_targets(variant, classification, pts, gt, mask):
+    """PNG classification never replaces surface support on v9.7/v9.8."""
+    if (classification is not None) != (variant in bench.PNG_TARGETS + ('Real_v8_pair',)):
+        raise ValueError('Inconsistent PNG classification supervision')
+    if variant == 'Real_v8_pair':
+        pairs = bench.surface.surface_pairs(pts, gt, mask, bench.GRID_CFG)
+        return classification, classification, pairs
+    q, pairs = bench.surface.surface_targets(pts, gt, mask, bench.GRID_CFG)
+    return q, q if classification is None else classification, pairs
 
 
 def selected_votes(current, previous, maps, selected):
@@ -121,17 +203,20 @@ def step(args, batch, data, modules, pending=None):
 
     torch.cuda.synchronize()
     start = time.perf_counter()
+    history_bytes = history_views = 0
     if head is not None:
         prev, prev_pts = frame(-1)
+        prev_prior, _, _, history_bytes = semantic_batch(net, pack, batch, -1, 'cuda')
+        history_views = len(prev)
         indices, targets = samples(batch, labels, masks, args.samples)
         table = paths(batch, pack, times)
     rgb, pts = frame(0)
+    prior, classification, augmentations, current_bytes = semantic_batch(net, pack, batch, 0, 'cuda')
+    if len(rgb) != 6 * size or (head is not None and history_views != 6 * size):
+        raise ValueError('Expected a true batch of six-view observations per time step')
     gt = torch.stack([labels[i] for i in batch]).cuda()
     mask = torch.stack([masks[i] for i in batch]).cuda()
     lidar = pack['lidar_d'][batch].flatten(0,1).cuda()
-    offline = args.mode.startswith('offline')
-    if offline:
-        q = pack['segs'][batch].flatten(0,1).float().cuda()
     torch.cuda.synchronize()
     loaded = time.perf_counter()
     if head is not None:
@@ -139,17 +224,14 @@ def step(args, batch, data, modules, pending=None):
         with torch.no_grad():
             with torch.autocast('cuda',dtype=torch.bfloat16):
                 feat = encoder(prev)
-            history = net.forward_frame(feat, None, prev_pts, batch_size=size)[0].half()
-        del prev, prev_pts, feat
+            history = net.forward_frame(feat, prev_prior, prev_pts, batch_size=size)[0].half()
+        del prev, prev_pts, prev_prior, feat
     net.train()
     with torch.autocast('cuda',dtype=torch.bfloat16):
         feat = (checkpoint(encoder.encode, rgb, use_reentrant=False) if args.recompute
                 else encoder.encode(rgb))
-    y, dp, aux, _ = net.forward_frame(feat, None, pts, return_aux=True, batch_size=size)
-    if offline:
-        pairs = bench.surface.surface_pairs(pts, gt, mask, bench.GRID_CFG)
-    else:
-        q, pairs = bench.surface.surface_targets(pts, gt, mask, bench.GRID_CFG)
+    y, dp, aux, _ = net.forward_frame(feat, prior, pts, return_aux=True, batch_size=size)
+    q, classification, pairs = training_targets(net.variant, classification, pts, gt, mask)
     occupied, classes = y[mask].float(), gt[mask].long()
     joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
     loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
@@ -158,7 +240,7 @@ def step(args, batch, data, modules, pending=None):
     loss = loss + .2*joint + .5*bench._depth_loss(dp,lidar)
     loss = loss + .2*bench.surface.pair_loss(aux['joint'],pairs,bench.D_BINS,bench.FH*bench.FW)
     loss = loss + net.net.compute_pvg_loss(aux['p_vg_log'],gt,mask,weight=.25)
-    loss = loss + net.lifter.vis_2d_ce_loss(aux['s_vis_log'],q,weight=.25)
+    loss = loss + net.lifter.vis_2d_ce_loss(aux['s_vis_log'],classification,weight=.25)
     loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(
         aux['s_vis_log'],y,dp,pts,bench.GRID_CFG,weight=.15)
     future = loss.new_zeros(())
@@ -186,7 +268,9 @@ def step(args, batch, data, modules, pending=None):
             (head is None or float(temporal_grad)>0) and
             (not hasattr(head,'update') or float(update_grad)>0)):
         raise RuntimeError('Invalid loss or gradients')
-    return dict(anchors=' '.join(map(str,batch)), data_ms=(loaded-start)*1000,
+    return dict(anchors=' '.join(map(str,batch)), batch_windows=size, rgb_views=len(rgb)+history_views,
+                current_semantic_bytes=current_bytes, history_semantic_bytes=history_bytes,
+                prior_augmentations=' '.join(augmentations), data_ms=(loaded-start)*1000,
                 train_ms=(end-loaded)*1000, total_ms=(end-start)*1000, loss=float(loss.detach()),
                 temporal_0_to_4=float(future.detach()), norm=float(norm), stem_grad=float(stem),
                 future_grad=float(temporal_grad), update_grad=float(update_grad),
@@ -225,6 +309,9 @@ def check_resume(args, data, modules, next_batch):
     relative = (sum(d.square().sum().item() for d in diff) /
                 sum(r.square().sum().item() for r in ref))**.5
     result = dict(checkpoint_bytes=saved,save_s=save_s,load_s=load_s,anchors=next_batch,
+                  variant=net.variant, **semantic_protocol(net.variant),
+                  prior_augmentations=direct['prior_augmentations'],
+                  replay_augmentations=replay['prior_augmentations'],
                   direct_loss=direct['loss'],replay_loss=replay['loss'],
                   relative_l2=relative,max_abs=max(d.abs().max().item() for d in diff),
                   step_range=sorted(set(int(v['step'].item()) for v in opt.state.values())))
@@ -232,6 +319,7 @@ def check_resume(args, data, modules, next_batch):
         json.dump(result,f,indent=2,allow_nan=False)
         f.write('\n')
     if (result['step_range'] != [(args.warmup+args.windows)//args.batch+1] or
+            result['prior_augmentations'] != result['replay_augmentations'] or
             abs(direct['loss']-replay['loss'])>1e-3 or relative>1e-5):
         raise ValueError('Inspect numerical divergence after recovery')
 
@@ -248,14 +336,9 @@ def prepare(args):
     records = images.source.build_index()
     if [r['gt_path'] for r in records]!=pack['gt_paths'] or len(anchors)!=206:
         raise ValueError('Wrong cache or train split')
-    # Release all cached activations. A surface run also has no access to
-    # offline 2D labels after reading the shared calibration cache.
+    variant = 'Real_v8_pair' if args.mode.startswith('offline') else args.student
     has_offline_cache = 'segs' in pack
-    pack.pop('feats',None)
-    if args.mode in ('surface_4d','pillar_4d','fixed_4d'):
-        pack.pop('segs',None)
-    elif not has_offline_cache:
-        raise ValueError('Offline supervision requires precomputed semantic targets')
+    prepare_cache(pack, variant)
     permutation = np.random.default_rng(112).permutation(anchors)
     if len(permutation)<args.warmup+args.windows:
         raise ValueError('Too many requested windows')
@@ -263,7 +346,6 @@ def prepare(args):
     # Keep running statistics fixed during history and checkpoint recomputation.
     # All affine parameters and convolution weights remain trainable.
     encoder = images.source.FrozenFlashOccBackbone(args.backbone).cuda().eval()
-    variant = 'Real_v8_pair' if args.mode.startswith('offline') else args.student
     net = bench.RealV7BenchModel(variant,encoder.depth_w,encoder.depth_b).cuda()
     if args.mode=='pillar_4d':
         head = fp.PathHead('dual')
@@ -313,7 +395,12 @@ def run(args):
         writer.writerows(rows)
     active = [r for r in rows if not r['warmup']]
     stats = dict(mode=args.mode,variant=variant,batch=args.batch,windows=args.windows,warmup=args.warmup,
-                 has_offline_cache=has_offline_cache,
+                 has_offline_cache=has_offline_cache, **semantic_protocol(variant),
+                 optimizer_steps_measured=len(active), gradient_accumulation=1,
+                 windows_per_optimizer_step=active[0]['batch_windows'],
+                 rgb_views_per_optimizer_step=active[0]['rgb_views'],
+                 semantic_h2d_bytes_per_step=active[0]['current_semantic_bytes']+active[0]['history_semantic_bytes'],
+                 temporal_queries_per_step=args.batch*5*args.samples if head else 0,
                  prefetch_workers=args.prefetch,loop_windows_s=args.windows/wall_s,
                  samples_per_step=args.samples if head else 0,fold=5,recompute=args.recompute,
                  cache=str(args.cache),gpu=torch.cuda.get_device_name(),torch=str(torch.__version__),
@@ -337,7 +424,7 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--batch',type=int,choices=(1,2,4),required=True)
     parser.add_argument('--mode',choices=MODES,required=True)
-    parser.add_argument('--student',choices=bench.SURFACE_STUDENTS,default='Real_v86_surface')
+    parser.add_argument('--student',choices=WINDOW_STUDENTS,default='Real_v86_surface')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--backbone',type=Path,default=images.source.CKPT_PATH)
     parser.add_argument('--cache',type=Path,default=Path('work_dirs/mini_aligned.pt'))

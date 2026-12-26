@@ -66,10 +66,10 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:
 <aside>
 <div><h2>如何读这张图</h2><p>橙色是各版本都保留的前置语义。紫色表示接入外部分割。灰色虚线表示此版本不使用外部标签。绿色表示共享的三维处理与时序读出。</p>
 <p>训练时，三维可见表面还提供类别与距离的配对监督。外部 PNG 只存离散标签，聚合后是各类别占图像格的比例，不能还原分割网络原始置信度。</p></div>
-<div><h2>现在能确定什么</h2><p>v9.0 把语义提前送进共享空间网络，两项 mIoU 均提高，几何 IoU 有损失。历史有助于未来预测，仍容易在运动物体原先的位置留下残影。自车运动外推不能替代物体轨迹预测。</p>
+<div><h2>现在能确定什么</h2><p>外部分割参与空间构建有助于分类，收益集中在近处。只用它教分类头会损失整体精度。历史有助于未来预测，仍容易在运动物体原先的位置留下残影。</p>
 <p>已测精度来自冻结图像特征后分阶段训练。单优化器联合训练已做资源短测，尚未得到同协议的正式训练精度。</p></div>
 </aside>
-<footer>来源　<a href="../experiment_reports/v93_four/paired.csv">四种子结果</a>　<a href="priorocc_v93_handoff.md">历史与几何</a>　<a href="../tools/eval/eval_real_nuscenes_v7.py">空间模型</a>　<a href="../tools/eval/forecast_paths.py">时序读出</a></footer>
+<footer>来源　<a href="../experiment_reports/v97_joint/paired.csv">同协议两种子结果</a>　<a href="priorocc_v97_handoff.md">距离、几何与延时</a>　<a href="../tools/eval/eval_real_nuscenes_v7.py">空间模型</a>　<a href="../tools/eval/forecast_paths.py">时序读出</a></footer>
 </main>
 <script>
 const buttons=[...document.querySelectorAll('button')],get=id=>document.getElementById(id);
@@ -78,6 +78,12 @@ const descriptions=[
 '只替换二维分类头的训练标签。推理保留内部分类头，不需要读取分割图，也不增加分割网络的计算。',
 '外部类别分布参与训练和推理时的射线分配。分类头仍由三维可见表面监督，外部分割不直接修改深度边缘分布。',
 '同时用外部图监督分类头、修正射线类别分布。推理需要同步分割结果，计时须考虑从图像生成分割图的成本。'];
+const scores=[
+ [14.198,13.170,12.334,11.672,11.194,12.092,53.092,52.316,16.124,10.446],
+ [13.791,12.948,12.142,11.444,11.033,11.892,53.160,52.418,15.940,10.756],
+ [14.844,13.742,12.764,12.032,11.497,12.509,52.714,51.937,17.315,11.161],
+ [14.825,13.698,12.790,12.067,11.526,12.520,52.386,51.469,15.814,10.312]
+];
 function draw(i){
  const train=i===1||i===3, live=i>=2;
  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
@@ -87,9 +93,10 @@ function draw(i){
  get('teach').textContent='训练时监督二维分类头　←　'+(train?'外部分割图汇总的类别比例':'可见的首个三维表面标签');
  get('anchor').textContent=live?'内部分类 + 外部分割':'内部分类结果';
  get('adapt').textContent=live?'二者越一致，外部信息权重越大。缺失时回退到内部预测。':'由当前图像预测，保留多类别信息';
- get('results').innerHTML=['当前 3D','+0.5 秒','+1 秒','+1.5 秒','+2 秒','未来均值'].map((t,j)=>'<div>'+t+'<strong>'+(i?'—':['14.167','13.133','12.308','11.630','11.190','12.065'][j])+'</strong></div>').join('');
- get('legend').textContent=i?'本图展示实验设计，未在此填入其他版本的分数。v9.7 对照使用相同的空间参数量。':'nuScenes mini 开发集，四种子均值，固定 17 类 mIoU（%）。当前 162 帧，未来每步 138 个锚点。不能据此估计完整数据集成绩。';
+ const s=scores[i].map(v=>v.toFixed(3));
+ get('results').innerHTML=['当前 3D','+0.5 秒','+1 秒','+1.5 秒','+2 秒','未来均值'].map((t,j)=>'<div>'+t+'<strong>'+s[j]+'</strong></div>').join('');
+ get('legend').textContent='几何 IoU 当前 / 未来 '+s[6]+' / '+s[7]+'，行人 IoU '+s[8]+' / '+s[9]+'。nuScenes mini 开发集，同种子 0、1 均值，固定 17 类 mIoU（%）。当前 162 帧，未来每步 138 个锚点。外部图使用预生成 PNG。';
 }
-buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(0);
+buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(2);
 </script>
 </html>
