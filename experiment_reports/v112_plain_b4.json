@@ -1,0 +1,122 @@
+{
+  "torch": "2.7.0+cu128",
+  "device": "NVIDIA GeForce RTX 5060",
+  "input_sha256": "f112d3bb87930aefca5659c1dabc61940387b76446e755cbe59c2bec089b09d5",
+  "model": "Real_v112_plain",
+  "checkpoint_bytes": 301003265,
+  "train": [
+    {
+      "inputs": [
+        "0fa505e5dd804d3b9f9f076d23b28d6d",
+        "d68668cb98fe4be5a00f58b5ac8a0a7d",
+        "26f99f91a8e14038bd52aee4d00df394",
+        "0915646e387b484785ae2b847ffdee2f"
+      ],
+      "samples": 4,
+      "views": 48,
+      "losses": {
+        "loss_occ": 6.860006332397461,
+        "loss_depth": 4.54007625579834,
+        "loss_pair": 0.13862945139408112,
+        "loss_pvg": 0.8179455399513245,
+        "loss_visible": 0.8181528449058533,
+        "loss_ray": 0.18729212880134583,
+        "loss_temporal": 7.646510601043701,
+        "loss": 21.00861358642578
+      },
+      "gradient_norm": 11.597518920898438,
+      "gradients": [
+        4.697105884552002,
+        1.755937099456787,
+        0.2979518175125122,
+        0.0,
+        0.007966598495841026,
+        0.007966598495841026
+      ],
+      "step_s": 2.801592696,
+      "allocated_mib": 3915.53173828125,
+      "reserved_mib": 4514.0
+    },
+    {
+      "inputs": [
+        "384e26fb47f94faea344766bb26f987a",
+        "919e3c4cec934168a3152077a9adcbea",
+        "9a0a16d628ae41d1ab25c9cdfc66d6a1",
+        "e3bcde4a06124931a097ef2a211aaaef"
+      ],
+      "samples": 4,
+      "views": 48,
+      "losses": {
+        "loss_occ": 6.616443157196045,
+        "loss_depth": 4.3035197257995605,
+        "loss_pair": 0.13862554728984833,
+        "loss_pvg": 0.8270711898803711,
+        "loss_visible": 0.8293768763542175,
+        "loss_ray": 0.18665030598640442,
+        "loss_temporal": 7.654029846191406,
+        "loss": 20.55571746826172
+      },
+      "gradient_norm": 12.68376350402832,
+      "gradients": [
+        6.917737007141113,
+        1.482927680015564,
+        0.30187004804611206,
+        0.00040431038360111415,
+        0.0034848053473979235,
+        0.003484810935333371
+      ],
+      "step_s": 0.5114683729999996,
+      "allocated_mib": 4113.609375,
+      "reserved_mib": 4536.0
+    },
+    {
+      "inputs": [
+        "384e26fb47f94faea344766bb26f987a",
+        "919e3c4cec934168a3152077a9adcbea",
+        "9a0a16d628ae41d1ab25c9cdfc66d6a1",
+        "e3bcde4a06124931a097ef2a211aaaef"
+      ],
+      "samples": 4,
+      "views": 48,
+      "losses": {
+        "loss_occ": 6.616445064544678,
+        "loss_depth": 4.3035197257995605,
+        "loss_pair": 0.13862554728984833,
+        "loss_pvg": 0.8270723223686218,
+        "loss_visible": 0.8293768763542175,
+        "loss_ray": 0.1866520345211029,
+        "loss_temporal": 7.654028415679932,
+        "loss": 20.55571937561035
+      },
+      "gradient_norm": 12.687204360961914,
+      "gradients": [
+        6.92074728012085,
+        1.4829574823379517,
+        0.3018729090690613,
+        0.0004043150111101568,
+        0.00348474713973701,
+        0.0034847522620111704
+      ],
+      "step_s": 0.5750086390000035,
+      "allocated_mib": 4311.38232421875,
+      "reserved_mib": 4704.0
+    }
+  ],
+  "relative_l2": 9.950471372146375e-07,
+  "optimizer_steps": [
+    2
+  ],
+  "inference": [
+    "3e8750f331d7499e9b5123e9eb70f2e2",
+    "e9a1c915c0d641d0b0a3019112a1ee90"
+  ],
+  "gradient_order": [
+    "encoder",
+    "prelift_class",
+    "joint_class_factor",
+    "joint_depth_factor",
+    "future_class",
+    "future_geometry"
+  ],
+  "scope": "Single-process replay of recorded MMCV batches. No I/O timing, runner or accuracy."
+}
