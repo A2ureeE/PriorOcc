@@ -15,7 +15,15 @@ def _read(probs, idx, c, valid):
 
 
 @triton.jit
-def _paths(old,now,maps,coeffs,base,labels,N:tl.constexpr,Z:tl.constexpr,
+def _release(free,old,rate,c):
+    f = c[None,:]==17
+    vacancy = tl.maximum(free-tl.sum(tl.where(f,old,0.),1),0.)
+    loss = tl.where(f,0.,old*rate[None,:]*vacancy[:,None])
+    return old+tl.where(f,tl.sum(loss,1)[:,None],-loss)
+
+
+@triton.jit
+def _paths(old,now,maps,coeffs,base,visibility,labels,N:tl.constexpr,Z:tl.constexpr,
            BLOCK:tl.constexpr,MODE:tl.constexpr,FIRST:tl.constexpr,FIXED:tl.constexpr):
     k = tl.program_id(1)
     v = tl.program_id(0)*BLOCK + tl.arange(0,BLOCK)
@@ -34,9 +42,18 @@ def _paths(old,now,maps,coeffs,base,labels,N:tl.constexpr,Z:tl.constexpr,
         ref = base+94*k
         ref_world = a*tl.load(ref)
         ref_local = u*tl.load(ref+2)
-    if not FIRST:
+    if not FIRST and MODE!=4:
         b = _read(old,j,c,valid)
         d = _read(old,v,c,valid)
+        if MODE==3 or MODE>=5:
+            if MODE==3:
+                af = tl.sum(tl.where(c[None,:]==17,a,0.),1)
+                uf = tl.sum(tl.where(c[None,:]==17,u,0.),1)
+            else:
+                af = tl.load(visibility+2*i+(MODE-5),(i>=0)&(v<N),0.)
+                uf = tl.load(visibility+2*v+(MODE-5),v<N,0.)
+            b = _release(af,b,tl.load(offset+4+c,c<18,0.),c)
+            d = _release(uf,d,tl.load(offset+22+c,c<18,0.),c)
         world += b*tl.load(offset+1)
         local += d*tl.load(offset+3)
         if FIXED:
@@ -74,24 +91,37 @@ def _paths(old,now,maps,coeffs,base,labels,N:tl.constexpr,Z:tl.constexpr,
 @torch.no_grad()
 def prepare(head):
     w = head.routes.softmax(1)
+    if head.mode=='current':
+        w = torch.stack([w[:,0],torch.zeros_like(w[:,0]),w[:,1],torch.zeros_like(w[:,1])],1)
     if w.shape[1]==3:
         w = torch.nn.functional.pad(w,(0,1))
     s = head.agreement.index_select(-1,head.groups).flatten(1)
+    if head.mode in ('release','cdf','pruned'):
+        s = s.sigmoid()
     direction = head.direction.index_select(-1,head.groups).flatten(1)
     table = torch.cat((w,s,head.bias.exp()[None,:].expand(5,-1),direction),1)
     if table.shape!=(5,94) or not torch.isfinite(table).all():
         raise ValueError('Invalid path coefficients')
     base = prepare(head.occupancy)[0] if hasattr(head,'occupancy') else None
-    return table.contiguous(), {'contrast':1,'flux':2,'unsigned':2}.get(head.mode,0), base
+    modes = {'contrast':1,'flux':2,'unsigned':2,'release':3,'current':4,'cdf':5,'pruned':6}
+    return table.contiguous(), modes.get(head.mode,0), base
 
 
 def predict(obs,delta,config,first=False):
-    previous,now = obs
+    previous,now = obs[:2]
     params,mode,base = config
     nx,ny,nz,c = now.shape
     if not now.is_cuda or c!=18 or any(x.shape!=now.shape or x.device!=now.device or
-            x.dtype!=torch.float16 or not x.is_contiguous() for x in obs):
+            x.dtype!=torch.float16 or not x.is_contiguous() for x in obs[:2]):
         raise ValueError('Expected contiguous CUDA FP16 probabilities in XYZC order')
+    visibility = None
+    if mode in (5,6):
+        if len(obs)!=3:
+            raise ValueError('Missing ray visibility')
+        visibility = obs[2]
+        if (visibility.shape!=(nx,ny,nz,2) or visibility.dtype!=torch.float32 or
+                visibility.device!=now.device or not visibility.is_contiguous()):
+            raise ValueError('Expected aligned XYZ ray visibility')
     for p in (params,base):
         if p is not None and (p.dtype!=torch.float32 or p.shape!=(5,94) or p.device!=now.device
                 or not p.is_contiguous()):
@@ -103,5 +133,5 @@ def predict(obs,delta,config,first=False):
         delta,forecast = unpack(delta)
         maps = index_maps([np.eye(4),delta],nx,ny,now.device,forecast)
         labels = torch.empty((5,nx,ny,nz),dtype=torch.uint8,device=now.device)
-        _paths[(triton.cdiv(n,64),5)](previous,now,maps,params,base,labels,n,nz,64,mode,first,base is not None)
+        _paths[(triton.cdiv(n,64),5)](previous,now,maps,params,base,visibility,labels,n,nz,64,mode,first,base is not None)
         return labels

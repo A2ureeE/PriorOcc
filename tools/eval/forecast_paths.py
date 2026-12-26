@@ -23,7 +23,8 @@ from tools.eval import forecast_semantic_transport as tr
 from tools.eval import ego_motion
 
 DEFAULT_METHODS = ('chain','dual','contrast')
-METHODS = DEFAULT_METHODS + ('unsigned','flux')
+VISIBILITY_METHODS = ('cdf','pruned')
+METHODS = DEFAULT_METHODS + ('unsigned','flux','current','release') + VISIBILITY_METHODS
 FIXED = ('fixed_unsigned','fixed_flux')
 SUPPORTED = ('Real_v73_conditional','Real_v82_order') + tr.bench.STUDENT_VARIANTS
 
@@ -62,7 +63,7 @@ def indices(delta, k, nx, ny, device):
 
 
 def query(obs, table, selected=None):
-    previous, now = obs
+    previous, now = obs[:2]
     nz, c = now.shape[2:]
     v = selected if selected is not None else torch.arange(now.numel()//c, device=now.device)
     z = v % nz
@@ -73,8 +74,26 @@ def query(obs, table, selected=None):
 
     # A,B world-aligned pair. C,D ego-relative pair. E,F are the alternative
     # historical samples at the origins of the respective hypotheses.
-    return torch.stack([read(now,a),read(previous,b),now.reshape(-1,c)[v],
-                        previous.reshape(-1,c)[v],read(previous,a),read(previous,f)],1)
+    votes = [read(now,a),read(previous,b),now.reshape(-1,c)[v],
+             previous.reshape(-1,c)[v],read(previous,a),read(previous,f)]
+    if len(obs)==3:
+        # One unnormalized auxiliary row. Both visibility controls use
+        # identical projected sites and identical training samples.
+        free = obs[2].reshape(-1,2)
+        wa = free[a.clamp_min(0)*nz+z]*(a>=0)[:,None]
+        votes.append(torch.nn.functional.pad(torch.cat((wa,free[v]),1),(0,c-4)).to(now.dtype))
+    return torch.stack(votes,1)
+
+
+def release_history(now, old, rate, free=None):
+    """Transfer stale class mass to free only on new positive free evidence.
+
+    An out-of-grid observation has zero mass. Neither an occlusion nor a
+    disagreement between occupied labels alone establishes a vacancy.
+    """
+    vacancy = ((now[:,17:] if free is None else free) - old[:,17:]).clamp_min(0.)
+    loss = old[:,:17]*rate[:17].sigmoid()*vacancy
+    return torch.cat((old[:,:17]-loss,old[:,17:]+loss.sum(1,keepdim=True)),1)
 
 
 class PathHead(nn.Module):
@@ -84,9 +103,9 @@ class PathHead(nn.Module):
             raise ValueError(mode)
         self.mode = mode
         self.register_buffer('groups',torch.tensor(tr.GROUPS))
-        self.routes = nn.Parameter(torch.zeros(5,3 if mode=='chain' else 4))
+        self.routes = nn.Parameter(torch.zeros(5,{'chain':3,'current':2}.get(mode,4)))
         self.bias = nn.Parameter(torch.zeros(18))
-        for key, learn in [('agreement',mode not in ('chain','dual')),('direction',mode=='flux')]:
+        for key, learn in [('agreement',mode not in ('chain','dual','current')),('direction',mode=='flux')]:
             values = torch.zeros(5,2,4)
             if learn:
                 self.register_parameter(key,nn.Parameter(values))
@@ -94,10 +113,24 @@ class PathHead(nn.Module):
                 self.register_buffer(key,values)
 
     def forward(self,x,k):
-        x = x.float()
+        aux = x[:,6,:4].float() if x.shape[1]==7 else None
+        x = x[:,:6].float()
         x = x/x.sum(-1,keepdim=True).clamp_min(1e-8)
         a,b,c,d,e,f = x.unbind(1)
         w = self.routes[k].softmax(0)
+        if self.mode=='current':
+            vote = (a*w[0]+c*w[1])*self.bias.exp()
+            return vote/vote.sum(1,keepdim=True).clamp_min(1e-10)
+        if self.mode=='release':
+            g,h = self.agreement[k].index_select(1,self.groups)
+            b,d = release_history(a,b,g),release_history(c,d,h)
+        if self.mode in VISIBILITY_METHODS:
+            if aux is None:
+                raise ValueError('Missing current ray visibility')
+            j = VISIBILITY_METHODS.index(self.mode)
+            g,h = self.agreement[k].index_select(1,self.groups)
+            b = release_history(a,b,g,aux[:,j:j+1])
+            d = release_history(c,d,h,aux[:,j+2:j+3])
         world = a*w[0]+b*w[1]
         local = c*w[2]
         if self.mode!='chain':
@@ -169,7 +202,7 @@ def compose_fixed(paths,base,semantic,out):
 
 
 @torch.no_grad()
-def observations(model,pack,ids,ego='inertia'):
+def observations(model,pack,ids,ego='inertia',need_visibility=False):
     state = old = None
     times = frame_times(pack) if ego!='inertia' else None
     start = 0
@@ -182,7 +215,7 @@ def observations(model,pack,ids,ego='inertia'):
         prior = None if model.student else pack['segs'][i].float().cuda()
         delta = pack['prev2cur'][i] if j > start else None
         pose = delta if state is not None else None
-        y, _, _, state = model.forward_frame(feat,prior,pts,state,pose)
+        y, dp, _, state = model.forward_frame(feat,prior,pts,state,pose)
         now = y[0].softmax(-1).half().contiguous()
         del y
         path = delta.numpy() if delta is not None else np.eye(4)
@@ -190,7 +223,12 @@ def observations(model,pack,ids,ego='inertia'):
             recent = ids[j-2:j+1]
             path = ego_motion.extrapolate(pack['prev2cur'][recent[1:]].numpy(),
                                           np.diff([times[v] for v in recent]),ego)
-        yield j, (old if old is not None else torch.zeros_like(now),now), path
+        obs = (old if old is not None else torch.zeros_like(now),now)
+        if need_visibility:
+            from tools.eval.history_visibility import visibility
+            obs += (visibility(dp,pack['s2e'][i],pack['K'][i],pts),)
+        del dp
+        yield j, obs, path
         old = now
 
 
@@ -255,6 +293,8 @@ def run(args):
         bench.verify_fold(path,5)
         if name not in SUPPORTED:
             raise ValueError('Requires at most one internal history frame')
+        if 'current' in args.methods and name not in bench.STUDENT_VARIANTS:
+            raise ValueError('Current image control requires a single-frame student')
         trained = json.loads((path.parent/'run.json').read_text())['args']
         if Path(trained['cache']).resolve() != args.cache.resolve():
             raise ValueError('Fit the routes with the same cache used for the base model')
@@ -263,7 +303,9 @@ def run(args):
         model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
         model.eval().cuda()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        samples = training_samples(observations(model,pack,train,args.ego),ta,train,labels,masks,args.samples,seed)
+        read_rays = bool(set(args.methods).intersection(VISIBILITY_METHODS))
+        stream = observations(model,pack,train,args.ego,read_rays)
+        samples = training_samples(stream,ta,train,labels,masks,args.samples,seed)
         heads = tr.fit(samples,seed,args.epochs,{m:PathHead(m) for m in args.methods})
         del samples
         meta = dict(model=name,seed=seed,fold=5,sha256=digest,train_scenes=sorted(set(training)),
@@ -300,7 +342,8 @@ def evaluate(args,pack,val,scenes,va,labels,masks):
             model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
             model.cuda().eval()
             heads = {m:PathHead.restore(m,d).eval().cuda() for m,d in meta['routes'].items()}
-            stream = observations(model,pack,val,meta.get('ego','inertia'))
+            read_rays = bool(set(heads).intersection(VISIBILITY_METHODS))
+            stream = observations(model,pack,val,meta.get('ego','inertia'),read_rays)
             cms = score(stream,heads,val,scenes,va,labels,masks,meta['seed'],raw)
             for (scene,method,k),cm in cms.items():
                 n = sum(scene in ('all',scenes[j]) for j in va)

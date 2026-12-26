@@ -23,7 +23,7 @@ from tools.eval import forecast_semantic_transport as tr
 from tools.eval import transport_kernel as fast
 from tools.eval.check_priorocc_v7_images import rgb, source, pixels, normalized
 from tools.eval.forecast_semantic_risk import Head
-from tools.eval.forecast_paths import PathHead, METHODS, FIXED, SUPPORTED, check_inputs, frame_times
+from tools.eval.forecast_paths import PathHead, METHODS, FIXED, SUPPORTED, check_inputs, frame_times, VISIBILITY_METHODS
 from tools.eval import path_kernel, ego_motion
 
 
@@ -39,6 +39,10 @@ class Stream:
         params = meta['routes'][method]
         self.risk = None
         self.paths = None
+        self.current_only = method=='current'
+        self.read_rays = method in VISIBILITY_METHODS
+        if self.current_only and not self.model.student:
+            raise ValueError('Current image control requires a single-frame student')
         self.ego = meta.get('ego','inertia')
         if method in METHODS+FIXED:
             if meta['model'] not in SUPPORTED:
@@ -64,7 +68,7 @@ class Stream:
         self.previous = None
 
     @torch.inference_mode()
-    def push(self, images, frustum, delta, prior=None, *, elapsed=None):
+    def push(self, images, frustum, delta, prior=None, *, elapsed=None, calibration=None):
         """elapsed is the measured duration in seconds of the *past* increment."""
         if self.model.student != (prior is None):
             raise ValueError('Prior input does not match checkpoint')
@@ -83,14 +87,20 @@ class Stream:
         with torch.autocast('cuda',dtype=torch.bfloat16):
             features = self.encoder(images)
         pose = torch.as_tensor(delta) if self.state is not None else None
-        y, _, _, self.state = self.model.forward_frame(features,prior,frustum,self.state,pose)
+        y, dp, _, self.state = self.model.forward_frame(features,prior,frustum,self.state,pose)
         full = y[0].softmax(-1).half().contiguous()
         del y
         self.length = min(3,self.length+1)
         if self.paths is not None:
             first = self.previous is None
             pair = (full if first else self.previous,full)
-            self.previous = full
+            if self.read_rays:
+                if calibration is None:
+                    raise ValueError('Need current camera matrices for ray visibility')
+                from tools.eval.history_visibility import visibility
+                pair += (visibility(dp,*calibration,frustum),)
+            del dp
+            self.previous = None if self.current_only else full
             motion = self.deltas[-1]
             if len(self.gaps)==2:
                 motion = ego_motion.extrapolate(self.deltas,self.gaps,self.ego)
@@ -150,7 +160,7 @@ def _measure(args,meta,pack,ids,labels,masks,scenes,anchors,records,times,frames
         torch.cuda.reset_peak_memory_stats()
         start = time.perf_counter_ns()
         elapsed = times[i]-times[ids[j-1]] if times is not None and delta is not None else None
-        y = model.push(images,points,delta,q,elapsed=elapsed)
+        y = model.push(images,points,delta,q,elapsed=elapsed,calibration=(pack['s2e'][i],pack['K'][i]))
         torch.cuda.synchronize()
         elapsed = (time.perf_counter_ns()-start)/1e6
         peak = torch.cuda.max_memory_allocated()/2**20

@@ -116,7 +116,12 @@ def test_fused_path_votes_are_consistent_with_reference():
             head.direction.normal_()
         for first in (True,False):
             frames = (torch.zeros_like(obs[0]),obs[1]) if first else obs
-            actual = fast.predict(obs,pose,fast.prepare(head),first=first)
+            inputs = obs
+            if mode in fp.VISIBILITY_METHODS:
+                vis = torch.rand(19,21,5,2,device='cuda').half().float()
+                inputs = (*obs,vis)
+                frames = (*frames,vis)
+            actual = fast.predict(inputs,pose,fast.prepare(head),first=first)
             if mode in fp.FIXED:
                 baseline = fast.predict(obs,pose,fast.prepare(head.occupancy),first=first)
                 assert torch.equal(actual==17,baseline==17)

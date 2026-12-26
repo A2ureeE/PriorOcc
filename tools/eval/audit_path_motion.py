@@ -146,7 +146,7 @@ class Strata:
 def replay(path,args,pack,ids):
     from tools.eval import transport_kernel as old_kernel
     from tools.eval import path_kernel
-    from tools.eval.forecast_paths import PathHead, observations, check_inputs
+    from tools.eval.forecast_paths import PathHead, observations, check_inputs, VISIBILITY_METHODS
     from tools.eval.forecast_semantic_risk import Head
     exp = json.loads((args.paths/(path.stem+'.json')).read_text())
     ref = json.loads((args.reference/(path.stem+'.json')).read_text()) if args.reference else None
@@ -161,7 +161,8 @@ def replay(path,args,pack,ids):
     heads = {name:path_kernel.prepare(PathHead.restore(name,data).eval().cuda())
              for name,data in exp['routes'].items()}
     if ref is None:
-        for j,obs,delta in observations(model,pack,ids,exp.get('ego','inertia')):
+        read_rays = bool(set(heads).intersection(VISIBILITY_METHODS))
+        for j,obs,delta in observations(model,pack,ids,exp.get('ego','inertia'),read_rays):
             first = not j or pack['scenes'][ids[j]]!=pack['scenes'][ids[j-1]]
             yield j, {m:path_kernel.predict(obs,delta,cfg,first).cpu().numpy()
                       for m,cfg in heads.items()}
