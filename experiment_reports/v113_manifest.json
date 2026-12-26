@@ -1,0 +1,112 @@
+{
+  "train_index": 0,
+  "views": 6,
+  "K_exact": true,
+  "s2e_exact": true,
+  "comparisons": [
+    {
+      "variant": "Real_v113_map",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "376fceb83106fd504ea0bd94d368ca28249bc7e1882fb0d46f5a74346d1e4408",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 327897,
+      "cached_occupied": 327897,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v113_map",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "33a8579947540225124fa8953e181a4149fa038ab315a815cf3050050f2ac5c8",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 335545,
+      "cached_occupied": 335545,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v113_mean",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "cbddaeb96a5c57d93ff966c22d4065d9460e7b00f8a824903d74009833f4a5a6",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 327544,
+      "cached_occupied": 327544,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v113_mean",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "e2a6bf43d68a67480824120092bb397eda041a6d8297da64e3ba53e6d1faf55d",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 336130,
+      "cached_occupied": 336130,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v113_other",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "9c944a04fbd6bd33db74824738060be0b4c65d540f455b7ec7c7d717f792780f",
+      "voxels": 640000,
+      "different": 1,
+      "free_occupied_flips": 1,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 332948,
+      "cached_occupied": 332947,
+      "agreement_percent": 99.99984375
+    },
+    {
+      "variant": "Real_v113_other",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "39bd7751f37aa1d56028205eab5092a2c0a3a25fb3fb6a806dc9f2fda1e0f54e",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 339132,
+      "cached_occupied": 339132,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v113_rank",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "7f5e38a123ad8021f9d7f9d78fe46e486a1bdf747526de1063f67ea651243368",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 325828,
+      "cached_occupied": 325828,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v113_rank",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "0a3651f797e3f17a8021b66a94c08beefb930092279cdd38e34cd1933668ab1e",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 336151,
+      "cached_occupied": 336151,
+      "agreement_percent": 100.0
+    }
+  ]
+}
