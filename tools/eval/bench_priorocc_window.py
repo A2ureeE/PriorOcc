@@ -25,7 +25,7 @@ from tools.eval import arrival_head as ah
 from tools.eval import check_priorocc_v7_images as images
 
 bench = fp.tr.bench
-MODES = ('offline_3d', 'offline_4d', 'surface_4d', 'pillar_4d')
+MODES = ('offline_3d', 'offline_4d', 'surface_4d', 'pillar_4d', 'fixed_4d')
 
 
 def selected_votes(current, previous, maps, selected):
@@ -70,8 +70,13 @@ def temporal_loss(head, votes, target, pillar=None):
     losses = []
     for k, x in enumerate(votes):
         # E/F are exclusive to contrast. Neither sampled head uses them.
-        pred = head(torch.cat([x, x[:,:2]],1), k,pillar=None if pillar is None else pillar[k])
+        paths = torch.cat([x, x[:,:2]],1)
+        pred = head(paths,k,pillar=None if pillar is None else pillar[k])
         losses.append(fp.tr.objective(pred, labels[k]))
+        if hasattr(head,'occupancy'):
+            # Train the same dual and flux readouts that fixed_flux combines
+            # at inference, sharing the decoded frames and selected votes.
+            losses.append(fp.tr.objective(head.occupancy(paths,k),labels[k]))
     return torch.stack(losses).mean()
 
 
@@ -229,7 +234,7 @@ def check_resume(args, data, modules, next_batch):
         raise ValueError('Inspect numerical divergence after recovery')
 
 
-def run(args):
+def prepare(args):
     if any(n%args.batch for n in [args.warmup,args.windows]) or min(args.warmup,args.windows,args.batch)<1:
         raise ValueError('Warmup and measured counts must be positive multiples of batch')
     torch.manual_seed(0)
@@ -245,13 +250,12 @@ def run(args):
     # offline 2D labels after reading the shared calibration cache.
     has_offline_cache = 'segs' in pack
     pack.pop('feats',None)
-    if args.mode in ('surface_4d','pillar_4d'):
+    if args.mode in ('surface_4d','pillar_4d','fixed_4d'):
         pack.pop('segs',None)
     elif not has_offline_cache:
         raise ValueError('Offline supervision requires precomputed semantic targets')
     permutation = np.random.default_rng(112).permutation(anchors)
-    order = permutation[:args.warmup+args.windows]
-    if len(order)!=args.warmup+args.windows:
+    if len(permutation)<args.warmup+args.windows:
         raise ValueError('Too many requested windows')
     data = pack,records,fp.frame_times(pack),labels,masks,bench.occupied_weights(labels,masks,train).cuda()
     # Keep running statistics fixed during history and checkpoint recomputation.
@@ -263,15 +267,26 @@ def run(args):
         head = fp.PathHead('dual')
         head.update = ah.Update('pillar_time')
         head.cuda()
+    elif args.mode=='fixed_4d':
+        head = fp.PathHead('flux')
+        head.occupancy = fp.PathHead('dual')
+        head.cuda()
     else:
         head = None if args.mode=='offline_3d' else fp.PathHead('flux').cuda()
     params = list(encoder.parameters())+list(net.parameters())+([] if head is None else list(head.parameters()))
     opt = torch.optim.AdamW(params,lr=1e-5,weight_decay=1e-4,fused=True)
     modules = encoder,net,head,opt,params
+    return data,modules,scenes,[train[k] for k in permutation],has_offline_cache,variant
+
+
+def run(args):
+    data,modules,scenes,order,has_offline_cache,variant = prepare(args)
+    encoder,net,head,opt,params = modules
+    records = data[1]
     args.out.mkdir(exist_ok=False,parents=True)
     rows = []
     before = encoder.stem[0].weight.detach().clone()
-    batches = [[train[k] for k in order[j:j+args.batch]] for j in range(0,len(order),args.batch)]
+    batches = [order[j:j+args.batch] for j in range(0,args.warmup+args.windows,args.batch)]
     # Decode up to two batches ahead on CPU. No CUDA calls in the workers.
     with (ThreadPoolExecutor(args.prefetch) if args.prefetch else nullcontext()) as pool:
         pending = {}
@@ -309,7 +324,8 @@ def run(args):
     (args.out/'summary.json').write_text(json.dumps(stats,indent=2,allow_nan=False)+'\n')
     print(json.dumps(stats),flush=True)
     if args.check_resume:
-        ids = [train[k] for k in permutation[len(order):len(order)+args.batch]]
+        end = args.warmup+args.windows
+        ids = order[end:end+args.batch]
         if len(ids)!=args.batch:
             raise ValueError('Need a held-back training batch for recovery')
         check_resume(args,data,modules,ids)

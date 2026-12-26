@@ -63,6 +63,24 @@ def test_temporal_sparse_votes_equal_dense_path_and_backpropagate_to_current():
     assert head.routes.grad[1:].abs().sum()>0
 
 
+def test_live_fixed_flux_trains_both_readouts_from_the_same_samples():
+    torch.manual_seed(301)
+    votes = torch.rand(5,46,4,18,requires_grad=True)
+    target = torch.randint(0,18,(2,5,23))
+    head = w.fp.PathHead('flux')
+    dual = w.fp.PathHead('dual')
+    with torch.no_grad():
+        dual.routes.normal_()
+    separate = (w.temporal_loss(head,votes,target)+w.temporal_loss(dual,votes,target))/2
+    head.occupancy = dual
+    joint = w.temporal_loss(head,votes,target)
+    torch.testing.assert_close(joint,separate)
+    joint.backward()
+    for m in (head,dual):
+        assert m.routes.grad[1:].abs().sum()>0
+    assert votes.grad.abs().sum()>0
+
+
 def test_batched_reprojection_matches_per_scene_losses():
     grid = dict(x=(0.,2.,1.),y=(0.,2.,1.),z=(0.,1.,1.))
     seg = torch.randn(4,17,3,3,requires_grad=True)
