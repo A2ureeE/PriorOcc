@@ -17,6 +17,7 @@ def pooled_counts(dirs, models):
     full = [s for s, n in bench.MINI_SIZES.items() for _ in range(n)]
     totals, frame_ids, gt = {}, {}, {}
     for root in dirs:
+        root_scenes = set()
         with gzip.open(root / 'counts.csv.gz', 'rt', newline='') as f:
             rows = csv.reader(f)
             header = next(rows)
@@ -26,6 +27,7 @@ def pooled_counts(dirs, models):
                 model, seed, mode, readout, idx, scene = row[:6]
                 if readout != 'joint' or model not in models:
                     continue
+                root_scenes.add(scene)
                 i = int(idx)
                 key = (model, int(seed), mode)
                 ids = frame_ids.setdefault(key, set())
@@ -36,6 +38,8 @@ def pooled_counts(dirs, models):
                 if not np.array_equal(gt.setdefault(i, cm.sum(1)), cm.sum(1)):
                     raise ValueError(f'Inconsistent visible GT for frame {i}')
                 totals[key] = totals.get(key, 0) + cm
+        if root_scenes == set(bench.FULL_VAL_MINI):
+            raise ValueError('Full-val subset is a separate protocol. Do not pool with mini rotation.')
     folds = []
     for fold in range(len(bench.MINI_FOLDS)):
         _, va = bench.scene_split(full, fold)
@@ -133,10 +137,10 @@ def report(dirs, out):
                              and r['mode'] == key[2] and r['readout'] == 'joint' and r['scene'] != 'all']
                     scenes = np.repeat([r['scene'] for r in parts], [int(r['frames']) for r in parts])
                 pair = tuple(np.unique(scenes))
-                if pair not in bench.MINI_FOLDS:
+                if pair not in bench.VALIDATION_GROUPS:
                     raise ValueError(f'Unknown validation pair {pair}')
                 full = [s for s, n in bench.MINI_SIZES.items() for _ in range(n)]
-                _, expected = bench.scene_split(full, bench.MINI_FOLDS.index(pair))
+                _, expected = bench.scene_split(full, bench.VALIDATION_GROUPS.index(pair))
                 np.testing.assert_array_equal(ids, expected)
                 np.testing.assert_array_equal(scenes, np.asarray(full)[expected])
                 for j, readout in enumerate(('joint', 'binary')):

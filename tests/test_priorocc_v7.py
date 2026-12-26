@@ -152,6 +152,9 @@ def test_scene_rotation_covers_every_frame_once_and_rejects_split_mismatch(tmp_p
         assert not {names[i] for i in train} & {names[i] for i in valid}
         seen.extend(valid)
     assert sorted(seen) == list(range(404))
+    tr, va = b.scene_split(names, 5)
+    assert (len(tr), len(va)) == (242, 162)
+    assert {names[i] for i in va} == {'scene-0103', 'scene-0553', 'scene-0796', 'scene-0916'}
     path = tmp_path / 'weights.pth'
     with pytest.raises(ValueError):
         b.verify_fold(path, 1)
@@ -183,6 +186,9 @@ def test_pool_reports_rejects_duplicate_or_incomplete_pairs(tmp_path):
         pooled_counts([tmp_path], ['M', 'other'])
     archive(valid[:-1])
     with pytest.raises(ValueError, match='Incomplete'):
+        pooled_counts([tmp_path], ['M'])
+    archive(bench.scene_split(full, 5)[1])
+    with pytest.raises(ValueError, match='separate protocol'):
         pooled_counts([tmp_path], ['M'])
 
 

@@ -363,15 +363,19 @@ MINI_FOLDS = (('scene-0103', 'scene-0916'), ('scene-0061', 'scene-0553'),
               ('scene-1077', 'scene-1100'))
 MINI_SIZES = dict(zip(sorted(s for group in MINI_FOLDS for s in group),
                       (39, 40, 41, 41, 41, 40, 41, 41, 40, 40)))
+# The installed nuScenes devkit puts these four mini scenes in full val.
+# This extra protocol overlaps folds 0-2. It must never be pooled with them.
+FULL_VAL_MINI = ('scene-0103', 'scene-0553', 'scene-0796', 'scene-0916')
+VALIDATION_GROUPS = MINI_FOLDS + (FULL_VAL_MINI,)
 
 
 def scene_split(names, fold):
     """Keep whole scenes together. Fold 0 is the original mini validation pair."""
-    if fold not in range(len(MINI_FOLDS)):
+    if fold not in range(len(VALIDATION_GROUPS)):
         raise ValueError('Unknown validation pair')
     if list(names) != [s for s, n in MINI_SIZES.items() for _ in range(n)]:
         raise ValueError('Unexpected scene order or frame counts')
-    val = MINI_FOLDS[fold]
+    val = VALIDATION_GROUPS[fold]
     return ([i for i, s in enumerate(names) if s not in val],
             [i for i, s in enumerate(names) if s in val])
 
@@ -564,7 +568,8 @@ if __name__ == '__main__':
     ap.add_argument('--n-seeds', type=int, default=2)
     ap.add_argument('--first-seed', type=int, default=0)
     ap.add_argument('--cache', type=Path, default=CACHE_FILE)
-    ap.add_argument('--fold', type=int, choices=range(len(MINI_FOLDS)), default=0)
+    ap.add_argument('--fold', type=int, choices=range(len(VALIDATION_GROUPS)), default=0,
+                    help='0 original mini, 1-4 other mini pairs, 5 full-train/full-val intersection with mini')
     ap.add_argument('--save-dir', type=Path)
     ap.add_argument('--variants', nargs='+', default=['Real_Baseline_LSS', 'Real_PriorOcc_v33',
                     'Real_PriorOcc_v6_C', 'Real_v7_coupled', 'Real_PriorOcc_v7_Unified'])

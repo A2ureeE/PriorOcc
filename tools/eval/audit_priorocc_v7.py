@@ -157,7 +157,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('checkpoints', nargs='+', type=Path)
     parser.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
-    parser.add_argument('--fold', type=int, choices=range(len(bench.MINI_FOLDS)), default=0)
+    parser.add_argument('--fold', type=int, choices=range(len(bench.VALIDATION_GROUPS)), default=0)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--lift', choices=('fused', 'unfused'))
     parser.add_argument('--assignment', choices=('independent', 'reverse'),
