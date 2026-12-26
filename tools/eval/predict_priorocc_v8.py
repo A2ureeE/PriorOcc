@@ -23,9 +23,10 @@ from tools.eval.check_priorocc_v7_images import rgb, source
 
 def student_settings(checkpoint, pixel_center=None):
     """Read only the run metadata, never the training data it references."""
-    meta = checkpoint.parent / 'run.json'
-    settings = json.loads(meta.read_text())['args'] if meta.is_file() else {}
+    settings = bench.checkpoint_metadata(checkpoint)
     name = checkpoint.stem.rsplit('_', 1)[0]
+    if name in bench.STUDENT_VARIANTS and settings.get('variants') and name not in settings['variants']:
+        raise ValueError('Student variant differs from training metadata')
     if name not in bench.STUDENT_VARIANTS:
         variants = settings.get('variants', [])
         if name in variants or name in bench.JOINT_VARIANTS:

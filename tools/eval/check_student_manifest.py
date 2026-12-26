@@ -4,6 +4,7 @@ The temporary manifest is rebuilt from nuScenes sensor metadata. No occupancy,
 segmentation or LiDAR observations are opened. Agreement is not accuracy.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -127,6 +128,7 @@ def run(args):
         path.write_text(json.dumps(dict(cams=manifest_cameras(source.DATA_ROOT, pack, index))))
         check_calibration(path, pack, index)
         for ckpt, row in zip(args.checkpoints, results):
+            row['sha256'] = hashlib.sha256(ckpt.read_bytes()).hexdigest()
             cached = cached_prediction(pack, index, row['variant'], ckpt, args.device)
             rgb = deploy.predict(path, args.backbone, ckpt, args.device)
             row.update(differences(rgb, cached))

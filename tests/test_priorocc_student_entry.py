@@ -1,4 +1,5 @@
 """Check RGB-only student deployment and the matching training targets on CPU."""
+import hashlib
 import json
 from pathlib import Path
 
@@ -8,6 +9,23 @@ import torch
 
 from tools.eval import check_priorocc_v7_images as smoke
 from tools.eval import predict_priorocc_v8 as deploy
+
+
+def test_identically_shaped_students_cannot_exchange_saved_weights(tmp_path):
+    early = tmp_path/'Real_v90_early_0.pth'
+    height = tmp_path/'Real_v90_height_0.pth'
+    early.write_bytes(b'early')
+    height.write_bytes(b'height')
+    record = dict(args=dict(variants=['Real_v90_early','Real_v90_height'],fold=5),
+                  checkpoints={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in (early,height)})
+    (tmp_path/'run.json').write_text(json.dumps(record))
+    assert deploy.student_settings(early)==('Real_v90_early',True)
+    smoke.bench.verify_fold(height,5)
+    early.write_bytes(height.read_bytes())
+    with pytest.raises(ValueError,match='content'):
+        deploy.student_settings(early)
+    with pytest.raises(ValueError,match='content'):
+        smoke.bench.verify_fold(early,5)
 
 
 def test_legacy_and_aligned_run_metadata_and_explicit_overrides(tmp_path):

@@ -414,9 +414,21 @@ def scene_split(names, fold):
             [i for i, s in enumerate(names) if s in val])
 
 
-def verify_fold(checkpoint, fold=0):
+def checkpoint_metadata(checkpoint):
+    """Bind weights to their original filename, including same-shaped variants."""
     meta = checkpoint.parent / 'run.json'
-    recorded = json.loads(meta.read_text())['args'].get('fold', 0) if meta.exists() else 0
+    if not meta.exists():
+        return {}
+    record = json.loads(meta.read_text())
+    if 'checkpoints' in record:
+        expected = record['checkpoints'].get(checkpoint.name)
+        if not expected or expected != hashlib.sha256(checkpoint.read_bytes()).hexdigest():
+            raise ValueError('Checkpoint name or content differs from the training run')
+    return record['args']
+
+
+def verify_fold(checkpoint, fold=0):
+    recorded = checkpoint_metadata(checkpoint).get('fold', 0)
     if recorded != fold:
         raise ValueError(f'Checkpoint has validation fold {recorded}, expected {fold}. Keep run.json with weights.')
 
@@ -464,7 +476,7 @@ def run(args):
     if args.save_dir:
         args.save_dir.mkdir(parents=True, exist_ok=False)
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
-        meta = dict(args=vars(args), argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
+        meta = dict(args=vars(args), checkpoints={}, argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
                     gpu=torch.cuda.get_device_name() if device == 'cuda' else 'cpu',
                     numpy=np.__version__, python=sys.version, train=tr_ids, val=va_ids,
                     sources={Path(f).name: hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in sources})
@@ -586,7 +598,12 @@ def run(args):
                     sched.step()
                 print(f'{var} seed={sd} epoch={ep+1} elapsed={time.perf_counter()-tv:.1f}s', flush=True)
             if args.save_dir:
-                torch.save(model.state_dict(), args.save_dir / f'{var}_{sd}.pth')
+                ckpt = args.save_dir / f'{var}_{sd}.pth'
+                torch.save(model.state_dict(), ckpt)
+                meta['checkpoints'][ckpt.name] = hashlib.sha256(ckpt.read_bytes()).hexdigest()
+                tmp = args.save_dir / 'run.json.tmp'
+                tmp.write_text(json.dumps(meta,default=str,indent=2))
+                tmp.replace(args.save_dir / 'run.json')
             del logits, d_prob, aux, loss, opt, sched, prev_st
             model.zero_grad(set_to_none=True)
             print(f'[{var}] seed={sd} trained {args.epochs}ep in {time.perf_counter()-tv:.1f}s', flush=True)
