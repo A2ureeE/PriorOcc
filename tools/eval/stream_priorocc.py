@@ -60,6 +60,24 @@ class Stream:
             self.lookup = fast.prepare(head.eval().cuda())
         self.reset()
 
+    @classmethod
+    def from_student(cls, student):
+        """A saved joint RGB student already owns its backbone and both heads."""
+        if (student.training or student.projector is not None or student.spatial.requires_prior
+                or not student.spatial.student or student.head.mode!='flux'
+                or student.head.occupancy.mode!='dual'):
+            raise ValueError('Expected a self-contained eval-mode RGB student with fixed_flux')
+        result = cls.__new__(cls)
+        result.model = student.spatial
+        result.encoder = student.encoder
+        result.paths = path_kernel.prepare(student.head)
+        result.risk = None
+        result.current_only = False
+        result.read_rays = False
+        result.ego = 'acceleration'
+        result.reset()
+        return result
+
     def reset(self):
         self.window = deque(maxlen=3)
         self.deltas = deque([np.eye(4),np.eye(4)],maxlen=2)

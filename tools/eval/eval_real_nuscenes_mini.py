@@ -186,6 +186,14 @@ class FrozenFlashOccBackbone(nn.Module):
         self.lat1 = nn.Conv2d(2048, 256, 1)
         self.fpn0 = nn.Conv2d(256, 256, 3, padding=1)
 
+        if isinstance(ckpt_path,dict):
+            # Full CameraStudentCore state. Depth belongs to the spatial
+            # network and the fine-tuned encoder is already in this file.
+            self.depth_w = ckpt_path['spatial.depth_conv.weight']
+            self.depth_b = ckpt_path['spatial.depth_conv.bias']
+            state = {k[len('encoder.'):]:v for k,v in ckpt_path.items() if k.startswith('encoder.')}
+            self.load_state_dict(state,strict=True)
+            return
         if Path(ckpt_path).suffix=='.npz':
             # A tensor-only export for environments predating weights_only.
             with np.load(ckpt_path,allow_pickle=False) as archive:
