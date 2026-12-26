@@ -26,8 +26,13 @@ def marginal(q, mass, group, count):
 def transform(mode,q,mass,pixel,n_pixel,column,n_column):
     if mode=='ray':
         return marginal(q,mass,pixel,n_pixel)
-    if mode=='column':
-        return marginal(q,mass,column,n_column)
+    if mode in ('column','column_peak','column_rows'):
+        avg = marginal(q,mass,column,n_column)
+        if mode=='column_peak':
+            return q,avg
+        if mode=='column_rows':
+            return avg,q
+        return avg
     if mode=='vru_road':
         x = q.clone()
         x[:,11] += q[:,2]+q[:,6]+q[:,7]
@@ -79,5 +84,5 @@ if __name__=='__main__':
     p.add_argument('--cache',type=Path,default=Path('work_dirs/v86_rgb.pt'))
     p.add_argument('--method',default='fixed_flux')
     probes = ('ray','column','vru_road','class_cycle')
-    p.add_argument('--probes',nargs='+',choices=probes,default=probes)
+    p.add_argument('--probes',nargs='+',choices=probes+('column_peak','column_rows'),default=probes)
     run(p.parse_args())

@@ -241,8 +241,11 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     else:
         q_l = torch.zeros((live.numel(), c_sem), device=dev, dtype=torch.float32)
 
+    peak_q = q_l
     if live_transform is not None:
-        q_l = live_transform(q_l, p_l, pix_id, n*hw, bev_idx, n_bev)
+        changed = live_transform(q_l, p_l, pix_id, n*hw, bev_idx, n_bev)
+        # A diagnostic may hold either the pooled or peak channels fixed.
+        q_l,peak_q = changed if isinstance(changed,tuple) else (changed,changed)
     basis_h = vbasis.assign_points(z_h)  # [S, K]
     wb = p_l[:, None] * basis_h
     w_gnd = wb[:, 0:1]
@@ -269,7 +272,7 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     # OP 2: Single fused scatter_reduce(amax) for elevated peak semantics (17 ch only!)
     hc = p_l / (p_l + 0.02)
     b_elev = basis_h[:, 1:].amax(dim=1, keepdim=True)
-    pk_vals = (hc[:, None] * b_elev) * q_l
+    pk_vals = (hc[:, None] * b_elev) * peak_q
     elev_p = pillar_amax(bev_idx, pk_vals, n_bev)
 
     # Unpack moments (NaN-safe sqrt gradient on empty pillars)
