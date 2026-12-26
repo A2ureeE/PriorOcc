@@ -1,0 +1,18 @@
+{
+  "seed": 0,
+  "file": "paired_0.npz",
+  "archive": "b949ecbabd013a61221cfc667609eba357af3975b8fdbfa50619ee152449f8c1",
+  "checkpoint": "f1ba349bd4d4dae25b097751ff3aab30bb496f0f841fa83c3eb6da93c2aa4d61",
+  "routes": {
+    "independent": "a2eafbb42d257ccf3d4247162b26157fb1fcd79f0536e0665eb51e073abd6154",
+    "coupled": "d5cbea79e5575805d6e9f08918364d1fee63a6c699d894e58a7a001511f0b276"
+  },
+  "visible": [
+    14576347,
+    12851301,
+    12785996,
+    12693135,
+    12576201
+  ],
+  "seconds": 155.23404691099995
+}

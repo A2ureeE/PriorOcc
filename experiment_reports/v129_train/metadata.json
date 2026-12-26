@@ -1,0 +1,107 @@
+{
+  "current_frames": 242,
+  "anchors": 206,
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "every": 1,
+  "site_digest": "afa252aa27b78a556d35cf9e9ea0905f6e9ba98955b51aa76e78192bf18b2afc",
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.7.0+cu128",
+  "numpy": "2.0.2",
+  "groups": [
+    0,
+    0,
+    2,
+    1,
+    1,
+    1,
+    2,
+    2,
+    0,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "alphas": [
+    -1.0,
+    -0.5,
+    0.0,
+    0.5,
+    1.0
+  ],
+  "levels": [
+    -2.0,
+    -1.75,
+    -1.5,
+    -1.25,
+    -1.0,
+    -0.75,
+    -0.5,
+    -0.25,
+    0.0,
+    0.25,
+    0.5,
+    0.75,
+    1.0,
+    1.25,
+    1.5,
+    1.75,
+    2.0
+  ],
+  "crosses": [
+    "II",
+    "CI",
+    "IC",
+    "CC"
+  ],
+  "records": [
+    {
+      "seed": 0,
+      "file": "paired_0.npz",
+      "archive": "b949ecbabd013a61221cfc667609eba357af3975b8fdbfa50619ee152449f8c1",
+      "checkpoint": "f1ba349bd4d4dae25b097751ff3aab30bb496f0f841fa83c3eb6da93c2aa4d61",
+      "routes": {
+        "independent": "a2eafbb42d257ccf3d4247162b26157fb1fcd79f0536e0665eb51e073abd6154",
+        "coupled": "d5cbea79e5575805d6e9f08918364d1fee63a6c699d894e58a7a001511f0b276"
+      },
+      "visible": [
+        14576347,
+        12851301,
+        12785996,
+        12693135,
+        12576201
+      ],
+      "seconds": 155.23404691099995
+    },
+    {
+      "seed": 1,
+      "file": "paired_1.npz",
+      "archive": "7336cbcb0c3196982901610efeeb2bcc1c55aa67d0efe32c5ebdf12b6c1c0c83",
+      "checkpoint": "f92c3877536a8b22aef979186457bc9287c4bc6dbe199c049f90c8a360266909",
+      "routes": {
+        "independent": "4656a8ea52bed70d4397cb8bf54b1cfba776f6d8db7de42388730adea8eefd6e",
+        "coupled": "96ada4d2395e6553f0eb9e3ccc8d4ac0e4ea2d5ba447398ee165e4a9caae138e"
+      },
+      "visible": [
+        14576347,
+        12851301,
+        12785996,
+        12693135,
+        12576201
+      ],
+      "seconds": 174.23009503599997
+    }
+  ]
+}
