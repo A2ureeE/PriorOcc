@@ -52,7 +52,8 @@ GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
 DENSITY_STUDENTS = ('Real_v87_density', 'Real_v87_locked')
-EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach')
+GEOMETRY_STUDENTS = ('Real_v95_binary','Real_v95_credit')
+EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach') + GEOMETRY_STUDENTS
 SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS
 PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS
@@ -293,6 +294,39 @@ def conditional_log_iou(logits, labels):
     present = (gt > 0).float()
     loss = union.clamp_min(1.).log() - tp.clamp_min(1e-12).log()
     return (present * loss).sum() / present.sum().clamp_min(1.)
+
+
+def geometry_log_iou(logits,labels,variant):
+    """Train the free decision at the same margin used for deployed MAP.
+
+    Hold class probabilities fixed for this derivative. The conditional IoU
+    term still trains the semantic scores on visible occupied voxels. Both
+    routes share the upstream representation. The binary control assigns
+    identical credit to all occupied classes. The credit variant distributes
+    false positives by class and weights recoverable true positives by q.
+    """
+    if variant not in GEOMETRY_STUDENTS:
+        raise ValueError(variant)
+    c = logits.shape[-1]-1
+    valid = (labels>=0)&(labels<=c)
+    labels = labels[valid].long()
+    x = logits[valid].float()
+    semantic = x[:,:c].detach()
+    gate = torch.sigmoid(semantic.amax(-1)-x[:,c])
+    occupied = labels<c
+    if variant=='Real_v95_binary':
+        tp = gate[occupied].sum()
+        union = occupied.float().sum()+gate[~occupied].sum()
+        return (union.clamp_min(1.).log()-tp.clamp_min(1.e-12).log())*(occupied.any().float())
+    target = labels[occupied]
+    prob = semantic.exp()
+    matched = prob[occupied].gather(1,target[:,None]).squeeze(1)
+    tp = gate.new_zeros(c).scatter_add_(0,target,gate[occupied]*matched)
+    gt = gate.new_zeros(c).scatter_add_(0,target,torch.ones_like(matched))
+    union = gt+prob.T.mv(gate)-tp
+    present = gt>0
+    values = union.clamp_min(1.).log()-tp.clamp_min(1.e-12).log()
+    return (present*values).sum()/present.sum().clamp_min(1)
 
 
 def joint_support_loss(dp, pts, pack, seg, clean, labels, mask, weights, grid=GRID_CFG):
@@ -556,6 +590,8 @@ def run(args):
                     loss = F.cross_entropy(visible_logits, targets, weight=ce_weights)
                     if var in CONDITIONAL_VARIANTS:
                         loss = loss + conditional_log_iou(visible_logits, targets)
+                    if var in GEOMETRY_STUDENTS:
+                        loss = loss + geometry_log_iou(visible_logits,targets,var)
                     del visible_logits, targets
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
                     if var in PAIR_VARIANTS:

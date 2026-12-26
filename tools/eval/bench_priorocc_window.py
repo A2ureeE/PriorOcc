@@ -153,6 +153,8 @@ def step(args, batch, data, modules, pending=None):
     occupied, classes = y[mask].float(), gt[mask].long()
     joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
     loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
+    if net.variant in bench.GEOMETRY_STUDENTS:
+        loss = loss + bench.geometry_log_iou(occupied,classes,net.variant)
     loss = loss + .2*joint + .5*bench._depth_loss(dp,lidar)
     loss = loss + .2*bench.surface.pair_loss(aux['joint'],pairs,bench.D_BINS,bench.FH*bench.FW)
     loss = loss + net.net.compute_pvg_loss(aux['p_vg_log'],gt,mask,weight=.25)
