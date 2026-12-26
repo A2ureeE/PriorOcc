@@ -1,0 +1,40 @@
+{
+  "references": {
+    "union_I": "union_I",
+    "CI": "CI",
+    "CC": "CC",
+    "CI_upper": "union_I",
+    "CI_upper_bound": "CI_upper",
+    "CI_positive_affine": "CI",
+    "CI_quadratic": "CI",
+    "CC_positive_affine": "CC",
+    "CC_quadratic": "CC",
+    "CC_no_semantic_bias": "CC",
+    "CC_unbiased_quadratic": "CC",
+    "CI_upper_linear": "CI_upper",
+    "CI_upper_positive_affine": "CI_upper",
+    "CI_upper_quadratic": "CI_upper",
+    "CI_upper_cubic": "CI_upper",
+    "CI_upper_quartic": "CI_upper",
+    "CI_upper_unsigned": "CI_upper",
+    "CI_upper_world_only_correction": "CI_upper",
+    "CI_upper_local_quadratic": "CI_upper",
+    "CI_upper_world_quadratic_only": "CI_upper",
+    "CI_upper_no_semantic_bias": "CI_upper"
+  },
+  "error_columns": [
+    "flips",
+    "corrected",
+    "spoiled",
+    "extra_open",
+    "missed_open",
+    "tv_sum",
+    "tv_max",
+    "tv_support",
+    "dense_exp_rows"
+  ],
+  "files": {
+    "errors_0.npz": "b714a081a35f4f115310bd7594025881551cb62c98c1973abdc90a3bed44ef67",
+    "errors_1.npz": "00a2edb06cc20facc05ae6addc9105dc09c627946deadce1df7d025c6a417b1f"
+  }
+}

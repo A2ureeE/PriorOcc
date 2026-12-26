@@ -1,0 +1,11 @@
+{
+  "seed": 0,
+  "archive": "373d21c89c9558f75cde183f62a5cdd6f3a3e9965c0d6a2ebe60c9c7af560031",
+  "file": "counts_0.npz",
+  "checkpoint": "f1ba349bd4d4dae25b097751ff3aab30bb496f0f841fa83c3eb6da93c2aa4d61",
+  "routes": {
+    "independent": "a2eafbb42d257ccf3d4247162b26157fb1fcd79f0536e0665eb51e073abd6154",
+    "coupled": "d5cbea79e5575805d6e9f08918364d1fee63a6c699d894e58a7a001511f0b276"
+  },
+  "seconds": 262.76814286099943
+}

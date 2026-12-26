@@ -1,0 +1,75 @@
+{
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "site_digest": "afa252aa27b78a556d35cf9e9ea0905f6e9ba98955b51aa76e78192bf18b2afc",
+  "device": "cpu",
+  "threads": 1,
+  "methods": [
+    "II",
+    "CI",
+    "CC",
+    "CI_upper",
+    "union_I",
+    "rise",
+    "fall",
+    "vs_history",
+    "vs_local",
+    "previous_class",
+    "both_local",
+    "all_labels",
+    "gate_winner",
+    "block_movable"
+  ],
+  "records": [
+    {
+      "seed": 0,
+      "file": "history_0.npz",
+      "archive": "81d84a70ec1252832d572055de216850dcfdb678ebf39a2124c5232ad0618004",
+      "source": "aac85d611b7b65b2b0363cae71c2e90257188a4a2cb9ac3af51085d984857b92",
+      "seconds": 129.36888370399993
+    },
+    {
+      "seed": 1,
+      "file": "history_1.npz",
+      "archive": "82728bf4f79faa67e7a80c001789de91f446c514b540c9fab5db716cbc87e19c",
+      "source": "0657162da54dce3b204b136f5b7e553e7ba27d4afe04da3b8738aaa12f796aab",
+      "seconds": 124.91946840400033
+    }
+  ],
+  "index": [
+    "scene",
+    "anchor",
+    "target",
+    "step",
+    "track",
+    "class",
+    "attribute",
+    "subset",
+    "voxels"
+  ],
+  "recovery": [
+    "lost_at_CI",
+    "regained_at_upper",
+    "new_at_upper",
+    "removed_at_upper",
+    "retained_at_CI"
+  ],
+  "subsets": [
+    "target",
+    "entered",
+    "vacated"
+  ],
+  "status": [
+    "moving",
+    "parked",
+    "stopped",
+    "standing"
+  ],
+  "motion_source": "857a1dacb5d780e411d6332c50399096ce2e54f55de57da3a198d2b524bf0568"
+}

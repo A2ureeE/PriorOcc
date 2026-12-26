@@ -1,0 +1,45 @@
+{
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "every": 1,
+  "site_digest": "afa252aa27b78a556d35cf9e9ea0905f6e9ba98955b51aa76e78192bf18b2afc",
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.7.0+cu128",
+  "numpy": "2.0.2",
+  "controls": {
+    "II": 0,
+    "CI": 3,
+    "IC": 60,
+    "CC": 63
+  },
+  "checks": [
+    "active",
+    "certified",
+    "ambiguous",
+    "retained_classes",
+    "linear_disagreements",
+    "certified_linear_disagreements"
+  ],
+  "records": [
+    {
+      "seed": 0,
+      "source": "373d21c89c9558f75cde183f62a5cdd6f3a3e9965c0d6a2ebe60c9c7af560031",
+      "file": "counts_0.npz",
+      "seconds": 477.1813477380001
+    },
+    {
+      "seed": 1,
+      "source": "6fdcadd6b865a3ac7146ebb240f50a4d6093c6746df507a96328afe9356d4b4b",
+      "file": "counts_1.npz",
+      "seconds": 468.53035720000025
+    }
+  ],
+  "source": "experiment_reports/v134_train"
+}
