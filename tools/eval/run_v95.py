@@ -24,6 +24,7 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v112': ['Real_v112_'+tag for tag in ('plain','surface','mass','both','global')],
           'v113': ['Real_v113_'+tag for tag in ('map','mean','other','rank')],
           'v115': ['Real_v115_'+tag for tag in ('group','transport','rotated','simple')],
+          'v117': ['Real_v117_'+tag for tag in ('joint','within','wrong','expected')],
           'v106': ['Real_v106_'+tag for tag in
                    ('plain','binary','prob','edge','full','masked','shared')]}
 
@@ -78,6 +79,8 @@ def stages(experiment='v95'):
         refs = [root/'v96_both',root/'v109_shift',root/'v106_plain',root/'v109_both']
     if experiment=='v115':
         refs = [root/'v96_both',root/'v109_both',root/'v112_plain']
+    if experiment=='v117':
+        refs = [root/'v96_both',root/'v106_plain',root/'v109_shift',root/'v109_both']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
     own_control = experiment in ('v106','v110','v112','v115')
     base = cases[0] if own_control else refs[-1]
@@ -88,7 +91,7 @@ def stages(experiment='v95'):
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else replay,
                        '--out',root/(experiment + '_manifest.json')]
-    if experiment in ('v100','v101','v105','v106','v109','v110','v111','v112','v113','v115'):
+    if experiment in ('v100','v101','v105','v106','v109','v110','v111','v112','v113','v115','v117'):
         yield 'geometry', ['audit_geometry_change.py',base/'fixed_flux',
                            *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_geometry_change')]
         for v in (['Real_v96_both',*variants] if experiment=='v105' else variants):

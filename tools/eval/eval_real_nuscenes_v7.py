@@ -39,6 +39,7 @@ from tools.eval import foreground_transfer
 from tools.eval import foreground_order
 from tools.eval import edge_transport
 from tools.eval import physical_surface
+from tools.eval import teacher_response
 
 _pkg = types.ModuleType('_v7_real')
 _pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
@@ -76,7 +77,8 @@ HEIGHT_STUDENTS = tuple('Real_v111_' + tag for tag in calibrated.MODES)
 PROXY_STUDENTS = tuple('Real_v112_' + tag for tag in physical_surface.MODES)
 ORDER_STUDENTS = tuple('Real_v113_' + tag for tag in foreground_order.MODES)
 GROUND_STUDENTS = tuple('Real_v115_' + tag for tag in ground_ray.MODES)
-CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:]
+RESPONSE_STUDENTS = tuple('Real_v117_' + tag for tag in teacher_response.MODES)
+CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:] + RESPONSE_STUDENTS
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1] + ORDER_STUDENTS
 NORMALIZED_STUDENTS = (FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS
                        + PROXY_STUDENTS + GROUND_STUDENTS)
@@ -743,6 +745,8 @@ def run(args):
             sources.append(calibrated.__file__)
         if set(variants).intersection(GROUND_STUDENTS):
             sources.append(ground_ray.__file__)
+        if set(variants).intersection(RESPONSE_STUDENTS):
+            sources.append(teacher_response.__file__)
         if set(variants).intersection(PROXY_STUDENTS):
             sources.append(physical_surface.__file__)
         if set(variants).intersection(ORDER_STUDENTS):
@@ -806,6 +810,12 @@ def run(args):
                 train_pairs[i] = surface.surface_pairs(pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
         print('Training sub-ray pairs:', sum(len(p) for p in train_pairs.values()), flush=True)
         del pts
+    if set(variants).intersection(RESPONSE_STUDENTS):
+        tables = teacher_response.fit(surface_labels,city_data,pack['scenes'])
+        tables = {scene:x.to(device) for scene,x in tables.items()}
+        if args.save_dir:
+            with (args.save_dir/'response.json').open('x') as stream:
+                json.dump({s:t.tolist() for s,t in tables.items()},stream,allow_nan=False)
     raw_rows = []
     agg = {}
     seeds = tuple(range(args.first_seed, args.first_seed + args.n_seeds))
@@ -905,6 +915,11 @@ def run(args):
                             q = city_supervision.distribution(city_data[int(idx)][0].to(device))
                             loss = loss + .25 * foreground_transfer.loss(
                                 sv, q, seg_raw.to(device), var.rsplit('_',1)[1])
+                        if var in RESPONSE_STUDENTS:
+                            q = city_supervision.distribution(city_data[int(idx)][0].to(device))
+                            table = tables[pack['scenes'][int(idx)]]
+                            loss = loss + .25 * teacher_response.loss(
+                                sv,q,seg_raw.to(device),table,var.rsplit('_',1)[1])
                         if var in EDGE_STUDENTS:
                             loss = loss + .2 * edge_transport.loss(
                                 d_prob, boundary_pairs[idx], var.rsplit('_',1)[1],aux.pop('visual_depth'))
