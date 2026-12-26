@@ -11,7 +11,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.eval.report_priorocc_joint import score_folder, write
+from tools.eval.report_priorocc_joint import score_folder, write, check_seeds
 
 NAMES = ('others', 'barrier', 'bicycle', 'bus', 'car', 'construction_vehicle',
          'motorcycle', 'pedestrian', 'traffic_cone', 'trailer', 'truck',
@@ -46,10 +46,10 @@ def split(a, b):
                 base_recall=recall[0],new_recall=recall[1],**terms)
 
 
-def report(matrices, base, candidate):
+def report(matrices, base, candidate, seeds=(0,1)):
     for task,horizons in [('3d',[0]), ('4d',[1,2,3,4]), ('2s',[4])]:
         values = [split(matrices[(*base,s,h)],matrices[(*candidate,s,h)])
-                  for s in (0,1) for h in horizons]
+                  for s in check_seeds(seeds) for h in horizons]
         means = {k:np.mean([r[k] for r in values],axis=0) for k in values[0]}
         for i,name in enumerate(NAMES):
             yield dict(base='/'.join(base),candidate='/'.join(candidate),task=task,label=name,
@@ -66,10 +66,10 @@ def main(args):
         if root!=roots.setdefault(root.name,root):
             raise ValueError('Duplicate run name')
     for root in roots.values():
-        list(score_folder(root,reference,matrices=matrices))
+        list(score_folder(root,reference,matrices=matrices,seeds=args.seeds))
     rows = []
     for path in args.candidates:
-        rows.extend(report(matrices,args.base.parts[-2:],path.parts[-2:]))
+        rows.extend(report(matrices,args.base.parts[-2:],path.parts[-2:],args.seeds))
     write(args.out,rows)
 
 
@@ -78,4 +78,5 @@ if __name__=='__main__':
     cli.add_argument('base',type=Path,help='run directory plus /method')
     cli.add_argument('candidates',nargs='+',type=Path)
     cli.add_argument('--out',type=Path,required=True)
+    cli.add_argument('--seeds',nargs='+',type=int,default=(0,1))
     main(cli.parse_args())

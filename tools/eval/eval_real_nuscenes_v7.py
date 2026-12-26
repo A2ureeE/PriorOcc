@@ -52,7 +52,7 @@ GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
 DENSITY_STUDENTS = ('Real_v87_density', 'Real_v87_locked')
-EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent')
+EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach')
 SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS
 PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS
@@ -170,6 +170,7 @@ class RealV7BenchModel(nn.Module):
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
             self.net.early_semantics = variant in EARLY_STUDENTS
+            self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
         else:
             raise ValueError(variant)

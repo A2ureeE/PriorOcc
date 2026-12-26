@@ -22,7 +22,15 @@ def detail(cm):
     return {name:100*tp[i]/max(1,union[i]) for name,i in SMALL.items()}
 
 
-def score_folder(root, reference, leave_one_out=False, matrices=None):
+def check_seeds(seeds):
+    values = tuple(seeds)
+    if len(values)<2 or len(set(values))!=len(values) or min(values)<0:
+        raise ValueError('Specify at least two distinct nonnegative seeds')
+    return tuple(sorted(values))
+
+
+def score_folder(root, reference, leave_one_out=False, matrices=None, seeds=(0,1)):
+    seeds = check_seeds(seeds)
     records = {}
     with (root/'metrics.csv').open() as f:
         for r in csv.DictReader(f):
@@ -37,7 +45,7 @@ def score_folder(root, reference, leave_one_out=False, matrices=None):
     full = [s for s,n in bench.MINI_SIZES.items() for _ in range(n)]
     tr, va = bench.scene_split(full,5)
     ids = set(va)
-    for seed in (0,1):
+    for seed in seeds:
         meta = json.loads((root/f'{name}_{seed}.json').read_text())
         if (meta['fold']!=5 or meta['train_scenes']!=sorted({full[i] for i in tr}) or
                 meta['seed']!=seed or meta['model']!=name or meta['train_anchors']!=206):
@@ -64,12 +72,14 @@ def score_folder(root, reference, leave_one_out=False, matrices=None):
             frames[a] = cm
     if set(records) != set(maps).union({(s,m,-1) for s,m,k in maps}):
         raise ValueError('Reported and archived methods differ')
+    if {s for s,m,k in maps}!=set(seeds):
+        raise ValueError('Reported seeds differ from requested seeds')
     methods = sorted({key[1] for key in maps})
     expected = {a for a in va if a-2 in ids and a+4 in ids and full[a-2]==full[a]==full[a+4]}
     if len(expected)!=138:
         raise ValueError('Check temporal eligibility')
     for method in methods:
-        for seed in (0,1):
+        for seed in seeds:
             for k in range(5):
                 if set(maps[seed,method,k])!=(expected if k else ids):
                     raise ValueError(f'Incomplete protocol {root} {seed} {method} step {k}')
@@ -110,9 +120,10 @@ def write(path, rows):
         w.writerows(rows)
 
 
-def run(roots,out,leave_one_out=False):
+def run(roots,out,leave_one_out=False,seeds=(0,1)):
+    seeds = check_seeds(seeds)
     reference = {}
-    rows = [r for root in roots for r in score_folder(root,reference,leave_one_out)]
+    rows = [r for root in roots for r in score_folder(root,reference,leave_one_out,seeds=seeds)]
     reduced = [r for r in rows if r['scene'].startswith('without/')]
     rows = [r for r in rows if not r['scene'].startswith('without/')]
     pairs = {}
@@ -121,8 +132,8 @@ def run(roots,out,leave_one_out=False):
             pairs.setdefault((r['run'],r['method']),[]).append(r)
     means = []
     for key, pair in pairs.items():
-        if sorted(r['seed'] for r in pair)!=[0,1]:
-            raise ValueError('Need exactly two seeds')
+        if tuple(sorted(r['seed'] for r in pair))!=seeds:
+            raise ValueError('Incomplete seed pairing')
         x = {k:v for k,v in pair[0].items() if k in ('run','model','method')}
         for k in list(pair[0])[5:]:
             x[k] = np.mean([r[k] for r in pair])
@@ -139,7 +150,8 @@ if __name__=='__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('roots',type=Path,nargs='+')
     ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--seeds',nargs='+',type=int,default=(0,1))
     ap.add_argument('--leave-one-out', action='store_true',
                     help='Re-pool confusion matrices after excluding each development scene in turn')
     args = ap.parse_args()
-    run(args.roots,args.out,args.leave_one_out)
+    run(args.roots,args.out,args.leave_one_out,args.seeds)

@@ -1,7 +1,20 @@
 import numpy as np
 import pytest
 
-from tools.eval.decompose_priorocc_iou import split
+from tools.eval.decompose_priorocc_iou import split, report, check_seeds
+
+
+def test_replication_seeds_are_explicit_and_exhaustive():
+    assert check_seeds([3,2])==(2,3)
+    for invalid in ((),[1],[0,0],[0,1,1],[2,-1]):
+        with pytest.raises(ValueError):
+            check_seeds(invalid)
+    matrices = {(tag,'fixed',seed,h):np.eye(18,dtype=int)
+                for tag in ('a','b') for seed in (2,3) for h in range(5)}
+    rows = list(report(matrices,('a','fixed'),('b','fixed'),(2,3)))
+    assert len(rows)==51 and all(x['delta']==0 for x in rows)
+    with pytest.raises(KeyError):
+        list(report(matrices,('a','fixed'),('b','fixed')))
 
 
 def test_exact_and_symmetric_on_sparse_classes():

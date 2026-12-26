@@ -430,6 +430,7 @@ class PriorOccV7DecoupledNet(nn.Module):
 
     # Only the RGB student is allowed to route semantics into geometry.
     early_semantics = False
+    detach_early_input = False
     linear_height = False
 
     def _encode_bev(self, bev_vis, compact_71, hist_compact, extra_sem, return_aux):
@@ -446,7 +447,10 @@ class PriorOccV7DecoupledNet(nn.Module):
             if not self.use_sem_prior or self.use_bayesian_rev or extra_sem is not None or hist_compact is not None:
                 raise ValueError('Early semantic evidence requires a single-frame student')
             raw = self.stem_vg[1](self.stem_vg[0](inputs))
-            s0 = self.stem_vg[2](raw+self.sem_embed(sem_51))
+            # Cut only this feedback path in the control. The embedding
+            # and all original supervision terms still receive gradients.
+            evidence = sem_51.detach() if self.detach_early_input else sem_51
+            s0 = self.stem_vg[2](raw+self.sem_embed(evidence))
         else:
             s0 = self.stem_vg(inputs)
         p1 = self.b1(s0)
