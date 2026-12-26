@@ -22,6 +22,8 @@ class CameraStudentCore(nn.Module):
             raise ValueError('Expected a supported RGB student and positive sample count')
         self.samples = samples
         self.checkpointing = checkpointing
+        self.temporal_objective = 'independent'
+        self.use_history = True
         self.encoder = w.images.source.FrozenFlashOccBackbone(backbone).eval()
         self.spatial = w.bench.RealV7BenchModel(variant, self.encoder.depth_w, self.encoder.depth_b)
         self.head = w.fp.PathHead('flux')
@@ -58,6 +60,10 @@ class CameraStudentCore(nn.Module):
     def forward(self, return_loss=True, rescale=False, **batch):
         device = self.weights.device
         inputs = prepare_inputs(batch, device, training=return_loss)
+        if not self.use_history:
+            # Keep both measured ego increments. Drop past image evidence
+            # before any image encoding or use by the decoder.
+            inputs = inputs._replace(previous=None,history_rows=())
         if return_loss and (self.projector is None or not self.training):
             raise RuntimeError('Call set_training_data and train before computing losses')
         previous = None
@@ -130,9 +136,13 @@ class CameraStudentCore(nn.Module):
                 raise ValueError('Insufficient visible sites for temporal sampling')
             selected.append(valid[torch.randperm(len(valid), device=y.device)[:self.samples]])
         ids = torch.stack(selected).view(len(y), 5, self.samples)
-        votes = w.selected_votes(y, previous, maps, ids)
+        if self.use_history:
+            votes = w.selected_votes(y, previous, maps, ids)
+        else:
+            votes = w.selected_votes(y, y.detach(), maps, ids)
+            votes = votes*votes.new_tensor([1,0,1,0]).view(1,1,4,1)
         labels = t.gt.flatten(2).gather(2, ids).long()
-        losses['loss_temporal'] = w.temporal_loss(self.head, votes, labels)
+        losses['loss_temporal'] = w.temporal_loss(self.head, votes, labels,objective=self.temporal_objective)
         return losses
 
     def _predict(self, inputs, now, old):

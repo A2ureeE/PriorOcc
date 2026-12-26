@@ -72,7 +72,7 @@ class Stream:
         result.encoder = student.encoder
         result.paths = path_kernel.prepare(student.head)
         result.risk = None
-        result.current_only = False
+        result.current_only = not getattr(student,'use_history',True)
         result.read_rays = False
         result.ego = 'acceleration'
         result.reset()

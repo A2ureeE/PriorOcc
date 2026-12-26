@@ -54,13 +54,13 @@ def new_model(variant):
     return ar.core.CameraStudentCore(variant,ar.BACKBONE,samples=SAMPLES)
 
 
-def ready(mode,seed,source,data):
+def ready(mode,seed,source,data,*,build=None):
     torch.manual_seed(seed)
     variant = 'Real_v109_both' if mode=='teacher' else BASE_MODEL
     if data.split!='train' or (mode=='teacher')!=(data.foreground is not None):
         raise ValueError('Use exactly the designated training targets')
     path,_,original = source
-    model = new_model(variant)
+    model = (build or new_model)(variant)
     model.spatial.load_state_dict(torch.load(path,map_location='cpu',weights_only=True),strict=True)
     initial = fp.PathHead.restore('fixed_flux',original['routes']['fixed_flux'])
     model.head.load_state_dict(initial.state_dict(),strict=True)
@@ -115,8 +115,13 @@ def fit(mode,seed,model,data,epochs):
             results['loss'].backward()
             if j==0:
                 gradients = norms(model)
+                active = gradients[int(mode=='locked'):]
+                if not model.use_history:
+                    if active[-1]!=0:
+                        raise ValueError('Unexpected direction signal in current-image control')
+                    active = active[:-1]
                 if (mode=='locked' and gradients[0]!=0 or
-                    not np.isfinite(gradients).all() or min(gradients[int(mode=='locked'):])<=0):
+                    not np.isfinite(gradients).all() or min(active)<=0):
                     raise ValueError(('Unexpected branch gradient',gradients))
             total_norm = torch.nn.utils.clip_grad_norm_(parameters,5.,error_if_nonfinite=True)
             opt.step()
@@ -141,15 +146,18 @@ def fit(mode,seed,model,data,epochs):
                       cpu_rng=torch.random.get_rng_state(),cuda_rng=torch.cuda.get_rng_state())
 
 
-def save(mode,seed,source,data,epochs,path):
-    model = ready(mode,seed,source,data)
+def save(mode,seed,source,data,epochs,path,*,model=None,details=None):
+    if model is None:
+        model = ready(mode,seed,source,data)
     curve,state = fit(mode,seed,model,data,epochs)
     path.parent.mkdir(parents=True,exist_ok=True)
     ckpt,config,base = source
     meta = dict(model=model.spatial.variant,seed=seed,fold=5,train_scenes=base['train_scenes'],
                 train_anchors=206,ego='acceleration',mode=mode,epochs=len(curve),batch=BATCH,samples=SAMPLES,
                 backbone_origin=digest(ar.BACKBONE),spatial_origin=digest(ckpt),route_origin=digest(config),
-                windows=digest(ar.MANIFEST),teacher=digest(ar.FOREGROUND) if mode=='teacher' else None,
+                windows=digest(ar.MANIFEST),teacher=digest(ar.FOREGROUND) if data.foreground is not None else None,
+                use_history=model.use_history,temporal_objective=model.temporal_objective,
+                details=details,
                 torch=str(torch.__version__),device=torch.cuda.get_device_name(),training=curve,
                 initial_lr=dict(encoder=1.e-5 if mode not in ('before','locked') else 0.,
                                 spatial=1.e-4 if curve else 0.,readout=3.e-3 if curve else 0.),
@@ -172,6 +180,7 @@ def predictions(path,meta,test):
     if test.split!='test' or test.foreground is not None or meta['sha256']!=digest(path):
         raise ValueError('Unexpected evaluation source')
     model = new_model(meta['model'])
+    model.use_history = meta.get('use_history',True)
     model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True),strict=True)
     model.cuda().eval()
     if model.projector is not None:

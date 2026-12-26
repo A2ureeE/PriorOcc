@@ -9,6 +9,20 @@ from tools.eval import run_v95
 
 def stages(tag):
     root = Path('experiment_reports')/tag
+    if tag in ('v141','v143'):
+        baseline = root.parent/'v131'
+        teacher = tag=='v141'
+        base = baseline/('teacher' if teacher else 'open')
+        arms = ('soft','group','row') if teacher else ('mute','now','winner','joint')
+        yield 'train',['train_joint_trials.py',tag]
+        yield 'classes',['decompose_priorocc_iou.py',base/'fixed_flux',
+                         *(root/a/'fixed_flux' for a in arms),'--out',root/'iou.csv']
+        if teacher:
+            folders = [root/'group',root/'row',root/'soft',base,baseline/'open']
+        else:
+            folders = [base,*(root/a for a in arms)]
+        yield 'sensitivity',['replicate_v120.py',*folders,'--counts-only','--out',root/'recomputed']
+        return
     if tag=='v142':
         yield 'open',['stream_trained_camera.py','--modes','open','--reuse','--out',root/'open']
         yield 'summary',['report_priorocc_joint.py',root.parent/'v137/open/open_jpeg',
@@ -47,7 +61,7 @@ def stages(tag):
 
 if __name__=='__main__':
     ap = ArgumentParser(description=__doc__)
-    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v142'))
+    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143'))
     ap.add_argument('--log',type=Path)
     ap.add_argument('--start')
     ap.add_argument('--list',action='store_true')

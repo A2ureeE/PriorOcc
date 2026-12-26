@@ -42,6 +42,9 @@ def routed_loss(flux, dual, labels, mode):
         return (fp.tr.objective(dual, labels) + fp.tr.objective(flux, labels)) * .5
     if mode == 'joint':
         return fp.tr.objective(decision_distribution(dual, flux), labels)
+    if mode == 'winner':
+        from tools.eval.fit_occupied_gate import eligible
+        return .5*(fp.tr.objective(flux, labels)+eligible(dual,flux,labels))
     if mode == 'locked':
         return .5 * (fp.tr.objective(dual, labels) +
                      fp.tr.objective(decision_distribution(dual.detach(), flux), labels))

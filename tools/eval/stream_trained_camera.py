@@ -30,6 +30,7 @@ def load_core(file,meta):
         raise ValueError('Unexpected checkpoint or motion policy')
     state = torch.load(file,map_location='cpu',weights_only=True)
     core = train.ar.core.CameraStudentCore(meta['model'],state)
+    core.use_history = meta.get('use_history',True)
     core.load_state_dict(state,strict=True)
     return core.eval()
 
