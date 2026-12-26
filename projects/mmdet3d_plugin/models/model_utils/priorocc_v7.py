@@ -169,7 +169,7 @@ def height_moments(low, high, denominator, independent):
 
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
                     lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1,
-                    height_mode='layers'):
+                    height_mode='layers', live_transform=None):
     """Fused 2-op GPU nucleus lift -> (B,C,NY,NX) visual and (B,71,NY,NX) compact.
 
     Views are flattened in scene-major order. Scene offsets apply to both
@@ -241,6 +241,8 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     else:
         q_l = torch.zeros((live.numel(), c_sem), device=dev, dtype=torch.float32)
 
+    if live_transform is not None:
+        q_l = live_transform(q_l, p_l, pix_id, n*hw, bev_idx, n_bev)
     basis_h = vbasis.assign_points(z_h)  # [S, K]
     wb = p_l[:, None] * basis_h
     w_gnd = wb[:, 0:1]

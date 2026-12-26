@@ -233,7 +233,7 @@ class RealV7BenchModel(nn.Module):
         bev_vis, state = pv7.lift_compact_v7(
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
             lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
-            height_mode=self.height_mode,
+            height_mode=self.height_mode, live_transform=getattr(self,'live_transform',None),
         )
         if state_only:
             return state.detach()

@@ -345,7 +345,7 @@ def run(args):
 
 
 @torch.no_grad()
-def evaluate(args,pack,val,scenes,va,labels,masks):
+def evaluate(args,pack,val,scenes,va,labels,masks,*,interventions=None):
     with gzip.GzipFile(filename=str(args.out/'counts.csv.gz'),mode='xb',mtime=0) as buf, \
             io.TextIOWrapper(buf,newline='') as text, (args.out/'metrics.csv').open('x',newline='') as f:
         raw = csv.writer(text,lineterminator='\n')
@@ -363,8 +363,16 @@ def evaluate(args,pack,val,scenes,va,labels,masks):
             model.cuda().eval()
             heads = {m:PathHead.restore(m,d).eval().cuda() for m,d in meta['routes'].items()}
             read_rays = bool(set(heads).intersection(VISIBILITY_METHODS))
-            stream = observations(model,pack,val,meta.get('ego','inertia'),read_rays)
-            cms = score(stream,heads,val,scenes,va,labels,masks,meta['seed'],raw)
+            cms = {}
+            for key, transform in (interventions or {None:None}).items():
+                active = heads
+                if key is not None:
+                    if not model.student or len(heads)!=1 or key not in meta['interventions']:
+                        raise ValueError('Need one student readout with documented interventions')
+                    model.live_transform = transform
+                    active = {key:next(iter(heads.values()))}
+                stream = observations(model,pack,val,meta.get('ego','inertia'),read_rays)
+                cms.update(score(stream,active,val,scenes,va,labels,masks,meta['seed'],raw))
             for (scene,method,k),cm in cms.items():
                 n = sum(scene in ('all',scenes[j]) for j in va)
                 if scene.startswith('full_3d'):
