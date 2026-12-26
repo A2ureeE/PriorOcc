@@ -1,0 +1,13 @@
+{
+  "cache": "work_dirs/v86_rgb.pt",
+  "frames": 242,
+  "partition": "training only, fold 5",
+  "checkpoints": {
+    "Real_v86_surface_2.pth": "54248a5fdb1e5c7ac45a099f9ba2fdb1d745959328377a413eab58ced792893c",
+    "Real_v86_surface_3.pth": "90b9be492b14bf85b039f0b0bf52e9b2fa2b96be5d0b1198b024a7d6075a8abe",
+    "Real_v90_early_2.pth": "4f13d8d1e57ee5f85f60b30b964798f0e5ebd9183bb5dd11fcd5f32dc7391ed4",
+    "Real_v90_early_3.pth": "923ce4049eb57326427fcf65efa753d18a4cbaded6bb7a68a841b9717ae95931",
+    "Real_v93_detach_2.pth": "d70c2d4e388fe1a6fcffd0dd82840c2d8b2092b1f8fd7314964b5aa367ffcee1",
+    "Real_v93_detach_3.pth": "92e6801f5acfbc442e03911c9dec9311648605fd585b35d447ac0c5edc51d925"
+  }
+}
