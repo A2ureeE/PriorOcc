@@ -52,7 +52,7 @@ def test_depth_and_class_must_match_in_the_same_bin():
                                              [0,0,0,0], [1,1,0,0]]
 
 
-@pytest.mark.parametrize('variant', list(audit.MODELS))
+@pytest.mark.parametrize('variant', [v for models in audit.GROUPS.values() for v in models])
 def test_rgb_prediction_matches_live_joint_query(variant):
     b = audit.b
     torch.manual_seed(33)

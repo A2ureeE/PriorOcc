@@ -23,6 +23,11 @@ from tools.eval.forecast_priorocc_mini import DYNAMIC
 
 b = landing.b
 MODELS = {'Real_v96_both': 'v96_geometry', 'Real_v101_assign': 'v101_geometry'}
+GROUPS = {
+    'original': MODELS,
+    'v103': dict.fromkeys(('Real_v90_early', *b.V9_TEACHER),'v103_geometry'),
+    'v105': dict.fromkeys(b.FIRST_STUDENTS,'v105_geometry'),
+}
 METHODS = ('live', 'class_mass', 'cover')
 METRICS = ('d0', 'd1', 'c0', 'c1')
 
@@ -195,18 +200,20 @@ def summarize(totals):
 
 
 @torch.inference_mode()
-def run(out):
+def run(out, group='original'):
     if out.exists():
         raise FileExistsError(out)
     torch.set_num_threads(1)
-    pack = b.input_cache('work_dirs/v101_rgb.json', mmap=True)
+    models = GROUPS[group]
+    scales = landing.VARIANT in models
+    pack = b.input_cache('work_dirs/v101_rgb.json' if scales else 'work_dirs/v86_rgb.pt', mmap=True)
     if set(pack) & {'segs', 'layout', 'subcell_labels'}:
         raise ValueError('Only RGB features are permitted')
     _, val = b.scene_split(pack['scenes'], 5)
     if len(val)!=162:
         raise ValueError('Expected fold 5')
     nets = {}
-    for name, folder in MODELS.items():
+    for name, folder in models.items():
         for seed in (0,1):
             path = Path('work_dirs') / folder / f'{name}_{seed}.pth'
             b.verify_fold(path, 5)
@@ -220,8 +227,8 @@ def run(out):
         scene = pack['scenes'][i]
         if j%20 == 0:
             print(j, scene, flush=True)
-        features = b.frame_features(pack, i, 'cpu', landing.VARIANT)
-        predictions = {key: predict(net, features if key[0] == landing.VARIANT else features[0])
+        features = b.frame_features(pack, i, 'cpu', landing.VARIANT if scales else 'Real_v96_both')
+        predictions = {key: predict(net, features if not scales or key[0] == landing.VARIANT else features[0])
                        for key, net in nets.items()}
         points = b.make_frustum_ego(pack['s2e'][i], pack['K'][i], 'cpu')
         with np.load(pack['gt_paths'][i], allow_pickle=False) as data:
@@ -249,5 +256,8 @@ def run(out):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--out', type=Path, default=Path('experiment_reports/v105_support.csv'))
-    run(parser.parse_args().out)
+    parser.add_argument('--out', type=Path)
+    parser.add_argument('--group', choices=tuple(GROUPS), default='original')
+    args = parser.parse_args()
+    filename = 'v105_support' if args.group=='original' else args.group+'_trained_support'
+    run(args.out or Path('experiment_reports')/(filename+'.csv'), args.group)

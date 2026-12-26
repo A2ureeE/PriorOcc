@@ -70,7 +70,9 @@ def run(args):
     models = {}
     for ckpt in args.checkpoints:
         name,seed = ckpt.stem.rsplit('_',1)
-        if name not in b.CAMERA_STUDENTS+b.SCALE_STUDENTS+('Real_v90_early',) or ckpt.stem in models:
+        allowed = (b.CAMERA_STUDENTS + b.SCALE_STUDENTS + b.V9_TEACHER + b.FIRST_STUDENTS
+                   + ('Real_v90_early','Real_v96_both'))
+        if name not in allowed or ckpt.stem in models:
             raise ValueError('Expected distinct RGB-only students')
         b.verify_fold(ckpt,5)
         model = b.RealV7BenchModel(name,pack['depth_w'],pack['depth_b'])
