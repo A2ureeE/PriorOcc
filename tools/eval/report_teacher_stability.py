@@ -102,7 +102,7 @@ def run(experiment, operation):
     if experiment in ('v105','v111'):
         cases[base]='Real_v96_both'
         aliases[base]='v105_control_end_rgb.json'
-    folder = ROOT/(experiment+'_joint')
+    folder = run_v95.report_path(experiment)
     if operation=='compare':
         queue.compare(folder/'paired.csv', cases,base,experiment,aliases)
         return

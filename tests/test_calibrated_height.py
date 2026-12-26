@@ -8,6 +8,14 @@ from tools.eval import run_v95
 b, cal = a.b, a.cal
 
 
+def test_all_aggregate_reports_are_distinct_from_single_models():
+    for name, group in run_v95.GROUPS.items():
+        jobs = dict(run_v95.stages(name))
+        path = run_v95.report_path(name)
+        assert path.name not in {k[5:] for k in group}
+        assert jobs['report'][jobs['report'].index('--out')+1]==path
+
+
 def inputs():
     torch.manual_seed(13)
     n,d,h,w = 2,88,2,3

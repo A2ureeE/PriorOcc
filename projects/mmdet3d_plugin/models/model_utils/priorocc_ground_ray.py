@@ -9,10 +9,10 @@ import torch.nn.functional as F
 
 from .priorocc_v7 import JointEnergyLifterV7
 
-MODES = ('group','transport','rotated','simple')
+MODES = ('group','transport','rotated','label','simple')
 
 
-def likelihood(points, voxel=.4):
+def likelihood(points, voxel=.4, plane=0.):
     """Cauchy likelihood of ground-plane intersection under vertical spread.
 
     Spread includes the Z span of one image cell at this candidate depth and
@@ -21,7 +21,7 @@ def likelihood(points, voxel=.4):
     """
     if points.ndim!=5 or points.size(-1)!=3 or points.size(2)<2 or voxel<=0:
         raise ValueError('Expected calibrated rays spanning at least two rows')
-    z = points[...,2].float()
+    z = points[...,2].float()-plane
     step = z[:,:,1:2,:1]-z[:,:,:1,:1]
     scale_sq = (step.square()+voxel**2)/12.
     return scale_sq/(scale_sq+z.square())
@@ -104,8 +104,8 @@ class GroundLifter(JointEnergyLifterV7):
     def condition(self,points,dp,sv,u,v,mode):
         n,d,h,w = dp.shape
         score = group_score(sv,u,v,self.j_scale,d)
-        if mode in ('transport','rotated'):
-            apparent = likelihood(points)
+        if mode in ('transport','rotated','label'):
+            apparent = likelihood(points,plane=-.8 if mode=='label' else 0.)
             if mode=='rotated':
                 apparent = apparent.roll(h//2,2)
             dp,score = transport(dp,score,apparent)

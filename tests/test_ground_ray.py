@@ -43,7 +43,7 @@ def test_ground_group_logit_matches_value_and_derivative_of_original_at_origin()
     torch.testing.assert_close(grad(true),grad(approx))
 
 
-@pytest.mark.parametrize('mode',['transport','rotated'])
+@pytest.mark.parametrize('mode',['transport','rotated','label'])
 def test_protected_mass_and_odds_with_mixed_groups_are_exact(mode):
     net,x,p,s,u,v = examples()
     base,uu,vv = net.condition(x,p,s,u,v,'group')

@@ -23,10 +23,18 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v111': ['Real_v111_'+tag for tag in ('shared','range','height','joint')],
           'v112': ['Real_v112_'+tag for tag in ('plain','surface','mass','both','global')],
           'v113': ['Real_v113_'+tag for tag in ('map','mean','other','rank')],
-          'v115': ['Real_v115_'+tag for tag in ('group','transport','rotated','simple')],
+          'v115': ['Real_v115_'+tag for tag in ('group','transport','rotated','label','simple')],
           'v117': ['Real_v117_'+tag for tag in ('joint','within','wrong','expected')],
           'v106': ['Real_v106_'+tag for tag in
                    ('plain','binary','prob','edge','full','masked','shared')]}
+
+
+def report_path(experiment):
+    """Never write the aggregate report into a model directory named joint."""
+    tag = experiment+'_joint'
+    if 'Real_'+tag in GROUPS.get(experiment,()):
+        tag = experiment+'_summary'
+    return Path('experiment_reports')/tag
 
 
 def stages(experiment='v95'):
@@ -81,7 +89,7 @@ def stages(experiment='v95'):
         refs = [root/'v96_both',root/'v109_both',root/'v112_plain']
     if experiment=='v117':
         refs = [root/'v96_both',root/'v106_plain',root/'v109_shift',root/'v109_both']
-    yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
+    yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',report_path(experiment),'--leave-one-out']
     own_control = experiment in ('v106','v110','v112','v115')
     base = cases[0] if own_control else refs[-1]
     compared = cases[1:] if own_control else cases
