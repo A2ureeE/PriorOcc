@@ -1,0 +1,414 @@
+"""PriorOcc-v7: Decoupled Geometry-Semantic Unified Joint-Energy Occupancy.
+
+Strictly 2D-prior-upfront, end-to-end, single-pass, TWO unified modules (`<= 151k` params on
+nuScenes — > 18k FEWER than `Real_Baseline_LSS 168,760`!):
+
+  1. `JointEnergyLifterV7` + `lift_compact_v7` (2D -> 3D):
+     - Unified `O(R*(D+C))` energy `E(d, c | ctx, q_2d)` on compact `64`-ch visual context `ctx`
+       producing marginal depth `p(d)`, visual-only 2D anchor `s_vis(ctx)`, built-in trust
+       `alpha_ray`, and live-nucleus conditional semantics `q(c|d)`.
+     - Adds `vis_2d_ce_loss(s_vis_log, clean_seg_prob)` so `s_vis` stays sharp on pedestrians/cars
+       even when `q_2d` is locally or globally poisoned at test time!
+     - Fused 2-op GPU nucleus lift (`1 x index_add_` + `1 x scatter_reduce(amax)`) with REAL CDF
+       ray-visibility (`v_free`, `v_occ`) and learnable continuous `K=4` vertical layers ->
+       compact **`71`-ch** `[phys_k(20), gnd_m(17), elev_m(17), elev_p(17)]` (`2.2x` smaller than `156`-ch).
+
+  2. `PriorOccV7DecoupledNet` (3D -> Occ, Single-Pass):
+     - Shared single-pass visual-geo-vis FPN (`bev_vis` NEVER blindfolded!).
+     - `1/2x` closed-form Bayesian consistency & temporal belief revision (`r_scene * r_loc` + `r_temp`).
+     - Decoupled single primary decoder `P(occ) * P(c | occ)`:
+         * Geometry branch (`z_free [B, X, Y, Z, 1]`, **100% immune** to 2D semantic corruption:
+           `max_abs_diff == 0.0` under arbitrary scrambling of `sem_51` and `hist_51`!).
+         * Semantic branch (`z_sem [B, X, Y, Z, 17]`, receives Bayesian-revised `sem_rev_51`).
+       Unified 18-class output: `logits = torch.cat((z_sem, z_free), dim=-1)`.
+     - Both branches use complexity-gated high-res detail + train/eval-consistent sparse `O(K)` Taylor.
+"""
+import math
+
+import torch
+from torch import nn
+import torch.nn.functional as F
+
+from .priorocc_v6 import (
+    JointEnergyLifter,
+    LearnableVerticalBasis,
+    _ResBlock2d,
+    _balanced_bce,
+    _polar_ray_coords,
+    compute_ray_visibility,
+    ray_project_3d_to_2d_geo_corr_loss,
+)
+
+
+class JointEnergyLifterV7(JointEnergyLifter):
+    """Unified `O(R*(D+C))` Joint Energy Lifter with direct visual-2D calibration helper."""
+
+    def vis_2d_ce_loss(self, s_vis_log, clean_seg_prob, weight=0.25):
+        """Soft cross-entropy supervising visual-only anchor `s_vis(ctx)` from clean 2D semantics."""
+        qf = clean_seg_prob.float().clamp_min(0.0)
+        q_mass = qf.sum(dim=1, keepdim=True)
+        valid = (q_mass > 0.01).squeeze(1)
+        if not bool(valid.any().item()):
+            return s_vis_log.sum() * 0.0
+        qn = (qf / q_mass.clamp_min(1e-6)).permute(0, 2, 3, 1)[valid]
+        lp = F.log_softmax(s_vis_log.float().permute(0, 2, 3, 1)[valid], dim=-1)
+        return float(weight) * (-(qn * lp).sum(dim=-1).mean())
+
+
+def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
+                    lifter_pack=None, use_prior=True, cap_p=None, tau=0.05):
+    """Fused 2-op GPU nucleus lift -> `(bev_vis [1, C_ctx, NY, NX], compact_71 [1, 71, NY, NX])`.
+
+    `compact_71` packs `[phys_k(20), gnd_m(17), elev_m(17), elev_p(17)]` (`2.2x` smaller than `156`-ch).
+    Uses strictly ONE `index_add_` (for all linear moments + context) and ONE `scatter_reduce(amax)`
+    (for elevated peak semantics `elev_p`), plus NaN-safe `(var + 1e-6).sqrt()`.
+    """
+    n, d, h, w = depth_prob.shape
+    c_ctx = ctx_feat.shape[1]
+    c_sem = 17
+    x0, x1, dx = grid_config['x']
+    y0, y1, dy = grid_config['y']
+    z0, z1, _ = grid_config['z']
+    nx, ny = round((x1 - x0) / dx), round((y1 - y0) / dy)
+    n_bev = ny * nx
+    k_l = vbasis.k_layers
+    dev = depth_prob.device
+    thresh = (1.0 / d) if cap_p is None else float(cap_p)
+
+    v_free_vol, v_occ_vol = compute_ray_visibility(depth_prob)
+
+    with torch.no_grad():
+        keep = depth_prob > thresh
+        keep.scatter_(1, depth_prob.argmax(1, keepdim=True), True)
+        live = keep.flatten().nonzero(as_tuple=False).squeeze(-1)
+        pts_l = pts_ego.reshape(-1, 3).index_select(0, live)
+        ix = ((pts_l[:, 0] - x0) / dx).long()
+        iy = ((pts_l[:, 1] - y0) / dy).long()
+        z = pts_l[:, 2]
+        valid = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny) & (z >= z0) & (z < z1)
+        live = live[valid]
+        ix, iy, z = ix[valid], iy[valid], z[valid]
+        bev_idx = iy * nx + ix
+        hw = h * w
+        cam_id = torch.div(live, d * hw, rounding_mode='floor')
+        rem = live - cam_id * (d * hw)
+        d_id = torch.div(rem, hw, rounding_mode='floor')
+        hw_id = rem - d_id * hw
+        pix_id = cam_id * hw + hw_id
+
+    if live.numel() == 0:
+        z_ctx = ctx_feat.new_zeros((1, c_ctx, ny, nx)) + depth_prob.sum() * 0.0
+        z_cmp = ctx_feat.new_zeros((1, k_l * 5 + 3 * c_sem, ny, nx))
+        return z_ctx, z_cmp
+
+    p_l = depth_prob.reshape(-1).index_select(0, live).float()
+    vf_l = v_free_vol.reshape(-1).index_select(0, live).float()
+    vo_l = v_occ_vol.reshape(-1).index_select(0, live).float()
+    z_h = z.float()
+    z_norm = ((z_h - z0) / max(z1 - z0, 1e-6)).clamp(0.0, 1.0)
+    ctx_l = ctx_feat.permute(0, 2, 3, 1).reshape(-1, c_ctx).float().index_select(0, pix_id)
+
+    if lifter_pack is not None:
+        s_vis_log, alpha, u_flat, v_flat, lifter = lifter_pack
+        q_l = lifter.compute_live_joint_q(
+            s_vis_log, q_2d, alpha, u_flat, v_flat,
+            cam_id, d_id, pix_id, hw_id, d, hw, use_prior=use_prior,
+        )
+    elif use_prior and (q_2d is not None):
+        q_l = q_2d.permute(0, 2, 3, 1).reshape(-1, c_sem).index_select(0, pix_id).float().clamp_min(0.0)
+    else:
+        q_l = torch.zeros((live.numel(), c_sem), device=dev, dtype=torch.float32)
+
+    basis_h = vbasis.assign_points(z_h)  # [S, K]
+    wb = p_l[:, None] * basis_h
+    w_gnd = wb[:, 0:1]
+    w_elev = wb[:, 1:].sum(dim=1, keepdim=True)
+
+    # OP 1: Single fused index_add_ over [ctx(64), wb(K), wz(K), wz2(K), vf(K), vo(K), gnd_q(17), elev_q(17)]
+    c_pack = c_ctx + 5 * k_l + 2 * c_sem
+    pack_in = torch.cat((
+        ctx_l * p_l[:, None],
+        wb,
+        wb * z_norm[:, None],
+        wb * z_norm.square()[:, None],
+        vf_l[:, None] * basis_h,
+        vo_l[:, None] * basis_h,
+        w_gnd * q_l,
+        w_elev * q_l,
+    ), dim=1)
+    acc = torch.zeros((n_bev, c_pack), device=dev, dtype=torch.float32)
+    acc.index_add_(0, bev_idx, pack_in)
+
+    # OP 2: Single fused scatter_reduce(amax) for elevated peak semantics (17 ch only!)
+    hc = p_l / (p_l + 0.02)
+    b_elev = basis_h[:, 1:].amax(dim=1, keepdim=True)
+    pk_vals = (hc[:, None] * b_elev) * q_l
+    elev_p = torch.zeros((n_bev, c_sem), device=dev, dtype=torch.float32)
+    elev_p = elev_p.scatter_reduce(0, bev_idx[:, None].expand(-1, c_sem), pk_vals, reduce='amax', include_self=True)
+
+    # Unpack moments (NaN-safe sqrt gradient on empty pillars)
+    bev_c = acc[:, :c_ctx]
+    o0 = c_ctx
+    w_acc = acc[:, o0:o0 + k_l]; o0 += k_l
+    wz_acc = acc[:, o0:o0 + k_l]; o0 += k_l
+    wz2_acc = acc[:, o0:o0 + k_l]; o0 += k_l
+    vf_acc = acc[:, o0:o0 + k_l]; o0 += k_l
+    vo_acc = acc[:, o0:o0 + k_l]; o0 += k_l
+    gnd_sum = acc[:, o0:o0 + c_sem]; o0 += c_sem
+    elev_sum = acc[:, o0:o0 + c_sem]
+
+    w_tot = w_acc.sum(dim=1, keepdim=True) + tau
+    den = w_acc + tau
+    mass_k = w_acc / w_tot
+    conf_k = w_acc / den
+    zm = wz_acc / den
+    zs = conf_k * ((wz2_acc / den - zm.square()).clamp_min(0.0) + 1e-6).sqrt()
+    vf_k = torch.log1p(vf_acc * 2.0)
+    vo_k = torch.log1p(vo_acc * 2.0)
+    phys_k = torch.stack((mass_k, zm, zs, vf_k, vo_k), dim=-1).view(n_bev, k_l * 5)
+
+    gnd_m = gnd_sum / (w_acc[:, 0:1] + tau)
+    elev_m = elev_sum / (w_acc[:, 1:].sum(dim=1, keepdim=True) + tau)
+    bev_vis = bev_c.view(ny, nx, c_ctx).permute(2, 0, 1).unsqueeze(0)
+    compact = torch.cat((phys_k, gnd_m, elev_m, elev_p), dim=1).view(ny, nx, k_l * 5 + 3 * c_sem)
+    return bev_vis, compact.permute(2, 0, 1).unsqueeze(0).contiguous()
+
+
+class PriorOccV7DecoupledNet(nn.Module):
+    """Single-Pass Geometry-Semantics Decoupled Unified Occupancy Network (`<= 97k` params!)."""
+
+    def __init__(self, vis_dim=64, k_layers=4, c=32, out_c_geo=24, out_c_sem=40,
+                 nz=16, num_classes=18, use_sem_prior=True, use_bayesian_rev=True,
+                 use_hi_detail=True, use_sparse_taylor=True, active_thresh=0.01,
+                 vbasis=None, z_range=(-1.0, 5.4), extra_sem_dim=0):
+        super().__init__()
+        self.vis_dim = int(vis_dim)
+        self.k_layers = int(k_layers)
+        self.c = int(c)
+        self.out_c_geo = int(out_c_geo)
+        self.out_c_sem = int(out_c_sem)
+        self.nz = int(nz)
+        self.num_classes = int(num_classes)
+        self.c_sem = num_classes - 1  # 17
+        self.use_sem_prior = bool(use_sem_prior)
+        self.use_bayesian_rev = bool(use_bayesian_rev)
+        self.use_hi_detail = bool(use_hi_detail)
+        self.use_sparse_taylor = bool(use_sparse_taylor)
+        self.active_thresh = float(active_thresh)
+        self.log17 = math.log(max(self.c_sem, 2))
+        self.vbasis = vbasis if vbasis is not None else LearnableVerticalBasis(k_layers, nz, z_range)
+
+        # Shared single-pass visual-geometric-visibility FPN (NEVER blindfolds bev_vis!)
+        vg_in = vis_dim + k_layers * 5 + 3
+        self.stem_vg = nn.Sequential(
+            nn.Conv2d(vg_in, c, 1, bias=False), nn.BatchNorm2d(c, momentum=0.05), nn.SiLU(),
+        )
+        self.b1 = _ResBlock2d(c)
+        self.b2 = _ResBlock2d(c)
+        self.b3 = _ResBlock2d(c)
+        self.vg2 = nn.Conv2d(k_layers * 5, c, 1)
+        self.vg1 = nn.Conv2d(k_layers * 5, c, 1)
+        nn.init.zeros_(self.vg2.weight); nn.init.zeros_(self.vg2.bias)
+        nn.init.zeros_(self.vg1.weight); nn.init.zeros_(self.vg1.bias)
+
+        # 1/2x closed-form Bayesian consistency & temporal belief revision (4x cheaper than 1x!)
+        if self.use_sem_prior:
+            self.p_vg_head = nn.Conv2d(c, self.c_sem, 1)
+            self.sem_embed = nn.Sequential(
+                nn.Conv2d(3 * self.c_sem + int(extra_sem_dim), c, 1, bias=False),
+                nn.BatchNorm2d(c, momentum=0.05),
+            )
+            if self.use_bayesian_rev:
+                self.r_loc = nn.Conv2d(4, 1, 1)
+                self.r_scene = nn.Linear(4, 1)
+                self.r_temp = nn.Conv2d(4, 1, 1)
+                nn.init.zeros_(self.r_loc.weight); nn.init.constant_(self.r_loc.bias, 2.0)
+                nn.init.zeros_(self.r_scene.weight); nn.init.constant_(self.r_scene.bias, 2.0)
+                nn.init.zeros_(self.r_temp.weight); nn.init.constant_(self.r_temp.bias, 0.5)
+
+        # Shared complexity-gated high-res detail block with decoupled geo / sem gates
+        if self.use_hi_detail:
+            self.hi_dw = nn.Conv2d(c, c, 3, padding=1, groups=c, bias=False)
+            self.hi_pw = nn.Conv2d(c, c, 1, bias=False)
+            self.hi_bn = nn.BatchNorm2d(c, momentum=0.05)
+            self.hi_gate_g = nn.Conv2d(1, 1, 1)  # pure k_geo -> ZERO semantic leakage!
+            self.hi_gate_s = nn.Conv2d(2, 1, 1)  # [k_geo, k_sem_ex]
+            nn.init.zeros_(self.hi_gate_g.weight); nn.init.constant_(self.hi_gate_g.bias, -1.0)
+            nn.init.zeros_(self.hi_gate_s.weight); nn.init.constant_(self.hi_gate_s.bias, -1.0)
+
+        # Decoupled Single Primary 3D Occupancy Decoder: P(free) * P(c | occ)
+        self.fuse_geo = nn.Sequential(
+            nn.Conv2d(c, out_c_geo, 3, padding=1, bias=False), nn.BatchNorm2d(out_c_geo, momentum=0.05), nn.SiLU(),
+        )
+        self.head_free = nn.Linear(out_c_geo, nz)
+        self.k_proj_g = nn.Linear(out_c_geo, k_layers * 4)
+        self.k_mlp_g = nn.Sequential(nn.Linear(4 + 5, 12), nn.SiLU(), nn.Linear(12, 2))
+        nn.init.zeros_(self.k_mlp_g[-1].weight); nn.init.zeros_(self.k_mlp_g[-1].bias)
+
+        self.fuse_sem = nn.Sequential(
+            nn.Conv2d(c, out_c_sem, 3, padding=1, bias=False), nn.BatchNorm2d(out_c_sem, momentum=0.05), nn.SiLU(),
+        )
+        self.head_sem = nn.Linear(out_c_sem, nz * self.c_sem)
+        self.k_proj_s = nn.Linear(out_c_sem, k_layers * 8)
+        self.k_mlp_s = nn.Sequential(nn.Linear(8 + 5, 16), nn.SiLU(), nn.Linear(16, 2 * self.c_sem))
+        nn.init.zeros_(self.k_mlp_s[-1].weight); nn.init.zeros_(self.k_mlp_s[-1].bias)
+
+    def _safe_cos(self, a, b, dim=1):
+        na = (a.square().sum(dim=dim, keepdim=True) + 1e-8).sqrt()
+        nb = (b.square().sum(dim=dim, keepdim=True) + 1e-8).sqrt()
+        return (a * b).sum(dim=dim, keepdim=True) / (na * nb)
+
+    def _decode_branch(self, hb, pp, head_fn, k_proj, k_mlp, k_dim, c_out, basis):
+        b, ny, nx, ch = hb.shape
+        out = head_fn(hb).view(b, ny, nx, self.nz, c_out)
+        if self.use_sparse_taylor:
+            hb_f = hb.reshape(-1, ch)
+            pp_f = pp.reshape(-1, self.k_layers, 5)
+            out_f = out.reshape(-1, self.nz, c_out)
+            act = ((pp_f[:, :, 0].sum(dim=1) > self.active_thresh)
+                   | (pp_f[:, :, 2].sum(dim=1) > 0.05)).nonzero(as_tuple=False).squeeze(-1)
+            if act.numel() > 0:
+                kf = k_proj(hb_f.index_select(0, act)).view(-1, self.k_layers, k_dim)
+                pp_a = pp_f.index_select(0, act)
+                k0, k1 = k_mlp(torch.cat((kf, pp_a), dim=-1)).chunk(2, dim=-1)
+                zm = pp_a[..., 1].clamp(0.0, 1.0).unsqueeze(-1)
+                z_res = torch.matmul(basis, torch.cat((k0 - zm * k1, k1), dim=1))
+                out_f = out_f.index_add(0, act, z_res)
+            return out_f.view(b, ny, nx, self.nz, c_out)
+        kf = k_proj(hb).view(b, ny, nx, self.k_layers, k_dim)
+        k0, k1 = k_mlp(torch.cat((kf, pp), dim=-1)).chunk(2, dim=-1)
+        zm = pp[..., 1].clamp(0.0, 1.0).unsqueeze(-1)
+        ab = torch.cat((k0 - zm * k1, k1), dim=3)
+        z_res = torch.matmul(basis, ab.reshape(-1, 2 * self.k_layers, c_out)).view(b, ny, nx, self.nz, c_out)
+        return out + z_res
+
+    def _compute_agree_half(self, pv_h, sem_m_h, w_pil_h):
+        sm_mass = sem_m_h.sum(dim=1, keepdim=True)
+        qp = sem_m_h / sm_mass.clamp_min(1e-4)
+        mr = (sm_mass / (w_pil_h + 0.05)).clamp(0.0, 2.0)
+        ent = -(qp * qp.clamp_min(1e-6).log()).sum(dim=1, keepdim=True) / self.log17
+        cos_vq = self._safe_cos(pv_h, qp, dim=1)
+        l1_vq = (pv_h - qp).abs().sum(dim=1, keepdim=True)
+        agree = torch.cat((mr, ent, cos_vq, l1_vq), dim=1)
+        r_loc_l = self.r_loc(agree)
+        ag_sc = (agree * w_pil_h).sum(dim=(2, 3)) / w_pil_h.sum(dim=(2, 3)).clamp_min(1e-4)
+        r_sc_l = self.r_scene(ag_sc)
+        return r_sc_l, r_loc_l, sm_mass
+
+    def forward(self, bev_vis, compact_71, *, hist_compact=None, extra_sem=None, return_aux=False):
+        b, _, ny, nx = compact_71.shape
+        d_phys = self.k_layers * 5
+        phys = compact_71[:, :d_phys].float()
+        sem_51 = compact_71[:, d_phys:d_phys + 3 * self.c_sem].float().clamp_min(0.0)
+        phys_k = phys.view(b, self.k_layers, 5, ny, nx)
+        polar = _polar_ray_coords(ny, nx, bev_vis.device, dtype=torch.float32).expand(b, -1, -1, -1)
+
+        # Single-pass shared visual-geometric-visibility FPN
+        s0 = self.stem_vg(torch.cat((bev_vis.float(), phys, polar), dim=1))
+        p1 = self.b1(s0)
+        p2 = self.b2(F.avg_pool2d(p1, 2, ceil_mode=True))
+        p3 = self.b3(F.avg_pool2d(p2, 2, ceil_mode=True))
+        vg2_m = 1.0 + torch.tanh(self.vg2(F.avg_pool2d(phys, 2, ceil_mode=True)))
+        vg1_m = 1.0 + torch.tanh(self.vg1(phys))
+        u2 = p2 + vg2_m * F.interpolate(p3, size=p2.shape[-2:], mode='bilinear', align_corners=False)
+        u1 = p1 + vg1_m * F.interpolate(u2, size=(ny, nx), mode='bilinear', align_corners=False)
+
+        w_pil = phys_k[:, :, 0].sum(dim=1, keepdim=True)
+        hi_feat = F.silu(self.hi_bn(self.hi_pw(self.hi_dw(s0)))) if self.use_hi_detail else None
+        m_k = phys_k[:, :, 0].clamp(0.0, 1.0)
+        k_geo = (phys_k[:, :, 2].sum(dim=1, keepdim=True) * 2.5
+                 + (m_k * (1.0 - m_k)).sum(dim=1, keepdim=True) * 2.0).clamp(0.0, 1.0)
+
+        # 1. Geometry branch: 100% mathematically IMMUNE to 2D semantic corruption!
+        u1_geo = u1 + (torch.sigmoid(self.hi_gate_g(k_geo)) * hi_feat if self.use_hi_detail else 0.0)
+        hb_geo = self.fuse_geo(u1_geo).permute(0, 2, 3, 1)
+
+        # 2. 1/2x Bayesian consistency & temporal belief revision for Semantic branch
+        p_vg_log = None
+        r_scene_l = None
+        r_loc_l = None
+        pv_h = None
+        w_pil_h = None
+        u1_sem = u1
+        k_sem_ex = torch.zeros_like(w_pil)
+
+        if self.use_sem_prior:
+            p_vg_log = self.p_vg_head(u2)  # [B, 17, hy, hx]
+            hy, hx = p_vg_log.shape[-2:]
+            pv_h = F.softmax(p_vg_log.detach(), dim=1)
+            w_pil_h = F.avg_pool2d(w_pil, 2, ceil_mode=True)
+            sem_m_pil = 0.5 * (sem_51[:, :self.c_sem] + sem_51[:, self.c_sem:2 * self.c_sem])
+            sem_m_h = F.avg_pool2d(sem_m_pil, 2, ceil_mode=True)
+            has_sem = (sem_m_pil.sum(dim=1, keepdim=True) > 1e-4).float()
+
+            if self.use_bayesian_rev:
+                r_scene_l, r_loc_l, _ = self._compute_agree_half(pv_h, sem_m_h, w_pil_h)
+                r_sc = torch.sigmoid(2.5 * r_scene_l).view(b, 1, 1, 1)
+                r_lc = F.interpolate(torch.sigmoid(2.0 * r_loc_l), size=(ny, nx), mode='bilinear', align_corners=False)
+                r_eff = r_sc * r_lc * has_sem
+                if hist_compact is not None:
+                    h_51 = hist_compact[:, d_phys:d_phys + 3 * self.c_sem].float().clamp_min(0.0)
+                    hm_pil = 0.5 * (h_51[:, :self.c_sem] + h_51[:, self.c_sem:2 * self.c_sem])
+                    hm_h = F.avg_pool2d(hm_pil, 2, ceil_mode=True)
+                    h_mass_h = hm_h.sum(dim=1, keepdim=True)
+                    hp_h = hm_h / h_mass_h.clamp_min(1e-4)
+                    cos_vh = self._safe_cos(pv_h, hp_h, dim=1)
+                    l1_vh = (pv_h - hp_h).abs().sum(dim=1, keepdim=True)
+                    ent_h = -(hp_h * hp_h.clamp_min(1e-6).log()).sum(dim=1, keepdim=True) / self.log17
+                    mr_h = (h_mass_h / (w_pil_h + 0.05)).clamp(0.0, 2.0)
+                    rt_h = torch.sigmoid(self.r_temp(torch.cat((cos_vh, l1_vh, ent_h, mr_h), dim=1)))
+                    r_t = F.interpolate(rt_h, size=(ny, nx), mode='bilinear', align_corners=False)
+                    r_t = r_t * (hm_pil.sum(dim=1, keepdim=True) > 1e-4).float()
+                    sem_rev = r_eff * sem_51 + (1.0 - r_eff) * r_t * h_51
+                else:
+                    sem_rev = r_eff * sem_51
+            else:
+                sem_rev = sem_51
+                r_eff = has_sem
+
+            if extra_sem is not None:
+                sem_in = torch.cat((sem_rev, r_eff * extra_sem.float()), dim=1)
+            else:
+                sem_in = sem_rev
+            u1_sem = F.silu(u1 + self.sem_embed(sem_in))
+            k_sem_ex = (sem_rev[:, 2 * self.c_sem:] - sem_rev[:, self.c_sem:2 * self.c_sem]).clamp_min(0.0).amax(
+                dim=1, keepdim=True).clamp(0.0, 1.0)
+
+        if self.use_hi_detail:
+            u1_sem = u1_sem + torch.sigmoid(self.hi_gate_s(torch.cat((k_geo, k_sem_ex), dim=1))) * hi_feat
+        hb_sem = self.fuse_sem(u1_sem).permute(0, 2, 3, 1)
+
+        # Single primary decoupled decoder with train/eval-consistent sparse O(K) Taylor
+        pp = phys_k.permute(0, 3, 4, 1, 2)  # [B, Y, X, K, 5]
+        phi, basis = self.vbasis.phi_and_taylor_basis()
+        z_free = self._decode_branch(hb_geo, pp, self.head_free, self.k_proj_g, self.k_mlp_g, 4, 1, basis)
+        z_sem = self._decode_branch(hb_sem, pp, self.head_sem, self.k_proj_s, self.k_mlp_s, 8, self.c_sem, basis)
+        logits = torch.cat((z_sem, z_free), dim=-1).permute(0, 2, 1, 3, 4)  # [B, X, Y, Z, 18]
+
+        if not return_aux:
+            return logits
+        return logits, dict(
+            p_vg_log=p_vg_log,
+            r_scene_logit=r_scene_l,
+            r_loc_logit=r_loc_l,
+            pv_h=pv_h,
+            w_pil_h=w_pil_h,
+            phi=phi,
+        )
+
+    def compute_pvg_loss(self, p_vg_log, labels, mask, weight=0.25):
+        """Supervise 1/2x visual-geometric 3D pillar distribution directly from Occ3D GT (zero extra labels)."""
+        if p_vg_log is None:
+            return labels.float().sum() * 0.0
+        # Aggregate per-pillar majority/occupied class over Z and downsample to 1/2x
+        b, x, y, z = labels.shape
+        valid = mask.bool() & (labels < self.c_sem)
+        if not bool(valid.any().item()):
+            return p_vg_log.sum() * 0.0
+        # Sample valid voxels directly onto nearest 1/2x cell
+        idx = valid.nonzero(as_tuple=False)  # [M, 4]: (b, x, y, z)
+        hy, hx = p_vg_log.shape[-2:]
+        iy_h = (idx[:, 2] // 2).clamp(0, hy - 1)
+        ix_h = (idx[:, 1] // 2).clamp(0, hx - 1)
+        pred_v = p_vg_log.permute(0, 2, 3, 1)[idx[:, 0], iy_h, ix_h]  # [M, 17]
+        return float(weight) * F.cross_entropy(pred_v.float(), labels[valid].long())

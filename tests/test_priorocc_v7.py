@@ -1,0 +1,108 @@
+"""Unit & integration tests for PriorOcc-v7 (Decoupled Geometry-Semantic Unified Occupancy)."""
+import importlib
+from pathlib import Path
+import sys
+import types
+
+import torch
+
+
+ROOT = Path(__file__).resolve().parents[1]
+_pkg = types.ModuleType('_pv7_test')
+_pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
+sys.modules[_pkg.__name__] = _pkg
+pv7 = importlib.import_module('_pv7_test.priorocc_v7')
+sh = importlib.import_module('_pv7_test.semantic_history')
+
+
+def test_v7_nuscenes_param_budget_under_165k():
+    depth_conv = torch.nn.Conv2d(256, 88 + 64, 1)
+    lifter = pv7.JointEnergyLifterV7(ctx_channels=64, sem_channels=17, depth_channels=88, rank=2)
+    vbasis = pv7.LearnableVerticalBasis(k_layers=4, nz=16, z_range=(-1.0, 5.4))
+    net = pv7.PriorOccV7DecoupledNet(
+        vis_dim=64, k_layers=4, c=32, out_c_geo=24, out_c_sem=40,
+        nz=16, num_classes=18, vbasis=vbasis,
+    )
+    total = sum(p.numel() for m in (depth_conv, lifter, net) for p in m.parameters())
+    assert total <= 165000, f'Expected <= 165,000 params, got {total}'
+
+
+def test_lift_compact_v7_shapes_cdf_and_nan_safe_grads():
+    torch.manual_seed(70)
+    grid = dict(x=(-10.0, 10.0, 1.0), y=(-10.0, 10.0, 1.0), z=(-1.0, 5.4, 0.4))
+    pts = torch.rand(6, 8, 4, 5, 3) * torch.tensor([10.0, 10.0, 3.0]) + torch.tensor([-5.0, -5.0, 0.0])
+    d_log = torch.randn(6, 8, 4, 5, requires_grad=True)
+    ctx = torch.randn(6, 16, 4, 5, requires_grad=True)
+    q = torch.rand(6, 17, 4, 5).softmax(dim=1)
+    lifter = pv7.JointEnergyLifterV7(ctx_channels=16, sem_channels=17, depth_channels=8, rank=2)
+    vb = pv7.LearnableVerticalBasis(k_layers=4, nz=16, z_range=(-1.0, 5.4))
+
+    dp, s_vis, alpha, u_f, v_f = lifter.forward_marginal(d_log, ctx, q)
+    bev, cmp71 = pv7.lift_compact_v7(
+        pts, dp, ctx, q, vb, grid, lifter_pack=(s_vis, alpha, u_f, v_f, lifter),
+    )
+    assert bev.shape == (1, 16, 20, 20)
+    assert cmp71.shape == (1, 71, 20, 20)
+    loss = bev.square().sum() + cmp71.square().sum() + lifter.vis_2d_ce_loss(s_vis, q)
+    assert torch.isfinite(loss)
+    loss.backward()
+    assert torch.isfinite(d_log.grad).all() and torch.isfinite(ctx.grad).all()
+    assert torch.isfinite(vb.ctrs.grad).all() and lifter.s_vis.weight.grad.abs().sum() > 0
+
+
+def test_v7_exact_geometry_immunity_sparse_parity_single_pass_and_4d():
+    torch.manual_seed(71)
+    vb = pv7.LearnableVerticalBasis(k_layers=4, nz=16, z_range=(-1.0, 5.4))
+    net = pv7.PriorOccV7DecoupledNet(
+        vis_dim=16, k_layers=4, c=16, out_c_geo=12, out_c_sem=20,
+        nz=16, num_classes=18, use_sem_prior=True, use_bayesian_rev=True,
+        use_hi_detail=True, use_sparse_taylor=True, active_thresh=0.01, vbasis=vb,
+    ).eval()
+    with torch.no_grad():
+        net.k_mlp_g[-1].weight.normal_(0, 0.05)
+        net.k_mlp_s[-1].weight.normal_(0, 0.05)
+
+    bev_vis = torch.randn(2, 16, 12, 10)
+    cmp71 = torch.rand(2, 71, 12, 10)
+    cmp71[:, :20, :6, :] = 0.0  # empty-air region
+    hist71 = torch.rand(2, 71, 12, 10)
+
+    # 1. EXACT mathematical immunity of z_free (class 17) under arbitrary 2D/temporal semantic corruption!
+    cmp_bad = cmp71.clone(); cmp_bad[:, 20:] = torch.randn_like(cmp_bad[:, 20:]) * 50.0
+    hist_bad = hist71.clone(); hist_bad[:, 20:] = torch.randn_like(hist_bad[:, 20:]) * 50.0
+    y_clean = net(bev_vis, cmp71, hist_compact=hist71)
+    y_bad = net(bev_vis, cmp_bad, hist_compact=hist_bad)
+    assert (y_clean[..., 17] - y_bad[..., 17]).abs().max().item() == 0.0
+    assert (y_clean[..., :17] - y_bad[..., :17]).abs().sum().item() > 0.0
+
+    # 2. Sparse vs dense Taylor exact active-pillar parity (< 1e-5)
+    net.use_sparse_taylor = False
+    y_dn = net(bev_vis, cmp71, hist_compact=hist71)
+    net.use_sparse_taylor = True
+    phys_f = cmp71[:, :20].view(2, 4, 5, 12, 10).permute(0, 4, 3, 1, 2)
+    act = (phys_f[..., 0].sum(dim=-1) > 0.01) | (phys_f[..., 2].sum(dim=-1) > 0.05)
+    assert (y_clean[act] - y_dn[act]).abs().max().item() < 1e-5
+
+    # 3. Single-pass training + p_vg + 4D KinematicTransport end-to-end grads
+    net.train()
+    calls = {'b1': 0}
+    orig_b1 = net.b1.forward
+    def _wrap_b1(x):
+        calls['b1'] += 1
+        return orig_b1(x)
+    net.b1.forward = _wrap_b1
+
+    out, aux = net(bev_vis, cmp71, hist_compact=hist71, return_aux=True)
+    assert calls['b1'] == 1, f'Expected 1 FPN pass in train, got {calls["b1"]}'
+    labels = torch.randint(0, 18, (2, 10, 12, 16))
+    mask = torch.ones((2, 10, 12, 16), dtype=torch.bool)
+    l_pvg = net.compute_pvg_loss(aux['p_vg_log'], labels, mask)
+    kt = sh.KinematicTransport([0.5, 1.0, 1.5, 2.0], 1.0, count=17, maneuver_gamma=1.2, maneuver_deadzone=0.15)
+    tr = kt([torch.cat((bev_vis, bev_vis[:, :1]), dim=1) for _ in range(3)],
+            [cmp71[:, 20:37].softmax(1) for _ in range(3)])
+    loss = torch.nn.functional.cross_entropy(out.reshape(-1, 18), labels.reshape(-1)) + l_pvg + tr.future.square().mean()
+    loss.backward()
+    for p_t in (net.head_free.weight, net.head_sem.weight, net.p_vg_head.weight,
+                net.r_loc.weight, net.r_scene.weight, net.r_temp.weight,
+                net.hi_gate_g.weight, net.hi_gate_s.weight, vb.ctrs):
+        assert p_t.grad is not None and torch.isfinite(p_t.grad).all()

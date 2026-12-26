@@ -625,3 +625,35 @@ bash tools/run_4d_next.sh check
 ### 14.5 测试验证与诚实边界
 - `pytest -q tests/test_priorocc_v4.py tests/test_priorocc_v6.py`：**`19 passed, 1 warning in 3.20s`**。
 - **诚实边界**：① 真实 nuScenes 结果仍基于 `v1.0-mini`（8 训练 / 2 验证场景、6 epoch、冻结主干），尚未在完整 nuScenes `trainval` 与 RTX 4090 上端到端微调主干验证；② `moto` / `bike` 在 2 个 mini 验证场景样本极少，所有模型均为 `0.00`；③ `Real_v6_C_Unified` 的 `local_vru_miss` 中 `ped` 仍受局部语义丢失影响（`10.98 -> 1.58`），下一步可在完整 `trainval` 上验证 `I -.-> C` 纠错与更充分训练的 `r_loc` / 时序修正收益。
+
+---
+
+## 15. PriorOcc-v7 解耦几何-语义与融合 2-op 抬升实验 + 2-Seed 真实 nuScenes 终审（2026-12-26）
+
+模块：`projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py`（`JointEnergyLifterV7` + `lift_compact_v7` 融合 2-op 抬升 `71`-ch + `PriorOccV7DecoupledNet` 几何分支 `z_free` 数学零泄漏）。单测：`pytest -q tests/test_priorocc_v4.py tests/test_priorocc_v6.py tests/test_priorocc_v7.py` → **`22 passed in 4.35s`**。
+
+### 15.1 2-Seed 严格参数匹配 REAL nuScenes `v1.0-mini` 结果（RTX 5060，6 epochs）
+报告：`experiment_reports/real_nuscenes_v7_2seed.csv`（8 train `323` 帧 / 2 val `81` 帧 `scene-0103, scene-0916`，真实 Occ3D `200×200×16` GT）。
+
+| 模型（2-seed 均值） | 参数量 | **Clean mIoU** | **Geo** | road | walk | **car** | **truck** | **`ped`** | **wall** | veg | `local_vru` | **`global_wrong`** | **`sem_off`** | `infer_ms` | **`vram`** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Real_Baseline_LSS` | 168,760 | 10.00 | **49.86** | 58.57 | 17.81 | 22.37 | 1.15 | 1.83 | 14.39 | **22.22** | 10.00 | 10.00 | 10.00 | 7.61 ms | 261 MiB |
+| `Real_PriorOcc_v33` | 150,129 | 11.06 | 44.45 | 56.05 | **24.54** | 22.77 | 4.35 | 5.21 | 12.42 | 18.44 | 10.85 | 6.50 | 6.45 | 11.09 ms | 534 MiB |
+| **`Real_PriorOcc_v6_C`** | **159,234** | **13.44** | 46.68 | **58.88** | 24.50 | 29.32 | 11.71 | **10.59** | 15.49 | 20.98 | **12.90** | 8.00 | **11.31** | 11.30 ms | 545 MiB |
+| **`Real_PriorOcc_v7_Unified`** | **150,129** | 12.19 | 45.89 | 57.53 | 24.00 | **29.55** | **12.97** | 7.46 | **15.78** | 19.30 | 11.86 | **8.56** | 10.83 | 11.29 ms | **405 MiB** |
+
+- **2-seed 真实结论**：
+  1. **`Real_PriorOcc_v6_C` 是当前真实数据最强主力架构**（`159,234` 参数，比 LSS 少 `9,526`）：Clean mIoU **`13.44`**（**`+3.44` vs LSS, `+2.38` vs v33**），**`ped 10.59`（`5.8×` vs LSS, `2.0×` vs v33）**、**`truck 11.71`（`10.2×` vs LSS）**、**`car 29.32`（`+6.95` vs LSS）**、**`sem_off 11.31`（高于无语义 LSS `+1.31`）**；
+  2. **`v7` 的融合 2-op `71`-ch 抬升将真实峰值显存从 `545 -> 405 MiB`（`−140 MiB`, `−26%`）**，且 `global_sem_wrong` 下 **`Geo` 几乎完全免疫（`45.89 -> 45.76`，仅 `−0.13`）**、mIoU 优于 `v6_C`（`8.00 -> 8.56`）；
+  3. **`v7` 为什么 Clean/ped 低于 `v6_C`**：将 `K=4` 语义（`4×17` mean + `4×17` peak）压缩为 `71`-ch（`gnd_m, elev_m, elev_p`）丢失了 `k=1`（行人高度）vs `k=2..3`（墙/树）的细粒度分层，且将 `out_c=64` 拆成 `24+40` 削弱了 `head_sem` 容量。
+
+### 15.2 受控 3-seed 仿真对比（`probe_priorocc_v7_sim.py`）
+报告：`experiment_reports/priorocc_v7_sim_3seed.csv`、`priorocc_v7_sim_ci.csv`。
+- **`v7_decoupled`（`96,497` 参数，全场最小）**在仿真中创下 **`clean ped = 15.12`** 与 **`class_confuse ped = 16.31`** 的历史最高行人 IoU，`40k-sp35` CUDA **`5.72 ms`**，且 `sem_off Geo = 73.75`（匹配 `v33 73.71`）；但因同样受 `compact_71` 分层压缩与无 `DualBN` 影响，clean mIoU 为 `45.127`（vs `v33 47.199` / `v5_hi_sp 47.395`）。
+
+### 15.3 最终结论与尚未解决的 3 件事
+1. **清晰的最优合并方向（无需再横向加模块）**：以 **`Real_PriorOcc_v6_C`（保留完整 `K=4` `156`-ch 语义分层 + `out_c=64` 单主解码器）** 为主干，仅移植 **`v7` 验证有效的两项工程/监督改进**：① **融合 `index_add_` 抬升算子**（省 `~140 MiB` 显存，不压缩 `K=4` 通道！）；② **`vis_2d_ce` + 精确空间 VRU `r_loc` 掩码监督**（提升 `global_sem_wrong` 与 `local_vru_miss`）。
+2. **仍待解决的真实数据差距**：
+   - `Real_PriorOcc_v6_C` Clean `Geo IoU` 仍低于 `Real_Baseline_LSS`（`46.68` vs `49.86`，`−3.18`）；
+   - 真实 `local_vru_miss` 下 `ped` 仍明显下跌（`10.59 -> 2.20`），`global_sem_wrong` 仍略低于无语义基线 LSS（`8.00` vs `10.00`）；
+   - 全部真实结论目前来自 `v1.0-mini`（`8` 训练 / `2` 验证场景、冻结主干、`moto/bike` 为 `0.00`），**尚未上完整 nuScenes `trainval` 与 RTX 4090 端到端微调验证，也尚未在真实 nuScenes 上跑完 4D 未来帧评估（`0.5/1.0/1.5/2.0s`）**。
