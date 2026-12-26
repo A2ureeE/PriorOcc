@@ -45,6 +45,7 @@ pv4 = importlib.import_module('_v7_real.priorocc_v4')
 pv6 = importlib.import_module('_v7_real.priorocc_v6')
 pv7 = importlib.import_module('_v7_real.priorocc_v7')
 subcell = importlib.import_module('_v7_real.priorocc_subcell')
+calibrated = importlib.import_module('_v7_real.priorocc_calibrated')
 
 CACHE_FILE = Path('/mnt/c/Users/A2ure1/.gemini/antigravity/brain/80098c9c-f1d5-4c56-b5d2-5cf46c240d80/scratch/nusc_mini_cache/index_v1.pt')
 
@@ -68,10 +69,12 @@ FIRST_STUDENTS = tuple('Real_v105_' + tag for tag in first_surface_joint.MODES)
 CITY_STUDENTS = tuple('Real_v106_' + tag for tag in city_supervision.MODES)
 TRANSFER_STUDENTS = tuple('Real_v109_' + tag for tag in foreground_transfer.MODES)
 EDGE_STUDENTS = tuple('Real_v110_' + tag for tag in edge_transport.MODES)
+HEIGHT_STUDENTS = tuple('Real_v111_' + tag for tag in calibrated.MODES)
 CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:]
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1]
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
-                    + CAMERA_STUDENTS[:1] + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX)
+                    + CAMERA_STUDENTS[:1] + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX
+                    + HEIGHT_STUDENTS)
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
 PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
@@ -226,11 +229,14 @@ class RealV7BenchModel(nn.Module):
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
             self.net.early_semantics = variant in (EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS
-                                                   + V9_TEACHER + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX)
+                                                   + V9_TEACHER + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX
+                                                   + HEIGHT_STUDENTS)
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
-            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX:
+            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS:
                 self.net.split_semantics('both')
+            if variant in HEIGHT_STUDENTS:
+                self.calibration = calibrated.CalibratedPrior(variant.rsplit('_',1)[1], C_SEM)
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
             if variant in CAMERA_STUDENTS:
@@ -292,6 +298,8 @@ class RealV7BenchModel(nn.Module):
             return self.uninet(layered, bev_vis, base_logits=None, mode='moe', return_aux=False), d_prob, None, layered.detach()
 
         d_prob, s_vis_log, alpha, u_flat, v_flat = self.lifter.forward_marginal(d_log, ctx, seg_prob)
+        if self.variant in HEIGHT_STUDENTS:
+            d_prob,u_flat,v_flat = self.calibration(pts_ego,d_prob,s_vis_log,u_flat,v_flat)
         hist_w = warp_bev_se3(prev_state.detach(), prev2cur) if (prev_state is not None and prev2cur is not None) else None
         if self.variant in ('Real_PriorOcc_v6_C', 'Real_PriorOcc_v61'):
             bev_vis, state = pv6.lift_learned_layered_k4(
@@ -717,6 +725,8 @@ def run(args):
     if args.save_dir:
         args.save_dir.mkdir(parents=True, exist_ok=False)
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
+        if set(variants).intersection(HEIGHT_STUDENTS):
+            sources.append(calibrated.__file__)
         if scales:
             sources.append(subcell.__file__)
         if first_surfaces:

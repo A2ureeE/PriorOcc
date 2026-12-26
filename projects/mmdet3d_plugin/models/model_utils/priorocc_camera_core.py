@@ -15,7 +15,7 @@ class CameraStudentCore(nn.Module):
         super().__init__()
         from tools.eval import bench_priorocc_window as w
         allowed = (('Real_v90_early','Real_v96_both') + w.bench.SCALE_STUDENTS
-                   + w.bench.V9_TEACHER + w.bench.FIRST_STUDENTS)
+                   + w.bench.V9_TEACHER + w.bench.FIRST_STUDENTS + w.bench.HEIGHT_STUDENTS)
         if variant not in allowed or samples < 1:
             raise ValueError('Expected a supported RGB student and positive sample count')
         self.samples = samples
