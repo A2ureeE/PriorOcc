@@ -30,6 +30,9 @@ EXPERIMENTS = {
     'v128':dict(
         cases={k:('v128_'+k,()) for k in ('center','reverse','direct','permuted')},
         refs=('v96_both','v109_both','v111_joint'),seeds=(0,1)),
+    'v135':dict(
+        cases={k:('v135_'+k,()) for k in ('joint','depth','equal','reverse')},
+        refs=('v96_both','v109_both'),seeds=(0,1)),
 }
 
 

@@ -267,7 +267,8 @@ def layout_factors(probability, offsets, reverse=False):
 
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
                     lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1,
-                    height_mode='layers', live_transform=None, landing=None, context_delta=None):
+                    height_mode='layers', live_transform=None, landing=None, context_delta=None,
+                    beam=None):
     """Fused 2-op GPU nucleus lift -> (B,C,NY,NX) visual and (B,71,NY,NX) compact.
 
     Views are flattened in scene-major order. Scene offsets apply to both
@@ -326,12 +327,6 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     p_l = depth_prob.reshape(-1).index_select(0, live).float()
     vf_l = v_free_vol.reshape(-1).index_select(0, live).float()
     vo_l = v_occ_vol.reshape(-1).index_select(0, live).float()
-    z_h = z.float()
-    z_norm = ((z_h - z0) / max(z1 - z0, 1e-6)).clamp(0.0, 1.0)
-    ctx_l = ctx_feat.permute(0, 2, 3, 1).reshape(-1, c_ctx).float().index_select(0, pix_id)
-    if context_delta is not None:
-        ctx_l = ctx_l + context_delta(live,pix_id)
-
     if lifter_pack is not None:
         s_vis_log, alpha, u_flat, v_flat, lifter = lifter_pack
         q_l = lifter.compute_live_joint_q(
@@ -343,6 +338,19 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     else:
         q_l = torch.zeros((live.numel(), c_sem), device=dev, dtype=torch.float32)
 
+    if beam is not None:
+        if lifter_pack is None or landing is not None or context_delta is not None:
+            raise ValueError('Use beam splitting only on original image rays with a class prior')
+        bev_idx,src,fraction,q_l = beam(pts_ego,live,bev_idx,pix_id,grid_config,
+                                       depth_prob,s_vis_log,q_l)
+        p_l = p_l[src]*fraction
+        vf_l,vo_l = vf_l[src]*fraction,vo_l[src]*fraction
+        z,pix_id = z[src],pix_id[src]
+    z_h = z.float()
+    z_norm = ((z_h - z0) / max(z1 - z0, 1e-6)).clamp(0.0, 1.0)
+    ctx_l = ctx_feat.permute(0, 2, 3, 1).reshape(-1, c_ctx).float().index_select(0, pix_id)
+    if context_delta is not None:
+        ctx_l = ctx_l + context_delta(live,pix_id)
     peak_q = q_l
     if live_transform is not None:
         changed = live_transform(q_l, p_l, pix_id, n*hw, bev_idx, n_bev)

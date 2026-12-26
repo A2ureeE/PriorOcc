@@ -14,6 +14,7 @@ Compares 4 models across 2 seeds (0, 1), 6 epochs, identical `323 train / 81 val
   9. Real_v73_conditional: same inference as v7.2, add log IoU conditioned on occupancy.
 """
 import argparse
+from functools import partial
 import csv
 import hashlib
 import importlib
@@ -55,6 +56,7 @@ calibrated = importlib.import_module('_v7_real.priorocc_calibrated')
 ground_ray = importlib.import_module('_v7_real.priorocc_ground_ray')
 column_semantics = importlib.import_module('_v7_real.priorocc_column_semantics')
 visual_transport = importlib.import_module('_v7_real.priorocc_visual_transport')
+beam_transport = importlib.import_module('_v7_real.priorocc_beam')
 
 CACHE_FILE = Path('/mnt/c/Users/A2ure1/.gemini/antigravity/brain/80098c9c-f1d5-4c56-b5d2-5cf46c240d80/scratch/nusc_mini_cache/index_v1.pt')
 
@@ -86,11 +88,12 @@ RESPONSE_STUDENTS = tuple('Real_v117_' + tag for tag in teacher_response.MODES)
 COLUMN_STUDENTS = tuple('Real_v125_' + tag for tag in column_semantics.MODES)
 MEMBER_STUDENTS = tuple('Real_v127_' + tag for tag in teacher_members.MODES)
 VISUAL_STUDENTS = tuple('Real_v128_' + tag for tag in visual_transport.MODES)
+BEAM_STUDENTS = tuple('Real_v135_' + tag for tag in beam_transport.MODES)
 FOREGROUND_STUDENTS = TRANSFER_STUDENTS + COLUMN_STUDENTS
 CITY_TRAIN = CITY_STUDENTS[1:] + FOREGROUND_STUDENTS + EDGE_STUDENTS[1:] + RESPONSE_STUDENTS + MEMBER_STUDENTS
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1] + ORDER_STUDENTS
 NORMALIZED_STUDENTS = (FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS + VISUAL_STUDENTS
-                       + PROXY_STUDENTS + GROUND_STUDENTS)
+                       + PROXY_STUDENTS + GROUND_STUDENTS + BEAM_STUDENTS)
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
                     + CAMERA_STUDENTS[:1] + NORMALIZED_STUDENTS)
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
@@ -394,6 +397,8 @@ class RealV7BenchModel(nn.Module):
             lifter_pack=(anchor, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
             height_mode=self.height_mode, live_transform=getattr(self,'live_transform',None), landing=landing,
             context_delta=context_delta,
+            beam=(partial(beam_transport.allocate,self.variant.rsplit('_',1)[1])
+                  if self.variant in BEAM_STUDENTS else None),
         )
         if state_only:
             return state.detach()
@@ -790,6 +795,8 @@ def run(args):
             sources.append(column_semantics.__file__)
         if set(variants).intersection(VISUAL_STUDENTS):
             sources.append(visual_transport.__file__)
+        if set(variants).intersection(BEAM_STUDENTS):
+            sources.append(beam_transport.__file__)
         if set(variants).intersection(RESPONSE_STUDENTS):
             sources.append(teacher_response.__file__)
         if set(variants).intersection(MEMBER_STUDENTS):
