@@ -26,3 +26,21 @@
 在本机 5060 上，原图和镜像每种子六轮实际训练时长分别平均 168.6 和 162.9 秒。每轮 206 段、52 次更新，前 51 次批次为四。两组最高分配 4,114.8 和 4,115.5 MiB，预留 4,628 和 4,612 MiB。原图先跑，首轮含初始化，计时未配对。不能据此断定镜像加快训练。时间不含初始学生的训练、数据准备及评分。模型从 `work_dirs/v150_finetune/reflect/student_0.pt` 或 `student_1.pt` 配合各自的同名 JSON 重载。每次只装一套。
 
 [汇总](../experiment_reports/v150/summary/paired.csv) · [分种子与场景](../experiment_reports/v150/summary/scene_seed.csv) · [误差分解](../experiment_reports/v150/iou.csv) · [移动子集](../experiment_reports/v150/motion.csv) · [反向差值复核](../experiment_reports/v150/recomputed/contrasts.csv)。最后一个文件按 open 减其他方案。
+
+## 相同预算下，收益来自哪些错误
+
+[直接用 longer 作基线](../experiment_reports/v150/matched_iou.csv)，逐类将交并比变化分成真值判空减少、真值错分为其他非空类减少、空地误报减少和其他非空类错入减少四项。负数代表该项错误增加所带来的损失。先逐种子逐时距分解，再汇总，单位为百分点。
+
+| 时距 | 少判空 | 少错成别类 | 少报空地 | 少从别类错入 | 总变化 |
+|---|---:|---:|---:|---:|---:|
+| 当前 | −0.0749 | +0.2355 | +0.0211 | −0.0081 | +0.1736 |
+| 未来均值 | +0.0189 | +0.0904 | +0.0276 | −0.0098 | +0.1272 |
+| 2 秒 | +0.1065 | −0.0229 | +0.0303 | −0.0067 | +0.1072 |
+
+当前和未来均值最大的正贡献都来自少错成别类，到两秒则变为少判空。卡车两秒作用最大的是错成另一种物体，贡献 −0.642 点。结合 [v16.1 的按景检查](priorocc_v161_check.md)，重点应查 0553 的卡车和公交车混淆。通过汇总表无法判断是哪一个具体位置的预测改变。
+
+[分解程序](../tools/eval/decompose_priorocc_iou.py) 可按以下方式复核，输出使用新路径。
+
+```bash
+python tools/eval/decompose_priorocc_iou.py experiment_reports/v150/longer/fixed_flux experiment_reports/v150/reflect/fixed_flux --out work_dirs/v150_check.csv
+```
