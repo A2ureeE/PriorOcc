@@ -138,6 +138,21 @@ def test_class_weights_ignore_validation_and_invisible_labels():
     torch.testing.assert_close(weights[7] + 2 * weights[11], torch.tensor(3.))
 
 
+def test_class_utility_is_iou_derivative_and_never_rewards_unseen_class():
+    import numpy as np
+    from tools.eval.probe_priorocc_iou import utility_coefficients, readouts
+    cm = np.zeros((18, 18))
+    cm[0, 0], cm[0, 17], cm[17, 0] = 5, 2, 3
+    slope, bias = utility_coefficients(cm)
+    eps, p = 1e-6, .4
+    assert np.isclose(p * slope[0] + bias[0], ((5 + eps*p) / (10 + eps*(1-p)) - .5) / eps)
+    assert np.isneginf(bias[1:]).all()
+    logits = torch.randn(5, 18)
+    preds = readouts(logits, torch.ones(18), torch.tensor(slope), torch.tensor(bias))
+    assert torch.equal(preds['fixed_geometry'] == 17, preds['joint'] == 17)
+    assert torch.equal(preds['inverse_weight'], preds['joint'])
+
+
 def test_lift_bounds_do_not_alias_negative_cells_to_zero():
     grid = dict(x=(0., 2., 1.), y=(0., 2., 1.), z=(-1., 5.4, .4))
     pts = torch.tensor([[-.1, 0., 0.], [0., -.1, 0.]]).view(1, 1, 1, 2, 3)

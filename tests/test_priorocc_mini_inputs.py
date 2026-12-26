@@ -22,3 +22,16 @@ def test_drop_legacy_ids_preserves_empty_cells_and_source():
     assert cleaned[..., 0].count_nonzero() == cleaned[..., 2].count_nonzero() == 0
     assert (cleaned[:, :, 11, :, 1] == 1).all()
     assert cleaned[:, :, [8, 9]].count_nonzero() == 0
+
+
+def test_voxel_to_pixel_probe_respects_centers_and_excludes_behind_camera():
+    from tools.eval.probe_priorocc_v7_labels import project
+    xyz = torch.tensor([[100, 100, 3], [100, 100, 0]])
+    k = torch.tensor([[[2., 0., 16.], [0., 2., 16.], [0., 0., 1.]]])
+    fine = torch.zeros(1, 32, 32, dtype=torch.uint8)
+    fine[0, 17, 17] = 7
+    q = torch.zeros(1, 17, 2, 2)
+    q[0, 10, 1, 1] = 1.
+    coarse, pixel = project(xyz, torch.eye(4)[None], k, q, fine)
+    assert coarse.tolist() == [10, 255]
+    assert pixel.tolist() == [7, 255]
