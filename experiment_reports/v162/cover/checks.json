@@ -1,0 +1,39 @@
+{
+  "models": [
+    "v146/open",
+    "v146/winner",
+    "v156/cover"
+  ],
+  "sources": [
+    {
+      "path": "experiment_reports/v146/motion.csv",
+      "selected": [
+        "open",
+        "winner"
+      ],
+      "sha256": "104a4471ef804fe70c98dbd9e202aa62c25ec79c2c0d3056ce4bcc1dee91ddfa"
+    },
+    {
+      "path": "experiment_reports/v156/motion.csv",
+      "selected": [
+        "cover"
+      ],
+      "sha256": "7d6f7992bfb183d80a485b549a01a5a99ebad6e58e169bd650b33fba7d2c1376"
+    }
+  ],
+  "seeds": [
+    0,
+    1
+  ],
+  "scenes": [
+    "scene-0103",
+    "scene-0553",
+    "scene-0796",
+    "scene-0916"
+  ],
+  "supports_per_seed": 76,
+  "exact_identities": 648,
+  "undefined_components": 0,
+  "units": "percent and percentage points",
+  "arithmetic": "exact rational before CSV rounding"
+}
