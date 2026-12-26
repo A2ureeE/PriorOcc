@@ -202,6 +202,13 @@ def coherent_partition_projection(pair, rows, rays, support, *, tau=.005,
     return votes / (votes.sum(0) + .1)
 
 
+def _project_plane(projection, x, y, scale=1.):
+    # Use one accumulation order for both tiled and dense queries. GEMM can use
+    # different rounding for [V,3,S] and [3,M], moving samples across cells.
+    return (projection[..., :1] * x + projection[..., 1:2] * y
+            + projection[..., 2:3] * scale)
+
+
 def plane_queries(xy1, inverse, extrinsic, intrinsics, post_rot, post_trans, size,
                   depth_range, cells, *, need_index=True):
     """Fold camera geometry, BEV unwarping and image affine into 3 x 3 maps.
@@ -218,7 +225,7 @@ def plane_queries(xy1, inverse, extrinsic, intrinsics, post_rot, post_trans, siz
     camera = extrinsic[:, :3, :3].transpose(1, 2) @ basis
     post = torch.cat((post_rot[:, :2, :2], post_trans[:, :2, None]+.5), 2)
     projection = torch.cat((post @ intrinsics @ camera, camera[:, 2:3]), 1)
-    u, v, d = (projection @ xy1).unbind(1)
+    u, v, d = _project_plane(projection, *xy1.unbind(0)).unbind(1)
     z = d.clamp_min(1.e-6)
     u = u/z*(2./w)-1
     v = v/z*(2./h)-1
@@ -267,9 +274,8 @@ def _exact_tile_compact(projection, inverse, extrinsic, x_axes, y_axes, size, de
     nt = ty * tx
     cy = torch.stack((gy0, gy0, gy1, gy1), 0).flatten(1)
     cx = torch.stack((gx0, gx1, gx0, gx1), 0).flatten(1)
-    corners = torch.stack((cx, cy, torch.ones_like(cx)), 0).reshape(3, -1)  # [3, 4*nt]
     # Project corners: [V, 3, 4*nt]
-    uc, vc, dc = (projection @ corners).view(v, 3, 4, nt).unbind(1)
+    uc, vc, dc = _project_plane(projection, cx.flatten(), cy.flatten()).view(v, 3, 4, nt).unbind(1)
     pad_d = 0.5 * (hi - lo) / d_bins
     cu = (w / 2.) * (1. + 1. / cw)
     cv = (h / 2.) * (1. + 1. / ch)
@@ -313,7 +319,7 @@ def _exact_tile_compact(projection, inverse, extrinsic, x_axes, y_axes, size, de
         xx = xs[:, None, :].expand(-1, tile, -1)[valid_cell]
         px = x_axes[xx]
         py = y_axes[yy]
-        u, vv, d = (projection[vi] @ torch.stack((px, py, torch.ones_like(px)))).unbind(0)
+        u, vv, d = _project_plane(projection[vi], px, py).unbind(0)
         z = d.clamp_min(1.e-6)
         un = u / z * (2. / w) - 1.
         vn = vv / z * (2. / h) - 1.
