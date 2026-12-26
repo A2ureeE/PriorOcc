@@ -193,7 +193,7 @@ class LearnableVerticalBasis(nn.Module):
 
 
 def lift_learned_layered_k4(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
-                            lifter_pack=None, use_prior=True, cap_p=None, tau=0.05):
+                            lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, *, fused=False):
     """Mechanism 2a: Vectorized GPU nucleus lift with REAL CDF ray-visibility + learned K=4 layers.
 
     Returns `(bev_vis [1, C_ctx, NY, NX], layered_k4 [1, K*39, NY, NX])`:
@@ -244,11 +244,12 @@ def lift_learned_layered_k4(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_co
     z_h = z.float()
     z_norm = ((z_h - z0) / max(z1 - z0, 1e-6)).clamp(0.0, 1.0)
 
-    # 1. Full visual context BEV (100% immune to semantic prior corruption!)
+    # The visual features are ungated, but depth probabilities can depend on the prior.
     ctx_flat = ctx_feat.permute(0, 2, 3, 1).reshape(-1, c_ctx).float()
-    bev_c = torch.zeros((n_bev, c_ctx), device=dev, dtype=torch.float32)
-    bev_c.index_add_(0, bev_idx, ctx_flat.index_select(0, pix_id) * p_l[:, None])
-    bev_vis = bev_c.view(ny, nx, c_ctx).permute(2, 0, 1).unsqueeze(0)
+    ctx_mass = ctx_flat.index_select(0, pix_id) * p_l[:, None]
+    if not fused:
+        bev_c = ctx_mass.new_zeros((n_bev, c_ctx)).index_add_(0, bev_idx, ctx_mass)
+        del ctx_mass
 
     # 2. Live-nucleus semantic evidence (joint q(c|d) if JointEnergyLifter pack is supplied)
     c_sem = 17
@@ -266,20 +267,22 @@ def lift_learned_layered_k4(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_co
     # 3. Learnable continuous K=4 layers + real CDF visibility moments
     basis_h = vbasis.assign_points(z_h)  # [S, K]
     wb = p_l[:, None] * basis_h
-    w_acc = torch.zeros((n_bev, k_l), device=dev, dtype=torch.float32)
-    wz_acc = torch.zeros((n_bev, k_l), device=dev, dtype=torch.float32)
-    wz2_acc = torch.zeros((n_bev, k_l), device=dev, dtype=torch.float32)
-    vf_acc = torch.zeros((n_bev, k_l), device=dev, dtype=torch.float32)
-    vo_acc = torch.zeros((n_bev, k_l), device=dev, dtype=torch.float32)
-    sem_sum = torch.zeros((n_bev, k_l * c_sem), device=dev, dtype=torch.float32)
+    terms = (wb, wb * z_norm[:, None], wb * z_norm.square()[:, None],
+             vf_l[:, None] * basis_h, vo_l[:, None] * basis_h,
+             (wb[:, :, None] * q_l[:, None, :]).flatten(1))
+    if fused:
+        packed_in = torch.cat((ctx_mass, *terms), dim=1)
+        acc = packed_in.new_zeros((n_bev, packed_in.shape[1])).index_add_(0, bev_idx, packed_in)
+        bev_c, *sums = acc.split([c_ctx] + [k_l] * 5 + [k_l * c_sem], dim=1)
+        del ctx_mass, packed_in
+    else:
+        sums = [t.new_zeros((n_bev, t.size(1))).index_add_(0, bev_idx, t) for t in terms]
+    del terms
+    w_acc, wz_acc, wz2_acc, vf_acc, vo_acc, sem_sum = sums
+    bev_vis = bev_c.view(ny, nx, c_ctx).permute(2, 0, 1).unsqueeze(0)
+    if fused:
+        bev_vis = bev_vis.contiguous()
     sem_max = torch.zeros((n_bev, k_l * c_sem), device=dev, dtype=torch.float32)
-
-    w_acc.index_add_(0, bev_idx, wb)
-    wz_acc.index_add_(0, bev_idx, wb * z_norm[:, None])
-    wz2_acc.index_add_(0, bev_idx, wb * z_norm.square()[:, None])
-    vf_acc.index_add_(0, bev_idx, vf_l[:, None] * basis_h)
-    vo_acc.index_add_(0, bev_idx, vo_l[:, None] * basis_h)
-    sem_sum.index_add_(0, bev_idx, (wb[:, :, None] * q_l[:, None, :]).reshape(-1, k_l * c_sem))
     hc = p_l / (p_l + 0.02)
     pk = ((hc[:, None] * basis_h)[:, :, None] * q_l[:, None, :]).reshape(-1, k_l * c_sem)
     idx_e = bev_idx[:, None].expand(-1, k_l * c_sem)

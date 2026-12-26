@@ -15,6 +15,51 @@ pv6 = importlib.import_module('_pv6_test.priorocc_v6')
 sh = importlib.import_module('_pv6_test.semantic_history')
 
 
+def test_fused_k4_preserves_features_and_gradients():
+    torch.manual_seed(42)
+    grid = dict(x=(-2., 2., 1.), y=(-1., 2., 1.), z=(-1., 5.4, .4))
+    pts = torch.rand(2, 6, 3, 3, 3) * 2
+    pts[..., 0] -= 1.5
+    p = torch.randn(2, 6, 3, 3, requires_grad=True)
+    ctx = torch.randn(2, 8, 3, 3, requires_grad=True)
+    q = torch.rand(2, 17, 3, 3, requires_grad=True)
+    vb = pv6.LearnableVerticalBasis()
+
+    def run(fused):
+        vis, state = pv6.lift_learned_layered_k4(
+            pts, p.softmax(1), ctx, q, vb, grid, fused=fused)
+        grad = torch.autograd.grad(vis.square().sum() + state.square().sum(),
+                                   [p, ctx, q, *vb.parameters()])
+        return (vis, state, *grad)
+
+    for expected, actual in zip(run(False), run(True)):
+        torch.testing.assert_close(actual, expected, rtol=1e-4, atol=1e-5)
+
+
+def test_v61_identical_weights_and_decoder_with_active_taylor():
+    from tools.eval.eval_real_nuscenes_v7 import RealV7BenchModel
+    torch.manual_seed(42)
+    depth = torch.randn(152, 256, 1, 1)
+    bias = torch.randn(152)
+    ref = RealV7BenchModel('Real_PriorOcc_v6_C', depth, bias).eval()
+    candidate = RealV7BenchModel('Real_PriorOcc_v61', depth, bias).eval()
+    with torch.no_grad():
+        ref.net.k_mlp[-1].weight.normal_(std=.05)
+        candidate.load_state_dict(ref.state_dict(), strict=True)
+        vis, layers = torch.randn(1, 64, 11, 9), torch.rand(1, 156, 11, 9)
+        history = torch.rand_like(layers)
+        for t in [None, history]:
+            expected = ref.net(vis, layers, hist_layered=t)
+            actual = candidate.net(vis, layers, hist_layered=t)
+            torch.testing.assert_close(actual, expected)
+        feat, q = torch.randn(1, 256, 2, 2), torch.rand(1, 17, 2, 2)
+        pts = torch.rand(1, 88, 2, 2, 3)
+        for m in ref, candidate:
+            m.lifter.v_head.weight.fill_(0.01)
+        a, b = (m.forward_frame(feat, q, pts, state_only=True) for m in (ref, candidate))
+        torch.testing.assert_close(a, b, rtol=1e-4, atol=1e-5)
+
+
 def test_real_nuscenes_param_budget_under_168k():
     """Full nuScenes-scale PriorOcc-v6 (depth_conv + JointEnergyLifter + UnifiedNet) <= 168,000 params."""
     depth_conv = torch.nn.Conv2d(256, 88 + 64, 1)

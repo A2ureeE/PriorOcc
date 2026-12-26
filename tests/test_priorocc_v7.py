@@ -102,6 +102,21 @@ def test_history_only_does_not_update_spatial_batchnorm():
         assert model.net.stem_vg[1].num_batches_tracked.item() == 0
 
 
+def test_reliability_target_respects_visibility_and_xy_order():
+    from tools.eval.eval_real_nuscenes_v7 import reliability_targets
+    labels = torch.full((1, 5, 3, 2), 17)
+    labels[0, 4, 1, 0] = 7
+    labels[0, 2, 2, 1] = 6
+    mask = torch.ones_like(labels, dtype=torch.bool)
+    mask[0, 2, 2, 1] = False
+    for half, h, w, y, x in [(False, 3, 5, 1, 4), (True, 2, 3, 0, 2)]:
+        rl = torch.zeros(1, 1, h, w)
+        expected = torch.full_like(rl, 0.95)
+        expected[0, 0, y, x] = 0
+        actual = reliability_targets(rl, labels, mask, 'local_vru', half=half)
+        torch.testing.assert_close(actual, expected)
+
+
 def test_v7_nuscenes_param_budget_under_165k():
     depth_conv = torch.nn.Conv2d(256, 88 + 64, 1)
     lifter = pv7.JointEnergyLifterV7(ctx_channels=64, sem_channels=17, depth_channels=88, rank=2)

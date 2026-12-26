@@ -8,6 +8,7 @@ Compares 4 models across 2 seeds (0, 1), 6 epochs, identical `323 train / 81 val
   4. `Real_PriorOcc_v7_Unified`(<= 165,000 params): v7 Decoupled Geo-Sem + fused 71-ch lift
      + direct visual CE and a visible-VRU proxy for local corruption.
   5. Real_v7_coupled: previous v7 equations on the same corrected evaluation protocol.
+  6. Real_PriorOcc_v61: v6 with full K4 fused lift and v7 supervision.
 """
 import argparse
 import csv
@@ -124,9 +125,11 @@ class RealV7BenchModel(nn.Module):
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
             self.uninet = pv4.PriorOccUniNet(64, 4, 12, 32, 64, NZ, C_OCC, (-1.0, 5.4),
                                              warm_start_residual=False, gate_warmup_steps=200)
-        elif variant == 'Real_PriorOcc_v6_C':
+        elif variant in ('Real_PriorOcc_v6_C', 'Real_PriorOcc_v61'):
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
-            self.lifter = pv6.JointEnergyLifter(64, C_SEM, D_BINS, rank=2)
+            self.lifter = pv7.JointEnergyLifterV7(64, C_SEM, D_BINS, rank=2)
+            self.lifter.visual_marginal = False  # retain the v6 depth equation
+            self.fused = variant == 'Real_PriorOcc_v61'
             self.net = pv6.PriorOccV6UnifiedNet(
                 64, 4, 32, 64, NZ, C_OCC, True, True, True, True, 0.01, self.vbasis,
             )
@@ -171,10 +174,11 @@ class RealV7BenchModel(nn.Module):
 
         d_prob, s_vis_log, alpha, u_flat, v_flat = self.lifter.forward_marginal(d_log, ctx, seg_prob)
         hist_w = warp_bev_se3(prev_state.detach(), prev2cur) if (prev_state is not None and prev2cur is not None) else None
-        if self.variant == 'Real_PriorOcc_v6_C':
+        if self.variant in ('Real_PriorOcc_v6_C', 'Real_PriorOcc_v61'):
             bev_vis, state = pv6.lift_learned_layered_k4(
                 pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
                 lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True,
+                fused=self.fused,
             )
             if state_only:
                 return state.detach()
@@ -196,6 +200,20 @@ class RealV7BenchModel(nn.Module):
             aux['s_vis_log'] = s_vis_log
             return logits, d_prob, aux, state.detach()
         return self.net(bev_vis, state, hist_compact=hist_w, return_aux=False), d_prob, None, state.detach()
+
+
+def reliability_targets(logits, labels, visible, augmentation, *, half):
+    """Target only visible VRU pillars, at the gate's actual resolution."""
+    if augmentation in ('global', 'off'):
+        return torch.zeros_like(logits)
+    target = torch.full_like(logits, 0.95)
+    if augmentation == 'local_vru':
+        vru = visible & ((labels == 2) | (labels == 6) | (labels == 7))
+        pillars = vru.any(-1).transpose(1, 2).unsqueeze(1)
+        if half:
+            pillars = F.max_pool2d(pillars.float(), 2, ceil_mode=True).bool()
+        target.masked_fill_(pillars, 0.)
+    return target
 
 
 def _depth_loss(d_prob, lidar_d):
@@ -351,35 +369,23 @@ def run(args):
 
                     if var == 'Real_PriorOcc_v33' and aux is not None:
                         loss = loss + sum(model.uninet.compute_aux_losses(aux, gt_s, gt_m).values())
-                    elif var == 'Real_PriorOcc_v6_C' and aux is not None:
+                    elif hasattr(model, 'lifter') and aux is not None:
                         sv = aux.pop('s_vis_log', None)
-                        loss = loss + model.net.compute_aux_losses(aux, gt_s, gt_m)['loss_v6_pvg']
-                        t_sc = 0.0 if aug_kind in ('global', 'off') else 0.95
-                        t_lc = 0.0 if aug_kind in ('global', 'off') else (0.25 if aug_kind == 'local_vru' else 0.95)
-                        l_sc = F.binary_cross_entropy_with_logits(aux['r_scene_logit'], torch.full_like(aux['r_scene_logit'], t_sc))
-                        l_lc = pv6._balanced_bce(aux['r_loc_logit'], torch.full_like(aux['r_loc_logit'], t_lc), aux['w_pil'] > 0.05)
-                        loss = loss + 0.25 * 0.5 * (l_sc + l_lc)
-                        loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=0.15)
-                    elif var in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled') and aux is not None:
-                        sv = aux.pop('s_vis_log', None)
-                        loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=0.25)
-                        # Visible 3D VRU pillars are a proxy for corrupted pixels.
+                        half = 'w_pil_h' in aux
+                        if half:
+                            loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=0.25)
+                        else:
+                            loss = loss + model.net.compute_aux_losses(aux, gt_s, gt_m)['loss_v6_pvg']
                         t_sc = 0.0 if aug_kind in ('global', 'off') else 0.95
                         l_sc = F.binary_cross_entropy_with_logits(aux['r_scene_logit'], torch.full_like(aux['r_scene_logit'], t_sc))
                         rl = aux['r_loc_logit']
-                        if aug_kind in ('global', 'off'):
-                            t_lc = torch.zeros_like(rl)
-                        elif aug_kind == 'local_vru':
-                            # Strictly 0.0 on actual 3D VRU pillars (bike 2, moto 6, ped 7), 0.95 elsewhere!
-                            vru_3d = (gt_m & ((gt_s == 2) | (gt_s == 6) | (gt_s == 7))).any(dim=3).float().permute(0, 2, 1).unsqueeze(1)
-                            vru_h = (F.max_pool2d(vru_3d, 2, ceil_mode=True) > 0.5)
-                            t_lc = torch.where(vru_h, torch.zeros_like(rl), torch.full_like(rl, 0.95))
+                        if var == 'Real_PriorOcc_v6_C':
+                            t_lc = torch.full_like(rl, 0.25 if aug_kind == 'local_vru' else t_sc)
                         else:
-                            t_lc = torch.full_like(rl, 0.95)
-                        l_lc = pv6._balanced_bce(rl, t_lc, aux['w_pil_h'] > 0.05)
+                            t_lc = reliability_targets(rl, gt_s, gt_m, aug_kind, half=half)
+                            loss = loss + model.lifter.vis_2d_ce_loss(sv, seg_raw.to(device), weight=0.25)
+                        l_lc = pv6._balanced_bce(rl, t_lc, aux['w_pil_h' if half else 'w_pil'] > 0.05)
                         loss = loss + 0.25 * 0.5 * (l_sc + l_lc)
-                        # Direct visual-2D calibration + training-only I -.-> C 3D->2D geo correction
-                        loss = loss + model.lifter.vis_2d_ce_loss(sv, seg_raw.to(device), weight=0.25)
                         loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=0.15)
 
                     opt.zero_grad(set_to_none=True)
