@@ -1,0 +1,186 @@
+{
+  "schema": "priorocc.paired_inspection.v1",
+  "role": "internal development only",
+  "script": "plot_overnight.py",
+  "code_sha256": "2be4ce7e2a3d971ea8c63a3f87e8ff02faefed905f6b7af0479ea7f6c5b55df9",
+  "inputs": {
+    "experiment_reports/v131/summary/scene_seed.csv": "c1a5fe1130c8eefb8fcffebdde7a9da1e271725890d52965d14fc247839e2f18",
+    "experiment_reports/v143/summary/scene_seed.csv": "7b217239b2c712a34498cd785704ebba0e8c3963b6ae674354f28660ffcae00d",
+    "experiment_reports/v141/summary/scene_seed.csv": "d816f6f1c4e5b940a73b211a2697bac4882c49d481499e32ee3989db4a693c55",
+    "experiment_reports/v145/summary/scene_seed.csv": "d82eb140f9a2db026d84a2658747cea70f46a70e596e787878a1c0372f983ed1"
+  },
+  "outputs": [
+    {
+      "path": "priorocc_pairs.png",
+      "sha256": "5d30027143e312ad0b74da7c8ffa0e09fe51e57e6698bd33c76d652553c91743"
+    },
+    {
+      "path": "priorocc_pairs.svg",
+      "sha256": "22e8af8f5dd9546affd88a02966d302c1709959d98a88d65cc22e459ecf9b298"
+    }
+  ],
+  "renderer": "matplotlib 3.9.4",
+  "font_sha256": "d79c55e68b1131eea0cc1c47be4f572d964f28c682e143db2ad09c1e4cb07a3f",
+  "mapping": {
+    "x": "paired difference in mIoU points",
+    "group": [
+      "miou3d",
+      "miou4d"
+    ],
+    "marker": [
+      "o",
+      "D"
+    ],
+    "color": [
+      "#0072B2",
+      "#C45100"
+    ],
+    "seeds": [
+      0,
+      1
+    ],
+    "endpoints": "raw observations",
+    "annotation": "two-seed arithmetic mean",
+    "x_range": [
+      -0.2,
+      2.2
+    ]
+  },
+  "analysis": {
+    "current": 162,
+    "anchors": 138,
+    "scenes": 4,
+    "labels": 17,
+    "fold": 5
+  },
+  "comparisons": [
+    {
+      "panel": "A",
+      "version": "v131",
+      "left": "open",
+      "right": "locked",
+      "by_seed": {
+        "miou3d": [
+          1.0091482601026076,
+          1.0901255342820733
+        ],
+        "miou4d": [
+          0.6858289594516247,
+          0.8377059967070757
+        ]
+      }
+    },
+    {
+      "panel": "A",
+      "version": "v143",
+      "left": "open",
+      "right": "now",
+      "by_seed": {
+        "miou3d": [
+          0.2128313531811603,
+          0.254884307003568
+        ],
+        "miou4d": [
+          0.23923759393350608,
+          0.27235489754129993
+        ]
+      }
+    },
+    {
+      "panel": "A",
+      "version": "v143",
+      "left": "winner",
+      "right": "open",
+      "by_seed": {
+        "miou3d": [
+          0.05671966089256664,
+          0.1381317660278345
+        ],
+        "miou4d": [
+          0.03409628369519879,
+          0.05331319478839802
+        ]
+      }
+    },
+    {
+      "panel": "A",
+      "version": "v141",
+      "left": "group",
+      "right": "open",
+      "by_seed": {
+        "miou3d": [
+          0.010739953164909721,
+          0.02202942462203694
+        ],
+        "miou4d": [
+          0.0045189143254287245,
+          -0.0028710820398956116
+        ]
+      }
+    },
+    {
+      "panel": "B",
+      "version": "v145",
+      "left": "clean",
+      "right": "ray",
+      "by_seed": {
+        "miou3d": [
+          0.6966445206136651,
+          0.8873865213644958
+        ],
+        "miou4d": [
+          0.5037163111186,
+          0.5852041675395121
+        ]
+      }
+    },
+    {
+      "panel": "B",
+      "version": "v145",
+      "left": "rank",
+      "right": "reverse",
+      "by_seed": {
+        "miou3d": [
+          1.5472586170293194,
+          1.592396634573861
+        ],
+        "miou4d": [
+          1.1934049654342118,
+          1.2102379338343727
+        ]
+      }
+    },
+    {
+      "panel": "B",
+      "version": "v145",
+      "left": "clean",
+      "right": "column",
+      "by_seed": {
+        "miou3d": [
+          2.1180053000819417,
+          1.6244187854898833
+        ],
+        "miou4d": [
+          1.7110332057147275,
+          1.2749620729799354
+        ]
+      }
+    },
+    {
+      "panel": "B",
+      "version": "v145",
+      "left": "clean",
+      "right": "column_peak",
+      "by_seed": {
+        "miou3d": [
+          0.1608641571411109,
+          0.42112196671824975
+        ],
+        "miou4d": [
+          0.15195982108815187,
+          0.24464442114807028
+        ]
+      }
+    }
+  ]
+}
