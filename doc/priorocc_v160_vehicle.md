@@ -31,3 +31,19 @@
 原规则直接改动车种的比例在两个种子为 6.48% 和 12.24%。保护后总修正平方和从 0.00020150 变为 0.00013076。约束也改变了教师修正的总体强度。如果要归因于特定子空间，还要再比较同强度的普通方向。
 
 [训练规则](../tools/eval/protocol_v160.py) · [真实窗口核验](../tools/eval/probe_v160.py) · [梯度测试](../tests/test_protocol_v160.py)。运行 `python tools/eval/probe_v160.py --out 新的结果文件.csv`。完整两种子微调入口为 `python tools/eval/run_camera_followups.py v160`，同时对照 v14.8 local 和 v13.1 open。
+
+## 两种子真实微调结论
+
+**直接保护车种能挽回一部分卡车精度，整体仍未超过不加教师。** 各组学生相同，均微调三轮，保留原始分类、深度和时序监督。最后只加载学生评分。
+
+| 微调 | 当前 / 未来 | 2 秒 | 卡车 当前 / 未来 | 行人 当前 / 未来 | 几何 当前 / 未来 |
+|---|---|---:|---|---|---|
+| open 无教师 | 15.521 / 13.208 | 12.147 | 29.469 / 23.795 | 17.426 / 11.987 | 54.210 / 53.308 |
+| local 逐点 | 15.485 / 13.150 | 12.072 | 28.223 / 22.484 | 17.512 / 11.997 | 54.364 / 53.429 |
+| protect 限制修改方向 | 15.480 / 13.155 | 12.092 | 28.919 / 23.148 | 17.482 / 11.982 | 54.306 / 53.390 |
+
+- 对比 local，卡车当前 / 未来 +0.696 / +0.664，两种子各自都回升。未来少判空贡献 +0.404，少错为其他物体贡献 +0.327，空地误报贡献 −0.071，其余错入贡献 +0.003。与 open 仍差 0.550 / 0.647。
+- 未来公交 −0.136，地形 −0.113，植被 −0.108。去掉卡车后，protect 对 local 的 16 类平均 −0.049 / −0.036。保留 17 类时为 −0.005 / +0.005，两个种子一负一正。相对 open 两个种子均退步，平均 −0.041 / −0.053。两秒移动汽车与行人的进入命中率相对 local 略降 0.071 和 0.072 个百分点，腾空处非空误报也略降 0.085 和 0.041 点。
+- 教师训练使用已有离线缓存。两种子每次三轮平均 81.8 秒，最高分配 4,138 MiB，预留 4,648 MiB。时长不含生成教师缓存。当前数据不支持为正式训练增加这项成本。保留教师实验路线，部署继续使用学生自预测的前置二维语义。
+
+[配对表](../experiment_reports/v160/matched/paired.csv) · [分种子](../experiment_reports/v160/matched/scene_seed.csv) · [相对 local 的误差分解](../experiment_reports/v160/matched_iou.csv) · [相对 open](../experiment_reports/v160/iou.csv) · [运动分解](../experiment_reports/v162/protect/robustness.csv) · [可见车辆实例与场景集中度](priorocc_v163_support.md)。相对 local 的误差分解用 `decompose_priorocc_iou.py` 两个输入 `experiment_reports/v148/local/fixed_flux` 和 `experiment_reports/v160/protect/fixed_flux`。运动复核用 `motion_v162.py --sources v146:open,winner v148:local,shift --add v160:protect --out work_dirs/protect_motion`。
