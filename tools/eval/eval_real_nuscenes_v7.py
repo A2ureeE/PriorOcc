@@ -59,14 +59,15 @@ SPLIT_STUDENTS = ('Real_v96_rows', 'Real_v96_peak', 'Real_v96_both')
 CAMERA_STUDENTS = ('Real_v100_surface','Real_v100_prior','Real_v100_repair')
 SCALE_STUDENTS = ('Real_v101_surface','Real_v101_pooled','Real_v101_assign')
 SCALE_TEACHER = SCALE_STUDENTS[1:]
+V9_TEACHER = ('Real_v103_add', 'Real_v103_fill', 'Real_v103_correct')
 SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS + CAMERA_STUDENTS[:1]
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
 PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
 PRIOR_INPUTS = ('Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS
 PNG_TARGETS = ('Real_v97_supervise', 'Real_v97_both')
-STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS
-PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS
+STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS + V9_TEACHER
+PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS + V9_TEACHER
 CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
 QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent', 'Real_v82_order')
 JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS + STUDENT_VARIANTS
@@ -213,7 +214,7 @@ class RealV7BenchModel(nn.Module):
             )
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
-            self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS
+            self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS + V9_TEACHER
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
             elif variant in NORMALIZED_PRIORS:
@@ -677,6 +678,14 @@ def run(args):
     args.csv.parent.mkdir(parents=True, exist_ok=True)
     if args.csv.exists():
         raise FileExistsError(f'Choose an unused --csv path: {args.csv}')
+    curve = getattr(args, 'curve', None)
+    if curve:
+        if curve.resolve() == args.csv.resolve():
+            raise ValueError('Use a separate curve CSV')
+        curve.parent.mkdir(parents=True, exist_ok=True)
+        with curve.open('x', newline='') as f:
+            csv.writer(f, lineterminator='\n').writerow(
+                ('model','seed','epoch','updates','train_s','eval_s','miou17','geo','ped'))
     if args.save_dir:
         args.save_dir.mkdir(parents=True, exist_ok=False)
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
@@ -708,7 +717,7 @@ def run(args):
                 target,train_pairs[i],quadrant_labels[i] = surface.surface_targets(
                     pts,gts_sem[i].to(device),gts_msk[i].to(device),GRID_CFG,return_hits=True)
                 surface_labels[i] = target.cpu()
-            elif any(v in SURFACE_STUDENTS + PNG_STUDENTS for v in variants):
+            elif any(v in SURFACE_STUDENTS + PNG_STUDENTS + V9_TEACHER for v in variants):
                 target, train_pairs[i] = surface.surface_targets(
                     pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
                 surface_labels[i] = target.cpu()
@@ -735,11 +744,15 @@ def run(args):
             sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs * len(tr_ids))
 
             model.train()
+            train_seconds = 0.
             for ep in range(args.epochs):
+                if curve and device == 'cuda':
+                    torch.cuda.synchronize()
+                epoch_start = time.perf_counter()
                 for idx in rng.permutation(tr_ids):
                     feat = frame_features(pack,idx,device,var)
-                    seg_raw = surface_labels[idx] if var in SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS else pack['segs'][idx].float()
-                    png = pv7.mapped_cityscapes(pack['segs'][idx]) if var in PNG_STUDENTS else None
+                    seg_raw = surface_labels[idx] if var in SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS + V9_TEACHER else pack['segs'][idx].float()
+                    png = pv7.mapped_cityscapes(pack['segs'][idx]) if var in PNG_STUDENTS + V9_TEACHER else None
                     aug_kind = 'clean'
                     # Consume the same RNG sequence even for non-augmented controls.
                     prior = png if var in PRIOR_INPUTS else seg_raw
@@ -788,6 +801,9 @@ def run(args):
                         loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=.25)
                         classification = png if var in PNG_TARGETS else seg_raw
                         loss = loss + model.lifter.vis_2d_ce_loss(sv, classification.to(device), weight=.25)
+                        if var in V9_TEACHER:
+                            loss = loss + .25 * pv7.teacher_loss(
+                                sv, seg_raw.to(device), png.to(device), var.rsplit('_',1)[1])
                         if var in CAMERA_STUDENTS:
                             camera = pv7.camera_target(seg_raw,png,var.rsplit('_',1)[1])
                             loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera.to(device),weight=.25)
@@ -822,6 +838,22 @@ def run(args):
                     torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0, error_if_nonfinite=True)
                     opt.step()
                     sched.step()
+                if curve:
+                    if device == 'cuda':
+                        torch.cuda.synchronize()
+                    eval_start = time.perf_counter()
+                    train_seconds += eval_start - epoch_start
+                    # Diagnostic only. Keep the training order, RNG, and final checkpoint rule.
+                    with torch.random.fork_rng(devices=[torch.cuda.current_device()] if device == 'cuda' else []):
+                        _, geo, ious, _, _ = evaluate_real(model, pack, va_ids, gts_sem, gts_msk, 'clean', device)
+                    model.train()
+                    if device == 'cuda':
+                        torch.cuda.synchronize()
+                    eval_seconds = time.perf_counter() - eval_start
+                    with curve.open('a', newline='') as f:
+                        csv.writer(f, lineterminator='\n').writerow(
+                            (var, sd, ep+1, (ep+1)*len(tr_ids), train_seconds, eval_seconds,
+                             float(ious[:C_SEM].mean()), geo, float(ious[7])))
                 print(f'{var} seed={sd} epoch={ep+1} elapsed={time.perf_counter()-tv:.1f}s', flush=True)
             if args.save_dir:
                 ckpt = args.save_dir / f'{var}_{sd}.pth'
@@ -877,5 +909,6 @@ if __name__ == '__main__':
                     'Real_PriorOcc_v6_C', 'Real_v7_coupled', 'Real_PriorOcc_v7_Unified'])
     ap.add_argument('--lr', type=float, default=1e-3)
     ap.add_argument('--csv', type=Path, default=Path('experiment_reports/real_nuscenes_v7_repaired.csv'))
+    ap.add_argument('--curve', type=Path, help='Record clean validation after each whole epoch')
     args = ap.parse_args()
     run(args)

@@ -29,7 +29,7 @@ from tools.eval import check_priorocc_v7_images as images
 
 bench = fp.tr.bench
 MODES = ('offline_3d', 'offline_4d', 'surface_4d', 'pillar_4d', 'fixed_4d')
-WINDOW_STUDENTS = bench.SURFACE_STUDENTS + bench.PNG_STUDENTS + bench.SCALE_STUDENTS
+WINDOW_STUDENTS = bench.SURFACE_STUDENTS + bench.PNG_STUDENTS + bench.SCALE_STUDENTS + bench.V9_TEACHER
 
 
 def semantic_protocol(variant):
@@ -41,6 +41,7 @@ def semantic_protocol(variant):
     return dict(model_input='rgb_cached_png_layout' if layout else 'rgb_cached_png' if external else 'rgb',
                 prior_channels=51 if layout else 17 if external else 0,
                 camera_target=('quadrant_teacher' if variant in bench.SCALE_TEACHER else
+                               'conditional_' + variant.rsplit('_',1)[1] if variant in bench.V9_TEACHER else
                                'quadrant_surface' if variant in bench.SCALE_STUDENTS else
                                variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else 'none'),
                 classification_target='mapped_png' if variant in bench.PNG_TARGETS else target,
@@ -60,7 +61,7 @@ def prepare_cache(pack, variant):
     if policy['prior_channels'] != 51:
         pack.pop('layout', None)
     if (not policy['prior_channels'] and policy['classification_target'] == 'visible_surface'
-            and variant not in bench.CAMERA_STUDENTS[1:]):
+            and variant not in bench.CAMERA_STUDENTS[1:] + bench.V9_TEACHER):
         pack.pop('segs', None)
         return
     shape = (len(pack['scenes']), 6, 17, bench.FH, bench.FW)
@@ -86,7 +87,7 @@ def semantic_batch(net, pack, batch, offset, device):
         if teacher.shape!=(6*len(batch),17,32,88) or teacher.dtype!=torch.uint8:
             raise ValueError('Expected per-view quadrant counts')
         return None,teacher.to(device),(),teacher.numel()*teacher.element_size()
-    target = current and net.variant in bench.PNG_TARGETS + bench.CAMERA_STUDENTS[1:] + ('Real_v8_pair',)
+    target = current and net.variant in bench.PNG_TARGETS + bench.CAMERA_STUDENTS[1:] + bench.V9_TEACHER + ('Real_v8_pair',)
     if not (net.requires_prior or target):
         return None, None, (), 0
     ids = [int(i) + offset for i in batch]
@@ -250,13 +251,13 @@ def step(args, batch, data, modules, pending=None):
         feat = (checkpoint(encoder.encode, rgb, use_reentrant=False,**extra) if args.recompute
                 else encoder.encode(rgb,**extra))
     y, dp, aux, _ = net.forward_frame(feat, prior, pts, return_aux=True, batch_size=size)
-    png = classification if net.variant in bench.CAMERA_STUDENTS else None
+    png = classification if net.variant in bench.CAMERA_STUDENTS + bench.V9_TEACHER else None
     if hasattr(net,'subcell'):
         q,pairs,hits = bench.surface.surface_targets(pts,gt,mask,bench.GRID_CFG,return_hits=True)
         subcell_labels,classification = classification,q
     else:
         q, classification, pairs = training_targets(
-            net.variant, None if net.variant in bench.CAMERA_STUDENTS else classification, pts, gt, mask)
+            net.variant, None if net.variant in bench.CAMERA_STUDENTS + bench.V9_TEACHER else classification, pts, gt, mask)
     occupied, classes = y[mask].float(), gt[mask].long()
     joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
     loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
@@ -266,6 +267,8 @@ def step(args, batch, data, modules, pending=None):
     loss = loss + .2*bench.surface.pair_loss(aux['joint'],pairs,bench.D_BINS,bench.FH*bench.FW)
     loss = loss + net.net.compute_pvg_loss(aux['p_vg_log'],gt,mask,weight=.25)
     loss = loss + net.lifter.vis_2d_ce_loss(aux['s_vis_log'],classification,weight=.25)
+    if net.variant in bench.V9_TEACHER:
+        loss = loss + .25*bench.pv7.teacher_loss(aux['s_vis_log'], q, png, net.variant.rsplit('_',1)[1])
     if net.variant in bench.CAMERA_STUDENTS:
         camera = bench.pv7.camera_target(q,png,net.variant.rsplit('_',1)[1])
         loss = loss + net.lifter.vis_2d_ce_loss(aux['camera_logits'],camera,weight=.25)

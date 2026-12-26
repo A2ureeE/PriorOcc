@@ -195,6 +195,32 @@ def prior_anchor(logits, external, *, learned=False):
     return logits.float() + shift
 
 
+def teacher_loss(logits, surface, png, mode):
+    """Extra supervision on v9.0, never replacing its original surface CE.
+
+    With correction, a visible cell supplies the support of a conditional
+    softmax. Only a mixture of supported classes can receive a gradient.
+    Missing teacher mass stays missing, including on partial overlap.
+    The common denominator prevents rare accepted cells gaining extra weight.
+    """
+    if mode not in ('add', 'fill', 'correct'):
+        raise ValueError('Unknown teacher policy')
+    if logits.ndim != 4 or logits.shape != png.shape or logits.shape != surface.shape:
+        raise ValueError('Expected aligned camera logits, surface labels and teacher')
+    s = surface.detach() > 0
+    q = png.detach().float().clamp_min(0)
+    mass = q.sum(1, keepdim=True)
+    valid = mass > .01
+    q = q * valid / mass.clamp_min(1.e-8)
+    if mode != 'add':
+        empty = ~s.any(1, keepdim=True)
+        keep = empty if mode == 'fill' else (empty | s)
+        q = q * keep
+        if mode == 'correct':
+            logits = logits.float().masked_fill(~keep, -1.e9)
+    return -(q * logits.float().log_softmax(1)).sum() / valid.sum().clamp_min(1)
+
+
 def camera_target(surface, png, mode):
     """Training-only supervision for the shared encoder's camera maps.
 

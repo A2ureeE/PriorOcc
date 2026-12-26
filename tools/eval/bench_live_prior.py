@@ -27,6 +27,15 @@ bench = seg.bench
 LIVE_MODES = ('online', 'shared', 'compact')
 
 
+def check_mode(name, mode, requires_prior):
+    """Do not load an inference-time teacher for a training-only comparison."""
+    direct = name in bench.PRIOR_INPUTS
+    rgb = name in ('Real_v90_early',) + bench.CAMERA_STUDENTS + bench.SCALE_STUDENTS
+    if (not (direct or rgb or name in bench.V9_TEACHER)
+            or direct != requires_prior or direct != (mode != 'rgb')):
+        raise ValueError('Select the RGB control or a direct-prior checkpoint')
+
+
 def prior_pixels(mode, images, processor, rgb):
     """Use the same decoded RGBs, optionally sharing normalization and resize."""
     if mode=='online':
@@ -123,9 +132,7 @@ def run(args, audit=None):
     stream.check_inputs(meta, pack)
     model = stream.Stream(seg.source.CKPT_PATH, args.checkpoint, args.routes, 'fixed_flux')
     layout = meta['model'] in bench.LAYOUT_STUDENTS
-    if (model.model.requires_prior != (args.mode!='rgb') or
-            meta['model'] not in ('Real_v90_early',) + bench.PRIOR_INPUTS + bench.CAMERA_STUDENTS + bench.SCALE_STUDENTS):
-        raise ValueError('Select the RGB control or a direct-prior checkpoint')
+    check_mode(meta['model'], args.mode, model.model.requires_prior)
     if args.mode in LIVE_MODES:
         teacher, processor, version = seg.local_model(args)
     times = stream.frame_times(pack)

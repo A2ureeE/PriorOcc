@@ -31,11 +31,22 @@ FIXED = ('fixed_unsigned','fixed_flux')
 SUPPORTED = ('Real_v73_conditional','Real_v82_order') + tr.bench.STUDENT_VARIANTS
 
 
+def forecast_inputs(pack, model):
+    """Keep training-only targets out of both route fitting and calibration.
+
+    v9.0 is retrained in the same aligned PNG cache as its teacher variants.
+    Preserve older archive scopes, including direct-prior checkpoint hashes.
+    """
+    bench = tr.bench
+    if model in bench.SCALE_STUDENTS:
+        return {k:v for k,v in pack.items() if k != 'subcell_labels'}
+    if model in ('Real_v90_early',) + bench.V9_TEACHER + bench.CAMERA_STUDENTS:
+        return {k:v for k,v in pack.items() if k not in ('segs','layout')}
+    return pack
+
+
 def calibration_hash(pack, *, model=None):
-    # Camera students use labels only in spatial training. Do not even read
-    # their pseudo labels to authenticate a forecast at deployment.
-    if model in tr.bench.CAMERA_STUDENTS:
-        pack = {k:v for k,v in pack.items() if k not in ('segs','layout')}
+    pack = forecast_inputs(pack, model)
     digest = hashlib.sha256()
     if model in tr.bench.SCALE_STUDENTS:
         if len(pack.get('scale_sha256',''))!=64:
@@ -320,11 +331,7 @@ def run(args):
     keys = [p.stem.rsplit('_',1) for p in args.checkpoints]
     if len({name for name,_ in keys})!=1 or len(set(s for _,s in keys))!=len(keys):
         raise ValueError('One variant with unique seeds per directory')
-    if keys[0][0] in bench.CAMERA_STUDENTS:
-        pack.pop('segs',None)
-        pack.pop('layout',None)
-    if keys[0][0] in bench.SCALE_STUDENTS:
-        pack.pop('subcell_labels',None)
+    pack = forecast_inputs(pack, keys[0][0])
     args.out.mkdir(parents=True,exist_ok=False)
     for path,(name,s) in zip(args.checkpoints,keys):
         bench.verify_fold(path,5)

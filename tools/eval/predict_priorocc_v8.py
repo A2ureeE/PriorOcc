@@ -5,8 +5,8 @@ raw-image intrinsics) and s2e (4x4 camera-to-reference transform, metres).
 For time-aligned runs each s2e must already refer to the shared reference
 timestamp. Pixel-center correction only adjusts the resized intrinsics.
 Image paths are relative to the manifest unless absolute. This entry point
-never loads an evaluation cache, GT or sample index. Only v9.7 direct-prior
-variants require one seg_path per camera, pointing to the corresponding PNG.
+never loads an evaluation cache, GT or sample index. Only direct-prior
+variants require seg_path per camera. The v10.3 teacher is training-only.
 """
 import argparse
 import json
@@ -43,7 +43,8 @@ def student_settings(checkpoint, pixel_center=None):
         elif cache == 'index_v1.pt':
             pixel_center = False
         elif not cache:
-            pixel_center = name in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS + bench.SCALE_STUDENTS
+            pixel_center = name in (bench.SURFACE_STUDENTS + bench.PNG_STUDENTS
+                                    + bench.SCALE_STUDENTS + bench.V9_TEACHER)
         else:
             raise ValueError('Unknown resize convention. Pass --pixel-center or --no-pixel-center.')
     return name, pixel_center
