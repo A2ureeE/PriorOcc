@@ -1,0 +1,125 @@
+{
+  "model": "Real_v96_both",
+  "seed": 0,
+  "fold": 5,
+  "train_scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "train_anchors": 206,
+  "ego": "acceleration",
+  "mode": "guard",
+  "epochs": 3,
+  "batch": 4,
+  "samples": 4096,
+  "backbone_origin": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "spatial_origin": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d",
+  "route_origin": "3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9",
+  "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "teacher": null,
+  "use_history": true,
+  "temporal_objective": "independent",
+  "details": {
+    "experiment": "v146",
+    "runner": "643c4d7514340b7e9ab59c790aadf8c0439bde7c64d6a84f9031cf3d25c8ac3e",
+    "files": {
+      "protocol_v146.py": "4041bf349423d1cf6398ace53e98fe5c8d4a774aa54f5d00285a4317f304d8b4",
+      "source_credit.py": "47051c795000ddbf19fe15bbe801e135f16313d9c4f057209693ab947dfe6d29",
+      "train_camera_mini.py": "a9b0cdc13c60ed7bbcb5a6f43a11feb2a4dc04f73bf5e81125e7b60fbaae003e",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "cdc1d3a323b8d9f1bff75c069b38fc474eff564a02fd27db8dfc028df2fb60a5",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    }
+  },
+  "torch": "2.7.0+cu128",
+  "device": "NVIDIA GeForce RTX 5060",
+  "training": [
+    {
+      "epoch": 1,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 27.25419094099925,
+      "peak_mib": 4115.20751953125,
+      "reserved_mib": 4620.0,
+      "first_norms": [
+        11.60182069646062,
+        1.4431441166555552,
+        0.5253337797004702,
+        1.0087387131481425,
+        0.03873974596722489,
+        0.004089235328137875
+      ],
+      "loss_occ": 1.9813824857322915,
+      "loss_depth": 2.37455919645365,
+      "loss_pair": 0.10593828139374557,
+      "loss_pvg": 0.23756322988028666,
+      "loss_visible": 0.29442941361260644,
+      "loss_ray": 0.1125703276795091,
+      "loss_temporal": 2.837773452684717,
+      "loss": 7.944216468959179,
+      "norm": 20.523476369172624
+    },
+    {
+      "epoch": 2,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 27.261177619999216,
+      "peak_mib": 4115.20751953125,
+      "reserved_mib": 4620.0,
+      "first_norms": [
+        11.116448905264,
+        1.9045064126176778,
+        0.5252661978123311,
+        1.1408815756703166,
+        0.03849442850158346,
+        0.006852697115391493
+      ],
+      "loss_occ": 1.8646090493618863,
+      "loss_depth": 2.320343230534526,
+      "loss_pair": 0.10437772611101855,
+      "loss_pvg": 0.22877603248485084,
+      "loss_visible": 0.27907285470406984,
+      "loss_ray": 0.10648190758182006,
+      "loss_temporal": 2.6486441579837243,
+      "loss": 7.552304897493529,
+      "norm": 17.132849063688113
+    },
+    {
+      "epoch": 3,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 27.590179896000336,
+      "peak_mib": 4115.20751953125,
+      "reserved_mib": 4620.0,
+      "first_norms": [
+        14.551822033821004,
+        2.023289271857332,
+        0.8103018704933005,
+        1.3550117540613993,
+        0.031027392640838324,
+        0.004830658435821533
+      ],
+      "loss_occ": 1.8130212860200012,
+      "loss_depth": 2.303266799565658,
+      "loss_pair": 0.10357222944787405,
+      "loss_pvg": 0.22536839877517478,
+      "loss_visible": 0.27391615206176795,
+      "loss_ray": 0.10487429247897806,
+      "loss_temporal": 2.612694509978433,
+      "loss": 7.436713649231253,
+      "norm": 14.498849081761628
+    }
+  ],
+  "initial_lr": {
+    "encoder": 1e-05,
+    "spatial": 0.0001,
+    "readout": 0.003
+  },
+  "training_code": "a9b0cdc13c60ed7bbcb5a6f43a11feb2a4dc04f73bf5e81125e7b60fbaae003e",
+  "core_code": "cdc1d3a323b8d9f1bff75c069b38fc474eff564a02fd27db8dfc028df2fb60a5",
+  "sha256": "bc5e328e4a2ae6c272cfe56a82006e3b9bd1f2b89284f969c69cb65c3068fa5a"
+}
