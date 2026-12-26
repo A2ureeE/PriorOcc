@@ -2,6 +2,8 @@
 
 The input JSON contains a "cams" array. Each item supplies img_path, K (3x3
 raw-image intrinsics) and s2e (4x4 camera-to-reference transform, metres).
+For time-aligned runs each s2e must already refer to the shared reference
+timestamp. Pixel-center correction only adjusts the resized intrinsics.
 Image paths are relative to the manifest unless absolute. This entry point
 never loads an evaluation cache, external segmentation, GT or sample index.
 """
@@ -19,7 +21,33 @@ from tools.eval import eval_real_nuscenes_v7 as bench
 from tools.eval.check_priorocc_v7_images import rgb, source
 
 
-def camera_inputs(path):
+def student_settings(checkpoint, pixel_center=None):
+    """Read only the run metadata, never the training data it references."""
+    meta = checkpoint.parent / 'run.json'
+    settings = json.loads(meta.read_text())['args'] if meta.is_file() else {}
+    name = checkpoint.stem.rsplit('_', 1)[0]
+    if name not in bench.STUDENT_VARIANTS:
+        variants = settings.get('variants', [])
+        if name in variants or name in bench.JOINT_VARIANTS:
+            raise ValueError('Expected a student checkpoint')
+        students = [v for v in variants if v in bench.STUDENT_VARIANTS]
+        if variants and len(students) != 1:
+            raise ValueError('Cannot identify the student. Keep the original checkpoint filename.')
+        name = students[0] if students else 'Real_v8_student'
+    if pixel_center is None:
+        cache = Path(str(settings.get('cache', '')).replace('\\', '/')).name
+        if cache in ('mini_aligned.pt', 'v86_rgb.pt'):
+            pixel_center = True
+        elif cache == 'index_v1.pt':
+            pixel_center = False
+        elif not cache:
+            pixel_center = name in bench.SURFACE_STUDENTS
+        else:
+            raise ValueError('Unknown resize convention. Pass --pixel-center or --no-pixel-center.')
+    return name, pixel_center
+
+
+def camera_inputs(path, *, pixel_center=False):
     cams = json.loads(path.read_text(encoding='utf-8'))['cams']
     if len(cams) != 6:
         raise ValueError('Expected exactly six views')
@@ -33,9 +61,11 @@ def camera_inputs(path):
         p = path.parent / c['img_path']
         with Image.open(p) as im:
             w, h = im.size
-        # Match the original v8 training protocol, without the aligned-cache offset.
         k[0] *= source.IMG_W / w
         k[1] *= source.IMG_H / h
+        if pixel_center:
+            scale = k.new_tensor([source.IMG_W / w, source.IMG_H / h])
+            k[:2, 2] += (scale - 1.) * .5
         images.append(dict(img_path=p))
         scaled.append(k)
         poses.append(pose)
@@ -43,11 +73,11 @@ def camera_inputs(path):
 
 
 @torch.inference_mode()
-def predict(manifest, backbone, checkpoint, device):
-    record, poses, intrinsics = camera_inputs(manifest)
+def predict(manifest, backbone, checkpoint, device, *, pixel_center=None):
+    variant, pixel_center = student_settings(checkpoint, pixel_center)
+    record, poses, intrinsics = camera_inputs(manifest, pixel_center=pixel_center)
     encoder = source.FrozenFlashOccBackbone(backbone).eval().to(device)
-    # S and P differ only by the training loss and share the entire inference graph.
-    model = bench.RealV7BenchModel('Real_v8_student', encoder.depth_w, encoder.depth_b)
+    model = bench.RealV7BenchModel(variant, encoder.depth_w, encoder.depth_b)
     model.load_state_dict(torch.load(checkpoint, map_location='cpu', weights_only=True), strict=True)
     model.to(device).eval()
     images = rgb(record, device)
@@ -65,12 +95,14 @@ if __name__ == '__main__':
     parser.add_argument('manifest', type=Path)
     parser.add_argument('checkpoint', type=Path)
     parser.add_argument('--backbone', type=Path, required=True)
+    parser.add_argument('--pixel-center', action=argparse.BooleanOptionalAction, default=None,
+                        help='Apply the aligned PIL half-pixel offset. Defaults to the training cache convention.')
     parser.add_argument('--device', type=torch.device, default=torch.device('cuda' if torch.cuda.is_available() else 'cpu'))
     parser.add_argument('--out', type=Path, required=True)
     args = parser.parse_args()
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
-    labels = predict(args.manifest, args.backbone, args.checkpoint, args.device)
+    labels = predict(args.manifest, args.backbone, args.checkpoint, args.device, pixel_center=args.pixel_center)
     with args.out.open('xb') as f:
         np.save(f, labels, allow_pickle=False)
     print('XYZ', labels.shape, 'occupied', int((labels != 17).sum()))

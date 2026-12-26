@@ -1,8 +1,8 @@
 """Local v7 training smoke with six RGB views, R50+FPN gradients and a real train pair.
 
 This checks the mini model. It does not instantiate the production 4D detector.
-The current image encoder is trainable. History is detached and the external
-2D teacher is precomputed. No checkpoint is written.
+The current image encoder is trainable. History is detached. Surface students
+derive training targets from visible occupancy. No checkpoint is written.
 """
 import argparse
 import json
@@ -39,13 +39,36 @@ def rgb(record, device):
     return normalized(pixels(record), device)
 
 
+def training_targets(variant, pack, idx, pts, gt, mask):
+    """Supervision only. Student inference must never receive these targets."""
+    if variant in bench.SURFACE_STUDENTS:
+        return bench.surface.surface_targets(pts, gt[0], mask[0], bench.GRID_CFG)
+    q = pack['segs'][idx].float().to(pts.device)
+    pairs = None
+    if variant in bench.PAIR_VARIANTS:
+        pairs = bench.surface.surface_pairs(pts, gt[0], mask[0], bench.GRID_CFG)
+    return q, pairs
+
+
+def training_settings(checkpoint, cache=None, fold=None):
+    meta = checkpoint.parent / 'run.json'
+    settings = json.loads(meta.read_text())['args'] if meta.is_file() else {}
+    if cache is None:
+        recorded = settings.get('cache')
+        cache = Path(recorded) if recorded else bench.CACHE_FILE
+        if recorded and not cache.is_absolute():
+            cache = bench.ROOT / cache
+    return cache, settings.get('fold', 0) if fold is None else fold
+
+
 def check(args):
     torch.manual_seed(0)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     device = torch.device('cuda')
-    bench.verify_fold(args.checkpoint, args.fold)
-    pack, train, _, labels, masks = bench.load_mini(args.cache, args.fold)
+    cache, fold = training_settings(args.checkpoint, args.cache, args.fold)
+    bench.verify_fold(args.checkpoint, fold)
+    pack, train, _, labels, masks = bench.load_mini(cache, fold)
     records = source.build_index()
     if [r['gt_path'] for r in records] != pack['gt_paths']:
         raise RuntimeError('Sample identities or order differ from the cache')
@@ -63,18 +86,18 @@ def check(args):
 
     def frame(i):
         images = rgb(records[i], device)
-        seg = pack['segs'][i].float().to(device)
         pts = bench.make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
-        return images, seg, pts
+        return images, pts
 
     with torch.no_grad():
         prev = pose = None
         if not model.student:
-            prev_img, prev_q, prev_pts = frame(idx-1)
+            prev_img, prev_pts = frame(idx-1)
+            prev_q = pack['segs'][idx-1].float().to(device)
             prev = model.forward_frame(encoder(prev_img), prev_q, prev_pts, state_only=True)
             pose = pack['prev2cur'][idx]
             del prev_img, prev_q, prev_pts
-        images, q, pts = frame(idx)
+        images, pts = frame(idx)
         with torch.autocast('cuda', dtype=torch.bfloat16):
             features = encoder(images)
         ref = pack['feats'][idx].float().to(device)
@@ -87,6 +110,7 @@ def check(args):
     weights = bench.occupied_weights(labels, masks, train).to(device)
     encoder.train()
     torch.cuda.reset_peak_memory_stats()
+    q, pairs = training_targets(variant, pack, idx, pts, gt, mask)
     # Keep accumulation, ray probabilities and log-likelihoods in FP32.
     with torch.autocast('cuda', dtype=torch.bfloat16, enabled=args.bf16_encoder):
         feat = encoder.encode(images)
@@ -98,7 +122,6 @@ def check(args):
     if variant in bench.CONDITIONAL_VARIANTS:
         loss = loss + bench.conditional_log_iou(logits[mask], gt[mask])
     if variant in bench.PAIR_VARIANTS:
-        pairs = bench.surface.surface_pairs(pts, gt[0], mask[0], bench.GRID_CFG)
         loss = loss + .2 * bench.surface.pair_loss(aux['joint'], pairs, bench.D_BINS, bench.FH*bench.FW)
     loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt, mask)
     loss = loss + model.lifter.vis_2d_ce_loss(aux['s_vis_log'], q)
@@ -128,7 +151,8 @@ def check(args):
     opt.step()
     if torch.equal(before, encoder.stem[0].weight) or not all(torch.isfinite(p).all() for p in params):
         raise RuntimeError('Invalid parameter update')
-    result = dict(scene=pack['scenes'][idx], frame=int(idx), checkpoint=args.checkpoint.name, fold=args.fold,
+    result = dict(scene=pack['scenes'][idx], frame=int(idx), checkpoint=args.checkpoint.name, fold=fold,
+                  cache=str(cache), supervision='surface' if variant in bench.SURFACE_STUDENTS else 'offline',
                   gpu=torch.cuda.get_device_name(), torch_version=str(torch.__version__),
                   bf16_encoder=args.bf16_encoder, cached_feature_relative_l2=float(relative_error),
                   loss=float(loss.detach()), joint=float(joint.detach()), grad_norm=float(total),
@@ -144,8 +168,9 @@ def check(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('checkpoint', type=Path)
-    parser.add_argument('--fold', type=int, choices=range(len(bench.VALIDATION_GROUPS)), default=0)
-    parser.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
+    parser.add_argument('--fold', type=int, choices=range(len(bench.VALIDATION_GROUPS)),
+                        help='Defaults to the fold in run.json, otherwise 0')
+    parser.add_argument('--cache', type=Path, help='Defaults to the feature cache in run.json')
     parser.add_argument('--backbone', type=Path, default=source.CKPT_PATH)
     parser.add_argument('--bf16-encoder', action='store_true')
     parser.add_argument('--json', type=Path, help='New file for the measured training step')
