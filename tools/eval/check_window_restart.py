@@ -76,6 +76,7 @@ def worker(args):
     ckpt = args.temp/'checkpoint.pt'
     ref = args.temp/'reference.pt'
     protocol = dict(variant=variant,mode=args.mode,batch=args.batch,samples=args.samples,
+                    objective=args.objective, **w.semantic_protocol(variant),
                     cache=cache_digest(args.cache),backbone=digest(args.backbone),scenes=sorted(set(scenes)),
                     order=order,torch=str(torch.__version__),device=torch.cuda.get_device_name())
     if args.worker=='save':
@@ -119,6 +120,7 @@ def worker(args):
         json.dump(report,f,indent=2,allow_nan=False)
         f.write('\n')
     if (source['pid']==os.getpid() or source['row']['anchors']!=row['anchors'] or
+            source['row']['prior_augmentations']!=row['prior_augmentations'] or
             steps!=[cursor//args.batch+1] or abs(row['loss']-source['row']['loss'])>1.e-3 or
             errors['parameters']['relative_l2']>1.e-5 or errors['step']['max_abs']!=0):
         raise ValueError('Restart discrepancy, inspect report')
@@ -139,6 +141,7 @@ if __name__=='__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--student',choices=w.bench.SURFACE_STUDENTS+w.bench.PNG_STUDENTS,default='Real_v90_early')
     p.add_argument('--mode',choices=['surface_4d','pillar_4d','fixed_4d'],default='fixed_4d')
+    p.add_argument('--objective',choices=('independent','locked','joint'),default='independent')
     p.add_argument('--batch',type=int,choices=(1,2,4),default=2)
     p.add_argument('--samples',type=int,default=2048)
     p.add_argument('--cache',type=Path,default=Path('work_dirs/v85_geometry.pt'))

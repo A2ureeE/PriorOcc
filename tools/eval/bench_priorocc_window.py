@@ -23,6 +23,7 @@ from torch.utils.checkpoint import checkpoint
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_paths as fp
+from tools.eval.fit_prior_decisions import routed_loss
 from tools.eval import arrival_head as ah
 from tools.eval import check_priorocc_v7_images as images
 
@@ -145,20 +146,23 @@ def pillar_values(head,current,previous,maps,selected,recompute):
     return values.transpose(0,1).reshape(selected.size(1),-1,18)
 
 
-def temporal_loss(head, votes, target, pillar=None):
+def temporal_loss(head, votes, target, pillar=None, objective='independent'):
     if head.mode not in ('flux','dual') or hasattr(head,'update')!=(pillar is not None):
         raise ValueError('Expected flux or dual and compatible updates')
+    if not hasattr(head,'occupancy') and objective != 'independent':
+        raise ValueError('A routed objective requires both heads')
     labels = target.transpose(0,1).reshape(len(votes), -1)
     losses = []
     for k, x in enumerate(votes):
         # E/F are exclusive to contrast. Neither sampled head uses them.
         paths = torch.cat([x, x[:,:2]],1)
         pred = head(paths,k,pillar=None if pillar is None else pillar[k])
-        losses.append(fp.tr.objective(pred, labels[k]))
         if hasattr(head,'occupancy'):
             # Train the same dual and flux readouts that fixed_flux combines
             # at inference, sharing the decoded frames and selected votes.
-            losses.append(fp.tr.objective(head.occupancy(paths,k),labels[k]))
+            losses.append(routed_loss(pred,head.occupancy(paths,k),labels[k],objective))
+        else:
+            losses.append(fp.tr.objective(pred, labels[k]))
     return torch.stack(losses).mean()
 
 
@@ -249,7 +253,7 @@ def step(args, batch, data, modules, pending=None):
         votes = selected_votes(y, history, table, indices)
         updates = (pillar_values(head,y,history,table,indices,args.recompute)
                    if hasattr(head,'update') else None)
-        future = temporal_loss(head, votes, targets,updates)
+        future = temporal_loss(head, votes, targets,updates,getattr(args,'objective','independent'))
         loss = loss + future
         del history, table, votes
     loss.backward()
@@ -309,7 +313,7 @@ def check_resume(args, data, modules, next_batch):
     relative = (sum(d.square().sum().item() for d in diff) /
                 sum(r.square().sum().item() for r in ref))**.5
     result = dict(checkpoint_bytes=saved,save_s=save_s,load_s=load_s,anchors=next_batch,
-                  variant=net.variant, **semantic_protocol(net.variant),
+                  variant=net.variant, objective=args.objective, **semantic_protocol(net.variant),
                   prior_augmentations=direct['prior_augmentations'],
                   replay_augmentations=replay['prior_augmentations'],
                   direct_loss=direct['loss'],replay_loss=replay['loss'],
@@ -325,6 +329,8 @@ def check_resume(args, data, modules, next_batch):
 
 
 def prepare(args):
+    if getattr(args,'objective','independent') != 'independent' and args.mode != 'fixed_4d':
+        raise ValueError('Only fixed_4d has a routed decision boundary')
     if any(n%args.batch for n in [args.warmup,args.windows]) or min(args.warmup,args.windows,args.batch)<1:
         raise ValueError('Warmup and measured counts must be positive multiples of batch')
     torch.manual_seed(0)
@@ -395,6 +401,7 @@ def run(args):
         writer.writerows(rows)
     active = [r for r in rows if not r['warmup']]
     stats = dict(mode=args.mode,variant=variant,batch=args.batch,windows=args.windows,warmup=args.warmup,
+                 objective=args.objective,
                  has_offline_cache=has_offline_cache, **semantic_protocol(variant),
                  optimizer_steps_measured=len(active), gradient_accumulation=1,
                  windows_per_optimizer_step=active[0]['batch_windows'],
@@ -424,6 +431,7 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--batch',type=int,choices=(1,2,4),required=True)
     parser.add_argument('--mode',choices=MODES,required=True)
+    parser.add_argument('--objective',choices=('independent','locked','joint'),default='independent')
     parser.add_argument('--student',choices=WINDOW_STUDENTS,default='Real_v86_surface')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--backbone',type=Path,default=images.source.CKPT_PATH)
