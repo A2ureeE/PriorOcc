@@ -37,3 +37,17 @@ def targets(mode,labels,visible,*,kind):
     if mode in (SURFACE if kind=='surface' else MASS):
         return proxy(labels,visible,rigid=mode=='global')
     return labels,visible
+
+
+def supervision(mode,points,labels,visible,grid,original,original_pairs):
+    """Return classification, pair targets and the three joint-loss inputs."""
+    from tools.eval.priorocc_surface_pairs import surface_targets
+    if mode not in MODES:
+        raise ValueError('Unknown training proxy')
+    if mode=='plain':
+        return original,original_pairs,original,labels,visible
+    y,m = proxy(labels,visible,rigid=mode=='global')
+    shifted,pairs = surface_targets(points,y,m,grid)
+    front = (shifted,pairs) if mode in SURFACE else (original,original_pairs)
+    joint = (shifted,y,m) if mode in MASS else (original,labels,visible)
+    return front+joint

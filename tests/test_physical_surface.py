@@ -51,6 +51,7 @@ def test_unchanged_3d_targets_and_two_separate_loss_controls():
 
 
 def test_physical_surface_has_identical_inference_and_no_teacher():
+    from tools.eval import bench_live_prior,bench_priorocc_window
     init = torch.zeros(152,256,1,1),torch.zeros(152)
     torch.manual_seed(42)
     reference = b.RealV7BenchModel('Real_v96_both',*init)
@@ -60,10 +61,32 @@ def test_physical_surface_has_identical_inference_and_no_teacher():
         assert not model.requires_prior and model.net.split_route=='both'
         assert variant not in b.CITY_TRAIN and variant in b.SURFACE_STUDENTS
         torch.testing.assert_close(reference.state_dict(),model.state_dict(),rtol=0,atol=0)
+        bench_live_prior.check_mode(variant,'rgb',False)
+        with pytest.raises(ValueError):
+            bench_live_prior.check_mode(variant,'online',True)
+        assert bench_priorocc_window.semantic_protocol(variant)['model_input']=='rgb'
     assert tuple(run_v95.GROUPS['v112']) == b.PROXY_STUDENTS
     jobs = dict(run_v95.stages('v112'))
     assert 'v112_plain' in str(jobs['classes'][1])
     assert not any('teacher' in str(k) for k in jobs['train'][1:])
+
+
+def test_front_and_joint_inputs_have_independent_masks_and_pair_labels():
+    grid = dict(x=(0.,2.,1.),y=(0.,2.,1.),z=(-1.,1.,.4))
+    gt = torch.full((1,2,2,5),17,dtype=torch.uint8)
+    gt[0,0,0,0] = 11
+    gt[0,0,1,1] = 7
+    mask = gt<17
+    pts = torch.rand(2,4,4,4,3)
+    pts[...,2] = torch.tensor([.4,0.,-.4,-.8])[None,:,None,None]
+    origin = b.surface.surface_targets(pts,gt,mask,grid)
+    for mode in f.MODES:
+        q,pairs,support,target,visible = f.supervision(mode,pts,gt,mask,grid,*origin)
+        front = b.surface.surface_targets(pts,*f.targets(mode,gt,mask,kind='surface'),grid)
+        y,m = f.targets(mode,gt,mask,kind='mass')
+        torch.testing.assert_close((q,pairs),front)
+        torch.testing.assert_close((target,visible),(y,m))
+        torch.testing.assert_close(support,b.surface.surface_targets(pts,y,m,grid)[0])
 
 
 def test_analytic_points_distinguish_floor_offset_and_pure_columns():

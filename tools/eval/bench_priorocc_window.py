@@ -39,14 +39,18 @@ def semantic_protocol(variant):
     external = variant in bench.PRIOR_INPUTS
     layout = variant in bench.LAYOUT_STUDENTS
     target = 'legacy_png' if variant == 'Real_v8_pair' else 'visible_surface'
+    proxy = variant.rsplit('_',1)[1] if variant in bench.PROXY_STUDENTS else 'plain'
+    shifted = 'rigid_2' if proxy=='global' else 'ground_2'
     return dict(model_input='rgb_cached_png_layout' if layout else 'rgb_cached_png' if external else 'rgb',
                 prior_channels=51 if layout else 17 if external else 0,
                 camera_target=('quadrant_teacher' if variant in bench.SCALE_TEACHER else
                                'conditional_' + variant.rsplit('_',1)[1] if variant in bench.V9_TEACHER else
                                'quadrant_surface' if variant in bench.SCALE_STUDENTS else
                                variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else 'none'),
-                classification_target='mapped_png' if variant in bench.PNG_TARGETS else target,
-                joint_target=('first_' + variant.rsplit('_',1)[1] if variant in bench.FIRST_STUDENTS else target),
+                classification_target=('mapped_png' if variant in bench.PNG_TARGETS else
+                                       shifted if proxy in bench.physical_surface.SURFACE else target),
+                joint_target=('first_' + variant.rsplit('_',1)[1] if variant in bench.FIRST_STUDENTS else
+                              shifted if proxy in bench.physical_surface.MASS else target),
                 online_segmentation=False,
                 prior_augmentation='current_per_anchor_history_clean' if external else 'none')
 
@@ -264,10 +268,14 @@ def step(args, batch, data, modules, pending=None):
         q, classification, pairs = training_targets(
             net.variant, None if net.variant in bench.CAMERA_STUDENTS + bench.V9_TEACHER else classification, pts, gt, mask)
     occupied, classes = y[mask].float(), gt[mask].long()
+    joint_gt,joint_mask = gt,mask
+    if net.variant in bench.PROXY_STUDENTS[1:]:
+        classification,pairs,q,joint_gt,joint_mask = bench.physical_surface.supervision(
+            net.variant.rsplit('_',1)[1],pts,gt,mask,bench.GRID_CFG,q,pairs)
     if net.variant in bench.FIRST_STUDENTS:
         joint = bench.first_surface_joint.loss(dp,aux['joint'],hits,weights,net.variant.rsplit('_',1)[1])
     else:
-        joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
+        joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,joint_gt,joint_mask,weights)
     loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
     if net.variant in bench.GEOMETRY_STUDENTS:
         loss = loss + bench.geometry_log_iou(occupied,classes,net.variant)

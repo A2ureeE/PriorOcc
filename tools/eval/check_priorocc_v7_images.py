@@ -130,7 +130,12 @@ def check(args):
              else None if model.student else q)
     logits, dp, aux, _ = model.forward_frame(feat, prior, pts, prev, pose, return_aux=True)
     ce = F.cross_entropy(logits[mask].float(), gt[mask].long(), weight=weights)
-    joint = bench.joint_support_loss(dp, pts, aux['joint'], None if model.student else prior, q, gt, mask, weights)
+    joint_q,joint_gt,joint_mask = q,gt,mask
+    if variant in bench.PROXY_STUDENTS[1:]:
+        q,pairs,joint_q,joint_gt,joint_mask = bench.physical_surface.supervision(
+            variant.rsplit('_',1)[1],pts,gt,mask,bench.GRID_CFG,q,pairs)
+    joint = bench.joint_support_loss(dp, pts, aux['joint'], None if model.student else prior,
+                                     joint_q,joint_gt,joint_mask,weights)
     loss = ce + .2 * joint + .5 * bench._depth_loss(dp, pack['lidar_d'][idx].to(device))
     if variant in bench.CONDITIONAL_VARIANTS:
         loss = loss + bench.conditional_log_iou(logits[mask], gt[mask])

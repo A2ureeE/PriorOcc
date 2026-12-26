@@ -70,7 +70,7 @@ def run(args):
     models = {}
     for ckpt in args.checkpoints:
         name,seed = ckpt.stem.rsplit('_',1)
-        allowed = (b.CAMERA_STUDENTS + b.SCALE_STUDENTS + b.V9_TEACHER + b.FIRST_STUDENTS + b.CITY_STUDENTS[:1] + b.TRAIN_AUX
+        allowed = (b.CAMERA_STUDENTS + b.SCALE_STUDENTS + b.V9_TEACHER + b.NORMALIZED_STUDENTS
                    + ('Real_v90_early','Real_v96_both'))
         if name not in allowed or ckpt.stem in models:
             raise ValueError('Expected distinct RGB-only students')

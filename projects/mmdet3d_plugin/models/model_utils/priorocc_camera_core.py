@@ -87,12 +87,8 @@ class CameraStudentCore(nn.Module):
         mode = net.variant.rsplit('_',1)[1]
         joint_q, joint_gt, joint_mask = q, gt, mask
         if net.variant in b.PROXY_STUDENTS[1:]:
-            shifted, shifted_mask = b.physical_surface.proxy(gt,mask,rigid=mode=='global')
-            front, shifted_pairs = b.surface.surface_targets(pts,shifted,shifted_mask,b.GRID_CFG)
-            if mode in b.physical_surface.SURFACE:
-                q,pairs = front,shifted_pairs
-            if mode in b.physical_surface.MASS:
-                joint_q,joint_gt,joint_mask = front,shifted,shifted_mask
+            q,pairs,joint_q,joint_gt,joint_mask = b.physical_surface.supervision(
+                mode,pts,gt,mask,b.GRID_CFG,q,pairs)
         if net.variant in b.FIRST_STUDENTS:
             joint = b.first_surface_joint.loss(dp, aux['joint'], hits, self.weights, mode)
         else:
