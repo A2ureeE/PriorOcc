@@ -94,7 +94,7 @@ def motion(root, run, support):
     return {'sec2_'+k: mean(values.values()) for k, values in sorted(groups.items())}
 
 
-def timing(root, run, model):
+def timing(root, run, model, required=CASES, live_aliases=None):
     rows = csv_rows(root / f'{run}_rgb/fixed_flux/timings.csv')
     warm = [float(r['ms']) for r in rows[5:] if int(r['length']) == 3]
     if len(rows) != 162 or not warm:
@@ -104,7 +104,9 @@ def timing(root, run, model):
                   stream_peak_mib=max(float(r['peak_mib']) for r in rows),
                   jpeg_ms=None, jpeg_p90_ms=None, jpeg_peak_mib=None)
     live = root / ('v97_end_rgb.json' if run == 'v90_early' else run+'_end_rgb.json')
-    if run in CASES or live.is_file():
+    if live_aliases and run in live_aliases:
+        live = root / live_aliases[run]
+    if run in required or live.is_file():
         record = json.loads(live.read_text())
         route = json.loads((root / run / f'{model}_0.json').read_text())
         if (record['model'] != model or record['mode'] != 'rgb' or record['seed'] != 0
@@ -115,21 +117,22 @@ def timing(root, run, model):
     return result
 
 
-def compare(paired):
+def compare(paired, cases=CASES, control='v103_early', experiment='v103', live_aliases=None):
     """Join already verified fixed_flux rows with matched motion and cost reports."""
     root = paired.parent.parent
     fixed = [row for row in csv_rows(paired) if row['method'] == 'fixed_flux']
     models = {r['run']: r['model'] for r in fixed}
-    if len(models) != len(fixed) or any(models.get(k) != m for k, m in CASES.items()):
-        raise ValueError('Expected each teacher variant and the fresh v9.0 baseline exactly once')
-    baseline = next(r for r in fixed if r['run'] == 'v103_early')
+    if len(models) != len(fixed) or control not in cases or any(models.get(k) != m for k, m in cases.items()):
+        raise ValueError('Expected each variant and its matched baseline exactly once')
+    baseline = next(r for r in fixed if r['run'] == control)
     rows, support = [], {}
     for r in fixed:
         run = r['run']
         changes = {'delta_'+k: float(r[k])-float(baseline[k]) for k in
                    ('miou3d', 'miou4d', 'geo_3d', 'geo_4d', 'dynamic8_3d', 'dynamic8_4d')}
-        rows.append({**r, **changes, **motion(root, run, support), **timing(root, run, r['model'])})
-    with (root / 'v103_compare.csv').open('x', newline='') as f:
+        rows.append({**r, **changes, **motion(root, run, support),
+                     **timing(root, run, r['model'], cases, live_aliases)})
+    with (root / (experiment+'_compare.csv')).open('x', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)

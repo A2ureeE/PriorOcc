@@ -27,6 +27,7 @@ GROUPS = {
     'original': MODELS,
     'v103': dict.fromkeys(('Real_v90_early', *b.V9_TEACHER),'v103_geometry'),
     'v105': dict.fromkeys(b.FIRST_STUDENTS,'v105_geometry'),
+    'v106': dict.fromkeys(b.CITY_STUDENTS,'v106_geometry'),
 }
 METHODS = ('live', 'class_mass', 'cover')
 METRICS = ('d0', 'd1', 'c0', 'c1')

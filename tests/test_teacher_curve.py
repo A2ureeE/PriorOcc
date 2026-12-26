@@ -33,6 +33,22 @@ def find(rows, **conditions):
     return row
 
 
+def test_v106_curves_count_precompute_once_and_use_fresh_control(tmp_path):
+    from tools.eval.run_v95 import GROUPS
+    models = tuple(GROUPS['v106'])
+    rows = [dict(row,model=m,miou17=row['miou17']+i)
+            for row in records() if row['model']==curve.BASE for i,m in enumerate(models)]
+    path = write(tmp_path/'city.csv',rows)
+    with pytest.raises(ValueError):
+        curve.read(path)
+    result = curve.summarize(curve.read(path,models),69.,models)
+    assert len(result['thresholds']) == 14 and len(result['paired']) == 84
+    for i,model in enumerate(models):
+        record = find(result['paired'],model=model,seed=1,epoch=6)
+        assert record['delta_miou17']==i
+        assert record['train_plus_precompute_s']==66.+(69. if i else 0.)
+
+
 def test_paired_curve_uses_same_seed_and_equal_epoch_weights(tmp_path):
     data = curve.read(write(tmp_path / 'input.csv', records()))
     tables = curve.summarize(data)

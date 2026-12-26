@@ -20,4 +20,10 @@
 
 ## 执行
 
+核查两类摘要。训练 run.json 的 teacher_sha256 在本轮表示缓存摘要，对应 v106_teacher_cache.json 的 cache_sha256，后者的 teacher_sha256 才是模型权重摘要。硬标签和概率组同时改变了有效质量，粗分类还保留了信号灯和标牌为背景。比较结论限于整套策略。
+
+1. 训练写满 84 行后运行 python tools/eval/report_teacher_stability.py v106 curve。使用新生成缓存的实测秒数，分别列一次性成本和纯训练时间。曲线是单帧空间模型，未拟合历史读出。
+2. 时间允许时 CPU 单线程运行 python tools/eval/audit_retained_support.py --group v106。用标准 RGB 缓存核查所有 14 份空间权重，不能给推理注入分割。
+3. fixed_flux 以及所有回放完成后，依次运行 python tools/eval/report_teacher_stability.py v106 stability 和 python tools/eval/report_teacher_stability.py v106 compare。相同命令换成 v105 可汇总首表面实验。stability 的场景与剔除场景计数按两种子平均的当前、未来同时严格为正计算。保留原始汇总表核查。离线及运动检查两种子，实图测速只对种子 0。
+
 从仓库根目录使用 WSL avnl，依次运行 tools/eval/prepare_city_teacher.py 和 tools/eval/run_v95.py --experiment v106。已有缓存先校验，不要重写。运行日志 work_dirs/v106_run.log。失败恢复时从首个尚未产生结果的阶段以 --start 和全新 --log 启动。v10.5 完成空间训练后让 v10.6 先做完整对照，之后用 --experiment v105 --start v105_product_fit --log work_dirs/v105_eval.log 补齐未来和回放。单卡不重叠。未通过独立验证前不建议租机。

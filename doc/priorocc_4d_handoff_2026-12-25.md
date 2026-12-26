@@ -1,6 +1,10 @@
 # PriorOcc4D-next 研究交接与 nuScenes 上机验证清单
 
-## 2026-12-26 最新交接 · v10.4 已审计，v9 教师与 v10.5 两条线
+## 2026-12-26 最新交接 · v10.6 六种分割教师及 v10.7 配对诊断
+
+优先阅读 [v10.6 对照和恢复顺序](priorocc_v106_handoff.md)、[v10.7 训练集配对](priorocc_v107_plan.md)、[v10.3 实测](priorocc_v103_plan.md)。[架构图](priorocc_architecture.html)保留 v9.6 默认。检查 work_dirs/priorocc_progress.json、work_dirs/v106_run.log、进程和现有结果，避免重复运行。v10.3 已完成，v10.5 已跑完三组两种子空间训练和命中诊断。v10.6 于 21:56 启动，先跑完分割教师实验再接 v10.5 时序。下方早期队列说明仅作历史记录。当前不建议租机。
+
+## 2026-12-26 v10.4 已审计，v9 教师与 v10.5 两条线
 
 从 [架构交互图](priorocc_architecture.html) 切换主参照 v9.6、v10.1、v10.3、v10.5。[v10.4 结果](priorocc_v104_handoff.md)不支持直接移动落点。真实 MMCV 批数据进入同一计算核心，RTX 5060 上 4 段并行与优化器恢复已短测，最高 allocated 4357 MiB。注册检测器的 [v9.6、v10.3 和 v10.5 接口](../experiment_reports/camera_variants_cpu.json)在 flash 通过每组一条真实训练窗反向和两条冷热测试，只有 v10.3 在训练读取 6 张当前先验图，历史和推理均不读。正式 GPU runner 尚未整合。
 

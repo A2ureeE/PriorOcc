@@ -1,6 +1,6 @@
-"""Paired curves for v9.0 and v10.3 add, fill and mutual correction.
+"""Paired single-frame spatial curves across multiple teacher policies.
 
-All IoUs are percentages. Delta columns are model minus the matched v9.0
+All IoUs are percentages. Delta columns are model minus the matched control
 run. First passage is at a measured epoch, without interpolation. The
 optional teacher cost is charged once per standalone run, never per epoch.
 Validation time is reported separately and never added to training time.
@@ -22,7 +22,7 @@ METRICS = ('miou17', 'geo', 'ped')
 FIELDS = ('model', 'seed', 'epoch', 'updates', 'train_s', 'eval_s', *METRICS)
 
 
-def read(path):
+def read(path, models=MODELS):
     """Permit interleaved runs. Each (model, seed) must be ordered and complete."""
     data = {}
     with path.open(encoding='utf-8-sig', newline='') as f:
@@ -36,7 +36,7 @@ def read(path):
             model = row['model']
             seed, epoch, updates = (int(row[k]) for k in ('seed', 'epoch', 'updates'))
             key = model, seed, epoch
-            if model not in MODELS or seed not in SEEDS or epoch not in EPOCHS:
+            if model not in models or seed not in SEEDS or epoch not in EPOCHS:
                 raise ValueError(f'Unexpected model, seed or epoch {key}')
             if key in data:
                 raise ValueError(f'Duplicate row {key}')
@@ -54,14 +54,14 @@ def read(path):
             if elapsed <= 0 or values['eval_s'] < 0:
                 raise ValueError(f'Training time must increase and validation time be nonnegative {key}')
             data[key] = dict(**values, epoch_train_s=elapsed)
-    missing = {(m, s, e) for m in MODELS for s in SEEDS for e in EPOCHS} - data.keys()
+    missing = {(m, s, e) for m in models for s in SEEDS for e in EPOCHS} - data.keys()
     if missing:
         raise ValueError(f'Incomplete paired learning curves, missing {sorted(missing)}')
     return data
 
 
-def budget(model, seconds, precompute):
-    cost = 0. if model == BASE else precompute
+def budget(model, seconds, precompute, base_model=BASE):
+    cost = 0. if model == base_model else precompute
     total = seconds + cost if cost is not None and seconds is not None else None
     return dict(precompute_s=cost, train_plus_precompute_s=total)
 
@@ -71,16 +71,16 @@ def averages(rows):
             for k in rows[0]}
 
 
-def first_passage(data, seed, precompute):
-    final = data[BASE, seed, EPOCHS[-1]]['miou17']
+def first_passage(data, seed, precompute, models=MODELS):
+    final = data[models[0], seed, EPOCHS[-1]]['miou17']
     threshold = float(Decimal(str(final)) * Decimal('.95'))
-    for model in MODELS:
+    for model in models:
         epoch = next((e for e in EPOCHS if data[model, seed, e]['miou17'] >= threshold), None)
         entry = data.get((model, seed, epoch), {})
         t = entry.get('train_s')
-        if model == BASE:
+        if model == models[0]:
             base_epoch, base_time = epoch, t
-        costs = budget(model, t, precompute)
+        costs = budget(model, t, precompute, models[0])
         total = costs['train_plus_precompute_s']
         yield dict(model=model, seed=seed, baseline_final_miou17=final, threshold_miou17=threshold,
                    epoch=epoch, updates=PER_EPOCH * epoch if epoch else None, train_s=t,
@@ -92,18 +92,18 @@ def first_passage(data, seed, precompute):
                                               for e in range(epoch, EPOCHS[-1] + 1)) if epoch else None))
 
 
-def summarize(data, precompute=None):
+def summarize(data, precompute=None, models=MODELS):
     if precompute is not None and (not math.isfinite(precompute) or precompute < 0):
         raise ValueError('Expected a finite nonnegative teacher preparation time')
     paired, curves, periods = [], [], []
-    for model in MODELS:
+    for model in models:
         for epoch in EPOCHS:
             values = []
             for seed in SEEDS:
                 row = data[model, seed, epoch]
-                base = data[BASE, seed, epoch]
+                base = data[models[0], seed, epoch]
                 delta = {'delta_' + k: value - base[k] for k, value in row.items()}
-                values.append(dict(**row, **delta, **budget(model, row['train_s'], precompute)))
+                values.append(dict(**row, **delta, **budget(model, row['train_s'], precompute, models[0])))
                 paired.append(dict(model=model, seed=seed, epoch=epoch, updates=epoch * PER_EPOCH,
                                    **values[-1]))
             curves.append(dict(model=model, epoch=epoch, updates=epoch * PER_EPOCH, **averages(values)))
@@ -122,12 +122,12 @@ def summarize(data, precompute=None):
                                     **values[-1]))
             periods.append(dict(model=model, seed='mean', epochs=end, updates=end * PER_EPOCH,
                                 **averages(values)))
-    thresholds = [r for seed in SEEDS for r in first_passage(data, seed, precompute)]
+    thresholds = [r for seed in SEEDS for r in first_passage(data, seed, precompute, models)]
     return dict(epoch_means=curves, paired=paired, period_means=periods, thresholds=thresholds)
 
 
-def run(path, out, precompute=None):
-    tables = summarize(read(path), precompute)
+def run(path, out, precompute=None, models=MODELS):
+    tables = summarize(read(path, models), precompute, models)
     out.mkdir(exist_ok=False, parents=True)
     for name, rows in tables.items():
         with (out / (name + '.csv')).open('x', newline='') as f:
