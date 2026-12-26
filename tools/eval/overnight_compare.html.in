@@ -93,6 +93,7 @@ main{padding:20px 12px}article{padding:14px 12px}.controls{display:grid;grid-tem
 <article id="categories">
 <h2>哪些类别改变了结果？</h2>
 <div class="horizons" role="group" aria-label="按预测时距查看"><button type="button" aria-pressed="true">当前</button><button type="button" aria-pressed="false">未来均值</button><button type="button" aria-pressed="false">0.5 秒</button><button type="button" aria-pressed="false">1 秒</button><button type="button" aria-pressed="false">1.5 秒</button><button type="button" aria-pressed="false">2 秒</button></div>
+<p id="sensitivity" aria-live="polite"></p>
 <table aria-label="逐类 IoU 与差值">
 <thead><tr><th scope="col">指标</th><th scope="col">对照</th><th scope="col">方案</th><th scope="col">差值</th><th class="line" id="scale" scope="col"></th></tr></thead>
 <tbody id="rows"></tbody></table>
@@ -130,6 +131,10 @@ function refresh(){
   const cost=r=>r.epochs+' 轮 / '+r.seconds.toFixed(1)+' 秒 / '+r.peak.toFixed(1)+' MiB';
   $('cost').innerHTML='<small>对照 '+cost(y)+'　 ·　方案 '+cost(x)+'<br>实验目录　'+b+'　→　'+a+'</small>';
   const bound=Math.max(.1,Math.ceil(10*Math.max(...X[k].map((v,j)=>Math.abs(v-Y[k][j]))))/10);
+  const changes=X[k].slice(3).map((p,i)=>p-Y[k][3+i]);
+  const ordered=changes.map((d,i)=>({d,i})).sort((u,v)=>v.d-u.d);
+  const summary=ordered.map(({d,i})=>({gap:(17*(X[k][0]-Y[k][0])-d)/16,label:metrics[i+3]}));
+  $('sensitivity').textContent=times[k]+'逐一去掉一个类别后，其余 16 类的平均差值最低为 '+sign(summary[0].gap)+' 点（去掉'+summary[0].label+'），最高为 '+sign(summary[16].gap)+' 点（去掉'+summary[16].label+'）。';
   $('scale').textContent='以 0 居中，范围 ±'+bound.toFixed(1);
   $('rows').innerHTML=metrics.map((label,i)=>{
     const p=X[k][i],q=Y[k][i],d=p-q,w=Math.abs(d)*50/bound;
@@ -139,6 +144,7 @@ function refresh(){
   buttons.forEach((node,i)=>node.setAttribute('aria-pressed',String(i===k)));
 }
 pack.questions.forEach((item,i)=>$('pair').add(new Option(item[2],String(i))));
+$('pair').selectedIndex=Math.max(0,pack.questions.findIndex(([a,b])=>a==='v150/reflect'&&b==='v150/longer'));
 buttons.forEach((node,i)=>node.addEventListener('click',()=>{k=i;refresh()}));
 $('pair').addEventListener('change',refresh);
 $('seed').addEventListener('change',refresh);

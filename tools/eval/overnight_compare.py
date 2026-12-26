@@ -23,8 +23,12 @@ PAIRS = [
     ('v148/local','v148/ray','不同距离应该分别听取教师意见吗？','对照在同一条射线上共享接受教师意见的程度。'),
     ('v150/longer','v131/open','把微调从三轮增加到六轮会怎样？','从同一初值重新开始，延长训练并重新安排学习率。两组更新量不同。'),
     ('v150/reflect','v150/longer','镜像增强有用吗？','同样微调六轮。只在图像编码时翻转，进入二维先验前还原。推理无需翻转。'),
+    ('v150/reflect','v131/open','延长训练并加入镜像会怎样？','两组从相同权重起步。方案同时改变训练轮数、学习率日程和图像增强。'),
+    ('v150/reflect','v131/locked','从冻结主干到镜像六轮提高了多少？','从同一初值开始。开放当前图像主干、增加训练量并加入镜像，对照训练用时更短。'),
+    ('v150/longer','v143/winner','原图六轮和三轮判空哪个分数高？','两组的训练量和判空训练不同。保留相同的推理结构与历史输入。'),
     ('v150/reflect','v143/winner','六轮镜像和三轮判空哪个分数高？','两组的训练量、图像增强及判空训练均不同，适合选模型，不能单独归因。'),
     ('v156/cover','v143/winner','让小类别参加每次可用的监督有帮助吗？','抽取总数不变。分层抽取后恢复各类的实际体素数量，软交并比的帧间权重也有变化。'),
+    ('v156/cover','v131/open','分层抽样和判空训练合起来怎样？','同样三轮。两项同时改变，单独判断抽样的作用时请选择与胜出类别判空的比较。'),
     ('v158/mentor','v131/open','把教师放在早期训练有用吗？','早期使用教师并拟合对应的时间读出，最后同样放开图像主干，均不需要在线教师。'),
     ('v160/protect','v148/local','限制教师改变车种排序有用吗？','只允许教师直接修正共同类别，并保护三种车辆的相对分数梯度。两组都有离线教师。'),
     ('v160/protect','v131/open','保护车种后的教师能胜过无教师吗？','两组都保留学生的二维分割和几何监督，只有前者在微调时使用离线教师。'),
@@ -43,6 +47,21 @@ def values(cm):
     cls = 100*tp/np.maximum(1,cm.sum(0)[:17]+cm.sum(1)[:17]-tp)
     geo = 100*cm[:17,:17].sum()/max(1,cm.sum()-cm[17,17])
     return np.r_[cls.mean(),geo,cls[DYNAMIC].mean(),cls]
+
+
+def check_recipe(reference, name, seed, meta):
+    """Match the RGB and supervision budget, allowing the named ablations."""
+    expected = 6 if name in {'v150/longer','v150/reflect'} else 3
+    if (meta['epochs']!=expected or meta['ego']!='acceleration'
+            or meta.get('use_history',True)!=(name!='v143/now')
+            or [r['epoch'] for r in meta['training']]!=list(range(1,expected+1))):
+        raise ValueError('Unexpected epoch or motion settings '+name)
+    for field in ('windows','backbone_origin','spatial_origin','route_origin'):
+        if name=='v158/mentor' and field in ('spatial_origin','route_origin'):
+            continue
+        key = (field,seed if field in ('spatial_origin','route_origin') else None)
+        if not meta[field] or reference.setdefault(key,meta[field])!=meta[field]:
+            raise ValueError('Mismatched '+field+' for '+name)
 
 
 def paired(root, reference, name):
@@ -103,6 +122,7 @@ def paired(root, reference, name):
     curve = []
     for s,(model,checksum) in sorted(files.items()):
         meta = json.loads((base/f'{model}_{s}.json').read_text())
+        check_recipe(reference,name,s,meta)
         if (meta['train_scenes']!=TRAIN or meta['sha256']!=checksum or meta['seed']!=s
                 or meta['mode']!=base.name or meta['samples']!=4096 or meta['batch']!=4
                 or meta['fold']!=5 or meta['train_anchors']!=206
