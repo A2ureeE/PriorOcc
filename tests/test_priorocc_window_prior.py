@@ -46,7 +46,7 @@ def test_window_sources_and_cost_per_frame(cache, monkeypatch, name):
             assert kinds == ('clean', 'clean')
         else:
             assert prior is None and not kinds
-        if not offset and name in bench.PNG_TARGETS:
+        if not offset and name in bench.PNG_TARGETS + bench.CAMERA_STUDENTS[1:]:
             torch.testing.assert_close(target, expected[:, :17])
             assert not target[:, 8].any()
         else:

@@ -24,6 +24,25 @@ from tools.eval import stream_priorocc as stream
 
 read = runpy.run_path(str(ROOT/'projects/mmdet3d_plugin/datasets/priorocc_student_window.py'))['load_segmentation']
 bench = seg.bench
+LIVE_MODES = ('online', 'shared', 'compact')
+
+
+def prior_pixels(mode, images, processor, rgb):
+    """Use the same decoded RGBs, optionally sharing normalization and resize."""
+    if mode=='online':
+        return processor(images=images,return_tensors='pt')['pixel_values'].to(rgb.device)
+    if mode not in ('shared','compact'):
+        raise ValueError('Unknown online preprocessing')
+    if (not np.allclose(processor.image_mean,[.485,.456,.406]) or
+            not np.allclose(processor.image_std,[.229,.224,.225]) or
+            not np.isclose(processor.rescale_factor,1./255) or
+            not processor.do_normalize or not processor.do_rescale):
+        raise ValueError('RGB and prior normalization must match')
+    if mode=='shared':
+        return rgb
+    # Approximate the native camera aspect ratio. Only the external encoder
+    # sees this size. RGB occupancy inputs and camera intrinsics stay fixed.
+    return torch.nn.functional.interpolate(rgb,(256,448),mode='bilinear',align_corners=False)
 
 
 def clips(scenes, ids, count):
@@ -83,7 +102,7 @@ def live_histogram(logits, height, width, *, layout=False):
 
 
 @torch.inference_mode()
-def run(args):
+def run(args, audit=None):
     if args.out.exists():
         raise FileExistsError(args.out)
     torch.set_num_threads(2)
@@ -91,7 +110,11 @@ def run(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     pack = bench.input_cache(args.cache, mmap=True)
-    train, _ = bench.scene_split(pack['scenes'], 5)
+    train, dev = bench.scene_split(pack['scenes'], 5)
+    if audit is None:
+        groups = clips(pack['scenes'],train,args.count)
+    else:
+        groups = audit.begin(pack,dev)
     records = seg.source.build_index()
     if [r['gt_path'] for r in records] != pack['gt_paths']:
         raise ValueError('Frame identity mismatch')
@@ -101,16 +124,16 @@ def run(args):
     model = stream.Stream(seg.source.CKPT_PATH, args.checkpoint, args.routes, 'fixed_flux')
     layout = meta['model'] in bench.LAYOUT_STUDENTS
     if (model.model.requires_prior != (args.mode!='rgb') or
-            meta['model'] not in ('Real_v90_early',) + bench.PRIOR_INPUTS):
+            meta['model'] not in ('Real_v90_early',) + bench.PRIOR_INPUTS + bench.CAMERA_STUDENTS):
         raise ValueError('Select the RGB control or a direct-prior checkpoint')
-    if args.mode=='online':
+    if args.mode in LIVE_MODES:
         teacher, processor, version = seg.local_model(args)
     times = stream.frame_times(pack)
     durations, raw, prior_errors = [], [], []
     digest = hashlib.sha256()
     torch.cuda.reset_peak_memory_stats()
     with ThreadPoolExecutor(max_workers=6) as pool:
-        for clip in clips(pack['scenes'],train,args.count):
+        for clip in groups:
             for j, i in enumerate(clip):
                 delta = pack['prev2cur'][i].numpy() if j else None
                 dt = times[i]-times[i-1] if j else None
@@ -130,8 +153,9 @@ def run(args):
                     prior = bench.pv7.mapped_cityscapes(torch.from_numpy(np.stack(inputs)).cuda())
                     if layout:
                         prior = bench.pack_prior(prior,torch.from_numpy(np.stack(offsets)).cuda())
-                elif args.mode=='online':
-                    pixels = processor(images=images,return_tensors='pt')['pixel_values'].cuda()
+                elif args.mode in LIVE_MODES:
+                    pixels = prior_pixels(args.mode,images,processor,rgb)
+                    resolution = list(pixels.shape[-2:])
                     with torch.autocast('cuda',dtype=torch.bfloat16):
                         logits = teacher(pixel_values=pixels).logits
                     prior = live_histogram(logits,*images[0].size[::-1],layout=layout)
@@ -142,8 +166,11 @@ def run(args):
                 if prediction.shape!=(5,200,200,16):
                     raise ValueError('Expected joint output')
                 if args.mode=='png':
-                    torch.testing.assert_close(prior,bench.external_input(model.model,pack,i,'cuda'))
-                if args.mode=='online':
+                    ref = bench.external_input(model.model,pack,i,'cuda')
+                    torch.testing.assert_close(prior,ref)
+                    prior_errors.append(float((prior[:,:17]-ref[:,:17]).abs().sum(1).mean()))
+                    del ref
+                if args.mode in LIVE_MODES:
                     ref = bench.external_input(model.model,pack,i,'cuda')
                     prior_errors.append(float((prior[:,:17]-ref[:,:17]).abs().sum(1).mean()))
                     del ref
@@ -153,16 +180,22 @@ def run(args):
                     # Outside the timing interval, compare the complete label
                     # sequence of PNG inputs and packed histograms byte for byte.
                     digest.update(memoryview(prediction.contiguous().cpu().numpy()))
+                if audit is not None:
+                    audit.observe(i,prediction)
                 del prediction, prior, pts, rgb
     report = dict(mode=args.mode,model=meta['model'],seed=meta['seed'],checkpoint_sha256=meta['sha256'],
                   measured_labels_sha256=digest.hexdigest(),
                   timing='Six JPEGs to GPU current and four future labels, including preprocessing, transfers, '
                          'computed frustum and synchronized readout. Two warmups per training scene. No output copy.',
-                  online='SegFormer-B2 native BF16 with GPU pooling' if args.mode=='online' else None,
+                  online='SegFormer-B2 BF16 with GPU pooling' if args.mode in LIVE_MODES else None,
+                  segmentation_hw=resolution if args.mode in LIVE_MODES else None,
                   prior_mean_cell_l1_vs_png=float(np.mean(prior_errors)) if prior_errors else None,
                   gpu=torch.cuda.get_device_name(),frames=len(durations),latency=seg.latency(durations),
                   peak_allocated_mib=torch.cuda.max_memory_allocated()/2**20,
                   peak_reserved_mib=torch.cuda.max_memory_reserved()/2**20,raw=raw)
+    if audit is not None:
+        report['timing'] = report['timing'].replace('training scene','development scene')
+        report['evaluation'] = audit.finish()
     with args.out.open('x') as f:
         json.dump(report,f,indent=2)
         f.write('\n')
@@ -171,7 +204,7 @@ def run(args):
 
 if __name__=='__main__':
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--mode',choices=['rgb','png','mmap','online'],required=True)
+    ap.add_argument('--mode',choices=['rgb','png','mmap',*LIVE_MODES],required=True)
     ap.add_argument('--cache',type=Path,required=True)
     ap.add_argument('--checkpoint',type=Path,required=True)
     ap.add_argument('--routes',type=Path,required=True)

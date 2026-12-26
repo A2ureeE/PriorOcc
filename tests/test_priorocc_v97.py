@@ -31,6 +31,17 @@ def test_separate_external_input_and_supervision(monkeypatch, variant):
     m = bench.RealV7BenchModel(variant,*init).eval()
     base = 'Real_v96_both' if variant in bench.NORMALIZED_PRIORS else 'Real_v90_early'
     ref = bench.RealV7BenchModel(base,*init).eval()
+    if variant in bench.CAMERA_STUDENTS:
+        # The v10 auxiliary head is additional, and is never an external input.
+        ref.load_state_dict({k:v for k,v in m.state_dict().items()
+                             if not k.startswith('camera_head.')},strict=True)
+        assert not m.requires_prior
+        with pytest.raises(ValueError):
+            m(x,xyz,external=torch.ones(2,17,3,4))
+        assert not torch.allclose(m(x,xyz),ref(x,xyz))
+        m.camera_transform = torch.zeros_like
+        torch.testing.assert_close(m(x,xyz),ref(x,xyz),rtol=0,atol=0)
+        return
     ref.load_state_dict(m.state_dict(),strict=True)
     q = torch.zeros(2,17,3,4)
     q[:,7] = 1.

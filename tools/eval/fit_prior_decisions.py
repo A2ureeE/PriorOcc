@@ -106,7 +106,7 @@ def export(args, pack, train, labels, masks, scenes, anchors):
                         fold=5,train_scenes=sorted(set(scenes)),train_anchors=len(anchors),
                         calibration=calib,ego='acceleration',samples=2048,epochs=8)
         if (any(meta[k]!=v for k,v in protocol.items()) or seed in seen or
-                name not in bench.PRIOR_INPUTS or 'fixed_flux' not in meta['routes']):
+                name not in bench.PRIOR_INPUTS + bench.CAMERA_STUDENTS or 'fixed_flux' not in meta['routes']):
             raise ValueError('Require matched spatial checkpoints, calibration and training split')
         seen.add(seed)
         model = bench.RealV7BenchModel(name,pack['depth_w'],pack['depth_b'])

@@ -14,12 +14,14 @@ import time
 GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v96': ['Real_v96_rows', 'Real_v96_peak', 'Real_v96_both'],
           'v97': ['Real_v97_prior', 'Real_v97_supervise', 'Real_v97_both'],
-          'v98': ['Real_v98_layout', 'Real_v98_norm', 'Real_v98_combined']}
+          'v98': ['Real_v98_layout', 'Real_v98_norm', 'Real_v98_combined'],
+          'v100': ['Real_v100_surface','Real_v100_prior','Real_v100_repair']}
 
 
 def stages(experiment='v95'):
     root = Path('experiment_reports')
-    cache = Path('work_dirs') / {'v97':'mini_aligned.pt','v98':'v98_inputs.json'}.get(experiment,'v86_rgb.pt')
+    cache = Path('work_dirs') / {'v97':'mini_aligned.pt','v98':'v98_inputs.json',
+                                 'v100':'mini_aligned.pt'}.get(experiment,'v86_rgb.pt')
     weights = Path('work_dirs') / (experiment + '_geometry')
     variants = GROUPS[experiment]
     yield 'train', ['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',0,'--n-seeds',2,
@@ -40,12 +42,25 @@ def stages(experiment='v95'):
     refs = [root/'v85_teacher_acc',root/'v86_surface',root/'v90_early']
     if experiment == 'v98':
         refs.extend([root/'v96_both',root/'v97_prior'])
+    if experiment == 'v100':
+        refs = [root/'v97_supervise',root/'v97_prior',root/'v98_layout',root/'v90_early']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
     yield 'classes', ['decompose_priorocc_iou.py',refs[-1]/'fixed_flux',
                       *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_iou.csv')]
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
-                       '--cache',cache,'--out',root/(experiment + '_manifest.json')]
+                       '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else cache,
+                       '--out',root/(experiment + '_manifest.json')]
+    if experiment == 'v100':
+        yield 'geometry', ['audit_geometry_change.py',refs[-1]/'fixed_flux',
+                           *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_geometry_change')]
+        for v in variants:
+            key = v[5:]
+            stem = v+'_0'
+            yield key+'_end',['bench_live_prior.py','--mode','rgb','--cache','work_dirs/v86_rgb.pt',
+                              '--checkpoint',weights/(stem+'.pth'),'--routes',root/key/(stem+'.json'),
+                              '--out',root/(key+'_end_rgb.json')]
+        yield 'tests',['-m','pytest','-q','tests','--disable-warnings','--tb=short']
     if experiment in ('v97', 'v98'):
         for v in (['Real_v90_early', *variants] if experiment == 'v97' else variants):
             ref = v == 'Real_v90_early'
@@ -58,8 +73,8 @@ def stages(experiment='v95'):
                                     '--out',root/(tag + '_ranges.csv')]
 
 
-def run(args):
-    jobs = list(stages(args.experiment))
+def run(args, stages_fn=stages):
+    jobs = list(stages_fn(args.experiment))
     first = [k for k,_ in jobs].index(args.start)
     if Path.cwd()!=Path(__file__).resolve().parents[2]:
         raise ValueError('Run from repository root')
@@ -74,7 +89,8 @@ def run(args):
             tick = time.monotonic()
             print(time.strftime('%Y-%m-%d %H:%M:%S'),key,'begin',flush=True)
             print('BEGIN',key,*cmd,file=log,flush=True)
-            result = subprocess.run([sys.executable,'-u',str(Path('tools/eval')/cmd[0]),
+            entry = '-m' if cmd[0]=='-m' else str(Path('tools/eval')/cmd[0])
+            result = subprocess.run([sys.executable,'-u',entry,
                                      *map(str,cmd[1:])],env=env,stdout=log,stderr=subprocess.STDOUT)
             print('END',key,result.returncode,round(time.monotonic()-tick,3),file=log,flush=True)
             print(key,result.returncode,flush=True)

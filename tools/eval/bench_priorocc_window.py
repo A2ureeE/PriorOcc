@@ -40,6 +40,7 @@ def semantic_protocol(variant):
     target = 'legacy_png' if variant == 'Real_v8_pair' else 'visible_surface'
     return dict(model_input='rgb_cached_png_layout' if layout else 'rgb_cached_png' if external else 'rgb',
                 prior_channels=51 if layout else 17 if external else 0,
+                camera_target=variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else 'none',
                 classification_target='mapped_png' if variant in bench.PNG_TARGETS else target,
                 joint_target=target, online_segmentation=False,
                 prior_augmentation='current_per_anchor_history_clean' if external else 'none')
@@ -51,7 +52,8 @@ def prepare_cache(pack, variant):
     pack.pop('feats', None)
     if policy['prior_channels'] != 51:
         pack.pop('layout', None)
-    if not policy['prior_channels'] and policy['classification_target'] == 'visible_surface':
+    if (not policy['prior_channels'] and policy['classification_target'] == 'visible_surface'
+            and variant not in bench.CAMERA_STUDENTS[1:]):
         pack.pop('segs', None)
         return
     shape = (len(pack['scenes']), 6, 17, bench.FH, bench.FW)
@@ -72,7 +74,7 @@ def semantic_batch(net, pack, batch, offset, device):
     if offset not in (-1, 0):
         raise ValueError('Only current and previous frames are available')
     current = offset == 0
-    target = current and net.variant in bench.PNG_TARGETS + ('Real_v8_pair',)
+    target = current and net.variant in bench.PNG_TARGETS + bench.CAMERA_STUDENTS[1:] + ('Real_v8_pair',)
     if not (net.requires_prior or target):
         return None, None, (), 0
     ids = [int(i) + offset for i in batch]
@@ -235,7 +237,9 @@ def step(args, batch, data, modules, pending=None):
         feat = (checkpoint(encoder.encode, rgb, use_reentrant=False) if args.recompute
                 else encoder.encode(rgb))
     y, dp, aux, _ = net.forward_frame(feat, prior, pts, return_aux=True, batch_size=size)
-    q, classification, pairs = training_targets(net.variant, classification, pts, gt, mask)
+    png = classification if net.variant in bench.CAMERA_STUDENTS else None
+    q, classification, pairs = training_targets(
+        net.variant, None if net.variant in bench.CAMERA_STUDENTS else classification, pts, gt, mask)
     occupied, classes = y[mask].float(), gt[mask].long()
     joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
     loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
@@ -245,6 +249,9 @@ def step(args, batch, data, modules, pending=None):
     loss = loss + .2*bench.surface.pair_loss(aux['joint'],pairs,bench.D_BINS,bench.FH*bench.FW)
     loss = loss + net.net.compute_pvg_loss(aux['p_vg_log'],gt,mask,weight=.25)
     loss = loss + net.lifter.vis_2d_ce_loss(aux['s_vis_log'],classification,weight=.25)
+    if net.variant in bench.CAMERA_STUDENTS:
+        camera = bench.pv7.camera_target(q,png,net.variant.rsplit('_',1)[1])
+        loss = loss + net.lifter.vis_2d_ce_loss(aux['camera_logits'],camera,weight=.25)
     loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(
         aux['s_vis_log'],y,dp,pts,bench.GRID_CFG,weight=.15)
     future = loss.new_zeros(())

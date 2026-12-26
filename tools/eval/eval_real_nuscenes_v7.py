@@ -55,10 +55,11 @@ DENSITY_STUDENTS = ('Real_v87_density', 'Real_v87_locked')
 GEOMETRY_STUDENTS = ('Real_v95_binary','Real_v95_credit')
 EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach') + GEOMETRY_STUDENTS
 SPLIT_STUDENTS = ('Real_v96_rows', 'Real_v96_peak', 'Real_v96_both')
-SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
+CAMERA_STUDENTS = ('Real_v100_surface','Real_v100_prior','Real_v100_repair')
+SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS + CAMERA_STUDENTS[:1]
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
-PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS
+PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
 PRIOR_INPUTS = ('Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS
 PNG_TARGETS = ('Real_v97_supervise', 'Real_v97_both')
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS + PNG_STUDENTS
@@ -216,6 +217,10 @@ class RealV7BenchModel(nn.Module):
                 self.net.split_semantics('both')
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
+            if variant in CAMERA_STUDENTS:
+                # Keep initial shared parameters identical to Real_v90_early.
+                self.net.early_semantics = True
+                self.camera_head = nn.Conv2d(256, C_SEM, 1)
         else:
             raise ValueError(variant)
 
@@ -284,7 +289,17 @@ class RealV7BenchModel(nn.Module):
             du, dv = pv7.layout_factors(d_prob, centres)
             u_flat = torch.cat((u_flat, du), 1)
             v_flat = torch.cat((v_flat, dv), 1)
-        anchor = s_vis_log if external is None else pv7.prior_anchor(s_vis_log, external)
+        if self.variant in CAMERA_STUDENTS:
+            # Before compression into the 64-channel depth context. The map
+            # comes only from the six RGB features, never from a file.
+            camera_logits = self.camera_head(feat.float())
+            q = camera_logits.float().softmax(1)
+            transform = getattr(self,'camera_transform',None)
+            if transform is not None:
+                q = transform(q)
+            anchor = pv7.prior_anchor(s_vis_log,q,learned=True)
+        else:
+            anchor = s_vis_log if external is None else pv7.prior_anchor(s_vis_log, external)
         # Real_PriorOcc_v7_Unified (fused 2-op 71-ch lift + decoupled geo/sem single-pass!)
         bev_vis, state = pv7.lift_compact_v7(
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
@@ -299,6 +314,8 @@ class RealV7BenchModel(nn.Module):
         if self.training and return_aux:
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log
+            if self.variant in CAMERA_STUDENTS:
+                aux['camera_logits'] = camera_logits
             if self.variant in JOINT_VARIANTS:
                 aux['joint'] = (anchor, alpha, u_flat, v_flat, self.lifter)
             return logits, d_prob, aux, history
@@ -682,6 +699,9 @@ def run(args):
                         loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=.25)
                         classification = png if var in PNG_TARGETS else seg_raw
                         loss = loss + model.lifter.vis_2d_ce_loss(sv, classification.to(device), weight=.25)
+                        if var in CAMERA_STUDENTS:
+                            camera = pv7.camera_target(seg_raw,png,var.rsplit('_',1)[1])
+                            loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera.to(device),weight=.25)
                         loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=.15)
                     elif hasattr(model, 'lifter') and aux is not None:
                         sv = aux.pop('s_vis_log', None)

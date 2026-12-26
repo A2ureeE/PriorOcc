@@ -176,7 +176,7 @@ def mapped_cityscapes(q):
     return out / out.sum(1, keepdim=True).clamp_min(1.e-8)
 
 
-def prior_anchor(logits, external):
+def prior_anchor(logits, external, *, learned=False):
     """Blend a segmentation histogram before the depth-dependent class update.
 
     The Bhattacharyya coefficient is at most one. Even a full-confidence
@@ -185,13 +185,37 @@ def prior_anchor(logits, external):
     """
     if logits.shape != external.shape:
         raise ValueError('Prior and classifier logits must share camera order and resolution')
-    q = external.detach().float().clamp_min(0.)
+    q = (external if learned else external.detach()).float().clamp_min(0.)
     q = q / q.sum(1, keepdim=True).clamp_min(1.e-8)
     p = logits.float().softmax(1)
-    agreement = (q.sqrt() * p.clamp_min(1.e-12).sqrt()).sum(1, keepdim=True).clamp_max(1.)
+    root = q.clamp_min(1.e-12).sqrt() if learned else q.sqrt()
+    agreement = (root * p.clamp_min(1.e-12).sqrt()).sum(1, keepdim=True).clamp_max(1.)
     # softmax(logits + shift) = (p + agreement*q) / (1 + agreement)
     shift = torch.log1p(agreement * q / p.clamp_min(1.e-12))
     return logits.float() + shift
+
+
+def camera_target(surface, png, mode):
+    """Training-only supervision for the shared encoder's camera maps.
+
+    A visible projection takes precedence over an inconsistent pseudo label.
+    On a mixed ray, redistribute the overlapping mass by geometric consensus.
+    Unsupported rays can still learn from the complete image.
+    """
+    if mode == 'surface':
+        return surface.detach()
+    if png is None or surface.shape != png.shape:
+        raise ValueError('Expected aligned surface and camera distributions')
+    if mode == 'prior':
+        return png.detach()
+    if mode != 'repair':
+        raise ValueError('Unknown semantic source')
+    s, q = surface.detach().float(), png.detach().float()
+    overlap = (s * q).clamp_min(0.).sqrt()
+    # Retain every visible category, including those absent in Cityscapes.
+    weight = s + overlap
+    mass = weight.sum(1, keepdim=True)
+    return torch.where(mass>0, weight / mass.clamp_min(1.e-8), q)
 
 
 def layout_factors(probability, offsets, reverse=False):
