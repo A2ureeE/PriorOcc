@@ -55,25 +55,40 @@ def confusion(gt, pred):
 
 
 @torch.inference_mode()
-def replay(model, data, mode, clean_probs, save_predictions):
+def replay(model, data, mode, clean_probs, save_predictions, rgb_input=None):
     pack, _, ids, labels, masks = data
     prev = None
     elapsed, peak, cms, changes, predictions = [], [], [], [], []
+    feature_errors = []
     for j, i in enumerate(ids):
         if not (j and ids[j-1] == i-1 and pack['scenes'][i] == pack['scenes'][i-1]
                 and pack['has_prev'][i]):
             prev = None
         pose = pack['prev2cur'][i] if prev is not None else None
         seg = bench._corrupt_val_seg(pack['segs'][i].float(), mode).cuda()
-        feat = pack['feats'][i].cuda()
+        if rgb_input is None:
+            feat = pack['feats'][i].cuda()
+        else:
+            encoder, records, read_images = rgb_input
+            images = read_images(records[i], 'cuda')
         pts = bench.make_frustum_ego(pack['s2e'][i], pack['K'][i], 'cuda')
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats()
         start = time.perf_counter_ns()
+        if rgb_input is not None:
+            with torch.autocast('cuda', dtype=torch.bfloat16):
+                feat = encoder(images)
         logits, depth, aux, prev = model.forward_frame(feat, seg, pts, prev, pose)
         torch.cuda.synchronize()
         elapsed.append((time.perf_counter_ns() - start) / 1e6)
         peak.append(torch.cuda.max_memory_allocated() / 2**20)
+        if rgb_input is not None:
+            ref = pack['feats'][i].float().cuda()
+            err = float((feat.float() - ref).norm() / ref.norm().clamp_min(1e-8))
+            if not np.isfinite(err) or err > .02:
+                raise ValueError(f'Unexpected RGB features at frame {i}, relative L2 {err}')
+            feature_errors.append(err)
+            del images, ref
         if not torch.isfinite(logits).all():
             raise FloatingPointError(f'Nonfinite logits {mode=} frame={i}')
         joint, binary, free = decisions(logits[0])
@@ -88,7 +103,7 @@ def replay(model, data, mode, clean_probs, save_predictions):
             clean_probs[i] = free
         changes.append(np.abs(free - clean_probs[i]).max())
         del logits, depth, aux, joint, binary, free, feat, seg, pts
-    return dict(cm=np.asarray(cms), elapsed=elapsed, peak=peak, delta=changes,
+    return dict(cm=np.asarray(cms), elapsed=elapsed, peak=peak, delta=changes, feature_errors=feature_errors,
                 pred=np.asarray(predictions, dtype=np.uint8), ids=ids,
                 scenes=[pack['scenes'][i] for i in ids])
 
@@ -108,6 +123,9 @@ def make_rows(artifact, pack, model, seed, mode, digest):
                            p90_ms=np.percentile(artifact['elapsed'][5:], 90),
                            peak_mib=max(artifact['peak']))
             row['checkpoint_sha256'] = digest
+            if len(artifact.get('feature_errors', ())):
+                row['input'] = 'RGB-BF16'
+                row['max_feature_relative_l2'] = np.max(np.asarray(artifact['feature_errors'])[take])
             yield row
 
 
@@ -118,6 +136,13 @@ def run(args):
         bench.verify_fold(path, args.fold)
     data = bench.load_mini(args.cache, args.fold)
     pack = data[0]
+    rgb_input = None
+    if args.rgb:
+        from tools.eval.check_priorocc_v7_images import source, rgb
+        records = source.build_index()
+        if [r['gt_path'] for r in records] != pack['gt_paths']:
+            raise ValueError('Unexpected RGB sample identities')
+        rgb_input = source.FrozenFlashOccBackbone(source.CKPT_PATH).cuda().eval(), records, rgb
     args.out.mkdir(parents=True, exist_ok=False)
     with (args.out / 'audit.csv').open('w', newline='') as f:
         writer = None
@@ -140,7 +165,7 @@ def run(args):
             probs = {}
             modes = ('clean',) if args.clean_only else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
             for mode in modes:
-                artifact = replay(model, data, mode, probs, not args.timings_only)
+                artifact = replay(model, data, mode, probs, not args.timings_only, rgb_input)
                 np.savez_compressed(args.out / f'{variant}_{seed}_{mode}.npz', **artifact)
                 rows = list(make_rows(artifact, pack, variant, seed, mode, digest))
                 if writer is None:
@@ -163,5 +188,7 @@ if __name__ == '__main__':
     parser.add_argument('--assignment', choices=('independent', 'reverse'),
                         help='Change class assignment on current and history frames, keeping marginals')
     parser.add_argument('--clean-only', action='store_true')
+    parser.add_argument('--rgb', action='store_true',
+                        help='Time normalized RGB through BF16 R50/FPN and FP32 occupancy. Prior remains offline.')
     parser.add_argument('--timings-only', action='store_true', help='Omit raw prediction volumes')
     run(parser.parse_args())

@@ -164,6 +164,20 @@ def test_scene_rotation_covers_every_frame_once_and_rejects_split_mismatch(tmp_p
         b.verify_fold(path, 0)
 
 
+def test_rgb_audit_scopes_max_error_to_the_correct_scene():
+    import numpy as np
+    from tools.eval.audit_priorocc_v7 import make_rows
+    artifact = dict(ids=list(range(6)), elapsed=np.ones(6), peak=np.ones(6),
+                    cm=np.tile(np.eye(18, dtype=np.int64), (6, 2, 1, 1)),
+                    delta=np.zeros(6), feature_errors=np.array([.01, 0, 0, 0, 0, .002]))
+    pack = dict(scenes=['a']*3 + ['b']*3)
+    rows = list(make_rows(artifact, pack, 'test', 0, 'clean', 'digest'))
+    assert [(r['scene'], r['max_feature_relative_l2']) for r in rows if r['readout']=='joint'] == [
+        ('all', .01), ('a', .01), ('b', .002)]
+    artifact['feature_errors'] = []
+    assert all('max_feature_relative_l2' not in r for r in make_rows(artifact, pack, 'test', 0, 'clean', 'digest'))
+
+
 def test_pool_reports_rejects_duplicate_or_incomplete_pairs(tmp_path):
     import csv
     import gzip
