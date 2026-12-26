@@ -62,3 +62,37 @@ py=/home/azure/miniconda3/envs/avnl/bin/python
 ### 新的探索性对照
 
 修复版 v7 两种子分别将 21930 个可见行人体素中的 12980、12913 判为空闲。先验缺失、前背景错配、类别失衡都可能导致这一现象，不能从混淆矩阵直接区分。保持修复 v7 推理图、参数、训练预算和两种子。W 只改占用 CE，训练集可见占用类别按相对平均频次的负 1/3 次方加权，限制在 0.6 到 3 并归一化，空闲权重为 1。J 在 W 上增加 0.2 倍射线归属损失。对每个有效图像格与类别组合，将 3D 可见同类体素覆盖的所有深度 bin 视为可接受集合，监督其联合概率总量。只使用训练时原始 2D 先验与 3D 可见 GT 一致的支持。优先查 J 对 W 的 clean mIoU 与固定分母、行人召回及 Geo，同时对照原 v7 修复版。存在退化则保留记录，不替换默认模型。
+
+### v7.1 结果与原图训练检查
+
+训练 `e46ae7f`，回放和原图测试 `57ad5f7`。三组从头重训，采用显存优化后的代码。两种子、两场景、每组 150129 参数，主表沿用联合 argmax。局部漏检把三类 VRU 先验移给道路，操作覆盖整个验证序列。
+
+| 方案 | clean mIoU | 固定 17 | GT 14 | Geo | 行人 IoU | 行人精确率 / 召回 | 行人判空 | 漏检时行人 | 错类 mIoU | 关先验 mIoU | ms / MiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 修复 v7 | 12.656 | 11.912 | 14.465 | 46.90 | 8.25 | 33.53 / 9.88 | 58.93 | 2.76 | 9.68 | 11.31 | 11.60 / 185.5 |
+| W | 12.753 | 12.003 | 14.575 | 46.93 | 12.40 | 22.46 / 21.78 | 53.45 | 6.27 | 8.99 | 10.64 | 11.48 / 185.9 |
+| J | 12.307 | 11.939 | 14.497 | 47.73 | 12.60 | 19.95 / 25.51 | 53.28 | 10.64 | 9.90 | 10.58 | 11.59 / 193.1 |
+
+J 对 W 在两个种子、两个验证场景的四组局部漏检对照里，行人 IoU 都更好。正常输入下，行人精确率下降，固定 17 类 mIoU 两种子分别变化 +0.111 和 −0.239。原口径下 J 的种子 0 参与平均的类别从 16 变为 17。不能将局部收益当整体提升。[逐帧计数](../experiment_reports/v71_joint/counts.csv.gz) 和 [分场景指标及权重摘要](../experiment_reports/v71_joint/metrics.csv) 已存档。
+
+使用 J 种子 0 与原始 R50+FPN，在 scene-0061 前两帧检查一次 AdamW 更新。6×256×704 当前帧主干可训练，历史帧停止梯度，外部二维先验离线，几何和损失 FP32。缓存比较用 eval 模式 BF16 主干，当前样本相对误差为零。切到 train 后两种精度均通过有限梯度、关键参数非零梯度和更新检查。总计 25035185 参数，峰值 allocated 分别为 [BF16 主干 1730 MiB](../experiment_reports/v71_joint/step_bf16.json) 和 [FP32 主干 2539 MiB](../experiment_reports/v71_joint/step_fp32.json)。此检查只覆盖一对输入，不能推算正式训练吞吐与内存上限。
+
+全仓测试曾暴露 shell 换行和稠密 / 分块投影舍入差异，已在 `2364c2b` 修复。`1e6c574` 延后可选 CUDA 扩展加载，并为旧 PyTorch 提供分组最大值回退。WSL 的 flash 环境通过外部 MMDetection3D 源码构建正式 v4 CPU 模型（52934224 参数），并跑通小张量 v6/v7 前后向。avnl 环境用于本页 PyTorch 实验，不能据此确认 MMCV 的完整训练环境。正式 v4 配置指定的 `released_ckpts/final-p1-depth_phase2_ep10_ema.pth` 本机缺失。v7 尚未接入正式 4D 检测器。
+
+```bash
+"$py" -u tools/eval/eval_real_nuscenes_v7.py --variants Real_v7_weighted Real_v7_joint Real_PriorOcc_v7_Unified --save-dir work_dirs/j --csv work_dirs/j.csv
+"$py" tools/eval/audit_priorocc_v7.py work_dirs/j/*.pth --out work_dirs/j_audit
+"$py" tools/eval/report_priorocc_v7.py work_dirs/j_audit --out work_dirs/j_report
+"$py" tools/eval/check_priorocc_v7_images.py work_dirs/j/Real_v7_joint_0.pth --bf16-encoder
+"$py" tools/eval/check_priorocc_v7_images.py work_dirs/j/Real_v7_joint_0.pth
+```
+
+### 输入协议核验
+
+* [输入核验记录](../experiment_reports/v71_joint/input_audit.json) 中 404 帧 × 6 路相机的本地 PNG 重新池化为 FP16，与缓存逐元素相等。类别 8 和 9 分别出现于 1734 和 246 张图。仓库 `7658b33` 把原本映射到交通锥的交通灯、标牌和映射到拖车的列车改为忽略。现有 PNG 与当前生成器的输出类别不相容，缺少原始生成记录，不能断言每张标签的来源。禁止用 Occ3D 验证 GT 代替伪标签。可用 `--drop-unmapped` 做孤立干预，不可将其视为重新生成了标签。
+* 原缓存把相机时刻的传感器外参直接当作 LiDAR 时刻外参。相机相对 LiDAR 的时差中位数 −25.40 ms，换算到 LiDAR 时刻后相机原点位移中位数 0.081 m、P90 0.361 m、最大 0.652 m，185 个视图超过 0.4 m。重新投影同时修正 PIL 像素中心，1706496 个深度格中 228972 个变化超过 0.25 m，含有效性变化。静态自车位姿补偿无法消除独立物体运动。此项测量没有证明最终 mIoU 改善。
+* 上文所有训练保持原协议。另存的 `work_dirs/mini_aligned.pt` 只更改相机位姿、内参和深度监督。使用 `--cache` 时所有对照、训练和评测均应相同。正式训练前需核实实际 GT 参考时刻、图像增广、预训练来源及先验类别定义。
+
+```bash
+"$py" tools/eval/audit_priorocc_mini_inputs.py --align --out work_dirs/aligned_new.pt --json work_dirs/aligned_new.json
+```

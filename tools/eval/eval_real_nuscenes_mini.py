@@ -217,7 +217,7 @@ class FrozenFlashOccBackbone(nn.Module):
         return self.fpn0(l4 + l5)
 
 
-def _project_lidar_depth(lidar_path, lidar_s2e, cam_info, orig_hw=(900, 1600)):
+def _project_lidar_depth(lidar_path, lidar_s2e, cam_info, orig_hw=(900, 1600), pixel_center=False):
     """Project real LIDAR_TOP .pcd.bin into downsampled [FH, FW] camera depth bins (meters, 0=invalid)."""
     pts = np.fromfile(lidar_path, dtype=np.float32).reshape(-1, 5)[:, :3]
     pts_h = np.concatenate((pts, np.ones((pts.shape[0], 1), dtype=np.float32)), axis=1)
@@ -230,8 +230,10 @@ def _project_lidar_depth(lidar_path, lidar_s2e, cam_info, orig_hw=(900, 1600)):
     if pts_cam.shape[0] == 0:
         return np.zeros((FH, FW), dtype=np.float32)
     K = cam_info['K']
-    u = (K[0, 0] * pts_cam[:, 0] / z + K[0, 2]) * (IMG_W / orig_hw[1])
-    v = (K[1, 1] * pts_cam[:, 1] / z + K[1, 2]) * (IMG_H / orig_hw[0])
+    # PIL maps pixel centers to (u + .5) * scale - .5. Add .5 for bin edges.
+    offset = .5 if pixel_center else 0.
+    u = (K[0, 0] * pts_cam[:, 0] / z + K[0, 2] + offset) * (IMG_W / orig_hw[1])
+    v = (K[1, 1] * pts_cam[:, 1] / z + K[1, 2] + offset) * (IMG_H / orig_hw[0])
     uf = np.floor(u / DOWNSAMPLE).astype(np.int32)
     vf = np.floor(v / DOWNSAMPLE).astype(np.int32)
     inside = (uf >= 0) & (uf < FW) & (vf >= 0) & (vf < FH)

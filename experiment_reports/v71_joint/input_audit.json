@@ -1,0 +1,42 @@
+{
+  "views": 2424,
+  "align": true,
+  "drop_unmapped": false,
+  "source_cells_per_id": [
+    0,
+    96786,
+    3763,
+    10256,
+    140636,
+    0,
+    3889,
+    27997,
+    23049,
+    6176,
+    38127,
+    523397,
+    0,
+    125376,
+    81812,
+    621643,
+    454395
+  ],
+  "source_views_with_8_9": [
+    1734,
+    246
+  ],
+  "signed_camera_minus_lidar_ms_min_median_max": [
+    -48.349,
+    -25.4025,
+    1.204
+  ],
+  "camera_origin_shift_m_p50_p90_p99_max": [
+    0.08145742863416672,
+    0.3609817773103717,
+    0.548710852265358,
+    0.6523780226707458
+  ],
+  "views_shift_above_0_4m": 185,
+  "lidar_cells_changed_over_0_25m": 228972,
+  "lidar_cells_total": 1706496
+}
