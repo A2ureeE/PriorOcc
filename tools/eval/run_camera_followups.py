@@ -9,6 +9,13 @@ from tools.eval import run_v95
 
 def stages(tag):
     root = Path('experiment_reports')/tag
+    if tag=='v146':
+        from tools.eval.train_matched_student import setup
+        spec,_ = setup(tag)
+        yield 'train',['train_matched_student.py',tag]
+        yield 'sensitivity',['replicate_v120.py',root.parent/'v131/open',
+                              *(root/m for m in spec.ARMS),'--counts-only','--out',root/'recomputed']
+        return
     if tag=='v145':
         yield 'coupling',['audit_rgb_coupling.py','--out',root]
         return
@@ -64,7 +71,7 @@ def stages(tag):
 
 if __name__=='__main__':
     ap = ArgumentParser(description=__doc__)
-    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143','v145'))
+    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143','v145','v146'))
     ap.add_argument('--log',type=Path)
     ap.add_argument('--start')
     ap.add_argument('--list',action='store_true')
