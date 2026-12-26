@@ -77,6 +77,33 @@ def test_free_probability_not_only_raw_free_logit():
     torch.testing.assert_close(a.softmax(-1)[..., -1], a[..., -1].sigmoid())
 
 
+@torch.no_grad()
+def test_label_only_decoder_skips_strictly_free_pillars_without_breaking_ties():
+    torch.manual_seed(719)
+    net = pv7.PriorOccV7DecoupledNet(vis_dim=8, c=8, nz=4).eval()
+    vis = torch.randn(2, 8, 8, 10)
+    state = torch.rand(2, 71, 8, 10)
+    hist = torch.rand_like(state)
+    state[:, :20, :2] = 0.
+    net.k_mlp_s[-1].weight.normal_(0., .03)
+    net.k_mlp_g[-1].weight.normal_(0., .03)
+    for sparse in (True, False):
+        net.use_sparse_taylor = sparse
+        expected = net(vis, state, hist_compact=hist).argmax(-1)
+        actual = net.predict_labels(vis, state, hist_compact=hist)
+        assert actual.dtype == torch.uint8 and torch.equal(actual.long(), expected)
+    for p in net.parameters():
+        p.zero_()
+    calls = []
+    handle = net.head_sem.register_forward_hook(lambda *args: calls.append(1))
+    net.head_free.bias.fill_(1.)
+    assert (net.predict_labels(vis, state) == 17).all() and not calls
+    net.head_sem.bias.view(4, 17)[:, 7] = 100.
+    net.head_free.bias.fill_(0.)
+    assert (net.predict_labels(vis, state) == 7).all() and len(calls) == 1
+    handle.remove()
+
+
 def test_joint_support_groups_depth_by_pixel_and_class():
     from tools.eval.eval_real_nuscenes_v7 import joint_support_loss
     grid = dict(x=(0., 4., 1.), y=(0., 1., 1.), z=(0., 1., 1.))

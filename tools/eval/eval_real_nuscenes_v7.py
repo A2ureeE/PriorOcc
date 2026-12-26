@@ -152,7 +152,10 @@ class RealV7BenchModel(nn.Module):
             raise ValueError(variant)
 
     def forward_frame(self, feat, seg_prob, pts_ego, prev_state=None, prev2cur=None,
-                      return_aux=False, state_only=False):
+                      return_aux=False, state_only=False, labels_only=False):
+        if labels_only and (self.training or return_aux or state_only or
+                            not isinstance(getattr(self, 'net', None), pv7.PriorOccV7DecoupledNet)):
+            raise ValueError('Label-only mode is for v7 inference')
         raw_d = self.depth_conv(feat.float())
         d_log, ctx = raw_d[:, :D_BINS], raw_d[:, D_BINS:]
 
@@ -200,6 +203,8 @@ class RealV7BenchModel(nn.Module):
         )
         if state_only:
             return state.detach()
+        if labels_only:
+            return self.net.predict_labels(bev_vis, state, hist_compact=hist_w), d_prob, None, state.detach()
         if self.training and return_aux:
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log

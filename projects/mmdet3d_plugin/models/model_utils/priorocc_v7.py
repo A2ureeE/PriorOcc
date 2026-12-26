@@ -442,6 +442,33 @@ class PriorOccV7DecoupledNet(nn.Module):
                        pv_h=pv_h, w_pil_h=w_pil_h)
         return hb_geo, hb_sem, pp, aux
 
+    @torch.no_grad()
+    def predict_labels(self, bev_vis, compact_71, *, hist_compact=None, extra_sem=None):
+        """Exact joint MAP for inference, omitting the class head on provably free columns.
+
+        Since every normalized log class probability is <= 0, a positive
+        free logit wins regardless of the semantic distribution. Zero is a
+        possible tie and the occupied class comes first in joint argmax.
+        """
+        if self.training or not self.factorized or self.c_sem > 255:
+            raise ValueError('Label-only decoding requires eval mode and factorized byte labels')
+        hg, hs, pp, _ = self._encode_bev(bev_vis, compact_71, hist_compact, extra_sem, False)
+        b, ny, nx, ch = hs.shape
+        _, basis = self.vbasis.phi_and_taylor_basis()
+        free = self._decode_branch(hg, pp, self.head_free, self.k_proj_g, self.k_mlp_g,
+                                   4, 1, basis).reshape(-1, self.nz)
+        ids = (free.amin(1) <= 0.).nonzero(as_tuple=True)[0]
+        labels = torch.full(free.shape, self.c_sem, device=free.device, dtype=torch.uint8)
+        if ids.numel():
+            feats = hs.reshape(-1, ch).index_select(0, ids)[None, None]
+            phys = pp.reshape(-1, self.k_layers, 5).index_select(0, ids)[None, None]
+            sem = self._decode_branch(feats, phys, self.head_sem, self.k_proj_s, self.k_mlp_s,
+                                      8, self.c_sem, basis)[0, 0]
+            score, cls = F.log_softmax(sem, -1).max(-1)
+            pred = cls.masked_fill(free.index_select(0, ids) > score, self.c_sem)
+            labels.index_copy_(0, ids, pred.byte())
+        return labels.view(b, ny, nx, self.nz).transpose(1, 2)
+
     def forward(self, bev_vis, compact_71, *, hist_compact=None, extra_sem=None, return_aux=False):
         # Release transient BEV features before decoding the 18-class volume.
         hb_geo, hb_sem, pp, aux = self._encode_bev(
