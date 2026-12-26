@@ -202,19 +202,42 @@ class FrozenFlashOccBackbone(nn.Module):
         self.depth_b = sd['img_view_transformer.depth_net.bias'].clone()
 
     @torch.no_grad()
-    def forward(self, imgs):
-        return self.encode(imgs)
+    def forward(self, imgs, *, return_scales=False):
+        return self.encode(imgs,return_scales=True) if return_scales else self.encode(imgs)
 
-    def encode(self, imgs):
+    @staticmethod
+    def _tapped(stage, x):
+        """Read the first bottleneck before its stride-two convolution.
+
+        Matches torchvision ResNet-50 v1.5. No hooks or replay. Return a
+        distinct activation for each invocation, including checkpoint replay.
+        """
+        block = stage[0]
+        if block.conv1.stride != (1,1) or block.conv2.stride != (2,2):
+            raise ValueError('Expected torchvision v1.5 strided bottleneck')
+        detail = block.relu(block.bn1(block.conv1(x)))
+        y = block.relu(block.bn2(block.conv2(detail)))
+        y = block.bn3(block.conv3(y))
+        y = block.relu(y + block.downsample(x))
+        for i in range(1,len(stage)):
+            y = stage[i](y)
+        return y,detail
+
+    def encode(self, imgs, *, return_scales=False):
         """Differentiable path for image-level checks. Cache extraction remains frozen."""
         x = self.stem(imgs)
         x = self.layer1(x)
         x = self.layer2(x)
-        c4 = self.layer3(x)
-        c5 = self.layer4(c4)
+        if return_scales:
+            c4, fine = self._tapped(self.layer3,x)
+            c5, coarse = self._tapped(self.layer4,c4)
+        else:
+            c4 = self.layer3(x)
+            c5 = self.layer4(c4)
         l4 = self.lat0(c4)
         l5 = F.interpolate(self.lat1(c5), size=l4.shape[-2:], mode='nearest')
-        return self.fpn0(l4 + l5)
+        top = self.fpn0(l4 + l5)
+        return (top,fine,coarse) if return_scales else top
 
 
 def _project_lidar_depth(lidar_path, lidar_s2e, cam_info, orig_hw=(900, 1600), pixel_center=False):

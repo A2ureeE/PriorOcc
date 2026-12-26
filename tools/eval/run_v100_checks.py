@@ -15,6 +15,9 @@ def stages(experiment='v100_checks'):
     decisions = root/(experiment+'_decisions')
     cases = [decisions/x for x in ('independent','locked','joint')]
     rgb = Path('work_dirs/v86_rgb.pt')
+    # Optional --start extract captures existing backbone activations for v10.1.
+    # Ordinary validation starts at surface_ranges and does not need them.
+    yield 'extract',['prepare_prior_scales.py']
     ranges = [root/'v97_baseline_ranges.csv',root/'v98_layout_ranges.csv']
     for key in ('surface','prior','repair'):
         folder = root/('v100_'+key)
