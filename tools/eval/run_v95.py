@@ -16,7 +16,8 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v97': ['Real_v97_prior', 'Real_v97_supervise', 'Real_v97_both'],
           'v98': ['Real_v98_layout', 'Real_v98_norm', 'Real_v98_combined'],
           'v100': ['Real_v100_surface','Real_v100_prior','Real_v100_repair'],
-          'v101': ['Real_v101_surface','Real_v101_pooled','Real_v101_assign']}
+          'v101': ['Real_v101_surface','Real_v101_pooled','Real_v101_assign'],
+          'v105': ['Real_v105_product','Real_v105_paired','Real_v105_support']}
 
 
 def stages(experiment='v95'):
@@ -54,6 +55,8 @@ def stages(experiment='v95'):
         refs = [root/'v97_supervise',root/'v97_prior',root/'v98_layout',root/'v90_early']
     if experiment == 'v101':
         refs = [root/'v98_layout',root/'v100_repair',root/'v96_both',root/'v90_early']
+    if experiment == 'v105':
+        refs = [root/'v98_layout',root/'v101_assign',root/'v90_early',root/'v96_both']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
     yield 'classes', ['decompose_priorocc_iou.py',refs[-1]/'fixed_flux',
                       *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_iou.csv')]
@@ -61,16 +64,17 @@ def stages(experiment='v95'):
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else replay,
                        '--out',root/(experiment + '_manifest.json')]
-    if experiment in ('v100','v101'):
+    if experiment in ('v100','v101','v105'):
         yield 'geometry', ['audit_geometry_change.py',refs[-1]/'fixed_flux',
                            *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_geometry_change')]
-        for v in variants:
+        for v in (['Real_v96_both',*variants] if experiment=='v105' else variants):
             key = v[5:]
             stem = v+'_0'
+            model_dir = Path('work_dirs/v96_geometry') if v=='Real_v96_both' else weights
             yield key+'_end',['bench_live_prior.py','--mode','rgb','--cache',
                               replay if experiment=='v101' else 'work_dirs/v86_rgb.pt',
-                              '--checkpoint',weights/(stem+'.pth'),'--routes',root/key/(stem+'.json'),
-                              '--out',root/(key+'_end_rgb.json')]
+                              '--checkpoint',model_dir/(stem+'.pth'),'--routes',root/key/(stem+'.json'),
+                              '--out',root/(('v105_control' if v=='Real_v96_both' else key)+'_end_rgb.json')]
         yield 'tests',['-m','pytest','-q','tests','--disable-warnings','--tb=short']
     if experiment in ('v97', 'v98','v101'):
         for v in (['Real_v90_early', *variants] if experiment == 'v97' else variants):

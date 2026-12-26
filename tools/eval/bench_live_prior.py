@@ -30,7 +30,7 @@ LIVE_MODES = ('online', 'shared', 'compact')
 def check_mode(name, mode, requires_prior):
     """Do not load an inference-time teacher for a training-only comparison."""
     direct = name in bench.PRIOR_INPUTS
-    rgb = name in ('Real_v90_early',) + bench.CAMERA_STUDENTS + bench.SCALE_STUDENTS
+    rgb = name in ('Real_v90_early','Real_v96_both') + bench.CAMERA_STUDENTS + bench.SCALE_STUDENTS + bench.FIRST_STUDENTS
     if (not (direct or rgb or name in bench.V9_TEACHER)
             or direct != requires_prior or direct != (mode != 'rgb')):
         raise ValueError('Select the RGB control or a direct-prior checkpoint')

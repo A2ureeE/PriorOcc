@@ -33,6 +33,7 @@ import torch.nn.functional as F
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from tools.eval import priorocc_surface_pairs as surface
+from tools.eval import first_surface_joint
 
 _pkg = types.ModuleType('_v7_real')
 _pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
@@ -60,7 +61,8 @@ CAMERA_STUDENTS = ('Real_v100_surface','Real_v100_prior','Real_v100_repair')
 SCALE_STUDENTS = ('Real_v101_surface','Real_v101_pooled','Real_v101_assign')
 SCALE_TEACHER = SCALE_STUDENTS[1:]
 V9_TEACHER = ('Real_v103_add', 'Real_v103_fill', 'Real_v103_correct')
-SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS + CAMERA_STUDENTS[:1]
+FIRST_STUDENTS = tuple('Real_v105_' + tag for tag in first_surface_joint.MODES)
+SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS + CAMERA_STUDENTS[:1] + FIRST_STUDENTS
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
 PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
@@ -214,10 +216,10 @@ class RealV7BenchModel(nn.Module):
             )
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
-            self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS + V9_TEACHER
+            self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS + V9_TEACHER + FIRST_STUDENTS
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
-            elif variant in NORMALIZED_PRIORS:
+            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS:
                 self.net.split_semantics('both')
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
@@ -669,6 +671,7 @@ def run(args):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache, args.fold)
     variants = args.variants
+    first_surfaces = bool(set(variants).intersection(FIRST_STUDENTS))
     scales = bool(set(variants).intersection(SCALE_STUDENTS))
     if scales:
         if args.fold!=5 or not set(variants).issubset(SCALE_STUDENTS) or 'scales' not in pack:
@@ -698,6 +701,8 @@ def run(args):
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
         if scales:
             sources.append(subcell.__file__)
+        if first_surfaces:
+            sources.append(first_surface_joint.__file__)
         meta = dict(args=vars(args), checkpoints={}, argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
                     gpu=torch.cuda.get_device_name() if device == 'cuda' else 'cpu',
                     numpy=np.__version__, python=sys.version, train=tr_ids, val=va_ids,
@@ -720,7 +725,7 @@ def run(args):
     if any(v in PAIR_VARIANTS for v in variants):
         for i in tr_ids:
             pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
-            if scales:
+            if scales or first_surfaces:
                 target,train_pairs[i],quadrant_labels[i] = surface.surface_targets(
                     pts,gts_sem[i].to(device),gts_msk[i].to(device),GRID_CFG,return_hits=True)
                 surface_labels[i] = target.cpu()
@@ -796,7 +801,10 @@ def run(args):
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
                     if var in PAIR_VARIANTS:
                         loss = loss + .2 * surface.pair_loss(aux['joint'], train_pairs[idx], D_BINS, FH * FW)
-                    if var in JOINT_VARIANTS:
+                    if var in FIRST_STUDENTS:
+                        loss = loss + .2 * first_surface_joint.loss(
+                            d_prob, aux.pop('joint'), quadrant_labels[idx], ce_weights, var.rsplit('_',1)[1])
+                    elif var in JOINT_VARIANTS:
                         loss = loss + 0.2 * joint_support_loss(
                             d_prob, pts, aux.pop('joint'), None if model.student else seg,
                             seg_raw.to(device), gt_s, gt_m, ce_weights)

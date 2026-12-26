@@ -45,7 +45,8 @@ def semantic_protocol(variant):
                                'quadrant_surface' if variant in bench.SCALE_STUDENTS else
                                variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else 'none'),
                 classification_target='mapped_png' if variant in bench.PNG_TARGETS else target,
-                joint_target=target, online_segmentation=False,
+                joint_target=('first_' + variant.rsplit('_',1)[1] if variant in bench.FIRST_STUDENTS else target),
+                online_segmentation=False,
                 prior_augmentation='current_per_anchor_history_clean' if external else 'none')
 
 
@@ -255,11 +256,17 @@ def step(args, batch, data, modules, pending=None):
     if hasattr(net,'subcell'):
         q,pairs,hits = bench.surface.surface_targets(pts,gt,mask,bench.GRID_CFG,return_hits=True)
         subcell_labels,classification = classification,q
+    elif net.variant in bench.FIRST_STUDENTS:
+        q,pairs,hits = bench.surface.surface_targets(pts,gt,mask,bench.GRID_CFG,return_hits=True)
+        classification = q
     else:
         q, classification, pairs = training_targets(
             net.variant, None if net.variant in bench.CAMERA_STUDENTS + bench.V9_TEACHER else classification, pts, gt, mask)
     occupied, classes = y[mask].float(), gt[mask].long()
-    joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
+    if net.variant in bench.FIRST_STUDENTS:
+        joint = bench.first_surface_joint.loss(dp,aux['joint'],hits,weights,net.variant.rsplit('_',1)[1])
+    else:
+        joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
     loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
     if net.variant in bench.GEOMETRY_STUDENTS:
         loss = loss + bench.geometry_log_iou(occupied,classes,net.variant)
