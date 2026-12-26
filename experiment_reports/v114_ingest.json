@@ -1,0 +1,356 @@
+{
+  "frames": 48,
+  "images": 288,
+  "pixel_mismatches": 0,
+  "sha256": "2ca3e364a95ff004a7a2984e4e71aae0ca8e9b1d5289c4e5c330cdabdbc001ba",
+  "measured": 36,
+  "protocol": "CPU read+RGB resize; six workers each, alternating order. Fold 5 train only.",
+  "opencv": {
+    "median_ms": 43.49722999998562,
+    "p90_ms": 51.36562849997972,
+    "mean_ms": 42.922664749997665
+  },
+  "pillow": {
+    "median_ms": 21.82785250002439,
+    "p90_ms": 25.035414499996023,
+    "mean_ms": 21.84929361110714
+  },
+  "raw": [
+    {
+      "frame": 0,
+      "measured": false,
+      "first": "opencv",
+      "opencv": 52.74405500000512,
+      "pillow": 44.22650999998723
+    },
+    {
+      "frame": 1,
+      "measured": false,
+      "first": "pillow",
+      "pillow": 19.202075999999124,
+      "opencv": 40.667762999987644
+    },
+    {
+      "frame": 2,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 38.144847000012305,
+      "pillow": 18.482689999984814
+    },
+    {
+      "frame": 3,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 21.687384999950154,
+      "opencv": 37.51338299997542
+    },
+    {
+      "frame": 4,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 40.778125000031196,
+      "pillow": 20.041565999974864
+    },
+    {
+      "frame": 5,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 20.556493000015053,
+      "opencv": 37.06870600001366
+    },
+    {
+      "frame": 6,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 42.844001999981174,
+      "pillow": 22.04723299996658
+    },
+    {
+      "frame": 7,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 23.855152000010094,
+      "opencv": 38.32380700004023
+    },
+    {
+      "frame": 120,
+      "measured": false,
+      "first": "pillow",
+      "pillow": 20.20812500001057,
+      "opencv": 30.438772000024983
+    },
+    {
+      "frame": 121,
+      "measured": false,
+      "first": "opencv",
+      "opencv": 30.745812000020578,
+      "pillow": 19.48066199997811
+    },
+    {
+      "frame": 122,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 22.671512999977494,
+      "opencv": 39.405447999968146
+    },
+    {
+      "frame": 123,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 36.66979699994499,
+      "pillow": 20.07302999999183
+    },
+    {
+      "frame": 124,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 17.20742700001665,
+      "opencv": 31.41355000002477
+    },
+    {
+      "frame": 125,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 46.423577000041405,
+      "pillow": 18.808697999986634
+    },
+    {
+      "frame": 126,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 17.342493000001014,
+      "opencv": 33.523556999966786
+    },
+    {
+      "frame": 127,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 34.15042900002163,
+      "pillow": 18.259290999992572
+    },
+    {
+      "frame": 161,
+      "measured": false,
+      "first": "opencv",
+      "opencv": 38.91526699999304,
+      "pillow": 24.379570999997213
+    },
+    {
+      "frame": 162,
+      "measured": false,
+      "first": "pillow",
+      "pillow": 21.88846899997543,
+      "opencv": 39.57810800000061
+    },
+    {
+      "frame": 163,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 37.51560000000609,
+      "pillow": 21.267221000016434
+    },
+    {
+      "frame": 164,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 20.230298000001312,
+      "opencv": 44.15045799999007
+    },
+    {
+      "frame": 165,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 33.3388430000241,
+      "pillow": 22.34875499999589
+    },
+    {
+      "frame": 166,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 25.608712999996897,
+      "opencv": 36.19751399997995
+    },
+    {
+      "frame": 167,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 37.92573999999149,
+      "pillow": 24.144766000006257
+    },
+    {
+      "frame": 168,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 21.547616000020753,
+      "opencv": 37.07821599999761
+    },
+    {
+      "frame": 283,
+      "measured": false,
+      "first": "pillow",
+      "pillow": 21.689057999992656,
+      "opencv": 50.60262199998533
+    },
+    {
+      "frame": 284,
+      "measured": false,
+      "first": "opencv",
+      "opencv": 45.79960600000277,
+      "pillow": 21.474475999980314
+    },
+    {
+      "frame": 285,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 18.48070099998722,
+      "opencv": 42.214154999953735
+    },
+    {
+      "frame": 286,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 45.670233999999255,
+      "pillow": 27.667730000018764
+    },
+    {
+      "frame": 287,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 21.112260999984755,
+      "opencv": 53.383671999995386
+    },
+    {
+      "frame": 288,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 42.83665899998823,
+      "pillow": 21.705977000010535
+    },
+    {
+      "frame": 289,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 19.016136000004735,
+      "opencv": 44.43614600000956
+    },
+    {
+      "frame": 290,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 46.48333800003002,
+      "pillow": 22.217061999981524
+    },
+    {
+      "frame": 324,
+      "measured": false,
+      "first": "opencv",
+      "opencv": 43.90836099997841,
+      "pillow": 20.101639000017713
+    },
+    {
+      "frame": 325,
+      "measured": false,
+      "first": "pillow",
+      "pillow": 25.35040099996877,
+      "opencv": 42.75242200003504
+    },
+    {
+      "frame": 326,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 46.44342199998164,
+      "pillow": 24.46211599999515
+    },
+    {
+      "frame": 327,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 26.10725300002059,
+      "opencv": 45.71633300002986
+    },
+    {
+      "frame": 328,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 47.68677900000284,
+      "pillow": 21.94972800003825
+    },
+    {
+      "frame": 329,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 27.40488999995705,
+      "opencv": 46.34598600000572
+    },
+    {
+      "frame": 330,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 57.481483000003664,
+      "pillow": 22.294882999972288
+    },
+    {
+      "frame": 331,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 23.264546999996583,
+      "opencv": 45.40661999999429
+    },
+    {
+      "frame": 364,
+      "measured": false,
+      "first": "pillow",
+      "pillow": 31.16946000000098,
+      "opencv": 50.39309000000003
+    },
+    {
+      "frame": 365,
+      "measured": false,
+      "first": "opencv",
+      "opencv": 48.60324499998114,
+      "pillow": 29.15273499996829
+    },
+    {
+      "frame": 366,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 22.74523500000214,
+      "opencv": 53.44926700001906
+    },
+    {
+      "frame": 367,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 49.26291799995397,
+      "pillow": 24.073544000032143
+    },
+    {
+      "frame": 368,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 21.70587300003035,
+      "opencv": 49.390992999974515
+    },
+    {
+      "frame": 369,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 46.81498000002193,
+      "pillow": 20.80529999994951
+    },
+    {
+      "frame": 370,
+      "measured": true,
+      "first": "pillow",
+      "pillow": 23.000605999982326,
+      "opencv": 53.34026399998493
+    },
+    {
+      "frame": 371,
+      "measured": true,
+      "first": "opencv",
+      "opencv": 46.38708299995642,
+      "pillow": 22.38038799998776
+    }
+  ]
+}
