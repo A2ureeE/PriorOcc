@@ -81,6 +81,8 @@ def check(args):
     ce = F.cross_entropy(logits[mask].float(), gt[mask].long(), weight=weights)
     joint = bench.joint_support_loss(dp, pts, aux['joint'], q, q, gt, mask, weights)
     loss = ce + .2 * joint + .5 * bench._depth_loss(dp, pack['lidar_d'][idx].to(device))
+    if variant == 'Real_v73_conditional':
+        loss = loss + bench.conditional_log_iou(logits[mask], gt[mask])
     loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt, mask)
     loss = loss + model.lifter.vis_2d_ce_loss(aux['s_vis_log'], q)
     loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(

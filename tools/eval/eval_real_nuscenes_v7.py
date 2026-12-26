@@ -11,6 +11,7 @@ Compares 4 models across 2 seeds (0, 1), 6 epochs, identical `323 train / 81 val
   6. Real_PriorOcc_v61: v6 with full K4 fused lift and v7 supervision.
   7. Real_v7_weighted and Real_v7_joint: training-only controls for ray attribution.
   8. Real_v72_quantile: J training with a two-pool quantile transport plan.
+  9. Real_v73_conditional: same inference as v7.2, add log IoU conditioned on occupancy.
 """
 import argparse
 import csv
@@ -49,7 +50,8 @@ D_BINS = 88
 GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
-JOINT_VARIANTS = ('Real_v7_joint', 'Real_v72_quantile')
+QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional')
+JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS
 WEIGHTED_VARIANTS = JOINT_VARIANTS + ('Real_v7_weighted',)
 
 
@@ -139,7 +141,7 @@ class RealV7BenchModel(nn.Module):
             )
         elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled') + WEIGHTED_VARIANTS:
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
-            cls = pv7.QuantileLifterV7 if variant == 'Real_v72_quantile' else pv7.JointEnergyLifterV7
+            cls = pv7.QuantileLifterV7 if variant in QUANTILE_VARIANTS else pv7.JointEnergyLifterV7
             self.lifter = cls(64, C_SEM, D_BINS, rank=2)
             self.lifter.visual_marginal = variant != 'Real_v7_coupled'
             self.net = pv7.PriorOccV7DecoupledNet(
@@ -237,6 +239,26 @@ def occupied_weights(labels, masks, train_ids):
     weights = (occupied.mean() / occupied.clamp_min(1)).pow(1/3).clamp(.6, 3.)
     weights *= occupied.sum() / (occupied * weights).sum().clamp_min(1e-8)
     return torch.cat((weights, weights.new_ones(1))).float()
+
+
+def conditional_log_iou(logits, labels):
+    """Log soft IoU of classes given occupancy, on visible voxels of one frame.
+
+    The factorized decoder already returns log p(c|occupied) before its last
+    column. The free logit has no direct gradient from this term. Empty frames
+    contribute zero. Use gather and scatter instead of a dense one-hot volume.
+    """
+    classes = logits.shape[-1] - 1
+    occupied = (labels >= 0) & (labels < classes)
+    target = labels[occupied].long()
+    p = logits[occupied, :classes].float().exp()
+    hits = p.gather(1, target[:, None]).flatten()
+    tp = p.new_zeros(classes).scatter_add_(0, target, hits)
+    gt = p.new_zeros(classes).scatter_add_(0, target, torch.ones_like(hits))
+    union = gt + p.sum(0) - tp
+    present = (gt > 0).float()
+    loss = union.clamp_min(1.).log() - tp.clamp_min(1e-12).log()
+    return (present * loss).sum() / present.sum().clamp_min(1.)
 
 
 def joint_support_loss(dp, pts, pack, seg, clean, labels, mask, weights, grid=GRID_CFG):
@@ -433,7 +455,11 @@ def run(args):
 
                     logits, d_prob, aux, _ = model.forward_frame(
                         feat, seg, pts, prev_state=prev_st, prev2cur=p2c, return_aux=True)
-                    loss = F.cross_entropy(logits[gt_m].float(), gt_s[gt_m].long(), weight=ce_weights)
+                    visible_logits, targets = logits[gt_m].float(), gt_s[gt_m].long()
+                    loss = F.cross_entropy(visible_logits, targets, weight=ce_weights)
+                    if var == 'Real_v73_conditional':
+                        loss = loss + conditional_log_iou(visible_logits, targets)
+                    del visible_logits, targets
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
                     if var in JOINT_VARIANTS:
                         loss = loss + 0.2 * joint_support_loss(

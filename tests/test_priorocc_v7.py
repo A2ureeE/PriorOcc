@@ -153,6 +153,21 @@ def test_class_utility_is_iou_derivative_and_never_rewards_unseen_class():
     assert torch.equal(preds['inverse_weight'], preds['joint'])
 
 
+def test_conditional_log_iou_is_geometry_independent_and_only_counts_present_classes():
+    from tools.eval.eval_real_nuscenes_v7 import conditional_log_iou
+    q = torch.tensor([[.6, .3, .1], [.1, .7, .2], [.2, .7, .1]])
+    z = torch.cat((q.log(), torch.randn(3, 1)), 1).requires_grad_()
+    y = torch.tensor([0, 1, 3])
+    actual = conditional_log_iou(z, y)
+    expected = -torch.tensor([.6 / 1.1, .7 / 1.3]).log().mean()
+    torch.testing.assert_close(actual, expected)
+    actual.backward()
+    assert torch.isfinite(z.grad).all() and z.grad[:, -1].count_nonzero() == 0
+    assert z.grad[-1].count_nonzero() == 0
+    empty = conditional_log_iou(z, torch.full_like(y, 3))
+    assert empty.item() == 0 and torch.isfinite(torch.autograd.grad(empty, z)[0]).all()
+
+
 def test_lift_bounds_do_not_alias_negative_cells_to_zero():
     grid = dict(x=(0., 2., 1.), y=(0., 2., 1.), z=(-1., 5.4, .4))
     pts = torch.tensor([[-.1, 0., 0.], [0., -.1, 0.]]).view(1, 1, 1, 2, 3)
