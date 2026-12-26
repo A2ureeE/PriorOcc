@@ -70,6 +70,8 @@ python tools/eval/run_v103_teacher.py --start curve --log work_dirs/v103_resume_
 
 ## 读结果
 
+21:39 全部 48 个轮次的空间验证已经完成。新无教师基线 v103_early 的时序输出为当前 14.156，未来 12.047，历史旧版 v90_early 为 14.198 和 12.092。小量差异与个别候选的幅度相近，比较时始终使用本轮重跑基线。首组 CPU 投影诊断与 GPU 时序验证可独立运行。复核覆盖使用 CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 python tools/eval/audit_retained_support.py --group v103，写 experiment_reports/v103_trained_support.csv。若文件已在或有活跃进程则直接接续，勿重复启动。v10.5 用 --group v105，原始 v105_support.csv 是旧模型诊断，两者不能混用。
+
 所有结果位于 `experiment_reports`。
 
 1. `v103_geometry_train.csv` 核对参数及原生空间预测。`v103_curve.csv` 应有四组 × 两种子 × 六轮，共 48 行。`v103_curve_report` 对照每轮分数、累计纯训练时间与首次达到同种子基线最终 mIoU 的 95% 所需时间。验证耗时单列。教师离线开销未知时留空，不能当作零成本。
