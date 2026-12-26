@@ -194,6 +194,27 @@ def prior_anchor(logits, external):
     return logits.float() + shift
 
 
+def layout_factors(probability, offsets, reverse=False):
+    """Two extra factors for class-position / depth-gradient correspondence.
+
+    Each pixel stores XY centres for 17 classes in feature-cell units. The
+    depth term is a bounded central difference divided by local mass. The
+    same two factors feed lift, joint support and the pair supervision.
+    """
+    n, d, h, w = probability.shape
+    if offsets.shape != (n, h, w, 2, 17):
+        raise ValueError('Expected class offsets in [views,H,W,2,17] order')
+    p = probability.float()
+    pad = F.pad(p, (1, 1, 1, 1), mode='replicate')
+    def change(neg, pos):
+        return 2. * (pos - neg) / (pos + neg + 2. * p).clamp_min(1.e-7)
+    dx = change(pad[:, :, 1:-1, :-2], pad[:, :, 1:-1, 2:])
+    dy = change(pad[:, :, :-2, 1:-1], pad[:, :, 2:, 1:-1])
+    slopes = torch.stack((dx, dy), -1).reshape(-1, 2)
+    centres = offsets.float().reshape(-1, 2, 17)
+    return slopes, -centres if reverse else centres
+
+
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
                     lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1,
                     height_mode='layers', live_transform=None):

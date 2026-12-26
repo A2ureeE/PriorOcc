@@ -63,7 +63,10 @@ def run(args):
             ref = {int(float(r['seconds'])*2): float(r['miou17']) for r in csv.DictReader(f)
                    if r['seed'] == seed and r['method'] == 'fixed_flux' and
                    (r['scene'] == 'full_3d' or (r['scene'] == 'all' and float(r['seconds']) > 0))}
-        for probe in PROBES if name in bench.PRIOR_INPUTS else ('clean',):
+        probes = PROBES if name in bench.PRIOR_INPUTS else ('clean',)
+        if name in bench.LAYOUT_STUDENTS:
+            probes += ('reverse_xy','zero_xy')
+        for probe in probes:
             model.prior_probe = probe
             cms = np.zeros((5, 3, 18, 18), dtype=np.int64)
             for j, obs, delta in fp.observations(model, pack, ids, data['ego']):

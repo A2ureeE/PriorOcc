@@ -101,7 +101,7 @@ def cached_prediction(pack, index, variant, ckpt, device):
     pts = bench.make_frustum_ego(pack['s2e'][index], pack['K'][index], device)
     external = None
     if variant in bench.PRIOR_INPUTS:
-        external = bench.pv7.mapped_cityscapes(pack['segs'][index]).to(device)
+        external = bench.external_input(model, pack, index, device)
     logits = model(pack['feats'][index].to(device), pts, external=external)
     if logits.shape != (1, 200, 200, 16, 18) or not torch.isfinite(logits).all():
         raise ValueError('Invalid cached prediction')
@@ -125,8 +125,8 @@ def run(args):
         raise FileExistsError(args.out)
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
-    pack = torch.load(args.cache, map_location='cpu', weights_only=True, mmap=True)
-    rgb_pack = {k:v for k,v in pack.items() if k!='segs'}
+    pack = bench.input_cache(args.cache, mmap=True)
+    rgb_pack = {k:v for k,v in pack.items() if k not in ('segs','layout')}
     index, results = train_frame(rgb_pack, args.checkpoints)
     direct = any(r['variant'] in bench.PRIOR_INPUTS for r in results)
     if direct != ('segs' in pack):
@@ -142,6 +142,10 @@ def run(args):
         if direct:
             torch.testing.assert_close(deploy.manifest_prior(path),
                                        bench.pv7.mapped_cityscapes(pack['segs'][index]), rtol=0, atol=0)
+            if 'layout' in pack:
+                q = bench.pv7.mapped_cityscapes(pack['segs'][index])
+                torch.testing.assert_close(deploy.manifest_prior(path, True),
+                                           bench.pack_prior(q, pack['layout'][index]), rtol=0, atol=0)
         check_calibration(path, pack, index)
         for ckpt, row in zip(args.checkpoints, results):
             if direct:

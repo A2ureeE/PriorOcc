@@ -1,0 +1,19 @@
+{
+  "cache": "work_dirs/mini_aligned.pt",
+  "camera_views": 2424,
+  "histogram_exact": true,
+  "shape": [
+    404,
+    6,
+    16,
+    44,
+    2,
+    17
+  ],
+  "dtype": "torch.float16",
+  "elapsed_sec": 11.106178087999979,
+  "size": 116059625,
+  "workers": 3,
+  "nonzero_cells": 399053,
+  "sha256": "549304d8b03ed3db9fa112b22197d74dea2087bd839cb7f7f10268ba5d6e962e"
+}

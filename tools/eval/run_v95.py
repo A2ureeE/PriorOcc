@@ -13,12 +13,13 @@ import time
 
 GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v96': ['Real_v96_rows', 'Real_v96_peak', 'Real_v96_both'],
-          'v97': ['Real_v97_prior', 'Real_v97_supervise', 'Real_v97_both']}
+          'v97': ['Real_v97_prior', 'Real_v97_supervise', 'Real_v97_both'],
+          'v98': ['Real_v98_layout', 'Real_v98_norm', 'Real_v98_combined']}
 
 
 def stages(experiment='v95'):
     root = Path('experiment_reports')
-    cache = Path('work_dirs/mini_aligned.pt' if experiment == 'v97' else 'work_dirs/v86_rgb.pt')
+    cache = Path('work_dirs') / {'v97':'mini_aligned.pt','v98':'v98_inputs.json'}.get(experiment,'v86_rgb.pt')
     weights = Path('work_dirs') / (experiment + '_geometry')
     variants = GROUPS[experiment]
     yield 'train', ['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',0,'--n-seeds',2,
@@ -36,15 +37,17 @@ def stages(experiment='v95'):
                            '--cache',cache,'--method','all_paths','--out',root/(key+'_rgb')]
         yield key+'_motion', ['audit_path_motion.py',*w,'--cache',cache,'--paths',folder,
                               '--out',root/(key+'_motion')]
-    yield 'report', ['report_priorocc_joint.py',root/'v85_teacher_acc',root/'v86_surface',
-                     root/'v90_early',*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
-    yield 'classes', ['decompose_priorocc_iou.py',root/'v90_early/fixed_flux',
+    refs = [root/'v85_teacher_acc',root/'v86_surface',root/'v90_early']
+    if experiment == 'v98':
+        refs.extend([root/'v96_both',root/'v97_prior'])
+    yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
+    yield 'classes', ['decompose_priorocc_iou.py',refs[-1]/'fixed_flux',
                       *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_iou.csv')]
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',cache,'--out',root/(experiment + '_manifest.json')]
-    if experiment == 'v97':
-        for v in ['Real_v90_early', *variants]:
+    if experiment in ('v97', 'v98'):
+        for v in (['Real_v90_early', *variants] if experiment == 'v97' else variants):
             ref = v == 'Real_v90_early'
             directory = Path('work_dirs/v90_spatial') if ref else weights
             source = Path('work_dirs/v86_rgb.pt') if ref else cache

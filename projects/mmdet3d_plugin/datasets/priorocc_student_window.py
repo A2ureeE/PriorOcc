@@ -198,7 +198,7 @@ def load_rgb(window):
     return result
 
 
-def load_segmentation(path):
+def load_segmentation(path, *, with_layout=False):
     """Pool a nuScenes-ID PNG exactly as mini_aligned.pt, without dense one-hot.
 
     Returns the original 17-class FP16 histogram before legacy mapping filters.
@@ -217,4 +217,22 @@ def load_segmentation(path):
     counts = counts.astype(np.float32)
     support = counts.sum(1, keepdims=True)
     hist = np.divide(counts, support, out=np.zeros_like(counts), where=support > 2)
-    return hist.reshape(16, 44, 17).transpose(2, 0, 1).astype(np.float16)
+    q = hist.reshape(16, 44, 17).transpose(2, 0, 1).astype(np.float16)
+    if not with_layout:
+        return q
+
+    # Mean subpixel displacement relative to the centre of valid mapped
+    # evidence in this feature cell. Ignore sky and false legacy cone/trailer.
+    valid_counts = counts.copy()
+    valid_counts[:, 8:10] = 0.
+    denom = valid_counts.sum(1, keepdims=True).clip(min=1.)
+    coords = (np.arange(16, dtype=np.float32) - 7.5) / 16.
+    offsets = []
+    for x in (np.tile(coords, 16), np.repeat(coords, 16)):
+        total = np.bincount(ids.ravel(), weights=np.tile(x, len(cells)),
+                            minlength=len(cells)*18).reshape(-1, 18)[:, :17]
+        total[:, 8:10] = 0.
+        centre = total.sum(1, keepdims=True) / denom
+        delta = np.where(valid_counts > 0, total / valid_counts.clip(min=1.) - centre, 0.)
+        offsets.append(delta.reshape(16, 44, 17))
+    return q, np.stack(offsets, axis=2).astype(np.float16)

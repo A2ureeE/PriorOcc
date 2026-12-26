@@ -33,7 +33,9 @@ SUPPORTED = ('Real_v73_conditional','Real_v82_order') + tr.bench.STUDENT_VARIANT
 
 def calibration_hash(pack):
     digest = hashlib.sha256()
-    for key in ('s2e', 'K', 'prev2cur', 'lidar_d', 'segs'):
+    for key in ('s2e', 'K', 'prev2cur', 'lidar_d', 'segs', 'layout'):
+        if key == 'layout' and key not in pack:
+            continue
         if key == 'segs' and key not in pack:
             digest.update(b'no_external_semantics')
             continue
@@ -234,10 +236,7 @@ def observations(model,pack,ids,ego='inertia',need_visibility=False):
         pts = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
         prior = None
         if model.requires_prior:
-            prior = pack['segs'][i].float().cuda()
-            if model.student:
-                prior = tr.bench.pv7.mapped_cityscapes(prior)
-                prior = tr.bench._corrupt_val_seg(prior, getattr(model, 'prior_probe', 'clean'))
+            prior = tr.bench.external_input(model,pack,i,'cuda',getattr(model,'prior_probe','clean'))
         delta = pack['prev2cur'][i] if j > start else None
         pose = delta if state is not None else None
         y, dp, _, state = model.forward_frame(feat,prior,pts,state,pose)

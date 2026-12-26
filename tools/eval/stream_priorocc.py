@@ -154,9 +154,7 @@ def _measure(args,meta,pack,ids,labels,masks,scenes,anchors,records,times,frames
     counts = {}
     for j,i in enumerate(ids):
         delta = pack['prev2cur'][i].numpy() if j and scenes[j]==scenes[j-1] else None
-        q = pack['segs'][i].float().cuda() if model.model.requires_prior else None
-        if q is not None and model.model.student:
-            q = tr.bench.pv7.mapped_cityscapes(q)
+        q = tr.bench.external_input(model.model,pack,i,'cuda') if model.model.requires_prior else None
         images = rgb(records[i],'cuda') if frames is None else normalized(frames[i],'cuda')
         points = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
         torch.cuda.synchronize()

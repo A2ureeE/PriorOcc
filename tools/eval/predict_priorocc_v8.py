@@ -38,7 +38,7 @@ def student_settings(checkpoint, pixel_center=None):
         name = students[0] if students else 'Real_v8_student'
     if pixel_center is None:
         cache = Path(str(settings.get('cache', '')).replace('\\', '/')).name
-        if cache in ('mini_aligned.pt', 'v86_rgb.pt'):
+        if cache in ('mini_aligned.pt', 'v86_rgb.pt', 'v98_inputs.json'):
             pixel_center = True
         elif cache == 'index_v1.pt':
             pixel_center = False
@@ -87,7 +87,7 @@ def predict(manifest, backbone, checkpoint, device, *, pixel_center=None):
     with torch.autocast('cuda', dtype=torch.bfloat16, enabled=device.type == 'cuda' and torch.cuda.is_bf16_supported()):
         feat = encoder(images)
     if variant in bench.PRIOR_INPUTS:
-        prior = manifest_prior(manifest).to(device)
+        prior = manifest_prior(manifest, variant in bench.LAYOUT_STUDENTS).to(device)
         logits = model(feat, pts, external=prior)
     else:
         logits = model(feat, pts)
@@ -96,7 +96,7 @@ def predict(manifest, backbone, checkpoint, device, *, pixel_center=None):
     return logits[0].argmax(-1).byte().cpu().numpy()
 
 
-def manifest_prior(path):
+def manifest_prior(path, layout=False):
     cams = json.loads(path.read_text(encoding='utf-8'))['cams']
     if len(cams) != 6 or any(not c.get('seg_path') for c in cams):
         raise ValueError('Expected one seg_path per camera')
@@ -104,6 +104,13 @@ def manifest_prior(path):
     for name in names:
         if not name.is_file():
             raise FileNotFoundError(name)
+    if layout:
+        import runpy
+        code = Path(__file__).resolve().parents[2]/'projects/mmdet3d_plugin/datasets/priorocc_student_window.py'
+        read = runpy.run_path(str(code))['load_segmentation']
+        q,xy = zip(*(read(name,with_layout=True) for name in names))
+        return bench.pack_prior(bench.pv7.mapped_cityscapes(torch.from_numpy(np.stack(q))),
+                                torch.from_numpy(np.stack(xy)))
     q = torch.from_numpy(np.stack([source._load_seg_prob(name) for name in names]))
     return bench.pv7.mapped_cityscapes(q.half())
 

@@ -56,8 +56,10 @@ GEOMETRY_STUDENTS = ('Real_v95_binary','Real_v95_credit')
 EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach') + GEOMETRY_STUDENTS
 SPLIT_STUDENTS = ('Real_v96_rows', 'Real_v96_peak', 'Real_v96_both')
 SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
-PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both')
-PRIOR_INPUTS = ('Real_v97_prior', 'Real_v97_both')
+LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
+NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
+PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS
+PRIOR_INPUTS = ('Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS
 PNG_TARGETS = ('Real_v97_supervise', 'Real_v97_both')
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS + PNG_STUDENTS
 PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS + PNG_STUDENTS
@@ -88,6 +90,38 @@ def warp_bev_se3(bev, prev2cur):
     yp = c2p[1, 0] * xx + c2p[1, 1] * yy + c2p[1, 3]
     grid = torch.stack((2.0 * (xp - x0) / (x1 - x0) - 1.0, 2.0 * (yp - y0) / (y1 - y0) - 1.0), dim=-1).unsqueeze(0)
     return F.grid_sample(bev.float(), grid, mode='bilinear', padding_mode='zeros', align_corners=False)
+
+
+def pack_prior(q, layout):
+    """Store probability and first moments so label merging also merges positions."""
+    n,c,h,w = q.shape
+    if c != 17 or layout.shape != (n,h,w,2,17):
+        raise ValueError('Expected matched histograms and class centres')
+    first = layout.permute(0,3,4,1,2).float() * q[:,None]
+    return torch.cat((q,first.flatten(1,2)),1)
+
+
+def unpack_prior(x):
+    if x.ndim != 4 or x.size(1) != 51:
+        raise ValueError('Expected a 17-class histogram and two first moments')
+    n,_,h,w = x.shape
+    q = x[:,:17]
+    moment = x[:,17:].reshape(n,2,17,h,w)
+    offset = torch.where(q[:,None]>0, moment/q[:,None].clamp_min(1.e-8), 0.)
+    return q, offset.permute(0,3,4,1,2)
+
+
+def external_input(model, pack, index, device, probe='clean'):
+    q = pack['segs'][index].to(device).float()
+    if model.student:
+        q = pv7.mapped_cityscapes(q)
+    if model.variant in LAYOUT_STUDENTS:
+        layout = pack['layout'][index].to(device)
+        if probe in ('reverse_xy','zero_xy'):
+            layout = -layout if probe == 'reverse_xy' else torch.zeros_like(layout)
+            probe = 'clean'
+        q = pack_prior(q, layout)
+    return _corrupt_val_seg(q.reshape(-1,17,*q.shape[2:]),probe).reshape_as(q)
 
 
 def _augment_prior_train(seg_prob, rng):
@@ -178,6 +212,8 @@ class RealV7BenchModel(nn.Module):
             self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
+            elif variant in NORMALIZED_PRIORS:
+                self.net.split_semantics('both')
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
         else:
@@ -243,6 +279,11 @@ class RealV7BenchModel(nn.Module):
                 return logits, d_prob, aux, state.detach()
             return self.net(bev_vis, state, hist_layered=hist_w, return_aux=False), d_prob, None, state.detach()
 
+        if self.variant in LAYOUT_STUDENTS:
+            external, centres = unpack_prior(external)
+            du, dv = pv7.layout_factors(d_prob, centres)
+            u_flat = torch.cat((u_flat, du), 1)
+            v_flat = torch.cat((v_flat, dv), 1)
         anchor = s_vis_log if external is None else pv7.prior_anchor(s_vis_log, external)
         # Real_PriorOcc_v7_Unified (fused 2-op 71-ch lift + decoupled geo/sem single-pass!)
         bev_vis, state = pv7.lift_compact_v7(
@@ -410,10 +451,7 @@ def evaluate_real(model, pack, val_ids, gts_sem, gts_msk, q_mode, device, measur
         feat = pack['feats'][idx].to(device)
         seg = None
         if model.requires_prior:
-            q = pack['segs'][idx].float()
-            if model.student:
-                q = pv7.mapped_cityscapes(q)
-            seg = _corrupt_val_seg(q, q_mode).to(device)
+            seg = external_input(model, pack, idx, device, q_mode)
         pts = make_frustum_ego(pack['s2e'][idx], pack['K'][idx], device)
         use_prev = (prev_st is not None) and (prev_sc == sc) and bool(pack['has_prev'][idx])
         p2c = pack['prev2cur'][idx] if use_prev else None
@@ -486,8 +524,21 @@ def verify_fold(checkpoint, fold=0):
         raise ValueError(f'Checkpoint has validation fold {recorded}, expected {fold}. Keep run.json with weights.')
 
 
+def input_cache(cache, mmap=False):
+    path = Path(cache)
+    if path.name != 'v98_inputs.json':
+        return torch.load(path, map_location='cpu', weights_only=True, mmap=mmap)
+    info = json.loads(path.read_text())
+    pack = torch.load(path.parent / info['cache'], map_location='cpu', weights_only=True, mmap=mmap)
+    extra = torch.load(path.parent / info['layout'], map_location='cpu', weights_only=True, mmap=mmap)
+    if extra['tokens'] != [Path(p).parent.name for p in pack['gt_paths']]:
+        raise ValueError('Mismatched spatial prior cache')
+    pack['layout'] = extra['offsets']
+    return pack
+
+
 def load_mini(cache, fold=0):
-    pack = torch.load(cache, map_location='cpu', weights_only=True)
+    pack = input_cache(cache)
     tr = (~pack['is_val']).nonzero().flatten().tolist()
     va = pack['is_val'].nonzero().flatten().tolist()
     train_scenes = {pack['scenes'][i] for i in tr}
@@ -585,7 +636,11 @@ def run(args):
                     png = pv7.mapped_cityscapes(pack['segs'][idx]) if var in PNG_STUDENTS else None
                     aug_kind = 'clean'
                     # Consume the same RNG sequence even for non-augmented controls.
-                    seg_in, aug_kind = _augment_prior_train(png if var in PRIOR_INPUTS else seg_raw, rng)
+                    prior = png if var in PRIOR_INPUTS else seg_raw
+                    if var in LAYOUT_STUDENTS:
+                        prior = pack_prior(png, pack['layout'][idx])
+                    seg_in, aug_kind = _augment_prior_train(prior.reshape(-1,17,*prior.shape[2:]), rng)
+                    seg_in = seg_in.reshape_as(prior)
                     if not hasattr(model, 'lifter'):
                         seg_in, aug_kind = seg_raw, 'clean'
                     seg = seg_in.to(device) if model.requires_prior else None

@@ -29,10 +29,13 @@ def test_separate_external_input_and_supervision(monkeypatch, variant):
     x = torch.randn(2,256,3,4)
     xyz = torch.rand(2,88,3,4,3)*3
     m = bench.RealV7BenchModel(variant,*init).eval()
-    ref = bench.RealV7BenchModel('Real_v90_early',*init).eval()
+    base = 'Real_v96_both' if variant in bench.NORMALIZED_PRIORS else 'Real_v90_early'
+    ref = bench.RealV7BenchModel(base,*init).eval()
     ref.load_state_dict(m.state_dict(),strict=True)
     q = torch.zeros(2,17,3,4)
     q[:,7] = 1.
+    if variant in bench.LAYOUT_STUDENTS:
+        q = bench.pack_prior(q,torch.zeros(2,3,4,2,17))
     if variant in bench.PRIOR_INPUTS:
         with pytest.raises(ValueError,match='external'):
             m(x,xyz)
