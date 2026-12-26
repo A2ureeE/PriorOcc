@@ -32,6 +32,10 @@ def summary(cm):
                 geo=100 * occupied / max(occupied + fp + fn, 1),
                 precision=100 * occupied / max(occupied + fp, 1),
                 recall=100 * occupied / max(occupied + fn, 1),
+                ped_recall=100 * hits[7] / max(a[7].sum(), 1),
+                ped_precision=100 * hits[7] / max(a[:, 7].sum(), 1),
+                ped_to_free=100 * a[7, -1] / max(a[7].sum(), 1),
+                ped_count=int(a[7].sum()),
                 ped=iou[7], car=iou[4], truck=iou[10], road=iou[11], walk=iou[13],
                 classes=int((union[:-1] > 0).sum()))
 

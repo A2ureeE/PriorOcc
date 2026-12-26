@@ -188,7 +188,10 @@ class FrozenFlashOccBackbone(nn.Module):
 
         sd = torch.load(ckpt_path, map_location='cpu', weights_only=False)['state_dict']
         bb_sd = {k[13:]: v for k, v in sd.items() if k.startswith('img_backbone.')}
-        r50.load_state_dict(bb_sd, strict=False)
+        missing, _ = r50.load_state_dict(bb_sd, strict=False)
+        missing = [k for k in missing if not k.startswith('fc.') and not k.endswith('num_batches_tracked')]
+        if missing:
+            raise ValueError(f'Backbone would silently use random weights: {missing[:5]}')
         self.lat0.load_state_dict({'weight': sd['img_neck.lateral_convs.0.conv.weight'],
                                    'bias': sd['img_neck.lateral_convs.0.conv.bias']})
         self.lat1.load_state_dict({'weight': sd['img_neck.lateral_convs.1.conv.weight'],
@@ -200,6 +203,10 @@ class FrozenFlashOccBackbone(nn.Module):
 
     @torch.no_grad()
     def forward(self, imgs):
+        return self.encode(imgs)
+
+    def encode(self, imgs):
+        """Differentiable path for image-level checks. Cache extraction remains frozen."""
         x = self.stem(imgs)
         x = self.layer1(x)
         x = self.layer2(x)
