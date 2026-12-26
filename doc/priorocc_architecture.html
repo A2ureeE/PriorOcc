@@ -27,19 +27,21 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:
 <main>
 <small>PRIOROCC　/　结构与对照　/　2026-12-26</small>
 <h1>二维语义如何走到未来两秒</h1>
-<p>四个版本共享图像编码器、语义与深度联合分配、空间网络及时序读出。切换按钮查看外部先验在哪一步起作用。</p>
+<p>从六路相机到三维占用和未来预测。切换下方方案，查看谁来教模型识别物体、推理时由谁提供先验图。</p>
 <nav aria-label="选择对照">
 <button aria-pressed="true">v9.0　内部先验</button>
 <button aria-pressed="false">v9.7　仅训练监督</button>
 <button aria-pressed="false">v9.7　仅前向融合</button>
 <button aria-pressed="false">v9.7　监督与融合</button>
+<button aria-pressed="false">v9.8　外部图与格内位置</button>
+<button aria-pressed="false">v10　共享编码器自预测</button>
 </nav>
 <p id="description" aria-live="polite"></p>
 <article>
 <div class="label"><span>01</span> 图像里的物体是什么？</div>
 <div class="grid">
 <section><b>六路 RGB → R50 + FPN</b><small>每路 256 × 704，共享编码器</small></section>
-<section class="prior"><b>前置二维语义分类头</b><small>每路 16 × 44 个位置，各分 17 类</small></section>
+<section class="prior"><b id="classifier">前置二维语义分类头</b><small id="head">每路 16 × 44 个位置，各分 17 类</small></section>
 <section id="png" class="off"><b>外部 SegFormer 分割图</b><small id="mode"></small></section>
 </div>
 <div class="route" id="teach"></div>
@@ -66,7 +68,7 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:
 <aside>
 <div><h2>如何读这张图</h2><p>橙色是各版本都保留的前置语义。紫色表示接入外部分割。灰色虚线表示此版本不使用外部标签。绿色表示共享的三维处理与时序读出。</p>
 <p>训练时，三维可见表面还提供类别与距离的配对监督。外部 PNG 只存离散标签，聚合后是各类别占图像格的比例，不能还原分割网络原始置信度。</p></div>
-<div><h2>现在能确定什么</h2><p>外部分割参与空间构建有助于分类，收益集中在近处。只用它教分类头会损失整体精度。历史有助于未来预测，仍容易在运动物体原先的位置留下残影。</p>
+<div><h2>教师怎样退出推理</h2><p>训练前生成六路分割图。训练时用它教一个小分类头预测二维先验，同时保留三维可见表面监督的原分类头。部署时两个头都读同一份图像特征。在线运行 SegFormer 的对照在本机需 183.3 ms，纯 RGB 基线为 67.0 ms，均含六幅 JPEG 解码和五个时刻的输出。</p>
 <p>已测精度来自冻结图像特征后分阶段训练。单优化器联合训练已做资源短测，尚未得到同协议的正式训练精度。</p></div>
 </aside>
 <footer>来源　<a href="../experiment_reports/v97_joint/paired.csv">同协议两种子结果</a>　<a href="priorocc_v97_handoff.md">距离、几何与延时</a>　<a href="../tools/eval/eval_real_nuscenes_v7.py">空间模型</a>　<a href="../tools/eval/forecast_paths.py">时序读出</a></footer>
@@ -77,26 +79,40 @@ const descriptions=[
 '已复验的主对照。训练时用相机射线看到的三维首表面教分类头，推理只需 RGB、标定和历史自车运动。',
 '只替换二维分类头的训练标签。推理保留内部分类头，不需要读取分割图，也不增加分割网络的计算。',
 '外部类别分布参与训练和推理时的射线分配。分类头仍由三维可见表面监督，外部分割不直接修改深度边缘分布。',
-'同时用外部图监督分类头、修正射线类别分布。推理需要同步分割结果，计时须考虑从图像生成分割图的成本。'];
+'同时用外部图监督分类头、修正射线类别分布。推理需要同步分割结果，计时须考虑从图像生成分割图的成本。',
+'在外部分割图里保留每类物体在小格内偏左、偏右、偏上或偏下的信息。结合邻近射线的深度变化，帮助判断哪个类别更近。仍需要外部图。',
+'候选方案。训练前由 SegFormer 生成标签，训练时比较三种教法。推理时模型自己从六幅图像预测先验，不再运行教师。先验直接参与三维空间构建。'];
 const scores=[
  [14.198,13.170,12.334,11.672,11.194,12.092,53.092,52.316,16.124,10.446],
  [13.791,12.948,12.142,11.444,11.033,11.892,53.160,52.418,15.940,10.756],
  [14.844,13.742,12.764,12.032,11.497,12.509,52.714,51.937,17.315,11.161],
- [14.825,13.698,12.790,12.067,11.526,12.520,52.386,51.469,15.814,10.312]
+ [14.825,13.698,12.790,12.067,11.526,12.520,52.386,51.469,15.814,10.312],
+ [14.970,13.856,12.893,12.090,11.570,12.602,52.795,51.960,17.121,11.052]
 ];
 function draw(i){
- const train=i===1||i===3, live=i>=2;
+ const train=i===1||i===3, live=i>=2&&i<=4, student=i===5;
  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
  get('description').textContent=descriptions[i];
  get('png').className=i?'ext':'off';
- get('mode').textContent=['此版本未接入','只作为训练标签','训练和推理时参与前向','同时提供训练标签和前向输入'][i];
+ get('classifier').textContent=student?'共享特征上的两个分类头':'前置二维语义分类头';
+ get('head').textContent=student?'新头从 256 通道预测先验，原头读 64 通道上下文。各输出 17 类。':'每路 16 × 44 个位置，各分 17 类';
+ get('mode').textContent=['此版本未接入','只作为训练标签','训练和推理时参与前向','同时提供训练标签和前向输入','图中类别比例和各自的格内位置','只在训练前生成标签，推理不加载'][i];
  get('teach').textContent='训练时监督二维分类头　←　'+(train?'外部分割图汇总的类别比例':'可见的首个三维表面标签');
  get('anchor').textContent=live?'内部分类 + 外部分割':'内部分类结果';
  get('adapt').textContent=live?'二者越一致，外部信息权重越大。缺失时回退到内部预测。':'由当前图像预测，保留多类别信息';
+ if(i===4)get('adapt').textContent='类别占比修正先验，类别中心与深度变化共同影响配对。';
+ if(student){
+  get('teach').textContent='新头的三组训练对照　① 可见表面　② 离线教师　③ 用可见表面纠正教师';
+  get('anchor').textContent='自预测先验 + 原分类结果';
+  get('adapt').textContent='两者越一致，先验占比越高。训练时三维误差也会回传到先验图。';
+  get('results').replaceChildren();
+  get('legend').textContent='验证中。新增 4,369 个参数，推理使用同一个图像编码器。精度、端到端耗时及显存待实测。';
+  return;
+ }
  const s=scores[i].map(v=>v.toFixed(3));
  get('results').innerHTML=['当前 3D','+0.5 秒','+1 秒','+1.5 秒','+2 秒','未来均值'].map((t,j)=>'<div>'+t+'<strong>'+s[j]+'</strong></div>').join('');
  get('legend').textContent='几何 IoU 当前 / 未来 '+s[6]+' / '+s[7]+'，行人 IoU '+s[8]+' / '+s[9]+'。nuScenes mini 开发集，同种子 0、1 均值，固定 17 类 mIoU（%）。当前 162 帧，未来每步 138 个锚点。外部图使用预生成 PNG。';
 }
-buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(2);
+buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(5);
 </script>
 </html>

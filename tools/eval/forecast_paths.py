@@ -31,7 +31,11 @@ FIXED = ('fixed_unsigned','fixed_flux')
 SUPPORTED = ('Real_v73_conditional','Real_v82_order') + tr.bench.STUDENT_VARIANTS
 
 
-def calibration_hash(pack):
+def calibration_hash(pack, *, model=None):
+    # Camera students use labels only in spatial training. Do not even read
+    # their pseudo labels to authenticate a forecast at deployment.
+    if model in tr.bench.CAMERA_STUDENTS:
+        pack = {k:v for k,v in pack.items() if k not in ('segs','layout')}
     digest = hashlib.sha256()
     for key in ('s2e', 'K', 'prev2cur', 'lidar_d', 'segs', 'layout'):
         if key == 'layout' and key not in pack:
@@ -46,7 +50,7 @@ def calibration_hash(pack):
 
 
 def check_inputs(meta, pack):
-    if 'calibration' in meta and meta['calibration'] != calibration_hash(pack):
+    if 'calibration' in meta and meta['calibration'] != calibration_hash(pack,model=meta.get('model')):
         raise ValueError('Calibration, depth targets or prior cache changed')
 
 
@@ -312,6 +316,9 @@ def run(args):
     keys = [p.stem.rsplit('_',1) for p in args.checkpoints]
     if len({name for name,_ in keys})!=1 or len(set(s for _,s in keys))!=len(keys):
         raise ValueError('One variant with unique seeds per directory')
+    if keys[0][0] in bench.CAMERA_STUDENTS:
+        pack.pop('segs',None)
+        pack.pop('layout',None)
     args.out.mkdir(parents=True,exist_ok=False)
     for path,(name,s) in zip(args.checkpoints,keys):
         bench.verify_fold(path,5)
@@ -333,7 +340,7 @@ def run(args):
         heads = tr.fit(samples,seed,args.epochs,{m:PathHead(m) for m in args.methods})
         del samples
         meta = dict(model=name,seed=seed,fold=5,sha256=digest,train_scenes=sorted(set(training)),
-                    calibration=calibration_hash(pack),ego=args.ego,
+                    calibration=calibration_hash(pack,model=name),ego=args.ego,
                     epochs=args.epochs,samples=args.samples,train_anchors=len(ta),
                     routes={m:h.record() for m,h in heads.items()})
         if args.with_fixed:

@@ -19,6 +19,24 @@ from tools.eval import forecast_paths as fp
 PROBES = ('clean', 'sem_off', 'local_vru_miss', 'global_sem_wrong')
 
 
+def camera_intervention(bench, model, probe):
+    """Intervene only on the predicted prior, leaving RGB/depth/history intact."""
+    if model.variant not in bench.CAMERA_STUDENTS or model.requires_prior:
+        raise ValueError('Expected a self-predicted camera map')
+    if probe not in PROBES + ('view_shift',):
+        raise ValueError('Unknown camera intervention')
+    if probe == 'view_shift':
+        def swap(q):
+            if q.size(0)!=6:
+                raise ValueError('Camera shift is defined for one six-view frame')
+            return q.roll(1,0)
+        model.camera_transform = swap
+    elif probe == 'clean':
+        model.camera_transform = None
+    else:
+        model.camera_transform = lambda q: bench._corrupt_val_seg(q,probe)
+
+
 def range_id(nx=200, ny=200, nz=16):
     x, y = np.ogrid[:nx, :ny]
     r = .4 * np.hypot(x + .5 - nx/2, y + .5 - ny/2)
@@ -64,10 +82,16 @@ def run(args):
                    if r['seed'] == seed and r['method'] == 'fixed_flux' and
                    (r['scene'] == 'full_3d' or (r['scene'] == 'all' and float(r['seconds']) > 0))}
         probes = PROBES if name in bench.PRIOR_INPUTS else ('clean',)
+        if name in bench.CAMERA_STUDENTS:
+            if 'segs' in pack or 'layout' in pack:
+                raise ValueError('Evaluate self-predicted priors on an RGB-only cache')
+            probes = PROBES + ('view_shift',)
         if name in bench.LAYOUT_STUDENTS:
             probes += ('reverse_xy','zero_xy')
         for probe in probes:
             model.prior_probe = probe
+            if name in bench.CAMERA_STUDENTS:
+                camera_intervention(bench, model, probe)
             cms = np.zeros((5, 3, 18, 18), dtype=np.int64)
             for j, obs, delta in fp.observations(model, pack, ids, data['ego']):
                 pred = predict(obs, delta, head, not j or scenes[j]!=scenes[j-1]).cpu().numpy()

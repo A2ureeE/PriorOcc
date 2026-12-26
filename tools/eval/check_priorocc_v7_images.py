@@ -41,7 +41,7 @@ def rgb(record, device):
 
 def training_targets(variant, pack, idx, pts, gt, mask):
     """Supervision only. Student inference must never receive these targets."""
-    if variant in bench.SURFACE_STUDENTS:
+    if variant in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS:
         return bench.surface.surface_targets(pts, gt[0], mask[0], bench.GRID_CFG)
     q = pack['segs'][idx].float().to(pts.device)
     pairs = None
@@ -114,17 +114,23 @@ def check(args):
     # Keep accumulation, ray probabilities and log-likelihoods in FP32.
     with torch.autocast('cuda', dtype=torch.bfloat16, enabled=args.bf16_encoder):
         feat = encoder.encode(images)
-    prior = None if model.student else q
+    prior = (bench.external_input(model,pack,idx,device) if variant in bench.PRIOR_INPUTS
+             else None if model.student else q)
     logits, dp, aux, _ = model.forward_frame(feat, prior, pts, prev, pose, return_aux=True)
     ce = F.cross_entropy(logits[mask].float(), gt[mask].long(), weight=weights)
-    joint = bench.joint_support_loss(dp, pts, aux['joint'], prior, q, gt, mask, weights)
+    joint = bench.joint_support_loss(dp, pts, aux['joint'], None if model.student else prior, q, gt, mask, weights)
     loss = ce + .2 * joint + .5 * bench._depth_loss(dp, pack['lidar_d'][idx].to(device))
     if variant in bench.CONDITIONAL_VARIANTS:
         loss = loss + bench.conditional_log_iou(logits[mask], gt[mask])
     if variant in bench.PAIR_VARIANTS:
         loss = loss + .2 * bench.surface.pair_loss(aux['joint'], pairs, bench.D_BINS, bench.FH*bench.FW)
     loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt, mask)
-    loss = loss + model.lifter.vis_2d_ce_loss(aux['s_vis_log'], q)
+    png = (bench.pv7.mapped_cityscapes(pack['segs'][idx].to(device))
+           if variant in bench.PNG_TARGETS + bench.CAMERA_STUDENTS[1:] else None)
+    loss = loss + model.lifter.vis_2d_ce_loss(aux['s_vis_log'], png if variant in bench.PNG_TARGETS else q)
+    if variant in bench.CAMERA_STUDENTS:
+        camera = bench.pv7.camera_target(q,png,variant.rsplit('_',1)[1])
+        loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera)
     loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(
         aux['s_vis_log'], logits, dp, pts, bench.GRID_CFG)
     for key in (() if model.student else ('r_scene_logit', 'r_loc_logit')):
@@ -144,6 +150,8 @@ def check(args):
         ('depth', model.depth_conv.weight), ('sem', model.lifter.s_vis.weight),
         ('joint', model.lifter.v_head.weight), ('basis', model.vbasis.ctrs),
         ('free', model.net.head_free.weight), ('class', model.net.head_sem.weight))}
+    if variant in bench.CAMERA_STUDENTS:
+        norms['camera'] = float(model.camera_head.weight.grad.norm())
     if min(norms.values()) <= 0:
         raise RuntimeError(f'Zero gradient: {norms}')
     total = torch.nn.utils.clip_grad_norm_(params, 5., error_if_nonfinite=True)
@@ -152,7 +160,9 @@ def check(args):
     if torch.equal(before, encoder.stem[0].weight) or not all(torch.isfinite(p).all() for p in params):
         raise RuntimeError('Invalid parameter update')
     result = dict(scene=pack['scenes'][idx], frame=int(idx), checkpoint=args.checkpoint.name, fold=fold,
-                  cache=str(cache), supervision='surface' if variant in bench.SURFACE_STUDENTS else 'offline',
+                  cache=str(cache), supervision='surface' if variant in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS else 'offline',
+                  camera_target=variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else None,
+                  external_at_inference=model.requires_prior,
                   gpu=torch.cuda.get_device_name(), torch_version=str(torch.__version__),
                   bf16_encoder=args.bf16_encoder, cached_feature_relative_l2=float(relative_error),
                   loss=float(loss.detach()), joint=float(joint.detach()), grad_norm=float(total),

@@ -63,3 +63,62 @@ def test_student_deployment_commands_no_prior():
         cmd = commands[name[5:]+'_end']
         assert cmd[cmd.index('--mode')+1]=='rgb'
         assert cmd[cmd.index('--cache')+1]=='work_dirs/v86_rgb.pt'
+
+
+def test_calibration_scope_excludes_training_only_files():
+    from tools.eval import forecast_paths as fp
+    pack = {k:torch.arange(3) for k in ('s2e','K','prev2cur','lidar_d')}
+    train = dict(pack,segs=torch.ones(4),layout=torch.ones(2))
+    for name in b.CAMERA_STUDENTS:
+        meta = dict(model=name,calibration=fp.calibration_hash(train,model=name))
+        fp.check_inputs(meta,pack)
+        with pytest.raises(ValueError):
+            fp.check_inputs(meta,dict(pack,K=pack['K']+1))
+    with pytest.raises(ValueError):
+        fp.check_inputs(dict(model='Real_v98_layout',calibration=fp.calibration_hash(train)),pack)
+
+
+def test_camera_interventions_cover_all_views_and_preserve_source():
+    from tools.eval.audit_prior_ranges import camera_intervention
+    from types import SimpleNamespace
+    net = SimpleNamespace(variant=b.CAMERA_STUDENTS[1],requires_prior=False)
+    q = torch.rand(6,17,2,4).softmax(1)
+    ref = q.clone()
+    for mode in ('sem_off','global_sem_wrong','view_shift','local_vru_miss'):
+        camera_intervention(b,net,mode)
+        prior = net.camera_transform(q)
+        assert not torch.equal(q,prior)
+        if mode=='view_shift':
+            torch.testing.assert_close(prior[0],q[-1])
+        if mode=='sem_off':
+            assert not prior.any()
+        torch.testing.assert_close(q,ref)
+    camera_intervention(b,net,'clean')
+    assert net.camera_transform is None
+
+
+def test_visible_recovery_counts_only_on_paired_cells():
+    from tools.eval.audit_camera_transfer import scores,row
+    s = torch.zeros(1,17,1,4)
+    s[:,7,:,:2] = 1.
+    s[:,4,:,2:] = 1.
+    teacher = torch.zeros_like(s)
+    teacher[:,7,:,:3] = 1.
+    p = s.clone()
+    p[:,7,:,0] = 0.
+    p[:,11,:,0] = 1.
+    stats = row(scores(p,s,teacher,teacher.sum(1)>0))
+    assert stats['cells']==3 and stats['teacher_unsupported']==1
+    assert stats['recover_pct']==100. and stats['lost_pct']==50.
+    assert stats['car_recall_pct']==100. and stats['ped_recall_pct']==50.
+
+
+def test_live_drift_ignores_invalid_labels_and_reports_binary_flips():
+    import numpy as np
+    from tools.eval.audit_live_prior import differences
+    pred = np.array([0,7,3,10,17])
+    old = np.array([1,17,3,7,4])
+    gt = np.array([0,7,3,255,17])
+    cm,stats = differences(pred,old,gt,np.array([1,1,1,1,0]))
+    assert cm.trace()==cm.sum()==3
+    assert stats.tolist()==[5,4,3,2,1]

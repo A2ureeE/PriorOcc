@@ -87,7 +87,7 @@ def records(fitted):
 
 def export(args, pack, train, labels, masks, scenes, anchors):
     bench = fp.tr.bench
-    calib = fp.calibration_hash(pack)
+    calib = fp.calibration_hash(pack,model=args.checkpoints[0].stem.rsplit('_',1)[0])
     seen = set()
     folders = {key:args.out/key for key in ('independent','locked','joint')}
     args.out.mkdir(exist_ok=False,parents=True)
@@ -133,6 +133,9 @@ def run(args):
     if len({p.stem.rsplit('_',1)[0] for p in args.checkpoints})!=1 or len(args.checkpoints)<2:
         raise ValueError('Need at least two seeds from the same architecture')
     pack,train,val,labels,masks = fp.tr.bench.load_mini(args.cache,5)
+    if args.checkpoints[0].stem.rsplit('_',1)[0] in fp.tr.bench.CAMERA_STUDENTS:
+        pack.pop('segs',None)
+        pack.pop('layout',None)
     scenes,anchors = fp.tr.fc.chronology(pack,train)
     dev,va = fp.tr.fc.chronology(pack,val)
     if set(scenes)&set(dev) or (len(anchors),len(va))!=(206,138):
