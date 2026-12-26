@@ -463,3 +463,53 @@ bash tools/run_4d_next.sh check
 - **门控因果证明**：`sem_wrong` 上比未门控 `v33_g1`（`22.214`）高 **`+15.827 [+14.708, +16.940]`（`9/9 CI+`）**；`sem_off` 上比 `v33_g1`（`30.136`）高 **`+8.602 [+7.846, +9.383]`（`9/9 CI+`）**；纯零语义 `v33_g0` 已达 **`39.471 mIoU / 73.66 Geo`**（`ped 7.98, moto 12.22, car 25.31, truck 36.46`）；
 - **代表类别大幅跃升（`bend clean` vs `bev2d_fpn`）**：`road 62.81 (+9.71)` · `walk 81.30 (+3.06)` · `truck 44.90 (+4.23)` · `moto 22.53 (+1.59)` · `car 31.03 (+0.76)` · `ped 13.73 (+0.70)` · `Geo 75.86 (+2.15)`。
 - **诚实边界**：全部精度/耗时数据仍来自受控仿真与单卡局部基准，**尚无真实 nuScenes 全验证集成绩与 RTX 4090 整网显存/延迟实测**；下一步可直接上 4090 运行 `NEXT_VARIANT=v4` 实测闭环验证。
+
+---
+
+## 12. 正式代码一致性修复、全量 40k 效率基准、局部语义错误研究与联合归属实验（2026-12-26）
+
+围绕正式训练前审计提出的四个问题与三个研究优先级，本轮完成全部修复与对照验证（均使用 `tf32=False`、`steps=350`、单线程 CPU / RTX 5060 `sm_120` CUDA）。
+
+### 12.1 优先级一：四个生产代码一致性问题全部修复并单测锁死
+1. **修复 `depthnet.py` 重复语义注入**：移除 `projects/mmdet3d_plugin/models/model_utils/depthnet.py` 中第 747–753 行重复的 `self.sem_depth_cond.gate_features(x, sem_c_in)` 调用，确保 `context`、`depth` 与 `modulate_depth` 严格共享同一次 PriorDrop 后的 `(x, q_cond, c_cond)`。由 `test_depthnet_sem_cond_called_strictly_once` 在 train/eval 双模式锁死调用次数 `== 1`。
+2. **修复训练 3 遍前向与 `DualBN2dFast` 统计混杂**：`PriorOccUniNet.forward(..., return_aux=True)` 在训练态严格只跑 **2 遍**空间网络（`g=1.0` 更新 `bn_full` **恰好 +1**，`g=0.0` 更新 `bn_geo` **恰好 +1**），消除第 3 遍与运行统计量双倍漂移。
+3. **统一损失与门控预热**：`compute_aux_losses(...)` 新增 `gate_warmup_steps=500` 与持久缓冲区 `_train_step` 自动执行门控损失线性预热；在独立单解码器模式下 `w_sem` 默认 `0.0`，避免与主 `occ_head.loss` 重复计算 `CE(l_sem)`。
+4. **独立单一主解码器上线**：`projects/configs/priorocc/priorocc-4d-next-v4.py` 切换为 `v4_warm_start=False, v4_gate_warmup_steps=500, ground_res_head=False, use_height_contrast=False`；`PriorOcc4DNext` 在该模式下完全跳过 `self.occ_head(bev)` 并冻结其参数（仅保留 `loss()` 与 checkpoint 兼容性）。`priorocc-4d-next.py` 与 `priorocc-4d-next-unified.py` 保持 **100% 未动**。
+5. **无语义改变的 CUDA 热路径优化**：缓存 `_polar_ray_coords`、用代数恒等式 `p^2 / sum(p^2)` 替代 `softmax(2 * log(p))`、Taylor 解码改用 `matmul` GEMM，并打通 `semantic_footprint.py -> compute_layered_k4_batch -> lift_layered_k4` 的 `rank_live / tilt_flat` 联合归属接口（由 `test_lift_layered_k4_joint_rank_tilt_reduces_ghost_mass` 验证鬼影质量降低 `> 4×`）。
+
+### 12.2 全量 `40,000`（`200×200×16`）vs `22,000` 效率基准（RTX 5060）
+| 模型 | 参数量 | 22k CPU1t | 22k CUDA | 22k VRAM | **40k CPU1t** | **40k CUDA** | **40k VRAM** |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `bev2d_fpn` | 116,280 | 44.42 ms | 1.90 ms | 100.8 MiB | **49.87 ms** | **2.51 ms** | **122.3 MiB** |
+| `priorocc_v22`（消融测） | 105,879 | 257.73 ms | 11.49 ms | 318.6 MiB | **250.69 ms** | **14.56 ms** | **358.9 MiB** |
+| `v4_moe`（已弃双专家） | 110,632 | 208.93 ms | 9.07 ms | 283.7 MiB | **231.36 ms** | **12.69 ms** | **445.2 MiB** |
+| **`v33_orig`（生产）** | **104,353** | **57.92 ms** | **4.37 ms** | **160.4 MiB** | **71.63 ms** | **7.05 ms** | **239.3 MiB** |
+| `v34_locgate`（探索） | 104,552 | 56.58 ms | 4.54 ms | 160.2 MiB | 70.77 ms | 7.28 ms | 239.4 MiB |
+
+> 完整 40k 密集柱体下，`v33_orig` 相比 `v4_moe` CUDA 快 **`1.80×`**、显存省 **`205.9 MiB`**；相比 `v2.2` CUDA 快 **`2.07×`**、显存省 **`119.6 MiB`**。另在 1-seed 消融中，`v34_opt_only`（纯内核优化）使 40k CUDA 由 `7.71 -> 7.42 ms`（CPU `79.35 -> 77.32 ms`）且精度逐位不变（`47.691 -> 47.691`）。
+
+### 12.3 优先级二：零额外网络局部语义可靠度（`v34_locgate`）3-seed 验证
+数据：`experiment_reports/priorocc_v34_ablate_1seed.csv`、`priorocc_v34_confirm_3seed.csv`、`priorocc_v34_ci_summary.csv`。
+- 1-seed 消融中，`vru_peak`（拆分 `k=1` 峰值与 `k=2..3` 峰值）损害 clean mIoU（`47.691 -> 47.332 / 46.833`）与行人（`13.32 -> 12.72 / 12.50`），**已淘汰**；
+- `v34_locgate`（仅 **`+199` 参数**，零额外主干，直接复用 `compute_scene_gate` 的 `diag_pil`）在 **3-seed × 5 干净布局 + 3 局部错误 + 4 全局退化**上：
+  - **24/24** 项相对 `bev2d_fpn` 和 `v4_moe` 的 95% 配对 bootstrap CI 严格为正；
+  - 相对 `v33_orig`：**9/12** 项严格为正（5 干净布局均值 **`45.304 -> 45.646 (+0.342)`**；`local_ped_miss +0.459`；`local_moto_misid +0.442`（`moto 13.40 -> 13.83`，vs `fpn 9.06`）；`local_walk_bleed +0.554`；`pos_jitter +0.975`；`sem_off +0.476`；`sem_wrong +0.071`）；
+  - **诚实权衡（暂未静默替换生产 `v3.3`）**：`class_confuse` 上 `v34_locgate` 相对 `v33_orig` 下降 **`−1.049 [-1.316, -0.786]`**（`46.183 -> 45.134`，`Geo +0.38` CI+），clean `ped` 由 `13.73 -> 13.20`（`−0.53`），40k CUDA `7.05 -> 7.28 ms`。因此生产 `priorocc_v4.py` 保留已修复干净的 **`v3.3`**，将 `v34_locgate` 完整保留在 `tools/eval/probe_priorocc_v34_local.py` 供后续加 soft-confusion 训练后合入。
+
+### 12.4 优先级三：前景背景混合格联合语义-深度归属实验（3 seeds）
+脚本：`tools/eval/probe_joint_sem_depth_attribution.py`，报告：`experiment_reports/joint_sem_depth_attribution.csv`。
+构造包含 `4×4` 子射线的混合轮廓格（前景 `ped/moto/car/cone` 遮挡背景 `wall/road/sidewalk/veg/truck`，测试集 `1,565` 个混合格），统一使用平衡 3D 占用 CE（free 权重 `0.08`、前景 `2.5`）：
+
+| 方法 | 参数量 | 混合格 KL | `fg@bg` 鬼影 | `bg@fg` 鬼影 | `fg` 深度 MAE | **3D mIoU** | **ped** | **moto** | car | wall |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `M0_independent` | 23,468 | 1.822 | 31.6% | 24.4% | 10.25 m | 28.06 | 12.34 | 11.26 | 16.23 | 17.00 |
+| `M1_sem_cond_depth` | 25,908 | 1.775 | 31.6% | 25.4% | 9.91 m | 28.62 | 13.02 | 11.28 | 16.87 | 17.61 |
+| `M2_dir_split`（零额外参数） | 25,908 | 1.574 | 25.5% | 19.0% | 8.37 m | 28.76 | 13.60 | 11.43 | 16.80 | 17.64 |
+| **`M3_occ_only`（`R=2`，无 `loss_j`）** | 29,193 | **1.204** | **2.6%** | **2.5%** | **3.61 m** | **29.51** | **14.41** | **13.47** | 16.78 | **17.76** |
+| **`M3_explicit_joint`（`R=2`，含 `loss_j`）** | 29,193 | **1.151** | **2.0%** | **1.3%** | **3.32 m** | 29.11 | 13.96 | 13.13 | 16.63 | 17.72 |
+
+**核心结论**：仅改善边缘深度 `p(d|x,q)`（`M1`）几乎无法减少混合格鬼影（`fg@bg 31.6%` 不变）；零参数邻域分裂（`M2`）可将 `fg@bg` 压至 `25.5%`、`ped +1.26`；而**无需额外联合真值标签、仅靠标准 3D 占用梯度驱动的 `O(R(D+C))` rank-2 分解归属头（`M3_occ_only`）**即可将 `fg@bg` 鬼影从 **`31.6% -> 2.6%`（`−12.2×`）**、`fg` 深度 MAE 从 **`10.25 -> 3.61 m`**，并将 **`mIoU +1.45`、`ped +2.07`、`moto +2.21`**。这是下一轮在真实 nuScenes 上验证并合入 `PriorOcc` 主干的最具论文价值的创新点。
+
+### 12.5 测试验证与诚实边界
+- `pytest -q tests/test_priorocc_v4.py`：**`12 passed in 2.89s`**；
+- **诚实边界**：本节所有实验仍属受控物理仿真与单卡局部基准，**下一步需在真实 nuScenes 与 RTX 4090 上运行 `NEXT_VARIANT=v4 bash tools/run_4d_next.sh check/train/3d/eval/stream` 获取端到端实测数据**。

@@ -23,7 +23,8 @@ class PriorOcc4DNext(PriorOcc4DLite):
                  kinematic_transport=False, full_res_advect=False,
                  maneuver_gamma=0.0, maneuver_deadzone=0.0,
                  vertical_basis=False, ovvr_head=False, ground_res_head=False,
-                 priorocc_3b=False, priorocc_v4=False, **kwargs):
+                 priorocc_3b=False, priorocc_v4=False,
+                 v4_warm_start=False, v4_gate_warmup_steps=500, **kwargs):
         super().__init__(track_gain=track_gain, damped=damped,
                          forecast_hidden=forecast_hidden,
                          full_res_advect=full_res_advect, **kwargs)
@@ -99,7 +100,12 @@ class PriorOcc4DNext(PriorOcc4DLite):
                 nz=self.occ_head.Dz,
                 num_classes=self.occ_head.num_classes,
                 z_range=(grid['z'][0], grid['z'][1]),
-                warm_start_residual=True)
+                warm_start_residual=v4_warm_start,
+                gate_warmup_steps=v4_gate_warmup_steps)
+            if not v4_warm_start:
+                # Standalone single-decoder mode: occ_head is kept only for loss() and ckpt compat.
+                for p in self.occ_head.parameters():
+                    p.requires_grad = False
         if self.vertical_basis:
             if self.use_priorocc_3b:
                 from ..model_utils.priorocc_3b import PriorOcc3BDecoder
@@ -279,27 +285,29 @@ class PriorOcc4DNext(PriorOcc4DLite):
 
     def _decode(self, bev, motion, audit=None):
         evidence = motion[6]
-        logits = self.occ_head(bev)
         if self.priorocc_v4_head is not None and len(motion) > 9 and motion[9] is not None:
+            base_logits = self.occ_head(bev) if self.priorocc_v4_head.warm_start_residual else None
             if self.training:
                 logits, v4_aux = self.priorocc_v4_head(
-                    motion[9].to(bev), bev, base_logits=logits,
+                    motion[9].to(bev), bev, base_logits=base_logits,
                     mode=self.v4_mode, z_flip=self.v4_zflip, return_aux=True)
                 self._train_v4_aux = v4_aux
             else:
                 logits = self.priorocc_v4_head(
-                    motion[9].to(bev), bev, base_logits=logits,
+                    motion[9].to(bev), bev, base_logits=base_logits,
                     mode=self.v4_mode, z_flip=self.v4_zflip, return_aux=False)
-        elif self.priorocc_3b_head is not None and len(motion) > 9 and motion[9] is not None:
-            delta = self.priorocc_3b_head(motion[9].to(bev), bev, None)
-            delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
-                               logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
-            logits = logits + delta.to(logits.dtype)
-        elif self.ovvr_net is not None and len(motion) > 9 and motion[9] is not None:
-            delta = self.ovvr_net(motion[9].to(bev), bev)
-            delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
-                               logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
-            logits = logits + delta.to(logits.dtype)
+        else:
+            logits = self.occ_head(bev)
+            if self.priorocc_3b_head is not None and len(motion) > 9 and motion[9] is not None:
+                delta = self.priorocc_3b_head(motion[9].to(bev), bev, None)
+                delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
+                                   logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
+                logits = logits + delta.to(logits.dtype)
+            elif self.ovvr_net is not None and len(motion) > 9 and motion[9] is not None:
+                delta = self.ovvr_net(motion[9].to(bev), bev)
+                delta = delta.view(logits.size(0), self.occ_head.Dz, self.occ_head.num_classes,
+                                   logits.size(2), logits.size(1)).permute(0, 4, 3, 1, 2)
+                logits = logits + delta.to(logits.dtype)
         if audit is not None:
             if self.training or self.swap_height_evidence or evidence is None:
                 raise ValueError('Run the voxel audit only on intact Next inference')

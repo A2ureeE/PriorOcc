@@ -88,8 +88,13 @@ def _scatter_max_2d(bev_idx, vals, n_bev):
 
 
 def lift_layered_k4(pts_live, hits, bev, ny, nx, prior_flat, pix,
-                    z_range=(-1.0, 5.4), side_pack=None, k_layers=4, tau=0.05):
+                    z_range=(-1.0, 5.4), side_pack=None, k_layers=4, tau=0.05,
+                    rank_live=None, tilt_flat=None):
     """Native K-layer semantic-adaptive continuous-moment lifting with saturating peak pooling.
+
+    When both `rank_live` (`[S]`) and `tilt_flat` (`[BN*H*W, 17]`) are supplied, lifts the
+    coupled conditional semantics `q_h * (1 + rank * tilt)` (non-negative clamped) so
+    foreground/background ownership is preserved across depth layers.
 
     Returns tensor `[1, K * 39, ny, nx]` where each layer holds:
       [0:5]   phys_k = [mass_k, z_mean_k, z_std_k, v_free_k, v_occ_k]
@@ -116,6 +121,9 @@ def lift_layered_k4(pts_live, hits, bev, ny, nx, prior_flat, pix,
         z_h = pts_live[:, 2].float()
         z_norm = ((z_h - z0) / max(z1 - z0, 1e-6)).clamp(0.0, 1.0)
         q_h = prior_flat.float().index_select(0, pix.long())[:, :17].clamp_min(0.0)
+        if rank_live is not None and tilt_flat is not None:
+            t_h = tilt_flat.float().index_select(0, pix.long())[:, :17]
+            q_h = (q_h * (1.0 + rank_live.float()[:, None] * t_h)).clamp_min(0.0)
         z_eff = z_h + (q_h * dz_c).sum(dim=1)
         sharp_eff = (q_h * sh_c).sum(dim=1).clamp(0.7, 1.8)
         basis_h = (-0.5 * (((z_eff[:, None] - ctr_t) / sig_t) * sharp_eff[:, None]).square()).softmax(dim=1)
@@ -160,12 +168,13 @@ def lift_layered_k4(pts_live, hits, bev, ny, nx, prior_flat, pix,
 
 def compute_layered_k4_batch(pts_live, hits, bev, ny, nx, prior_flat, pix,
                              view, b, n, z_range=(-1.0, 5.4), side_pack=None,
-                             k_layers=4, tau=0.05):
+                             k_layers=4, tau=0.05, rank_live=None, tilt_flat=None):
     """Batched wrapper matching `_compute_vertical_batch` conventions."""
     if b == 1:
         sp1 = None if side_pack is None else side_pack[:3]
         return lift_layered_k4(pts_live, hits, bev, ny, nx, prior_flat, pix,
-                               z_range=z_range, side_pack=sp1, k_layers=k_layers, tau=tau)
+                               z_range=z_range, side_pack=sp1, k_layers=k_layers, tau=tau,
+                               rank_live=rank_live, tilt_flat=tilt_flat)
     outs = []
     batch_id = view // n
     n_bev = ny * nx
@@ -178,12 +187,16 @@ def compute_layered_k4_batch(pts_live, hits, bev, ny, nx, prior_flat, pix,
         if not mask.any():
             outs.append(lift_layered_k4(
                 pts_live[:0], hits[:0], bev[:0], ny, nx, prior_flat, pix[:0],
-                z_range=z_range, side_pack=sp_bi, k_layers=k_layers, tau=tau))
+                z_range=z_range, side_pack=sp_bi, k_layers=k_layers, tau=tau,
+                rank_live=None if rank_live is None else rank_live[:0],
+                tilt_flat=tilt_flat))
             continue
         bev_bi = bev[mask] - bi * n_bev
+        rk_bi = None if rank_live is None else rank_live[mask]
         outs.append(lift_layered_k4(
             pts_live[mask], hits[mask], bev_bi, ny, nx, prior_flat, pix[mask],
-            z_range=z_range, side_pack=sp_bi, k_layers=k_layers, tau=tau))
+            z_range=z_range, side_pack=sp_bi, k_layers=k_layers, tau=tau,
+            rank_live=rk_bi, tilt_flat=tilt_flat))
     return torch.cat(outs, dim=0)
 
 
@@ -251,12 +264,22 @@ class SemanticDepthConditioner(nn.Module):
         return (depth_logits.float() + prior_res).to(depth_logits.dtype)
 
 
+_POLAR_CACHE = {}
+
+
 def _polar_ray_coords(ny, nx, device, dtype=torch.float32):
+    key = (int(ny), int(nx), device, dtype)
+    cached = _POLAR_CACHE.get(key)
+    if cached is not None:
+        return cached
     ys = torch.linspace(-1.0, 1.0, ny, device=device, dtype=dtype)
     xs = torch.linspace(-1.0, 1.0, nx, device=device, dtype=dtype)
     yy, xx = torch.meshgrid(ys, xs, indexing='ij')
     rr = (xx.square() + yy.square()).sqrt().clamp_min(1e-4)
-    return torch.stack((xx / rr, yy / rr, rr), dim=0).unsqueeze(0)  # [1, 3, Y, X]
+    out = torch.stack((xx / rr, yy / rr, rr), dim=0).unsqueeze(0)  # [1, 3, Y, X]
+    if len(_POLAR_CACHE) < 64:
+        _POLAR_CACHE[key] = out
+    return out
 
 
 def _zn_fast(t, w_scale=None, eps_act=0.05):
@@ -321,7 +344,7 @@ class PriorOccUniNet(nn.Module):
 
     def __init__(self, base_dim=256, k_layers=4, c_gp=12, c=32, out_c=64,
                  nz=16, num_classes=18, z_range=(-1.0, 5.4),
-                 warm_start_residual=True):
+                 warm_start_residual=True, gate_warmup_steps=500):
         super().__init__()
         self.base_dim = base_dim
         self.k_layers = k_layers
@@ -331,7 +354,9 @@ class PriorOccUniNet(nn.Module):
         self.nz = nz
         self.num_classes = num_classes
         self.warm_start_residual = warm_start_residual
+        self.gate_warmup_steps = int(gate_warmup_steps)
         self.log17 = math.log(17.0)
+        self.register_buffer('_train_step', torch.zeros((), dtype=torch.long))
 
         p_grp = torch.zeros((17, 4), dtype=torch.float32)
         cls_to_grp = torch.full((num_classes,), 4, dtype=torch.long)
@@ -437,7 +462,8 @@ class PriorOccUniNet(nn.Module):
         sem_mass = sem_m_c.sum(dim=2, keepdim=True)
         sem_mass_ratio = (sem_mass / (w_k + 0.05)).clamp(0.0, 2.0)
         sem_prob = sem_m_c / sem_mass.clamp_min(1e-4)
-        sem_sharp = F.softmax(torch.log(sem_prob.clamp_min(1e-5)) * 2.0, dim=2)
+        p2 = sem_prob.square()
+        sem_sharp = p2 / p2.sum(dim=2, keepdim=True).clamp_min(1e-8)
         sem_grp = torch.einsum('bkcyx,cg->bkgyx', sem_sharp, self.p_grp.float())
         sem_ent = -(sem_prob * sem_prob.clamp_min(1e-6).log()).sum(dim=2, keepdim=True) / self.log17
 
@@ -491,7 +517,10 @@ class PriorOccUniNet(nn.Module):
         zm = pp[..., 1].clamp(0.0, 1.0).unsqueeze(-1)
         basis = self.m_basis_lin.flip(dims=(0,)) if z_flip else self.m_basis_lin
         ab = torch.cat((k0 - zm * k1, k1), dim=3)  # [B, Y, X, 2K, C]
-        z_res = torch.einsum('zk,byxkc->byxzc', basis.float(), ab.float())
+        z_res = torch.matmul(
+            basis.float(),
+            ab.float().reshape(-1, 2 * self.k_layers, self.num_classes),
+        ).view(b, ny, nx, self.nz, self.num_classes)
         return (out + z_res).permute(0, 2, 1, 3, 4)  # [B, X, Y, Z, C]
 
     def forward(self, layered_k4, base_bev, base_logits=None, *, mode='moe',
@@ -502,27 +531,31 @@ class PriorOccUniNet(nn.Module):
             grp_g, phys_g = self.forward_geo_probe(phys_k)
             gs_logit, g_trust = self.compute_scene_gate(phys_g, grp_g, sem_m)
 
-            if mode in ('g1', 'sem_only'):
-                g_use, fb = 1.0, 'full'
-            elif mode in ('g0', 'geo_only'):
-                g_use, fb = 0.0, 'geo'
-            elif mode == 'moe':
-                g_use, fb = g_trust, None
-                if (not self.training) and g_trust.shape[0] == 1:
-                    gv = float(g_trust[0, 0, 0, 0].item())
-                    if gv >= 0.99:
-                        fb = 'full'
-                    elif gv <= 0.01:
-                        fb = 'geo'
-            else:
-                raise ValueError(f'Unknown PriorOccUniNet mode={mode}')
-
-            pred_xy = self._encode_decode_mode(phys_k, sem_m, sem_p, base_bev, g_use, fb=fb, z_flip=z_flip)
-            l_sem = None
-            l_geo = None
-            if return_aux:
+            if self.training and return_aux:
+                # Exact 2-pass training: updates bn_full ONCE and bn_geo ONCE (zero 3rd pass / BN contamination).
+                if mode not in ('moe', 'g1', 'sem_only', 'g0', 'geo_only'):
+                    raise ValueError(f'Unknown PriorOccUniNet mode={mode}')
                 l_sem = self._encode_decode_mode(phys_k, sem_m, sem_p, base_bev, 1.0, fb='full', z_flip=z_flip)
                 l_geo = self._encode_decode_mode(phys_k, sem_m, sem_p, base_bev, 0.0, fb='geo', z_flip=z_flip)
+                pred_xy = l_geo if mode in ('g0', 'geo_only') else l_sem
+            else:
+                if mode in ('g1', 'sem_only'):
+                    g_use, fb = 1.0, 'full'
+                elif mode in ('g0', 'geo_only'):
+                    g_use, fb = 0.0, 'geo'
+                elif mode == 'moe':
+                    g_use, fb = g_trust, None
+                    if (not self.training) and g_trust.shape[0] == 1:
+                        gv = float(g_trust[0, 0, 0, 0].item())
+                        if gv >= 0.99:
+                            fb = 'full'
+                        elif gv <= 0.01:
+                            fb = 'geo'
+                else:
+                    raise ValueError(f'Unknown PriorOccUniNet mode={mode}')
+                pred_xy = self._encode_decode_mode(phys_k, sem_m, sem_p, base_bev, g_use, fb=fb, z_flip=z_flip)
+                l_sem = None
+                l_geo = None
 
             if base_logits is not None and self.warm_start_residual:
                 if base_logits.shape == pred_xy.shape:
@@ -546,9 +579,22 @@ class PriorOccUniNet(nn.Module):
         )
         return out, aux
 
-    def compute_aux_losses(self, aux, labels, mask, step_ratio=1.0,
-                           w_sem=0.5, w_geo=0.45, w_kl=0.15, w_gate_max=0.40):
-        """Dual-mode self-distilling single-stage E2E losses (zero extra annotations)."""
+    def compute_aux_losses(self, aux, labels, mask, step_ratio=None,
+                           w_sem=None, w_geo=0.45, w_kl=0.15, w_gate_max=0.40):
+        """Dual-mode self-distilling single-stage E2E losses (zero extra annotations).
+
+        In standalone single-decoder mode (`warm_start_residual=False`), the main occ loss
+        already applies `1.0 * CE(l_sem)`, so `w_sem` defaults to `0.0` to avoid double-counting.
+        When `step_ratio is None`, automatically ramps the gate loss over `gate_warmup_steps`.
+        """
+        if w_sem is None:
+            w_sem = 0.5 if self.warm_start_residual else 0.0
+        if step_ratio is None:
+            with torch.no_grad():
+                self._train_step.add_(1)
+                ramp = min(1.0, float(self._train_step.item()) / max(1.0, float(self.gate_warmup_steps)))
+        else:
+            ramp = min(1.0, max(0.0, float(step_ratio)))
         valid = mask.bool()
         if not bool(valid.any().item()):
             z = aux['l_sem'].sum() * 0.0
@@ -558,7 +604,7 @@ class PriorOccUniNet(nn.Module):
             y_v = labels[valid].long()
             v1 = aux['l_sem'].float()[valid]
             v0 = aux['l_geo'].float()[valid]
-            loss_sem = F.cross_entropy(v1, y_v)
+            loss_sem = F.cross_entropy(v1, y_v) if w_sem > 0.0 else v1.sum() * 0.0
             loss_geo_occ = F.cross_entropy(v0, y_v)
             loss_kl = 4.0 * F.kl_div(
                 F.log_softmax(v0 * 0.5, dim=-1),
@@ -621,11 +667,10 @@ class PriorOccUniNet(nn.Module):
             gs_x, _ = self.compute_scene_gate(phys_g, grp_g, sem_corr)
             t_x = torch.where(is_global > 0.5, torch.zeros_like(gs_x), torch.full_like(gs_x, 0.95))
             bce_x = _balanced_bce(gs_x, t_x, torch.ones_like(gs_x, dtype=torch.bool))
-            ramp = min(1.0, max(0.0, float(step_ratio)))
             loss_gate = (bce_c + bce_x) * ramp
 
         return dict(
-            loss_v4_sem=w_sem * loss_sem,
+            loss_v4_sem=w_sem * loss_sem if w_sem > 0.0 else loss_sem,
             loss_v4_geo=w_geo * loss_geo,
             loss_v4_gate=w_gate_max * loss_gate,
         )

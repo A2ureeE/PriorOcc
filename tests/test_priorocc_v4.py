@@ -34,7 +34,10 @@ def test_config_runner_and_base_unified_untouched():
     assert cfg['_base_'] == ['./priorocc-4d-next-footprint-bregman.py']
     m = cfg['model']
     assert m['priorocc_v4'] is True
-    assert m['ground_res_head'] is True
+    assert m['v4_warm_start'] is False
+    assert m['v4_gate_warmup_steps'] == 500
+    assert m['ground_res_head'] is False
+    assert m['use_height_contrast'] is False
     assert m['kinematic_transport'] is True
     assert m['full_res_advect'] is True
     assert m['maneuver_gamma'] == 1.2
@@ -309,3 +312,185 @@ def test_kinematic_transport_maneuver_gamma_exact_parity_and_grads():
     assert torch.isfinite(loss)
     loss.backward()
     assert t_man.maneuver_gamma.grad is not None and torch.isfinite(t_man.maneuver_gamma.grad).all()
+
+
+def _load_depthnet_module():
+    """Load `model_utils.depthnet` with minimal stubs for mmdet/mmcv when running in pure PyTorch."""
+    name = '_pv4_test.depthnet'
+    if name in sys.modules:
+        return sys.modules[name]
+    created_stubs = {}
+    for mod_name in ('mmdet', 'mmdet.models', 'mmdet.models.backbones',
+                     'mmdet.models.backbones.resnet', 'mmcv', 'mmcv.cnn'):
+        if mod_name not in sys.modules:
+            stub = types.ModuleType(mod_name)
+            sys.modules[mod_name] = stub
+            created_stubs[mod_name] = stub
+    if 'mmdet.models.backbones.resnet' in created_stubs:
+        class _BasicBlock(torch.nn.Module):
+            def __init__(self, inplanes, planes, stride=1, downsample=None):
+                super().__init__()
+                self.conv1 = torch.nn.Conv2d(inplanes, planes, 3, stride=stride, padding=1, bias=False)
+                self.bn1 = torch.nn.BatchNorm2d(planes)
+                self.conv2 = torch.nn.Conv2d(planes, planes, 3, padding=1, bias=False)
+                self.bn2 = torch.nn.BatchNorm2d(planes)
+                self.downsample = downsample
+
+            def forward(self, x):
+                identity = x if self.downsample is None else self.downsample(x)
+                out = torch.nn.functional.relu(self.bn1(self.conv1(x)))
+                out = self.bn2(self.conv2(out))
+                return torch.nn.functional.relu(out + identity)
+
+        created_stubs['mmdet.models.backbones.resnet'].BasicBlock = _BasicBlock
+    if 'mmcv.cnn' in created_stubs:
+        created_stubs['mmcv.cnn'].build_conv_layer = lambda *a, **kw: torch.nn.Identity()
+    return importlib.import_module(name)
+
+
+def test_depthnet_sem_cond_called_strictly_once():
+    """Verify DepthNet invokes `sem_depth_cond.gate_features` strictly ONCE per forward (no duplicate PriorDrop)."""
+    dn_mod = _load_depthnet_module()
+    torch.manual_seed(11)
+    dn = dn_mod.DepthNet(
+        in_channels=16, mid_channels=16, context_channels=8, depth_channels=12,
+        use_sem_depth_cond=True, sem_depth_prior_drop=0.5,
+    ).eval()
+
+    calls = {'gate': 0, 'mod': 0, 'q_ids': [], 'c_ids': []}
+    orig_gate = dn.sem_depth_cond.gate_features
+    orig_mod = dn.sem_depth_cond.modulate_depth
+
+    def wrapped_gate(img_feat, sem_logits):
+        calls['gate'] += 1
+        g, q, c = orig_gate(img_feat, sem_logits)
+        calls['q_ids'].append(id(q))
+        calls['c_ids'].append(id(c))
+        return g, q, c
+
+    def wrapped_mod(depth_logits, q_used, c_sem):
+        calls['mod'] += 1
+        assert id(q_used) == calls['q_ids'][-1]
+        assert id(c_sem) == calls['c_ids'][-1]
+        return orig_mod(depth_logits, q_used, c_sem)
+
+    dn.sem_depth_cond.gate_features = wrapped_gate
+    dn.sem_depth_cond.modulate_depth = wrapped_mod
+
+    x = torch.randn(2, 16, 4, 6)
+    mlp = torch.randn(2, 27)
+    sem = torch.randn(2, 17, 4, 6)
+
+    # Eval mode: exact single invocation + Step-0 identity vs disabled conditioner
+    out_on, _ = dn(x, mlp, sem_logits=sem)
+    assert calls['gate'] == 1 and calls['mod'] == 1
+    dn.use_sem_depth_cond = False
+    out_off, _ = dn(x, mlp, sem_logits=sem)
+    assert torch.equal(out_on, out_off)
+
+    # Train mode (with active PriorDrop): still strictly single invocation and reused (q, c)
+    dn.use_sem_depth_cond = True
+    dn.train()
+    calls['gate'] = calls['mod'] = 0
+    out_tr, _ = dn(x, mlp, sem_logits=sem)
+    assert calls['gate'] == 1 and calls['mod'] == 1
+    assert out_tr.shape == (2, 12 + 8, 4, 6) and torch.isfinite(out_tr).all()
+
+
+def test_uninet_two_pass_training_dualbn_clean_stats_and_gate_ramp():
+    """Verify exact 2-pass training, clean DualBN num_batches_tracked (+1 each), and auto gate ramp."""
+    torch.manual_seed(23)
+    net = pv4.PriorOccUniNet(
+        base_dim=16, nz=8, num_classes=18,
+        warm_start_residual=False, gate_warmup_steps=10,
+    ).train()
+
+    calls = {'enc_dec': 0}
+    orig_ed = net._encode_decode_mode
+
+    def wrapped_ed(*args, **kwargs):
+        calls['enc_dec'] += 1
+        return orig_ed(*args, **kwargs)
+
+    net._encode_decode_mode = wrapped_ed
+
+    layered = torch.rand(2, 156, 10, 12)
+    base_bev = torch.randn(2, 16, 10, 12)
+    labels = torch.randint(0, 18, (2, 12, 10, 8))
+    mask = torch.ones((2, 12, 10, 8), dtype=torch.bool)
+
+    def _bn_counts():
+        full_c = [m.bn_full.num_batches_tracked.item() for m in net.modules() if isinstance(m, pv4.DualBN2dFast)]
+        geo_c = [m.bn_geo.num_batches_tracked.item() for m in net.modules() if isinstance(m, pv4.DualBN2dFast)]
+        return full_c, geo_c
+
+    f0, g0 = _bn_counts()
+    out, aux = net(layered, base_bev, return_aux=True)
+    f1, g1 = _bn_counts()
+    assert calls['enc_dec'] == 2, f'Expected 2 passes in train+aux, got {calls["enc_dec"]}'
+    assert all(b - a == 1 for a, b in zip(f0, f1)), f'bn_full drifted: {f0} -> {f1}'
+    assert all(b - a == 1 for a, b in zip(g0, g1)), f'bn_geo drifted: {g0} -> {g1}'
+
+    # Standalone single-decoder mode: occ loss already covers CE(l_sem), so loss_v4_sem == 0
+    losses1 = net.compute_aux_losses(aux, labels, mask)
+    assert losses1['loss_v4_sem'].item() == 0.0
+    assert int(net._train_step.item()) == 1
+    assert losses1['loss_v4_gate'].item() >= 0.0
+
+    # Direct non-zero Step-0 gradient from main CE loss into standalone head
+    main_ce = torch.nn.functional.cross_entropy(out.reshape(-1, 18), labels.reshape(-1))
+    main_ce.backward()
+    assert net.head.weight.grad is not None and net.head.weight.grad.abs().sum() > 0
+
+    # Eval mode: strictly 1 pass, DualBN counts unchanged
+    net.eval()
+    calls['enc_dec'] = 0
+    with torch.no_grad():
+        _ = net(layered, base_bev, mode='moe')
+    f2, g2 = _bn_counts()
+    assert calls['enc_dec'] == 1, f'Expected 1 pass in eval, got {calls["enc_dec"]}'
+    assert f2 == f1 and g2 == g1
+
+    # Verify auto gate warmup ramp increases monotonically (step 1 vs step 10)
+    net.train()
+    torch.manual_seed(77)
+    _, aux_a = net(layered, base_bev, return_aux=True)
+    net._train_step.zero_()
+    l_s1 = net.compute_aux_losses(aux_a, labels, mask)
+    net._train_step.fill_(9)
+    l_s10 = net.compute_aux_losses(aux_a, labels, mask)
+    assert l_s1['loss_v4_gate'].item() < l_s10['loss_v4_gate'].item() or l_s10['loss_v4_gate'].item() == 0.0
+    assert int(net._train_step.item()) == 10
+
+
+def test_lift_layered_k4_joint_rank_tilt_reduces_ghost_mass():
+    """Verify passing assignment `(rank_live, tilt_flat)` suppresses fg@bg ghost mass in K=4 lift."""
+    # Single pixel containing mixed near pedestrian (class 7, rank=-1, z=1.5 -> k=2)
+    # and far wall (class 15, rank=+1, z=3.2 -> k=3)
+    pts = torch.tensor([[0.0, 5.0, 0.7], [0.0, 18.0, 3.2]])
+    hits = torch.tensor([0.5, 0.5])
+    bev = torch.tensor([0, 1])  # near cell 0, far cell 1
+    pix = torch.tensor([0, 0])
+    prior = torch.zeros(1, 17)
+    prior[0, 7] = 0.5   # ped
+    prior[0, 15] = 0.5  # wall
+
+    # Independent outer product: ped mass leaks equally into far cell 1
+    out_ind = pv4.lift_layered_k4(pts, hits, bev, 1, 2, prior, pix).view(4, 39, 1, 2)
+    ped_at_far_ind = float(out_ind[:, 5 + 7, 0, 1].sum().item())
+    wall_at_near_ind = float(out_ind[:, 5 + 15, 0, 0].sum().item())
+
+    # Coupled rank/tilt: ped prefers near (tilt=-0.9), wall prefers far (tilt=+0.9)
+    rank = torch.tensor([-1.0, 1.0])
+    tilt = torch.zeros(1, 17)
+    tilt[0, 7] = -0.9
+    tilt[0, 15] = 0.9
+    out_jnt = pv4.lift_layered_k4(
+        pts, hits, bev, 1, 2, prior, pix, rank_live=rank, tilt_flat=tilt
+    ).view(4, 39, 1, 2)
+    ped_at_far_jnt = float(out_jnt[:, 5 + 7, 0, 1].sum().item())
+    wall_at_near_jnt = float(out_jnt[:, 5 + 15, 0, 0].sum().item())
+
+    assert ped_at_far_jnt < ped_at_far_ind * 0.25
+    assert wall_at_near_jnt < wall_at_near_ind * 0.25
+    assert float(out_jnt[:, 5 + 7, 0, 0].sum().item()) > float(out_ind[:, 5 + 7, 0, 0].sum().item())

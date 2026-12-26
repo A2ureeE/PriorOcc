@@ -428,10 +428,13 @@ def pool_footprint(points, depth, features, assignment, grid, passage, policy, p
             live_d_ord = live_d_site[order]
             view_ord = view[order]
             pts_live = points.float().reshape(-1, 3).index_select(0, live_d_ord)
+            rank_live = assignment.rank.reshape(-1).index_select(0, live_d_ord)
+            tilt_flat = assignment.tilt.reshape(b, n, 17, h, w).permute(0, 1, 3, 4, 2).reshape(-1, 17)
             layered = compute_layered_k4_batch(
                 pts_live, hits, bev.long(), ny, nx,
                 prior.reshape(-1, 17), pixel.long(), view_ord, b, n,
-                z_range=z_range, side_pack=side_pack, k_layers=4)
+                z_range=z_range, side_pack=side_pack, k_layers=4,
+                rank_live=rank_live, tilt_flat=tilt_flat)
             return out, layered
         if return_vertical:
             live_d_ord = live_d_site[order]

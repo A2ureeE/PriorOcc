@@ -744,14 +744,6 @@ class DepthNet(nn.Module):
         context = self.context_se(x, context_se)    # (B*N_views, C_mid, fH, fW)
         context = self.context_conv(context)        # (B*N_views, C_context, fH, fW)
 
-        q_cond = c_cond = None
-        if self.use_sem_depth_cond and sem_logits is not None:
-            sem_c_in = sem_logits
-            if sem_c_in.shape[-2:] != x.shape[-2:]:
-                sem_c_in = F.interpolate(
-                    sem_c_in, size=x.shape[-2:], mode='bilinear', align_corners=True)
-            x, q_cond, c_cond = self.sem_depth_cond.gate_features(x, sem_c_in)
-
         # (B*N_views, 27) --> (B*N_views, C_mid) --> (B*N_views, C_mid, 1, 1)
         depth_se = self.depth_mlp(mlp_input)[..., None, None]
         depth = self.depth_se(x, depth_se)      # (B*N_views, C_mid, fH, fW)

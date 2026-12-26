@@ -1,7 +1,7 @@
-# PriorOcc-v4: Unified 3-Question GeoSem-MoE Architecture
-# Q2a: SemanticDepthConditioner (confidence-gated spatial FiLM + ray-elevation basis + PriorDrop)
+# PriorOcc-v4 (v3.3 Unified Architecture): Section 7.1 Single Unified Network & Single Decoder
+# Q2a: SemanticDepthConditioner (single-pass confidence-gated FiLM + ray-elevation basis + PriorDrop)
 # Q2b: DualLift nucleus + K=4 semantic-adaptive continuous-moment lifting (156 ch)
-# Q3:  PriorOccV4GeoSemMoE (100% semantic-free GeoExpert + 4-group PhysSemGate + SemExpert KL barycenter)
+# Q3:  PriorOccUniNet (DualBN2dFast + 1/2x GeoProbe + SceneGate + O(K) Taylor single primary decoder)
 # 4D:  KinematicTransport with residual-driven maneuver damping (gamma=1.2, deadzone=0.15)
 # Default base (priorocc-4d-next.py) and unified (priorocc-4d-next-unified.py) remain 100% untouched.
 _base_ = ['./priorocc-4d-next-footprint-bregman.py']
@@ -13,7 +13,10 @@ model = dict(
         depthnet_cfg=dict(use_sem_depth_cond=True, sem_depth_prior_drop=0.15),
     ),
     priorocc_v4=True,
-    ground_res_head=True,
+    v4_warm_start=False,
+    v4_gate_warmup_steps=500,
+    ground_res_head=False,
+    use_height_contrast=False,
     kinematic_transport=True,
     full_res_advect=True,
     maneuver_gamma=1.2,
