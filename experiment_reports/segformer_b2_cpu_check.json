@@ -1,0 +1,134 @@
+{
+  "model": "nvidia/segformer-b2-finetuned-cityscapes-1024-1024",
+  "parameters": 27361235,
+  "weights_sha256": "9da37afadcec53d31c5f5c5c8a4eedd6b9d04f89bd1a31c7794c56599a97a550",
+  "processor_size": {
+    "height": 512,
+    "width": 512
+  },
+  "torch": "2.7.0+cu128",
+  "torchvision": "0.22.0+cu128",
+  "transformers": "4.57.3",
+  "device": "cpu",
+  "gpu": null,
+  "frames": 1,
+  "fold": 5,
+  "split": "train",
+  "seed": 301,
+  "warmup": 0,
+  "repeats": 1,
+  "threads": 2,
+  "requested_views_per_call": 1,
+  "timing": "Per six-view frame. Forward excludes preprocessing, transfers and argmax. RGB to labels includes OpenCV decode, processor, transfers, argmax, nearest resize and lookup. No PNG I/O, overlap with next frame or occupancy network.",
+  "png": "Checked once per unique frame after timing. Agreement with pseudo-labels, not GT accuracy.",
+  "results": [
+    {
+      "oom_view_batches": [],
+      "input_size": "native",
+      "input_shape": [
+        6,
+        3,
+        512,
+        512
+      ],
+      "precision": "fp32",
+      "views_per_call": 1,
+      "calls_per_frame": 6,
+      "measured_frames": 1,
+      "forward": {
+        "median_ms": 6246.902380999927,
+        "p90_ms": 6246.902380999927,
+        "mean_ms": 6246.902380999927
+      },
+      "rgb_to_labels": {
+        "median_ms": 6380.542405000142,
+        "p90_ms": 6380.542405000142,
+        "mean_ms": 6380.542405000142
+      },
+      "peak_allocated_mib": null,
+      "peak_reserved_mib": null,
+      "agreement": {
+        "pixels": 8640000,
+        "valid_png_pixels": 8124681,
+        "png_cone_pixels": 51114,
+        "png_trailer_pixels": 0,
+        "old_equal_pixels": 8639832,
+        "current_equal_pixels": 8588718,
+        "old_agreement_pct": 99.99805555555555,
+        "current_agreement_pct": 99.40645833333333,
+        "old_valid_agreement_pct": 99.99793222650834,
+        "current_valid_agreement_pct": 99.36881214167055
+      },
+      "frame_agreement": [
+        {
+          "index": 35,
+          "scene": "scene-0061",
+          "pixels": 8640000,
+          "valid_png_pixels": 8124681,
+          "png_cone_pixels": 51114,
+          "png_trailer_pixels": 0,
+          "old_equal_pixels": 8639832,
+          "current_equal_pixels": 8588718,
+          "old_agreement_pct": 99.99805555555555,
+          "current_agreement_pct": 99.40645833333333,
+          "old_valid_agreement_pct": 99.99793222650834,
+          "current_valid_agreement_pct": 99.36881214167055
+        }
+      ]
+    },
+    {
+      "oom_view_batches": [],
+      "input_size": "1024",
+      "input_shape": [
+        6,
+        3,
+        1024,
+        1024
+      ],
+      "precision": "fp32",
+      "views_per_call": 1,
+      "calls_per_frame": 6,
+      "measured_frames": 1,
+      "forward": {
+        "median_ms": 33384.29799100004,
+        "p90_ms": 33384.29799100004,
+        "mean_ms": 33384.29799100004
+      },
+      "rgb_to_labels": {
+        "median_ms": 33572.6743260002,
+        "p90_ms": 33572.6743260002,
+        "mean_ms": 33572.6743260002
+      },
+      "peak_allocated_mib": null,
+      "peak_reserved_mib": null,
+      "agreement": {
+        "pixels": 8640000,
+        "valid_png_pixels": 8124681,
+        "png_cone_pixels": 51114,
+        "png_trailer_pixels": 0,
+        "old_equal_pixels": 7697787,
+        "current_equal_pixels": 7679654,
+        "old_agreement_pct": 89.09475694444444,
+        "current_agreement_pct": 88.88488425925927,
+        "old_valid_agreement_pct": 88.6324521541215,
+        "current_valid_agreement_pct": 88.40926800695314
+      },
+      "frame_agreement": [
+        {
+          "index": 35,
+          "scene": "scene-0061",
+          "pixels": 8640000,
+          "valid_png_pixels": 8124681,
+          "png_cone_pixels": 51114,
+          "png_trailer_pixels": 0,
+          "old_equal_pixels": 7697787,
+          "current_equal_pixels": 7679654,
+          "old_agreement_pct": 89.09475694444444,
+          "current_agreement_pct": 88.88488425925927,
+          "old_valid_agreement_pct": 88.6324521541215,
+          "current_valid_agreement_pct": 88.40926800695314
+        }
+      ]
+    }
+  ]
+}

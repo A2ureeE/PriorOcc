@@ -232,7 +232,12 @@ def observations(model,pack,ids,ego='inertia',need_visibility=False):
             start = j
         feat = pack['feats'][i].cuda()
         pts = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
-        prior = None if model.student else pack['segs'][i].float().cuda()
+        prior = None
+        if model.requires_prior:
+            prior = pack['segs'][i].float().cuda()
+            if model.student:
+                prior = tr.bench.pv7.mapped_cityscapes(prior)
+                prior = tr.bench._corrupt_val_seg(prior, getattr(model, 'prior_probe', 'clean'))
         delta = pack['prev2cur'][i] if j > start else None
         pose = delta if state is not None else None
         y, dp, _, state = model.forward_frame(feat,prior,pts,state,pose)

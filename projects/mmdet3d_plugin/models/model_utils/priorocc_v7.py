@@ -167,6 +167,33 @@ def height_moments(low, high, denominator, independent):
     return low, high
 
 
+def mapped_cityscapes(q):
+    """Remove only legacy Cityscapes light/sign -> cone and train -> trailer mappings."""
+    if q.ndim != 4 or q.size(1) != 17:
+        raise ValueError('Expected [views,17,H,W] pseudo-label histograms')
+    out = q.float().clamp_min(0.)
+    out[:, 8:10] = 0.
+    return out / out.sum(1, keepdim=True).clamp_min(1.e-8)
+
+
+def prior_anchor(logits, external):
+    """Blend a segmentation histogram before the depth-dependent class update.
+
+    The Bhattacharyya coefficient is at most one. Even a full-confidence
+    external label cannot discard the visual distribution. Zero mass is an
+    exact no-op. Legacy ID filtering is a property of the input source only.
+    """
+    if logits.shape != external.shape:
+        raise ValueError('Prior and classifier logits must share camera order and resolution')
+    q = external.detach().float().clamp_min(0.)
+    q = q / q.sum(1, keepdim=True).clamp_min(1.e-8)
+    p = logits.float().softmax(1)
+    agreement = (q.sqrt() * p.clamp_min(1.e-12).sqrt()).sum(1, keepdim=True).clamp_max(1.)
+    # softmax(logits + shift) = (p + agreement*q) / (1 + agreement)
+    shift = torch.log1p(agreement * q / p.clamp_min(1.e-12))
+    return logits.float() + shift
+
+
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
                     lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1,
                     height_mode='layers', live_transform=None):

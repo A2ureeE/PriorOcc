@@ -56,8 +56,11 @@ GEOMETRY_STUDENTS = ('Real_v95_binary','Real_v95_credit')
 EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach') + GEOMETRY_STUDENTS
 SPLIT_STUDENTS = ('Real_v96_rows', 'Real_v96_peak', 'Real_v96_both')
 SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
-STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS
-PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS
+PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both')
+PRIOR_INPUTS = ('Real_v97_prior', 'Real_v97_both')
+PNG_TARGETS = ('Real_v97_supervise', 'Real_v97_both')
+STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS + PNG_STUDENTS
+PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS + PNG_STUDENTS
 CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
 QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent', 'Real_v82_order')
 JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS + STUDENT_VARIANTS
@@ -124,6 +127,7 @@ class RealV7BenchModel(nn.Module):
         super().__init__()
         self.variant = variant
         self.student = variant in STUDENT_VARIANTS
+        self.requires_prior = not self.student or variant in PRIOR_INPUTS
         self.depth_conv = nn.Conv2d(256, D_BINS + 64, 1)
         with torch.no_grad():
             self.depth_conv.weight.copy_(depth_w)
@@ -171,7 +175,7 @@ class RealV7BenchModel(nn.Module):
             )
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
-            self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS
+            self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
             self.net.detach_early_input = variant=='Real_v93_detach'
@@ -179,16 +183,21 @@ class RealV7BenchModel(nn.Module):
         else:
             raise ValueError(variant)
 
-    def forward(self, feat, pts_ego):
-        """Student inference from the shared encoder features and calibration alone."""
+    def forward(self, feat, pts_ego, *, external=None):
+        """The direct v9.7 branches additionally require a mapped external prior."""
         if not self.student:
             raise ValueError('Use forward_frame for variants with external inputs')
-        return self.forward_frame(feat, None, pts_ego)[0]
+        return self.forward_frame(feat, external, pts_ego)[0]
 
     def forward_frame(self, feat, seg_prob, pts_ego, prev_state=None, prev2cur=None,
                       return_aux=False, state_only=False, labels_only=False, batch_size=1):
         if batch_size != 1 and not self.student:
             raise ValueError('Batch support here requires a student with external temporal readout')
+        external = None
+        if self.variant in PRIOR_INPUTS:
+            if seg_prob is None:
+                raise ValueError('Expected external 2D prior. Supply zeros for the missing-prior control')
+            external, seg_prob = seg_prob, None
         if self.student and (seg_prob is not None or prev_state is not None or prev2cur is not None or state_only):
             raise ValueError('Single-frame student accepts features and frustum only')
         if labels_only and (self.training or return_aux or state_only or
@@ -234,10 +243,11 @@ class RealV7BenchModel(nn.Module):
                 return logits, d_prob, aux, state.detach()
             return self.net(bev_vis, state, hist_layered=hist_w, return_aux=False), d_prob, None, state.detach()
 
+        anchor = s_vis_log if external is None else pv7.prior_anchor(s_vis_log, external)
         # Real_PriorOcc_v7_Unified (fused 2-op 71-ch lift + decoupled geo/sem single-pass!)
         bev_vis, state = pv7.lift_compact_v7(
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
-            lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
+            lifter_pack=(anchor, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
             height_mode=self.height_mode, live_transform=getattr(self,'live_transform',None),
         )
         if state_only:
@@ -249,7 +259,7 @@ class RealV7BenchModel(nn.Module):
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log
             if self.variant in JOINT_VARIANTS:
-                aux['joint'] = (s_vis_log, alpha, u_flat, v_flat, self.lifter)
+                aux['joint'] = (anchor, alpha, u_flat, v_flat, self.lifter)
             return logits, d_prob, aux, history
         return self.net(bev_vis, state, hist_compact=hist_w, return_aux=False), d_prob, None, history
 
@@ -398,7 +408,12 @@ def evaluate_real(model, pack, val_ids, gts_sem, gts_msk, q_mode, device, measur
     for idx in val_ids:
         sc = pack['scenes'][idx]
         feat = pack['feats'][idx].to(device)
-        seg = None if model.student else _corrupt_val_seg(pack['segs'][idx].float(), q_mode).to(device)
+        seg = None
+        if model.requires_prior:
+            q = pack['segs'][idx].float()
+            if model.student:
+                q = pv7.mapped_cityscapes(q)
+            seg = _corrupt_val_seg(q, q_mode).to(device)
         pts = make_frustum_ego(pack['s2e'][idx], pack['K'][idx], device)
         use_prev = (prev_st is not None) and (prev_sc == sc) and bool(pack['has_prev'][idx])
         p2c = pack['prev2cur'][idx] if use_prev else None
@@ -536,7 +551,7 @@ def run(args):
     if any(v in PAIR_VARIANTS for v in variants):
         for i in tr_ids:
             pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
-            if any(v in SURFACE_STUDENTS for v in variants):
+            if any(v in SURFACE_STUDENTS + PNG_STUDENTS for v in variants):
                 target, train_pairs[i] = surface.surface_targets(
                     pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
                 surface_labels[i] = target.cpu()
@@ -548,7 +563,7 @@ def run(args):
     agg = {}
     seeds = tuple(range(args.first_seed, args.first_seed + args.n_seeds))
     for var in variants:
-        modes = ('clean',) if var in STUDENT_VARIANTS else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
+        modes = ('clean',) if var in STUDENT_VARIANTS and var not in PRIOR_INPUTS else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
         agg[var] = {qm: [] for qm in modes}
         ce_weights = weights if var in WEIGHTED_VARIANTS else None
         for sd in seeds:
@@ -566,13 +581,14 @@ def run(args):
             for ep in range(args.epochs):
                 for idx in rng.permutation(tr_ids):
                     feat = pack['feats'][idx].to(device)
-                    seg_raw = surface_labels[idx] if var in SURFACE_STUDENTS else pack['segs'][idx].float()
+                    seg_raw = surface_labels[idx] if var in SURFACE_STUDENTS + PNG_STUDENTS else pack['segs'][idx].float()
+                    png = pv7.mapped_cityscapes(pack['segs'][idx]) if var in PNG_STUDENTS else None
                     aug_kind = 'clean'
                     # Consume the same RNG sequence even for non-augmented controls.
-                    seg_in, aug_kind = _augment_prior_train(seg_raw, rng)
+                    seg_in, aug_kind = _augment_prior_train(png if var in PRIOR_INPUTS else seg_raw, rng)
                     if not hasattr(model, 'lifter'):
                         seg_in, aug_kind = seg_raw, 'clean'
-                    seg = None if model.student else seg_in.to(device)
+                    seg = seg_in.to(device) if model.requires_prior else None
                     lid_d = pack['lidar_d'][idx].to(device)
                     pts = make_frustum_ego(pack['s2e'][idx], pack['K'][idx], device)
                     gt_s = gts_sem[idx].to(device).unsqueeze(0)
@@ -601,14 +617,16 @@ def run(args):
                         loss = loss + .2 * surface.pair_loss(aux['joint'], train_pairs[idx], D_BINS, FH * FW)
                     if var in JOINT_VARIANTS:
                         loss = loss + 0.2 * joint_support_loss(
-                            d_prob, pts, aux.pop('joint'), seg, seg_raw.to(device), gt_s, gt_m, ce_weights)
+                            d_prob, pts, aux.pop('joint'), None if model.student else seg,
+                            seg_raw.to(device), gt_s, gt_m, ce_weights)
 
                     if var == 'Real_PriorOcc_v33' and aux is not None:
                         loss = loss + sum(model.uninet.compute_aux_losses(aux, gt_s, gt_m).values())
                     elif model.student:
                         sv = aux['s_vis_log']
                         loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=.25)
-                        loss = loss + model.lifter.vis_2d_ce_loss(sv, seg_raw.to(device), weight=.25)
+                        classification = png if var in PNG_TARGETS else seg_raw
+                        loss = loss + model.lifter.vis_2d_ce_loss(sv, classification.to(device), weight=.25)
                         loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=.15)
                     elif hasattr(model, 'lifter') and aux is not None:
                         sv = aux.pop('s_vis_log', None)

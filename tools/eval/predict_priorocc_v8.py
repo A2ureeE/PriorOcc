@@ -5,7 +5,8 @@ raw-image intrinsics) and s2e (4x4 camera-to-reference transform, metres).
 For time-aligned runs each s2e must already refer to the shared reference
 timestamp. Pixel-center correction only adjusts the resized intrinsics.
 Image paths are relative to the manifest unless absolute. This entry point
-never loads an evaluation cache, external segmentation, GT or sample index.
+never loads an evaluation cache, GT or sample index. Only v9.7 direct-prior
+variants require one seg_path per camera, pointing to the corresponding PNG.
 """
 import argparse
 import json
@@ -85,10 +86,26 @@ def predict(manifest, backbone, checkpoint, device, *, pixel_center=None):
     pts = bench.make_frustum_ego(poses, intrinsics, device)
     with torch.autocast('cuda', dtype=torch.bfloat16, enabled=device.type == 'cuda' and torch.cuda.is_bf16_supported()):
         feat = encoder(images)
-    logits = model(feat, pts)
+    if variant in bench.PRIOR_INPUTS:
+        prior = manifest_prior(manifest).to(device)
+        logits = model(feat, pts, external=prior)
+    else:
+        logits = model(feat, pts)
     if logits.shape != (1, 200, 200, 16, 18) or not torch.isfinite(logits).all():
         raise ValueError('Invalid occupancy output')
     return logits[0].argmax(-1).byte().cpu().numpy()
+
+
+def manifest_prior(path):
+    cams = json.loads(path.read_text(encoding='utf-8'))['cams']
+    if len(cams) != 6 or any(not c.get('seg_path') for c in cams):
+        raise ValueError('Expected one seg_path per camera')
+    names = [path.parent / c['seg_path'] for c in cams]
+    for name in names:
+        if not name.is_file():
+            raise FileNotFoundError(name)
+    q = torch.from_numpy(np.stack([source._load_seg_prob(name) for name in names]))
+    return bench.pv7.mapped_cityscapes(q.half())
 
 
 if __name__ == '__main__':

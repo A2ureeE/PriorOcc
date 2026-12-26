@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PriorOcc 的二维先验、空间分配与历史融合</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f8;color:#132d38;font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}main{max-width:1080px;margin:auto;padding:30px 24px 50px}
+h1{font-size:clamp(24px,4vw,36px);line-height:1.25;margin:.25em 0}p{margin:.4em 0}
+h2{font-size:20px;margin:0 0 6px}small,footer{color:#49636f;font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 8px}
+button{border:1px solid #b4c7d0;background:white;color:inherit;font:inherit;padding:8px 14px;border-radius:6px;cursor:pointer}
+button[aria-pressed=true]{background:#11485d;color:#fff;border-color:#11485d}
+#description{min-height:54px;color:#234b61}
+article{background:white;padding:22px;border:1px solid #d8e1e7;border-radius:12px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px}
+section{position:relative;padding:14px 16px;border-radius:8px;background:#eef3f6;text-align:center;display:flex;flex-direction:column;justify-content:center}
+section small{display:block}.prior{background:#ffedca;color:#694417}.shared{background:#d9efe6;color:#0e513e}
+.ext{background:#ede5fd;color:#503581;border:1px solid #aa91df}.off{background:white;color:#697985;border:1px dashed #b6c4cb}
+.route{text-align:center;padding:6px 0;color:#486677;font-size:14px}.route b{color:#3b6e7e}
+.label{margin:12px 0 6px;display:flex;gap:8px;align-items:center;font-size:14px;font-weight:bold}.label:first-child{margin-top:0}
+.label span{background:#153f52;color:white;border-radius:4px;padding:1px 7px}
+.strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.strip div{flex:1;min-width:83px;text-align:center;background:#e5f0f7;padding:10px 2px;border-radius:6px}
+.strip strong{display:block;font-size:22px}.strip div:first-child{background:#124b60;color:white}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:#176378}
+@media(max-width:720px){main{padding:20px 12px}article{padding:12px}.grid,aside{grid-template-columns:1fr;gap:7px}.strip strong{font-size:18px}section{padding:10px}#description{min-height:0}}
+</style>
+<main>
+<small>PRIOROCC　/　结构与对照　/　2026-12-26</small>
+<h1>二维语义如何走到未来两秒</h1>
+<p>四个版本共享图像编码器、语义与深度联合分配、空间网络及时序读出。切换按钮查看外部先验在哪一步起作用。</p>
+<nav aria-label="选择对照">
+<button aria-pressed="true">v9.0　内部先验</button>
+<button aria-pressed="false">v9.7　仅训练监督</button>
+<button aria-pressed="false">v9.7　仅前向融合</button>
+<button aria-pressed="false">v9.7　监督与融合</button>
+</nav>
+<p id="description" aria-live="polite"></p>
+<article>
+<div class="label"><span>01</span> 图像里的物体是什么？</div>
+<div class="grid">
+<section><b>六路 RGB → R50 + FPN</b><small>每路 256 × 704，共享编码器</small></section>
+<section class="prior"><b>前置二维语义分类头</b><small>每路 16 × 44 个位置，各分 17 类</small></section>
+<section id="png" class="off"><b>外部 SegFormer 分割图</b><small id="mode"></small></section>
+</div>
+<div class="route" id="teach"></div>
+<div class="label"><span>02</span> 物体在射线的什么位置？</div>
+<div class="grid">
+<section><b>视觉上下文与深度</b><small>64 通道特征与 88 个深度档</small></section>
+<section class="prior"><b id="anchor"></b><small id="adapt"></small></section>
+<section class="shared"><b>联合分配 P(d) × P(c | d)</b><small>同一图像格在不同距离可支持不同类别</small></section>
+</div>
+<div class="route">↓　根据相机标定投进三维空间，压缩到鸟瞰图</div>
+<section class="shared"><b>四层高度信息、视觉特征、低处与高处类别均值、高处类别峰值</b><small>51 通道类别证据从共享空间网络入口参与计算，同时影响空占和分类</small></section>
+<div class="route">↓　共享空间网络输出当前帧 200 × 200 × 16 个体素的 18 类概率，含空类</div>
+<div class="label"><span>03</span> 空间如何组织和变化？</div>
+<div class="grid">
+<section><b>上一帧的三维概率</b><small>流式复用上一次结果，只缓存一帧</small></section>
+<section class="shared"><b>当前帧的三维概率</b><small>每次只编码新来的六幅图像</small></section>
+<section><b>过去两段自车位姿</b><small>估计自车运动，不读未来位姿</small></section>
+</div>
+<div class="route">↓　分别沿世界坐标和自车坐标取当前与历史证据</div>
+<section class="shared"><b>fixed_flux 时序读出</b><small>dual 决定有没有物体，flux 用前后帧类别概率的变化判断是什么。当前和未来共用两帧证据。</small></section>
+<div class="strip" id="results"></div>
+<p><small id="legend"></small></p>
+</article>
+<aside>
+<div><h2>如何读这张图</h2><p>橙色是各版本都保留的前置语义。紫色表示接入外部分割。灰色虚线表示此版本不使用外部标签。绿色表示共享的三维处理与时序读出。</p>
+<p>训练时，三维可见表面还提供类别与距离的配对监督。外部 PNG 只存离散标签，聚合后是各类别占图像格的比例，不能还原分割网络原始置信度。</p></div>
+<div><h2>现在能确定什么</h2><p>v9.0 把语义提前送进共享空间网络，两项 mIoU 均提高，几何 IoU 有损失。历史有助于未来预测，仍容易在运动物体原先的位置留下残影。自车运动外推不能替代物体轨迹预测。</p>
+<p>已测精度来自冻结图像特征后分阶段训练。单优化器联合训练已做资源短测，尚未得到同协议的正式训练精度。</p></div>
+</aside>
+<footer>来源　<a href="../experiment_reports/v93_four/paired.csv">四种子结果</a>　<a href="priorocc_v93_handoff.md">历史与几何</a>　<a href="../tools/eval/eval_real_nuscenes_v7.py">空间模型</a>　<a href="../tools/eval/forecast_paths.py">时序读出</a></footer>
+</main>
+<script>
+const buttons=[...document.querySelectorAll('button')],get=id=>document.getElementById(id);
+const descriptions=[
+'已复验的主对照。训练时用相机射线看到的三维首表面教分类头，推理只需 RGB、标定和历史自车运动。',
+'只替换二维分类头的训练标签。推理保留内部分类头，不需要读取分割图，也不增加分割网络的计算。',
+'外部类别分布参与训练和推理时的射线分配。分类头仍由三维可见表面监督，外部分割不直接修改深度边缘分布。',
+'同时用外部图监督分类头、修正射线类别分布。推理需要同步分割结果，计时须考虑从图像生成分割图的成本。'];
+function draw(i){
+ const train=i===1||i===3, live=i>=2;
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+ get('description').textContent=descriptions[i];
+ get('png').className=i?'ext':'off';
+ get('mode').textContent=['此版本未接入','只作为训练标签','训练和推理时参与前向','同时提供训练标签和前向输入'][i];
+ get('teach').textContent='训练时监督二维分类头　←　'+(train?'外部分割图汇总的类别比例':'可见的首个三维表面标签');
+ get('anchor').textContent=live?'内部分类 + 外部分割':'内部分类结果';
+ get('adapt').textContent=live?'二者越一致，外部信息权重越大。缺失时回退到内部预测。':'由当前图像预测，保留多类别信息';
+ get('results').innerHTML=['当前 3D','+0.5 秒','+1 秒','+1.5 秒','+2 秒','未来均值'].map((t,j)=>'<div>'+t+'<strong>'+(i?'—':['14.167','13.133','12.308','11.630','11.190','12.065'][j])+'</strong></div>').join('');
+ get('legend').textContent=i?'本图展示实验设计，未在此填入其他版本的分数。v9.7 对照使用相同的空间参数量。':'nuScenes mini 开发集，四种子均值，固定 17 类 mIoU（%）。当前 162 帧，未来每步 138 个锚点。不能据此估计完整数据集成绩。';
+}
+buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(0);
+</script>
+</html>

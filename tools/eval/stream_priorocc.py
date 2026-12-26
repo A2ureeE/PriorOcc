@@ -2,7 +2,8 @@
 
 Call push with six normalized RGBs, calibrated frustum and prev-to-current
 delta (None at a scene boundary). A teacher additionally needs an offline
-17-channel segmentation. The student has no external semantic input.
+17-channel segmentation. v9.7 direct-prior variants also require a mapped
+17-channel histogram. The other students, including v9.7 supervise, use RGB alone.
 The CLI compares the real RGB path with the archived feature-cache scores.
 """
 import argparse
@@ -70,7 +71,7 @@ class Stream:
     @torch.inference_mode()
     def push(self, images, frustum, delta, prior=None, *, elapsed=None, calibration=None):
         """elapsed is the measured duration in seconds of the *past* increment."""
-        if self.model.student != (prior is None):
+        if self.model.requires_prior != (prior is not None):
             raise ValueError('Prior input does not match checkpoint')
         if delta is None:
             self.reset()
@@ -153,7 +154,9 @@ def _measure(args,meta,pack,ids,labels,masks,scenes,anchors,records,times,frames
     counts = {}
     for j,i in enumerate(ids):
         delta = pack['prev2cur'][i].numpy() if j and scenes[j]==scenes[j-1] else None
-        q = None if model.model.student else pack['segs'][i].float().cuda()
+        q = pack['segs'][i].float().cuda() if model.model.requires_prior else None
+        if q is not None and model.model.student:
+            q = tr.bench.pv7.mapped_cityscapes(q)
         images = rgb(records[i],'cuda') if frames is None else normalized(frames[i],'cuda')
         points = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
         torch.cuda.synchronize()

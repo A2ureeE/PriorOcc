@@ -1,4 +1,4 @@
-"""Sequential mini comparison for supervision of the winner versus free margin.
+"""Sequential mini comparisons for geometry, semantic routing or external priors.
 
 Launch from the repository root in the existing avnl environment. Stages use
 fresh paths. Resume only at a stage whose output has not yet been created.
@@ -12,12 +12,13 @@ import time
 
 
 GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
-          'v96': ['Real_v96_rows', 'Real_v96_peak', 'Real_v96_both']}
+          'v96': ['Real_v96_rows', 'Real_v96_peak', 'Real_v96_both'],
+          'v97': ['Real_v97_prior', 'Real_v97_supervise', 'Real_v97_both']}
 
 
 def stages(experiment='v95'):
     root = Path('experiment_reports')
-    cache = Path('work_dirs/v86_rgb.pt')
+    cache = Path('work_dirs/mini_aligned.pt' if experiment == 'v97' else 'work_dirs/v86_rgb.pt')
     weights = Path('work_dirs') / (experiment + '_geometry')
     variants = GROUPS[experiment]
     yield 'train', ['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',0,'--n-seeds',2,
@@ -42,6 +43,16 @@ def stages(experiment='v95'):
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',cache,'--out',root/(experiment + '_manifest.json')]
+    if experiment == 'v97':
+        for v in ['Real_v90_early', *variants]:
+            ref = v == 'Real_v90_early'
+            directory = Path('work_dirs/v90_spatial') if ref else weights
+            source = Path('work_dirs/v86_rgb.pt') if ref else cache
+            tag = 'v97_baseline' if ref else v[5:]
+            yield tag + '_ranges', ['audit_prior_ranges.py',
+                                    *(directory/f'{v}_{s}.pth' for s in (0, 1)),
+                                    '--cache',source,'--paths',root/v[5:],
+                                    '--out',root/(tag + '_ranges.csv')]
 
 
 def run(args):

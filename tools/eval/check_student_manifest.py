@@ -1,7 +1,8 @@
 """Compare six-view deployment with cached RGB inference on one common train frame.
 
-The temporary manifest is rebuilt from nuScenes sensor metadata. No occupancy,
-segmentation or LiDAR observations are opened. Agreement is not accuracy.
+The temporary manifest is rebuilt from nuScenes sensor metadata. No occupancy
+or LiDAR observations are opened. Direct v9.7 variants also read six external
+PNGs. Agreement is not accuracy.
 """
 import argparse
 import hashlib
@@ -98,7 +99,10 @@ def cached_prediction(pack, index, variant, ckpt, device):
     model.load_state_dict(torch.load(ckpt, map_location='cpu', weights_only=True), strict=True)
     model.to(device).eval()
     pts = bench.make_frustum_ego(pack['s2e'][index], pack['K'][index], device)
-    logits = model(pack['feats'][index].to(device), pts)
+    external = None
+    if variant in bench.PRIOR_INPUTS:
+        external = bench.pv7.mapped_cityscapes(pack['segs'][index]).to(device)
+    logits = model(pack['feats'][index].to(device), pts, external=external)
     if logits.shape != (1, 200, 200, 16, 18) or not torch.isfinite(logits).all():
         raise ValueError('Invalid cached prediction')
     return logits[0].argmax(-1).byte().cpu().numpy()
@@ -122,12 +126,26 @@ def run(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     pack = torch.load(args.cache, map_location='cpu', weights_only=True, mmap=True)
-    index, results = train_frame(pack, args.checkpoints)
+    rgb_pack = {k:v for k,v in pack.items() if k!='segs'}
+    index, results = train_frame(rgb_pack, args.checkpoints)
+    direct = any(r['variant'] in bench.PRIOR_INPUTS for r in results)
+    if direct != ('segs' in pack):
+        raise ValueError('Use the aligned segmentation cache only for a direct-prior comparison')
     with TemporaryDirectory() as tmp:
         path = Path(tmp) / 'views.json'
-        path.write_text(json.dumps(dict(cams=manifest_cameras(source.DATA_ROOT, pack, index))))
+        cameras = manifest_cameras(source.DATA_ROOT, pack, index)
+        if direct:
+            for c in cameras:
+                rel = Path(c['img_path']).relative_to(source.DATA_ROOT)
+                c['seg_path'] = str(source.DATA_ROOT / 'seg_2d_labels' / rel.with_suffix('.png'))
+        path.write_text(json.dumps(dict(cams=cameras)))
+        if direct:
+            torch.testing.assert_close(deploy.manifest_prior(path),
+                                       bench.pv7.mapped_cityscapes(pack['segs'][index]), rtol=0, atol=0)
         check_calibration(path, pack, index)
         for ckpt, row in zip(args.checkpoints, results):
+            if direct:
+                row['external_at_inference'] = row['variant'] in bench.PRIOR_INPUTS
             row['sha256'] = hashlib.sha256(ckpt.read_bytes()).hexdigest()
             cached = cached_prediction(pack, index, row['variant'], ckpt, args.device)
             rgb = deploy.predict(path, args.backbone, ckpt, args.device)
