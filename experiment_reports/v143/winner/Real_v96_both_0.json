@@ -1,0 +1,121 @@
+{
+  "model": "Real_v96_both",
+  "seed": 0,
+  "fold": 5,
+  "train_scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "train_anchors": 206,
+  "ego": "acceleration",
+  "mode": "winner",
+  "epochs": 3,
+  "batch": 4,
+  "samples": 4096,
+  "backbone_origin": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "spatial_origin": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d",
+  "route_origin": "3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9",
+  "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "teacher": null,
+  "use_history": true,
+  "temporal_objective": "winner",
+  "details": {
+    "experiment": "v143",
+    "trial": "51ee1a8f7136accb59e6b28945ecfdccfda1a05576cfd19dfb686c803526b267",
+    "shared": "d02fcec84eb1554b0fa9fc4403c42717cb1ae99bc1631d85f654b07e5a86c3c2",
+    "core": "cdc1d3a323b8d9f1bff75c069b38fc474eff564a02fd27db8dfc028df2fb60a5",
+    "eligible": "345a8c03cd4da1ee8b6edf648d2d2b254cd329f93df97ae677babdd6d5867999",
+    "routed": "2bdda7492db87c121d052dbe634440ed2b13baea6b4ef059630167a14d21aeca"
+  },
+  "torch": "2.7.0+cu128",
+  "device": "NVIDIA GeForce RTX 5060",
+  "training": [
+    {
+      "epoch": 1,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 27.63874016799855,
+      "peak_mib": 4113.20751953125,
+      "reserved_mib": 4614.0,
+      "first_norms": [
+        10.672677024645761,
+        1.3270167049603263,
+        0.48066228340583855,
+        0.9247570891653869,
+        0.04990340237587557,
+        0.004089232999831438
+      ],
+      "loss_occ": 1.9829963318352561,
+      "loss_depth": 2.371199959690131,
+      "loss_pair": 0.10586738767265116,
+      "loss_pvg": 0.23779191843514302,
+      "loss_visible": 0.29307742778537343,
+      "loss_ray": 0.11222456200319586,
+      "loss_temporal": 3.2462645618660937,
+      "loss": 8.349422195582713,
+      "norm": 18.186021767773674
+    },
+    {
+      "epoch": 2,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 27.7544036470008,
+      "peak_mib": 4113.20751953125,
+      "reserved_mib": 4614.0,
+      "first_norms": [
+        9.161676263672318,
+        1.637226480060743,
+        0.49359712931008887,
+        1.0441442537369556,
+        0.0276145475940241,
+        0.006932087708264589
+      ],
+      "loss_occ": 1.8644927311869501,
+      "loss_depth": 2.311581963474311,
+      "loss_pair": 0.10422426389837727,
+      "loss_pvg": 0.2290083971417066,
+      "loss_visible": 0.2760388394003933,
+      "loss_ray": 0.105403012804036,
+      "loss_temporal": 3.027808147726707,
+      "loss": 7.918557268901936,
+      "norm": 14.764725990665768
+    },
+    {
+      "epoch": 3,
+      "actual_samples": 206,
+      "batches": 52,
+      "seconds": 27.637775015000443,
+      "peak_mib": 4113.20751953125,
+      "reserved_mib": 4614.0,
+      "first_norms": [
+        13.225508510404081,
+        1.7162728328967622,
+        0.7244549228241367,
+        1.109514518144802,
+        0.026573994179433364,
+        0.005059925373643637
+      ],
+      "loss_occ": 1.8102864559414318,
+      "loss_depth": 2.293135999475868,
+      "loss_pair": 0.10337522857397505,
+      "loss_pvg": 0.22550928780754792,
+      "loss_visible": 0.27055604683542717,
+      "loss_ray": 0.10405874874406648,
+      "loss_temporal": 2.933616971506656,
+      "loss": 7.740538689696673,
+      "norm": 12.40870945199022
+    }
+  ],
+  "initial_lr": {
+    "encoder": 1e-05,
+    "spatial": 0.0001,
+    "readout": 0.003
+  },
+  "training_code": "d02fcec84eb1554b0fa9fc4403c42717cb1ae99bc1631d85f654b07e5a86c3c2",
+  "core_code": "cdc1d3a323b8d9f1bff75c069b38fc474eff564a02fd27db8dfc028df2fb60a5",
+  "sha256": "539701b387e478375ceb4e7c0b4a6497ebbaaba61f3d8a6ed1f4609cfc022df3"
+}
