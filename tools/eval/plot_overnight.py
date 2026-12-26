@@ -114,6 +114,9 @@ def render(out, font):
     for suffix in ('png', 'svg'):
         p = out/('priorocc_pairs.'+suffix)
         fig.savefig(p, dpi=128, metadata={'Date': None} if suffix == 'svg' else None)
+        if suffix == 'svg':
+            lines = p.read_text(encoding='utf-8').splitlines()
+            p.write_bytes(('\n'.join(line.rstrip() for line in lines)+'\n').encode())
         outputs.append(dict(path=p.name, sha256=digest(p)))
     plt.close(fig)
     source = Path(__file__)
