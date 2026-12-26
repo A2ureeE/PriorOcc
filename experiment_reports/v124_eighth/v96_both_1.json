@@ -1,0 +1,9 @@
+{
+  "run": "v96_both",
+  "seed": 1,
+  "filename": "v96_both_1.npz",
+  "sha256": "8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957",
+  "routes": "abad84c4e8f0bcc82a3a840d52c67f242d27bffb9611c23ab0052505e2595451",
+  "archive": "f04e41bf5c14c11a3eecfb1492bdabe2bb7c902aae79e2234e5aae6373f8eed2",
+  "seconds": 67.31043823100026
+}

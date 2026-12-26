@@ -1,0 +1,93 @@
+{
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "current_frames": 242,
+  "anchors": 206,
+  "every": 1,
+  "seed_base": 124000,
+  "selected_counts": [
+    14576347,
+    12851301,
+    12785996,
+    12693135,
+    12576201
+  ],
+  "grid": [
+    0.25,
+    0.29730177875068026,
+    0.3535533905932738,
+    0.42044820762685725,
+    0.5,
+    0.5946035575013605,
+    0.7071067811865476,
+    0.8408964152537145,
+    1.0,
+    1.189207115002721,
+    1.4142135623730951,
+    1.681792830507429,
+    2.0,
+    2.378414230005442,
+    2.8284271247461903,
+    3.363585661014858,
+    4.0
+  ],
+  "site_digest": "afa252aa27b78a556d35cf9e9ea0905f6e9ba98955b51aa76e78192bf18b2afc",
+  "modes": [
+    "fixed_flux",
+    "mass",
+    "matched",
+    "solo",
+    "guard",
+    "single_best",
+    "cost",
+    "cost_half"
+  ],
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.7.0+cu128",
+  "numpy": "2.0.2",
+  "records": [
+    {
+      "run": "v96_both",
+      "seed": 0,
+      "filename": "v96_both_0.npz",
+      "sha256": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d",
+      "routes": "3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9",
+      "archive": "694ea00d2e88b1f54b83351fc37dee4a9a9929db6ac0e919e8ad1a7241a39e98",
+      "seconds": 115.2879183089999
+    },
+    {
+      "run": "v109_both",
+      "seed": 0,
+      "filename": "v109_both_0.npz",
+      "sha256": "f1ba349bd4d4dae25b097751ff3aab30bb496f0f841fa83c3eb6da93c2aa4d61",
+      "routes": "6f9d5d21f11b579509fdf48e90aa8e3e5128d327fd4454018df2bdcb6160e0a4",
+      "archive": "a027d8f1be197b4a2a6f011542cd9242e810fbdfc1462e77cc7c680a40118ba1",
+      "seconds": 125.83432230400012
+    },
+    {
+      "run": "v96_both",
+      "seed": 1,
+      "filename": "v96_both_1.npz",
+      "sha256": "8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957",
+      "routes": "abad84c4e8f0bcc82a3a840d52c67f242d27bffb9611c23ab0052505e2595451",
+      "archive": "f88ca00d4df0f32817be393080d12969b03e67dc9808d79413ea9c7c76bb27a2",
+      "seconds": 124.25649475099999
+    },
+    {
+      "run": "v109_both",
+      "seed": 1,
+      "filename": "v109_both_1.npz",
+      "sha256": "f92c3877536a8b22aef979186457bc9287c4bc6dbe199c049f90c8a360266909",
+      "routes": "d540eea5770d01939a42f281655001c2d0103edca72515bb1ab3c6648ad2c971",
+      "archive": "50e8150d3637c9af30ece4e00394372d66a72ea7cec1ccce33bc66af392d0ddf",
+      "seconds": 113.09417907499983
+    }
+  ]
+}
