@@ -1,0 +1,86 @@
+{
+  "train_index": 0,
+  "views": 6,
+  "K_exact": true,
+  "s2e_exact": true,
+  "comparisons": [
+    {
+      "variant": "Real_v100_surface",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "125c781de89ed8ef7f810ed509f1b1154ce1f9b03630f8e960371bd0250f06d1",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 349776,
+      "cached_occupied": 349776,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v100_surface",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "0bc17b9278e0f44230b52b4566015a13e70054b130fd64c0bc8c571e7939f802",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 323537,
+      "cached_occupied": 323537,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v100_prior",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "ccbe985a8e4058618b0cacfaf25de2b0a31b95de2092c5df30206e4338c4e2de",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 350654,
+      "cached_occupied": 350654,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v100_prior",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "502ad651e1ff8926d34d1fa54174633dc3997a2fef992f4cea51265d9466fc5b",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 324985,
+      "cached_occupied": 324985,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v100_repair",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "6eb01e28923fee07f0de0566f1427625bbe7180e12b11a564883d212e6ee2701",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 355678,
+      "cached_occupied": 355678,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v100_repair",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "139ce8d357eca55ce9b5faa00bd0b09237fd0f5afd8f59fe4ecd489fcb2764e4",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 327379,
+      "cached_occupied": 327379,
+      "agreement_percent": 100.0
+    }
+  ]
+}
