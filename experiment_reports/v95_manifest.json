@@ -1,0 +1,60 @@
+{
+  "train_index": 0,
+  "views": 6,
+  "K_exact": true,
+  "s2e_exact": true,
+  "comparisons": [
+    {
+      "variant": "Real_v95_binary",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "1b97491762f8bd40e24830cc41db74d77a4de4fcf40a34a2e9582bb0bf72ad04",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 379618,
+      "cached_occupied": 379618,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v95_binary",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "b17e3d71d786a14335d51bc46199fe8394372090c7ee0246a110afc60d29b751",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 384751,
+      "cached_occupied": 384751,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v95_credit",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "e7f2e56d62ff9adf268bb97f6a2bf5a8bdeda26b200e2a489b58aa8476a185b3",
+      "voxels": 640000,
+      "different": 1,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 1,
+      "rgb_occupied": 355344,
+      "cached_occupied": 355344,
+      "agreement_percent": 99.99984375
+    },
+    {
+      "variant": "Real_v95_credit",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "cc8e49c9c3c51378a82a5079b4d7ddf70ae438416b7d63d65305577d06a6d443",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 331675,
+      "cached_occupied": 331675,
+      "agreement_percent": 100.0
+    }
+  ]
+}
