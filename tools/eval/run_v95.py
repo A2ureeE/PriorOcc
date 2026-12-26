@@ -19,6 +19,7 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v101': ['Real_v101_surface','Real_v101_pooled','Real_v101_assign'],
           'v105': ['Real_v105_product','Real_v105_paired','Real_v105_support'],
           'v109': ['Real_v109_'+tag for tag in ('guard','balance','both','shift')],
+          'v110': ['Real_v110_'+tag for tag in ('uniform','aligned','other')],
           'v106': ['Real_v106_'+tag for tag in
                    ('plain','binary','prob','edge','full','masked','shared')]}
 
@@ -65,16 +66,18 @@ def stages(experiment='v95'):
         refs = [root/'v98_layout',root/'v103_early',root/'v103_add',root/'v96_both']
     if experiment == 'v109':
         refs = [root/'v96_both',root/'v106_plain',root/'v106_binary']
+    if experiment == 'v110':
+        refs = [root/'v96_both',root/'v106_edge',root/'v106_plain']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
-    base = cases[0] if experiment=='v106' else refs[-1]
-    compared = cases[1:] if experiment=='v106' else cases
+    base = cases[0] if experiment in ('v106','v110') else refs[-1]
+    compared = cases[1:] if experiment in ('v106','v110') else cases
     yield 'classes', ['decompose_priorocc_iou.py',base/'fixed_flux',
                       *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_iou.csv')]
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else replay,
                        '--out',root/(experiment + '_manifest.json')]
-    if experiment in ('v100','v101','v105','v106','v109'):
+    if experiment in ('v100','v101','v105','v106','v109','v110'):
         yield 'geometry', ['audit_geometry_change.py',base/'fixed_flux',
                            *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_geometry_change')]
         for v in (['Real_v96_both',*variants] if experiment=='v105' else variants):

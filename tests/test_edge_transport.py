@@ -49,3 +49,30 @@ def test_vertical_depth_and_geometry_match():
     assert left.tolist()==[7,7] and right.tolist()==[11,11]
     assert e.tolist()==[1,1]
     assert et.pairs(d,c.fill_(7),q)[0].numel()==0
+
+
+def test_auxiliary_update_reaches_only_the_depth_logits():
+    base = torch.randn(1,8,1,2,requires_grad=True)
+    shift = torch.randn_like(base,requires_grad=True)
+    dp = (base+shift).softmax(1)
+    t = tuple(torch.tensor([x]) for x in (0,1,1,5,7,11,.9,.1))
+    out = et.loss(dp,t,'aligned',base)
+    torch.testing.assert_close(out,et.loss(dp,t,'aligned'))
+    out.backward()
+    assert shift.grad is None and base.grad[0,1,0,0]<0 and base.grad[0,5,0,0]>0
+
+
+def test_edge_training_registration_and_controls():
+    from tools.eval import eval_real_nuscenes_v7 as b, run_v95
+    assert tuple(run_v95.GROUPS['v110'])==b.EDGE_STUDENTS
+    init = torch.zeros(152,256,1,1),torch.zeros(152)
+    plain = b.RealV7BenchModel('Real_v96_both',*init)
+    for variant in b.EDGE_STUDENTS:
+        model = b.RealV7BenchModel(variant,*init)
+        model.load_state_dict(plain.state_dict(),strict=True)
+        assert model.net.split_route=='both' and not model.requires_prior
+        assert variant in b.JOINT_VARIANTS and variant in b.PAIR_VARIANTS
+    assert b.EDGE_STUDENTS[0] not in b.CITY_TRAIN
+    assert set(b.EDGE_STUDENTS[1:])<=set(b.CITY_TRAIN)
+    jobs = dict(run_v95.stages('v110'))
+    assert 'v110_uniform' in str(jobs['geometry'][1])

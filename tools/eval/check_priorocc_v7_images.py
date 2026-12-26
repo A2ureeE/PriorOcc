@@ -76,7 +76,7 @@ def check(args):
                and pack['scenes'][i-1] == pack['scenes'][i])
     encoder = source.FrozenFlashOccBackbone(args.backbone).to(device).eval()
     variant = args.checkpoint.stem.rsplit('_', 1)[0]
-    if variant in bench.CITY_TRAIN:
+    if variant in bench.TRAIN_AUX:
         raise ValueError('Use eval_real_nuscenes_v7 for training with a Cityscapes teacher')
     if variant not in bench.JOINT_VARIANTS:
         raise ValueError('Expected a joint supervision checkpoint with its original filename')

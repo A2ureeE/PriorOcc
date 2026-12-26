@@ -1,0 +1,22 @@
+{
+  "device": "cpu",
+  "threads": 2,
+  "seconds": 187.2400772000001,
+  "frames": 162,
+  "anchors": 138,
+  "torch": "2.7.0+cu128",
+  "checkpoints": {
+    "plain_0": "e802d67a6e6c0b85b3b2a7b63d7ad5c8cefd7d5af63f80cad9bdd63b28922f6a",
+    "edge_0": "57c99cf8d2b2bf7289cbb328ff50f79914daa26c82e0d997833ac1bfa4188bde",
+    "plain_1": "32feb0152722a018a1cbcceb60f1ed9d164b3125ad7be51779cecd98e98fc959",
+    "edge_1": "7d377adf53e4cca8fd9512635110eaa85c6819ee97521920fc594e0dfe5f6463"
+  },
+  "protocol": "Local 3D and 4D effects of training the v106 edge teacher, CPU fixed_flux replay.\n\nUse each visible, six-connected undirected GT face once, and only when both\nvoxels have mask_camera and valid labels. Semantic = different occupied classes.\nGeometry = exactly one free endpoint. Endpoint masks overlap, but boundary\n(union), ring1 (one more visible step), interior and isolated partition all\nscored voxels. Predictions never receive masks or labels as evidence. Only\nthe independent pointwise temporal readout is limited to evaluated sites.\n\nPer-region IoUs use the fixed set of 17 occupied classes with empty IoU zero.\nVRU = bicycle, motorcycle and pedestrian. Small adds traffic cone. Face F1 is\nbinary interface localization, independent of category identity. Exact recall\nalso requires both ordered endpoint labels correct. Cross errors predict the\nopposite endpoint's GT class. A voxel may participate in several faces.\n\nCompute metrics after pooling frames by scene or over all scenes. 'future'\naverages the four horizons, 'mean' averages the two seeds, including counts.\nDeltas are edge minus plain, in percentage points for scores. Frame confusion\nhalf-L1 is only a lower bound on CPU/CUDA label disagreement.",
+  "max_abs_cpu_minus_cuda_pp": {
+    "miou17": 0.0007801266051323807,
+    "geo": 0.00031915084912270686,
+    "ped": 0.0031042628484669876,
+    "car": 0.0016819928337170609,
+    "small": 0.0020944314260518127
+  }
+}

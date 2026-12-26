@@ -36,6 +36,7 @@ from tools.eval import priorocc_surface_pairs as surface
 from tools.eval import first_surface_joint
 from tools.eval import city_supervision
 from tools.eval import foreground_transfer
+from tools.eval import edge_transport
 
 _pkg = types.ModuleType('_v7_real')
 _pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
@@ -66,9 +67,11 @@ V9_TEACHER = ('Real_v103_add', 'Real_v103_fill', 'Real_v103_correct')
 FIRST_STUDENTS = tuple('Real_v105_' + tag for tag in first_surface_joint.MODES)
 CITY_STUDENTS = tuple('Real_v106_' + tag for tag in city_supervision.MODES)
 TRANSFER_STUDENTS = tuple('Real_v109_' + tag for tag in foreground_transfer.MODES)
-CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS
+EDGE_STUDENTS = tuple('Real_v110_' + tag for tag in edge_transport.MODES)
+CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:]
+TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1]
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
-                    + CAMERA_STUDENTS[:1] + FIRST_STUDENTS + CITY_STUDENTS + TRANSFER_STUDENTS)
+                    + CAMERA_STUDENTS[:1] + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX)
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
 PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
@@ -223,10 +226,10 @@ class RealV7BenchModel(nn.Module):
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
             self.net.early_semantics = variant in (EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS
-                                                   + V9_TEACHER + FIRST_STUDENTS + CITY_STUDENTS + TRANSFER_STUDENTS)
+                                                   + V9_TEACHER + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX)
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
-            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS + CITY_STUDENTS + TRANSFER_STUDENTS:
+            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX:
                 self.net.split_semantics('both')
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
@@ -360,6 +363,8 @@ class RealV7BenchModel(nn.Module):
         if self.training and return_aux:
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log
+            if self.variant in EDGE_STUDENTS:
+                aux['visual_depth'] = d_log
             if self.variant in CAMERA_STUDENTS:
                 aux['camera_logits'] = camera_logits
             if self.variant in SCALE_STUDENTS:
@@ -680,10 +685,11 @@ def run(args):
     variants = args.variants
     city = bool(set(variants).intersection(CITY_TRAIN))
     if city:
-        if args.fold!=5 or not set(variants).issubset(CITY_STUDENTS+TRANSFER_STUDENTS) or 'segs' in pack:
+        if args.fold!=5 or not set(variants).issubset(CITY_STUDENTS[:1]+TRAIN_AUX) or 'segs' in pack:
             raise ValueError('City teacher requires fold 5 and the RGB-only feature cache')
         city_data, city_digest = city_supervision.load(args.city_teacher,tr_ids,pack['gt_paths'])
     first_surfaces = bool(set(variants).intersection(FIRST_STUDENTS))
+    boundary = bool(set(variants).intersection(EDGE_STUDENTS))
     scales = bool(set(variants).intersection(SCALE_STUDENTS))
     if scales:
         if args.fold!=5 or not set(variants).issubset(SCALE_STUDENTS) or 'scales' not in pack:
@@ -715,6 +721,8 @@ def run(args):
             sources.append(subcell.__file__)
         if first_surfaces:
             sources.append(first_surface_joint.__file__)
+        if boundary:
+            sources.append(edge_transport.__file__)
         if city:
             sources.extend([city_supervision.__file__,foreground_transfer.__file__])
         meta = dict(args=vars(args), checkpoints={}, argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
@@ -739,13 +747,19 @@ def run(args):
             prev_idx_of[tr_ids[j]] = tr_ids[j - 1]
 
     train_pairs, surface_labels, quadrant_labels = {}, {}, {}
+    boundary_pairs = {}
     if any(v in PAIR_VARIANTS for v in variants):
         for i in tr_ids:
             pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
-            if scales or first_surfaces:
+            if scales or first_surfaces or boundary:
                 target,train_pairs[i],quadrant_labels[i] = surface.surface_targets(
                     pts,gts_sem[i].to(device),gts_msk[i].to(device),GRID_CFG,return_hits=True)
                 surface_labels[i] = target.cpu()
+                if boundary:
+                    # Standalone geometry control needs no segmentation files.
+                    soft = (city_data[i][1].to(device) if city else
+                            target.new_zeros(len(target),19,2*FH,2*FW))
+                    boundary_pairs[i] = edge_transport.pairs(*quadrant_labels[i],soft)
             elif any(v in SURFACE_STUDENTS + PNG_STUDENTS + V9_TEACHER for v in variants):
                 target, train_pairs[i] = surface.surface_targets(
                     pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
@@ -843,6 +857,9 @@ def run(args):
                             q = city_supervision.distribution(city_data[int(idx)][0].to(device))
                             loss = loss + .25 * foreground_transfer.loss(
                                 sv, q, seg_raw.to(device), var.rsplit('_',1)[1])
+                        if var in EDGE_STUDENTS:
+                            loss = loss + .2 * edge_transport.loss(
+                                d_prob, boundary_pairs[idx], var.rsplit('_',1)[1],aux.pop('visual_depth'))
                         if var in CAMERA_STUDENTS:
                             camera = pv7.camera_target(seg_raw,png,var.rsplit('_',1)[1])
                             loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera.to(device),weight=.25)

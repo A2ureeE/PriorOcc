@@ -1,6 +1,10 @@
 # PriorOcc4D-next 研究交接与 nuScenes 上机验证清单
 
-## 2026-12-26 最新交接 · v10.6 六种分割教师及 v10.7 配对诊断
+## 2026-12-26 最新交接 · v10.6 完成，前景修复和边缘归属并行
+
+先看 [v10.6 教师完整结果](priorocc_v106_handoff.md)、[行人误差与 v10.9 修复](priorocc_v109_plan.md)、[v11.0 三路边缘验证](priorocc_v110_edges.md)和 work_dirs/priorocc_progress.json。不要重复开队列。v10.6 完成且 823 项测试通过，v10.5 时序补测于 22:32 启动，之后依次 v10.9、v11.0。单卡串行，CPU 并行诊断。使用 tools/eval/run_v95.py --experiment 和相应实验编号。v10.5 只看 v105_eval.log 的后续阶段。未取得稳定双增和效率优势，暂不建议正式训练。
+
+## 2026-12-26 v10.6 六种分割教师及 v10.7 配对诊断
 
 优先阅读 [v10.6 对照和恢复顺序](priorocc_v106_handoff.md)、[v10.7 训练集配对](priorocc_v107_plan.md)、[v10.3 实测](priorocc_v103_plan.md)。[架构图](priorocc_architecture.html)保留 v9.6 默认。检查 work_dirs/priorocc_progress.json、work_dirs/v106_run.log、进程和现有结果，避免重复运行。v10.3 已完成，v10.5 已跑完三组两种子空间训练和命中诊断。v10.6 于 21:56 启动，先跑完分割教师实验再接 v10.5 时序。下方早期队列说明仅作历史记录。当前不建议租机。
 

@@ -69,7 +69,10 @@ def run(experiment, operation):
         cases = queue.CASES
     else:
         cases = {m[5:]:m for m in run_v95.GROUPS[experiment]}
-    base = {'v103':'v103_early','v105':'v96_both','v106':'v106_plain','v109':'v106_binary'}[experiment]
+    base = {'v103':'v103_early','v105':'v96_both','v106':'v106_plain','v109':'v106_binary',
+            'v110':'v110_uniform'}[experiment]
+    if experiment=='v110':
+        cases.update(v106_plain='Real_v106_plain',v106_edge='Real_v106_edge')
     if experiment=='v109':
         cases.update(v106_plain='Real_v106_plain',v106_binary='Real_v106_binary')
     aliases = {}
@@ -90,7 +93,7 @@ def run(experiment, operation):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('experiment',choices=('v103','v105','v106','v109'))
+    parser.add_argument('experiment',choices=('v103','v105','v106','v109','v110'))
     parser.add_argument('operation',choices=('curve','compare','stability'))
     args = parser.parse_args()
     run(args.experiment,args.operation)

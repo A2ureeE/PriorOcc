@@ -31,6 +31,10 @@
 
 ### 下一轮判据
 
+固定同一帧的非空类别预测和原判空参数，[重放时只去掉判空的历史项](../experiment_reports/v106_history_veto.csv)。binary 相对 plain 当下多误空 382.5 个行人体素，去掉历史仍多 363 个。两者差 19.5，约 5.1%。未来四步平均多误空从去历史的 269.25 缩到含历史的 256.375。当前误空主要在保留原参数、仅看当前证据时也会发生。保留历史，不从两个独立拟合的头之间倒推成因。[复核信息](../experiment_reports/v106_history_veto.json)。
+
+[训练数据的实际梯度](../experiment_reports/v109_directions.csv)已通过有限值和逐视角平衡检查。两个保护组均阻止了教师直接压低可见行人格的前景分数，也保留部分正向梯度。以种子 0 为例，guard、balance、both、错视角组分别保留原教师绝对梯度的 85.6%、28.1%、23.5%、37.5%。错视角会同时改变有效强度，不能凭它单独归因位置。训练完以 python tools/eval/audit_pedestrian_prior.py --transfer work_dirs/v109_geometry --out experiment_reports/v109_pedestrian_prior.csv 复核。
+
 基于 v10.6 binary，保持 17 类表面分类、三维任务、配对、图像主干、参数、训练轮数与推理不变。固定额外监督系数 0.25，仅改变教师对前景与背景的梯度。任何可移动类别都同等处理，不对行人单独调权。
 
 | 组 | 预先约定的变化 |
