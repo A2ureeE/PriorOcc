@@ -9,6 +9,10 @@ from tools.eval import run_v95
 
 def stages(tag):
     root = Path('experiment_reports')/tag
+    if tag=='v152':
+        yield 'boundary',['-m','pytest','-q','tests/test_lift_inference_v152.py','--disable-warnings','--tb=short']
+        yield 'paired',['bench_rgb_lift_v152.py','--out',root]
+        return
     if tag=='v147':
         yield 'crossfit',['outer_camera_v147.py','--out',root]
         return
@@ -74,7 +78,7 @@ def stages(tag):
 
 if __name__=='__main__':
     ap = ArgumentParser(description=__doc__)
-    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143','v145','v146','v147','v148','v149','v150'))
+    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143','v145','v146','v147','v148','v149','v150','v152'))
     ap.add_argument('--log',type=Path)
     ap.add_argument('--start')
     ap.add_argument('--list',action='store_true')
