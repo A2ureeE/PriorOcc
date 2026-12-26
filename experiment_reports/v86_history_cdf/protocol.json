@@ -1,0 +1,27 @@
+{
+  "checkpoints": {
+    "0": "671cbd01eb31015fce87c539f839dfbc11b6cda43e77a7a752a3087704f1e8f7",
+    "1": "357842a94d1fdd6a1acdbe309b1d070ed930d06d0f3359b9078e9e7daf132b5a"
+  },
+  "cache": "work_dirs/v86_rgb.pt",
+  "device": "cpu",
+  "fold": 5,
+  "pairs": 236,
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "probe": "visible old instance, anchored to world, deduplicated per target cell per old track",
+  "positive": "visible free at current time",
+  "negative": "visible same old class",
+  "masked": "in frustum, camera mask false, unknown visibility including possible occlusion",
+  "support": "any in-view camera with retained center bin in grid",
+  "aggregation": "mean over valid views, kept_free gives zero for pruned views",
+  "interval": "one 0.5m camera-Z bin containing the current voxel center",
+  "score": "free=P(D>d), hit=P(D=d), joint=free-hit*q(c|d), independent=free-hit*sum_D p(D)q(c|D)",
+  "comparison": "all projected, tracked same instance vs vacated, common kept support, within mixed track-frame"
+}

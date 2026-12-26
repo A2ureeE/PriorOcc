@@ -1,0 +1,25 @@
+{
+  "checkpoints": {
+    "0": "671cbd01eb31015fce87c539f839dfbc11b6cda43e77a7a752a3087704f1e8f7",
+    "1": "357842a94d1fdd6a1acdbe309b1d070ed930d06d0f3359b9078e9e7daf132b5a"
+  },
+  "cache": "work_dirs/v86_rgb.pt",
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "fold": 5,
+  "radius_cells": 16,
+  "step_m": 0.4,
+  "frames": 242,
+  "pairs": 236,
+  "direction": "current_xy minus aligned_previous_xy",
+  "low_visibility_tokens": [
+    1,
+    2
+  ]
+}
