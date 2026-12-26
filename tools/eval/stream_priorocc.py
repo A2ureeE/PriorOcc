@@ -1,0 +1,150 @@
+"""Online 3D + four-step forecast. Runtime takes no GT, cache or future frames.
+
+Call push with six normalized RGBs, calibrated frustum and prev-to-current
+delta (None at a scene boundary). A teacher additionally needs an offline
+17-channel segmentation. The student has no external semantic input.
+The CLI compares the real RGB path with the archived feature-cache scores.
+"""
+import argparse
+from collections import deque
+import csv
+import hashlib
+import json
+from pathlib import Path
+import sys
+import time
+
+import numpy as np
+import torch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.eval import forecast_semantic_transport as tr
+from tools.eval import transport_kernel as fast
+from tools.eval.check_priorocc_v7_images import rgb, source
+from tools.eval.forecast_semantic_risk import Head
+
+
+class Stream:
+    def __init__(self, backbone, checkpoint, routes, method):
+        meta = json.loads(routes.read_text())
+        if hashlib.sha256(checkpoint.read_bytes()).hexdigest()!=meta['sha256']:
+            raise ValueError('Route and checkpoint mismatch')
+        self.encoder = source.FrozenFlashOccBackbone(backbone).eval().cuda()
+        net = tr.bench.RealV7BenchModel(meta['model'],self.encoder.depth_w,self.encoder.depth_b)
+        net.load_state_dict(torch.load(checkpoint,map_location='cpu',weights_only=True))
+        self.model = net.eval().cuda()
+        params = meta['routes'][method]
+        self.risk = None
+        if isinstance(params,dict):
+            head = Head(torch.tensor(params['weights']),True)
+            self.risk = torch.tensor([params['bias'],params['conflict']],device='cuda')
+        else:
+            head = tr.Transport(method)
+            with torch.no_grad():
+                head.routes.copy_(torch.tensor(params))
+        self.lookup = fast.prepare(head.eval().cuda())
+        self.reset()
+
+    def reset(self):
+        self.window = deque(maxlen=3)
+        self.deltas = deque([np.eye(4),np.eye(4)],maxlen=2)
+        self.state = None
+
+    @torch.inference_mode()
+    def push(self, images, frustum, delta, prior=None):
+        if self.model.student != (prior is None):
+            raise ValueError('Prior input does not match checkpoint')
+        if delta is None:
+            self.reset()
+        elif not self.window:
+            raise ValueError('First observation must start a sequence')
+        else:
+            if np.shape(delta)!=(4,4) or not np.isfinite(delta).all():
+                raise ValueError('Expected a finite previous-to-current 4x4 transform')
+            self.deltas.append(np.array(delta,dtype=np.float32))
+        with torch.autocast('cuda',dtype=torch.bfloat16):
+            features = self.encoder(images)
+        pose = torch.as_tensor(delta) if self.state is not None else None
+        y, _, _, self.state = self.model.forward_frame(features,prior,frustum,self.state,pose)
+        full = y[0].softmax(-1).half().contiguous()
+        del y
+        # Store a second readout only for models whose oldest output could
+        # otherwise depend on a fourth frame. Reuse the current RGB features.
+        single = full
+        if pose is not None:
+            y = self.model.forward_frame(features,prior,frustum)[0]
+            single = y[0].softmax(-1).half().contiguous()
+            del y
+        self.window.append((single,full))
+        n = len(self.window)
+        hist = (self.window[0][0], self.window[-2][1] if n>1 else full, full)
+        return fast.predict(hist,list(self.deltas),self.lookup,n,self.risk)
+
+
+@torch.inference_mode()
+def validate(args):
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    meta = json.loads(args.routes.read_text())
+    model = Stream(args.backbone,args.checkpoint,args.routes,args.method)
+    pack,_,ids,labels,masks = tr.bench.load_mini(args.cache,meta['fold'])
+    scenes,anchors = tr.fc.chronology(pack,ids)
+    records = source.build_index()
+    if [r['gt_path'] for r in records]!=pack['gt_paths']:
+        raise ValueError('Unexpected frame order')
+    rows = []
+    counts = {}
+    for j,i in enumerate(ids):
+        delta = pack['prev2cur'][i].numpy() if j and scenes[j]==scenes[j-1] else None
+        q = None if model.model.student else pack['segs'][i].float().cuda()
+        images = rgb(records[i],'cuda')
+        points = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
+        torch.cuda.synchronize()
+        torch.cuda.reset_peak_memory_stats()
+        start = time.perf_counter_ns()
+        y = model.push(images,points,delta,q)
+        torch.cuda.synchronize()
+        elapsed = (time.perf_counter_ns()-start)/1e6
+        peak = torch.cuda.max_memory_allocated()/2**20
+        rows.append(dict(frame=i,scene=scenes[j],length=len(model.window),eligible=j in anchors,
+                         ms=elapsed,peak_mib=peak))
+        pred = y.cpu().numpy()
+        del y
+        for k in range(5 if j in anchors else 1):
+            t = ids[j+k]
+            gt = labels[t].numpy()
+            valid = masks[t].numpy() & (gt<18)
+            cm = np.bincount(18*gt[valid].astype(np.int32)+pred[k][valid],minlength=324).reshape(18,18)
+            counts[k] = counts.get(k,0)+cm
+    with (args.routes.parent/'metrics.csv').open() as f:
+        reference = {int(float(r['seconds'])*2):float(r['miou17']) for r in csv.DictReader(f)
+                     if r['method']==args.method and int(r['seed'])==meta['seed'] and
+                     (r['scene']=='full_3d' or r['scene']=='all' and float(r['seconds'])>0)}
+    summary = []
+    for k, cm in counts.items():
+        stats = tr.fc.metrics(cm)
+        diff = stats['miou17']-reference[k]
+        if abs(diff)>.01:
+            raise ValueError(f'RGB replay mismatch {k} {diff}')
+        summary.append(dict(model=meta['model'],seed=meta['seed'],method=args.method,seconds=k*.5,
+                            frames=len(ids) if not k else len(anchors),delta=diff,**stats))
+    args.out.mkdir(exist_ok=False,parents=True)
+    for name,data in (('timings',rows),('metrics',summary)):
+        with (args.out/(name+'.csv')).open('x',newline='') as f:
+            w = csv.DictWriter(f,list(data[0]),lineterminator='\n')
+            w.writeheader()
+            w.writerows(data)
+    ready = [r for r in rows[5:] if r['length']==3]
+    print(meta['model'],len(ready),'median, p90',np.percentile([r['ms'] for r in ready],[50,90]),
+          'peak',max(r['peak_mib'] for r in rows),'scores',[round(r['miou17'],5) for r in summary])
+
+
+if __name__=='__main__':
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('--checkpoint',type=Path,required=True)
+    ap.add_argument('--routes',type=Path,required=True)
+    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated'),required=True)
+    ap.add_argument('--backbone',type=Path,default=source.CKPT_PATH)
+    ap.add_argument('--cache',type=Path,default=tr.bench.CACHE_FILE)
+    ap.add_argument('--out',type=Path,required=True)
+    validate(ap.parse_args())

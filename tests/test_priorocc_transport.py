@@ -72,3 +72,32 @@ def test_uncertainty_distinguishes_temporal_disagreement_from_shared_ambiguity()
     torch.testing.assert_close(net(p,disagreement), p)
     net(p,disagreement)[:,0].sum().backward()
     assert net.bias.grad.abs().sum() > 0 and net.conflict.grad.abs().sum() > 0
+
+
+def test_scene_start_and_joint_3d_4d_coverage():
+    # A one-frame scene start has no support from either history slot.
+    p = torch.rand(3,18).softmax(-1)
+    features = torch.stack((p,p*0,p*0,p),1)
+    head = tr.Transport('semantic')
+    with torch.no_grad():
+        head.routes.normal_()
+    torch.testing.assert_close(head(features,0),p)
+    # Seven frames yield seven 3D labels and exactly one 4D evaluation anchor.
+    assert fc.valid_anchors(['s']*7,np.arange(7)*.5)==[2]
+
+
+def test_paired_reporting_rejects_missing_seed_and_wrong_split(tmp_path):
+    import json
+    import pytest
+    from tools.eval.report_priorocc_joint import score_folder
+    (tmp_path/'metrics.csv').write_text(
+        'model,seed,method,seconds,scene,checkpoint_sha256\nm,0,copy,0,all,abc\n')
+    info = dict(fold=4,train_scenes=[],seed=0,model='m',train_anchors=206,sha256='abc')
+    meta = tmp_path/'m_0.json'
+    meta.write_text(json.dumps(info))
+    with pytest.raises(ValueError,match='Training split'):
+        list(score_folder(tmp_path,{}))
+    info.update(fold=5,train_scenes=sorted(set(tr.bench.MINI_SIZES)-set(tr.bench.FULL_VAL_MINI)))
+    meta.write_text(json.dumps(info))
+    with pytest.raises(FileNotFoundError,match='m_1'):
+        list(score_folder(tmp_path,{}))
