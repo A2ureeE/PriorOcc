@@ -40,6 +40,14 @@ def load_stream(file):
     return Stream.from_student(load_core(file,meta).cuda())
 
 
+def host_usage():
+    status = Path('/proc/self/status')
+    if not status.exists():
+        return {}
+    return {r.split(':')[0]:int(r.split()[1])/1024. for r in status.read_text().splitlines()
+            if r.startswith(('VmRSS:','VmHWM:','RssAnon:','RssFile:'))}
+
+
 def summary(rows):
     times = np.array([row['elapsed_ms'] for row in rows if row['hot']])
     if (len(rows)!=162 or len(times)!=154 or len({row['id'] for row in rows})!=162
@@ -73,6 +81,9 @@ def predictions(model,test,files,reader,rows):
         if out.dtype!=torch.uint8 or out.shape!=(5,200,200,16):
             raise ValueError('Wrong 3D or 4D output')
         rows.append(dict(id=i,elapsed_ms=elapsed,hot=length>=2))
+        if (j+1)%20==0 or j==len(test.ids)-1:
+            rows[-1]['host_mib'] = host_usage()
+            print('Frame',j+1,rows[-1]['host_mib'],flush=True)
         length += 1
         pred = out.cpu().numpy()
         del out
@@ -112,6 +123,8 @@ def run(args):
                 result = dict(mode=mode,seed=seed,peak_mib=peak,**summary(rows))
                 print(result,flush=True)
                 results.append(dict(result,rows=rows))
+                with (root/f'times_{seed}.json').open('x') as f:
+                    json.dump(results[-1],f,indent=2,allow_nan=False)
                 del model
                 gc.collect()
                 torch.cuda.empty_cache()
