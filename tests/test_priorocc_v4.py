@@ -133,30 +133,24 @@ def test_duallift_6cam_layered_k4_and_peak_ge_mean():
     assert lg[:, :, 22:39].sum() > 0
 
 
-def test_uninet_geo_invariance_and_empty_air_inheritance():
+def test_uninet_geo_invariance_and_taylor_parity():
     torch.manual_seed(42)
-    net = pv4.PriorOccUniNet(base_dim=16, nz=16, num_classes=18,
-                             gate_mode='smooth', warm_start_residual=False).eval()
+    net = pv4.PriorOccUniNet(base_dim=16, nz=16, num_classes=18, warm_start_residual=False).eval()
     with torch.no_grad():
-        net.local_gate[-1].weight.normal_(0, 0.2)
-        net.local_gate[-1].bias.normal_(0, 0.2)
+        net.k_mlp[-1].weight.normal_(0, 0.05)
+        net.k_mlp[-1].bias.normal_(0, 0.05)
     layered = torch.rand(2, 156, 12, 10)
     base_bev = torch.randn(2, 16, 12, 10)
-    # Zero out (0, 2, 3) completely to test exact empty-air g_trust == g_scene
-    lg = layered.view(2, 4, 39, 12, 10)
-    lg[0, :, 0, 2, 3] = 0.0
-    lg[0, :, 5:22, 2, 3] = 0.0
+    phys_k = layered.view(2, 4, 39, 12, 10)[:, :, :5]
 
-    # 1. Exact GeoProbe semantic invariance (diff == 0.0)
-    phys_k = lg[:, :, :5]
+    # 1. Exact 1/2x GeoProbe semantic invariance (diff == 0.0)
     l_bad = layered.clone()
     lg_bad = l_bad.view(2, 4, 39, 12, 10)
     lg_bad[:, :, 5:] = torch.rand_like(lg_bad[:, :, 5:]) * 5.0
     b_bad = torch.randn_like(base_bev) * 10.0
 
-    _, _, hg1, grp1 = net.forward_geo_probe(phys_k)
-    _, _, hg2, grp2 = net.forward_geo_probe(lg_bad[:, :, :5])
-    assert (hg1 - hg2).abs().max().item() == 0.0
+    grp1, _ = net.forward_geo_probe(phys_k)
+    grp2, _ = net.forward_geo_probe(lg_bad[:, :, :5])
     assert (grp1 - grp2).abs().max().item() == 0.0
 
     # 2. Full-network g=0 exact semantic invariance (diff == 0.0 under scrambled base_bev AND sem_m/sem_p)
@@ -164,18 +158,37 @@ def test_uninet_geo_invariance_and_empty_air_inheritance():
     g2 = net(l_bad, b_bad, mode='geo_only')
     assert (g1 - g2).abs().max().item() == 0.0
 
-    # 3. Exact empty-air inheritance: g_trust == g_scene
-    gs_l, _, gt, _, _ = net.compute_gate(phys_k, grp1, lg[:, :, 5:22])
-    assert (gt[0, 0, 2, 3] - torch.sigmoid(gs_l[0, 0])).abs().item() == 0.0
+    # 3. Exact O(K) algebraic continuous-Z Taylor parity (< 1e-5)
+    with torch.no_grad():
+        phys = phys_k.float().reshape(2, 20, 12, 10)
+        polar = pv4._polar_ray_coords(12, 10, phys.device, dtype=phys.dtype).expand(2, -1, -1, -1)
+        s0 = torch.nn.functional.silu(net.stem_geo_n(net.stem_geo_c(torch.cat((phys, polar), dim=1)), 0.0, 'geo'))
+        p1 = net.b1(s0, 0.0, 'geo')
+        p2 = net.b2(torch.nn.functional.avg_pool2d(p1, 2, ceil_mode=True), 0.0, 'geo')
+        p3 = net.b3(torch.nn.functional.avg_pool2d(p2, 2, ceil_mode=True), 0.0, 'geo')
+        u2 = p2 + (1.0 + torch.tanh(net.vg2(torch.nn.functional.avg_pool2d(phys, 2, ceil_mode=True)))) * torch.nn.functional.interpolate(p3, size=p2.shape[-2:], mode='bilinear', align_corners=False)
+        u1 = p1 + (1.0 + torch.tanh(net.vg1(phys))) * torch.nn.functional.interpolate(u2, size=(12, 10), mode='bilinear', align_corners=False)
+        hb = torch.nn.functional.silu(net.fuse_n(net.fuse_c(u1), 0.0, 'geo')).permute(0, 2, 3, 1)
+        pp = phys_k.float().permute(0, 3, 4, 1, 2)
+        kf = net.k_proj(hb).view(2, 12, 10, 4, 8)
+        k0, k1 = net.k_mlp(torch.cat((kf, pp), dim=-1)).chunk(2, dim=-1)
+        zm = pp[..., 1].clamp(0.0, 1.0)
+        diff_z = net.z_hat.view(1, 1, 1, 16, 1) - zm[:, :, :, None, :]
+        ref = (
+            net.head(hb).view(2, 12, 10, 16, 18)
+            + torch.einsum('zk,byxkc->byxzc', net.phi, k0)
+            + torch.einsum('byxzk,byxkc->byxzc', net.phi.view(1, 1, 1, 16, 4) * diff_z, k1)
+        ).permute(0, 2, 1, 3, 4)
+        assert (g1 - ref).abs().max().item() < 1e-5
 
 
 def test_uninet_warm_start_aux_losses_grads_amp_and_modes():
     torch.manual_seed(17)
     net = pv4.PriorOccV4GeoSemMoE(base_dim=16, nz=8, num_classes=18, warm_start_residual=True).eval()
     assert pv4.PriorOccV4GeoSemMoE is pv4.PriorOccUniNet
-    layered = torch.rand(1, 156, 10, 12)
-    base_bev = torch.randn(1, 16, 10, 12)
-    base_logits = torch.randn(1, 12, 10, 8, 18)
+    layered = torch.rand(2, 156, 10, 12)
+    base_bev = torch.randn(2, 16, 10, 12)
+    base_logits = torch.randn(2, 12, 10, 8, 18)
 
     # Exact Step-0 preservation of pretrained occ_head logits
     out0 = net(layered, base_bev, base_logits=base_logits)
@@ -185,7 +198,7 @@ def test_uninet_warm_start_aux_losses_grads_amp_and_modes():
     # Standalone single-decoder mode (warm_start_residual=False, Section 7.1)
     net_std = pv4.PriorOccUniNet(base_dim=16, nz=8, num_classes=18, warm_start_residual=False).eval()
     out_std = net_std(layered, base_bev)
-    assert out_std.shape == (1, 12, 10, 8, 18) and torch.isfinite(out_std).all()
+    assert out_std.shape == (2, 12, 10, 8, 18) and torch.isfinite(out_std).all()
 
     # Causal modes & z_flip
     with torch.no_grad():
@@ -196,10 +209,10 @@ def test_uninet_warm_start_aux_losses_grads_amp_and_modes():
     assert (y_moe - y_geo).abs().sum() > 0
     assert (y_moe - y_flip).abs().sum() > 0
 
-    # Training step + dual-mode aux losses + BF16 AMP safety + finite non-zero grads
+    # Training step + DualBN2d + online self-distillation aux losses + BF16 AMP safety
     net.train()
-    labels = torch.randint(0, 18, (1, 12, 10, 8))
-    mask = torch.ones((1, 12, 10, 8), dtype=torch.bool)
+    labels = torch.randint(0, 18, (2, 12, 10, 8))
+    mask = torch.ones((2, 12, 10, 8), dtype=torch.bool)
     with torch.autocast('cpu', dtype=torch.bfloat16):
         out_t, aux = net(layered, base_bev, base_logits=base_logits, return_aux=True)
         assert out_t.dtype == base_logits.dtype and torch.isfinite(out_t).all()
@@ -212,8 +225,54 @@ def test_uninet_warm_start_aux_losses_grads_amp_and_modes():
         assert p.grad is not None and torch.isfinite(p.grad).all(), f'Bad grad for {name}'
     assert net.moe_blend.grad.abs().sum() > 0
     assert net.scene_gate[-1].weight.grad.abs().sum() > 0
-    assert net.local_gate[-1].weight.grad.abs().sum() > 0
-    assert net.z_conv[-1].weight.grad.abs().sum() > 0
+    assert net.k_mlp[-1].weight.grad.abs().sum() > 0
+
+
+def test_end_to_end_q2a_q2b_q3_4d_pipeline():
+    """Full differentiable Section 7.1 pipeline: Q2a -> Q2b -> Q3 -> 4D KinematicTransport."""
+    pool = runpy.run_path(str(ROOT / 'projects/mmdet3d_plugin/ops/bev_pool_v2/bev_pool_cpu.py'))['bev_pool_v2_cpu']
+    torch.manual_seed(7)
+    b, n, d, h, w = 2, 6, 16, 4, 5
+    grid = dict(x=[-10., 10., 1.], y=[-10., 10., 1.], z=[-1., 5.4, 6.4])
+    pts = torch.rand(b, n, d, h, w, 3) * torch.tensor([14., 14., 4.]) - torch.tensor([7., 7., 0.])
+
+    # Q1: Front-end 2D semantic prior + image features
+    img_feat = torch.randn(b * n, 16, h, w, requires_grad=True)
+    sem_logits = torch.randn(b * n, 17, h, w, requires_grad=True)
+    depth_logits = torch.randn(b * n, d, h, w, requires_grad=True)
+
+    # Q2a: SemanticDepthConditioner
+    cond = pv4.SemanticDepthConditioner(img_channels=16, sem_channels=17, depth_channels=d, prior_drop=0.0).train()
+    gated_img, q_sem, c_sem = cond.gate_features(img_feat, sem_logits)
+    depth = cond.modulate_depth(depth_logits, q_sem, c_sem).view(b, n, d, h, w).softmax(2)
+
+    # Q2b: Joint semantic+depth K=4 layered lifting
+    feat = torch.cat((gated_img.view(b, n, 16, h, w), q_sem.view(b, n, 17, h, w)), dim=2)
+    assoc, _ = rc.directional_split(depth.flatten(0, 1), q_sem)
+    bev_out, layered_k4 = sf.pool_footprint(
+        pts, depth, feat, assoc, grid, 'signed', 'nucleus', pool, return_layered_k4=True)
+    assert bev_out.shape == (b, 16 + 17 + 17, 20, 20)
+    assert layered_k4.shape == (b, 156, 20, 20)
+
+    # Q3: Single Unified 3D Occ Network
+    uninet = pv4.PriorOccUniNet(base_dim=50, nz=16, num_classes=18, warm_start_residual=False).train()
+    occ_3d = uninet(layered_k4, bev_out)
+    assert occ_3d.shape == (b, 20, 20, 16, 18)
+
+    # 4D: Shared spatial features -> KinematicTransport with maneuver damping
+    kt = sh.KinematicTransport([0.5, 1.0, 1.5, 2.0], 1.0, count=17, maneuver_gamma=1.2, maneuver_deadzone=0.15)
+    priors = [bev_out[:, 16:33].clamp_min(0.0).softmax(1) for _ in range(3)]
+    feats_4d = [bev_out[:, :17] for _ in range(3)]
+    tr = kt(feats_4d, priors)
+    assert tr.future.shape[0] == b * 17 and tr.future.shape[1] == 4 and tr.future.shape[-1] == 2
+
+    loss = occ_3d.square().mean() + tr.future.square().mean()
+    assert torch.isfinite(loss)
+    loss.backward()
+    assert img_feat.grad is not None and torch.isfinite(img_feat.grad).all()
+    assert sem_logits.grad is not None and torch.isfinite(sem_logits.grad).all()
+    assert depth_logits.grad is not None and torch.isfinite(depth_logits.grad).all()
+    assert uninet.head.weight.grad.abs().sum() > 0
 
 
 def test_v4_200x200x16_shapes_and_finiteness():
