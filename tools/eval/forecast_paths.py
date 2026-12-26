@@ -23,6 +23,7 @@ from tools.eval import forecast_semantic_transport as tr
 
 DEFAULT_METHODS = ('chain','dual','contrast')
 METHODS = DEFAULT_METHODS + ('unsigned','flux')
+FIXED = ('fixed_unsigned','fixed_flux')
 
 
 def indices(delta, k, nx, ny, device):
@@ -104,11 +105,41 @@ class PathHead(nn.Module):
 
     @classmethod
     def restore(cls,mode,data):
+        if mode in FIXED:
+            head = cls.restore(mode[6:],data['semantic'])
+            head.occupancy = cls.restore('dual',data['occupancy'])
+            return head
         head = cls(mode)
         with torch.no_grad():
             for key in ('routes','bias','agreement')+(('direction',) if mode=='flux' else ()):
                 getattr(head,key).copy_(torch.tensor(data[key]))
         return head
+
+    def decide(self,x,k):
+        """MAP, optionally holding every binary decision of the dual head fixed."""
+        score = self(x,k)
+        if not hasattr(self,'occupancy'):
+            return score.argmax(-1)
+        free = self.occupancy(x,k).argmax(-1)==17
+        return score[...,:17].argmax(-1).masked_fill(free,17)
+
+
+def compose_fixed(paths,base,semantic,out):
+    """Create evaluation-only controls from matched training artifacts."""
+    configs = {}
+    for path in paths:
+        sources = [json.loads((root/(path.stem+'.json')).read_text()) for root in (base,semantic)]
+        if any(sources[0][k]!=sources[1][k] for k in sources[0] if k!='routes'):
+            raise ValueError('Expected matched training sets, seeds, and base weights')
+        if sources[0]['sha256']!=hashlib.sha256(path.read_bytes()).hexdigest():
+            raise ValueError('Base checkpoint mismatch')
+        routes = {key:dict(occupancy=sources[0]['routes']['dual'],
+                           semantic=sources[1]['routes'][key[6:]]) for key in FIXED}
+        configs[path.stem] = dict(sources[0],routes=routes)
+    out.mkdir(exist_ok=False,parents=True)
+    for stem,meta in configs.items():
+        with (out/(stem+'.json')).open('x') as f:
+            json.dump(meta,f,indent=2,allow_nan=False)
 
 
 @torch.no_grad()
@@ -251,8 +282,11 @@ if __name__=='__main__':
     stages = ap.add_mutually_exclusive_group()
     stages.add_argument('--fit-only',action='store_true')
     stages.add_argument('--evaluate-only',action='store_true')
+    stages.add_argument('--fixed-from',type=Path,nargs=2,metavar=('DUAL','SEMANTIC'))
     args = ap.parse_args()
-    if args.evaluate_only:
+    if args.fixed_from:
+        compose_fixed(args.checkpoints,*args.fixed_from,args.out)
+    if args.evaluate_only or args.fixed_from:
         torch.backends.cuda.matmul.allow_tf32 = False
         torch.backends.cudnn.allow_tf32 = False
         pack,_,val,labels,masks = tr.bench.load_mini(args.cache,5)

@@ -22,7 +22,7 @@ from tools.eval import forecast_semantic_transport as tr
 from tools.eval import transport_kernel as fast
 from tools.eval.check_priorocc_v7_images import rgb, source
 from tools.eval.forecast_semantic_risk import Head
-from tools.eval.forecast_paths import PathHead, METHODS
+from tools.eval.forecast_paths import PathHead, METHODS, FIXED
 from tools.eval import path_kernel
 
 
@@ -38,7 +38,7 @@ class Stream:
         params = meta['routes'][method]
         self.risk = None
         self.paths = None
-        if method in METHODS:
+        if method in METHODS+FIXED:
             if meta['model'] not in ('Real_v73_conditional','Real_v82_order'):
                 raise ValueError('Paired observations require one-step internal history')
             self.paths = path_kernel.prepare(PathHead.restore(method,params).eval().cuda())
@@ -159,7 +159,7 @@ if __name__=='__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--checkpoint',type=Path,required=True)
     ap.add_argument('--routes',type=Path,required=True)
-    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated',*METHODS),required=True)
+    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated',*METHODS,*FIXED),required=True)
     ap.add_argument('--backbone',type=Path,default=source.CKPT_PATH)
     ap.add_argument('--cache',type=Path,default=tr.bench.CACHE_FILE)
     ap.add_argument('--out',type=Path,required=True)

@@ -100,18 +100,54 @@ def test_fused_path_votes_are_consistent_with_reference():
     c,s = np.cos(.27),np.sin(.27)
     pose[:2,:2] = [[c,-s],[s,c]]
     obs = tuple(torch.randn(19,21,5,18,device='cuda').softmax(-1).half() for _ in range(2))
-    for mode in fp.METHODS:
-        head = fp.PathHead(mode).cuda()
+    for mode in fp.METHODS+fp.FIXED:
+        if mode in fp.FIXED:
+            data = dict(occupancy=fp.PathHead('dual').record(),semantic=fp.PathHead(mode[6:]).record())
+            head = fp.PathHead.restore(mode,data).cuda()
+            head.occupancy.routes.normal_()
+            head.occupancy.bias.normal_()
+        else:
+            head = fp.PathHead(mode).cuda()
         head.routes.normal_()
         head.bias.normal_()
         if head.agreement.requires_grad:
             head.agreement.normal_()
-        if mode=='flux':
+        if head.direction.requires_grad:
             head.direction.normal_()
         for first in (True,False):
             frames = (torch.zeros_like(obs[0]),obs[1]) if first else obs
             actual = fast.predict(obs,pose,fast.prepare(head),first=first)
+            if mode in fp.FIXED:
+                baseline = fast.predict(obs,pose,fast.prepare(head.occupancy),first=first)
+                assert torch.equal(actual==17,baseline==17)
             for k in range(5):
                 p = head(fp.query(frames,fp.indices(pose,k,19,21,'cuda')),k)
                 winner = actual[k].long().reshape(-1,1)
+                if mode in fp.FIXED:
+                    p = p[:,:17].masked_fill(winner==17,0.)
+                    winner = winner.clamp_max(16)
                 assert (p.max(1).values-p.gather(1,winner).flatten()).max() < 1e-6
+
+
+def test_fixed_occupancy_preserves_mask_even_if_temporal_semantics_predict_free():
+    head = fp.PathHead.restore('fixed_flux',dict(occupancy=fp.PathHead('dual').record(),
+                                                semantic=fp.PathHead('flux').record()))
+    x = torch.zeros(2,6,18)
+    x[0,:,7] = .8
+    x[0,:,17] = .2
+    x[1,:,7] = .2
+    x[1,:,17] = .8
+    with torch.no_grad():
+        head.bias[17] = 5.
+    assert head(x,1).argmax(1).tolist()==[17,17]
+    assert head.decide(x,1).tolist()==[7,17]
+
+
+def test_binary_audit_checks_all_voxels_but_correction_counts_only_visible_targets():
+    from tools.eval.audit_fixed_paths import compare
+    base = np.array([4, 4, 4, 4, 4, 17, 17])
+    candidate = np.array([7, 7, 7, 7, 4, 4, 7])
+    gt = np.array([7, 4, 17, 3, 4, 4, 255])
+    mask = np.array([1, 1, 1, 1, 1, 0, 1])
+    assert compare(base, candidate, gt, mask) == dict(
+        voxels=7, mask_flips=2, visible=5, changed=4, fixed=1, harmed=1, on_free=1)

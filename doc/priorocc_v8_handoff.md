@@ -1,5 +1,7 @@
 # PriorOcc v8 至 v8.2 · 三问三答与 3D、4D 联合验证
 
+后续进展见 [v8.3 与 v8.4 单次解码及运动诊断](priorocc_v83_paths.md)。保留下文的三问、学生、历史与分类对照。
+
 2026-12-26，分支 `PriorOcc4D-next`。沿用[原交接 §7.1](priorocc_4d_handoff_2026-12-25.md)和[创新方向梳理](chatgpt-conversation://6b2b625f-96c0-83e8-a8a7-eed42e0d4a02)。此前的 [v7 审计](priorocc_v7_audit.md)、[v7.3](priorocc_v72_handoff.md) 和 [v7.4 对照](priorocc_v74_experiments.md) 继续有效。
 
 **暂缓正式训练。** 当前为本地小数据研究，配置文件和正式检测器没有切换。每种候选都要同时回答下列三个问题。任何更换方法的提议都要展示它对当前、未来、效率和小目标的影响。长期目标是可复验的 CCF A 水平创新，尚未完成新颖性和跨数据验证。

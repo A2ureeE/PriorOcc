@@ -14,8 +14,8 @@ def _read(probs, idx, c, valid):
 
 
 @triton.jit
-def _paths(old,now,maps,coeffs,labels,N:tl.constexpr,Z:tl.constexpr,
-           BLOCK:tl.constexpr,MODE:tl.constexpr,FIRST:tl.constexpr):
+def _paths(old,now,maps,coeffs,base,labels,N:tl.constexpr,Z:tl.constexpr,
+           BLOCK:tl.constexpr,MODE:tl.constexpr,FIRST:tl.constexpr,FIXED:tl.constexpr):
     k = tl.program_id(1)
     v = tl.program_id(0)*BLOCK + tl.arange(0,BLOCK)
     c = tl.arange(0,32)
@@ -29,11 +29,18 @@ def _paths(old,now,maps,coeffs,labels,N:tl.constexpr,Z:tl.constexpr,
     offset = coeffs+94*k
     world = a*tl.load(offset)
     local = u*tl.load(offset+2)
+    if FIXED:
+        ref = base+94*k
+        ref_world = a*tl.load(ref)
+        ref_local = u*tl.load(ref+2)
     if not FIRST:
         b = _read(old,j,c,valid)
         d = _read(old,v,c,valid)
         world += b*tl.load(offset+1)
         local += d*tl.load(offset+3)
+        if FIXED:
+            ref_world += b*tl.load(ref+1)
+            ref_local += d*tl.load(ref+3)
         if MODE==1:
             f_idx = tl.load(site+N//Z,v<N,-1)*Z+v%Z
             e = _read(old,i,c,valid)
@@ -52,7 +59,14 @@ def _paths(old,now,maps,coeffs,labels,N:tl.constexpr,Z:tl.constexpr,
             local *= tl.exp(h[None,:]*tl.abs(u-d)+t[None,:]*(u-d))
     bias = tl.load(offset+40+c,c<18,0.)
     scores = (world+local)*bias[None,:]
-    cls = tl.argmax(tl.where(valid,scores,-1.),1)
+    if FIXED:
+        ref_bias = tl.load(ref+40+c,c<18,0.)
+        joint = (ref_world+ref_local)*ref_bias[None,:]
+        free = tl.argmax(tl.where(valid,joint,-1.),1)==17
+        label = tl.argmax(tl.where(valid & (c[None,:]<17),scores,-1.),1)
+        cls = tl.where(free,17,label)
+    else:
+        cls = tl.argmax(tl.where(valid,scores,-1.),1)
     tl.store(labels+k*N+v,cls,v<N)
 
 
@@ -66,22 +80,26 @@ def prepare(head):
     table = torch.cat((w,s,head.bias.exp()[None,:].expand(5,-1),direction),1)
     if table.shape!=(5,94) or not torch.isfinite(table).all():
         raise ValueError('Invalid path coefficients')
-    return table.contiguous(), {'contrast':1,'flux':2,'unsigned':2}.get(head.mode,0)
+    base = prepare(head.occupancy)[0] if hasattr(head,'occupancy') else None
+    return table.contiguous(), {'contrast':1,'flux':2,'unsigned':2}.get(head.mode,0), base
 
 
 def predict(obs,delta,config,first=False):
     previous,now = obs
-    params,mode = config
+    params,mode,base = config
     nx,ny,nz,c = now.shape
     if not now.is_cuda or c!=18 or any(x.shape!=now.shape or x.device!=now.device or
             x.dtype!=torch.float16 or not x.is_contiguous() for x in obs):
         raise ValueError('Expected contiguous CUDA FP16 probabilities in XYZC order')
-    if (params.dtype!=torch.float32 or params.shape!=(5,94) or params.device!=now.device
-            or not params.is_contiguous()):
-        raise ValueError('Invalid prepared parameters')
+    for p in (params,base):
+        if p is not None and (p.dtype!=torch.float32 or p.shape!=(5,94) or p.device!=now.device
+                or not p.is_contiguous()):
+            raise ValueError('Invalid prepared parameters')
+    if params is None:
+        raise ValueError('Missing parameters')
     n = nx*ny*nz
     with torch.cuda.device(now.device):
         maps = index_maps([np.eye(4),delta],nx,ny,now.device)
         labels = torch.empty((5,nx,ny,nz),dtype=torch.uint8,device=now.device)
-        _paths[(triton.cdiv(n,64),5)](previous,now,maps,params,labels,n,nz,64,mode,first)
+        _paths[(triton.cdiv(n,64),5)](previous,now,maps,params,base,labels,n,nz,64,mode,first,base is not None)
         return labels
