@@ -1,0 +1,3 @@
+q_mode,model,seed,params,miou,geo_iou,road,sidewalk,car,truck,pedestrian,motorcycle,bicycle,wall,vegetation,infer_ms,peak_vram_mib,miou17
+clean,Real_v128_direct,0,150111,13.756,52.47,55.95,23.64,30.50,27.33,15.79,4.32,0.54,16.23,22.90,11.49,247.0,13.755821
+clean,Real_v128_direct,1,150111,13.816,53.02,54.60,24.67,30.21,22.72,18.30,1.31,0.40,17.79,23.85,12.02,247.0,13.815962
