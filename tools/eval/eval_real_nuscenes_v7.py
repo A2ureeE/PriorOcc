@@ -52,7 +52,8 @@ GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
 DENSITY_STUDENTS = ('Real_v87_density', 'Real_v87_locked')
-SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS
+EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent')
+SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS
 PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS
 CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
@@ -166,6 +167,10 @@ class RealV7BenchModel(nn.Module):
                 use_hi_detail=True, use_sparse_taylor=True, active_thresh=0.01, vbasis=self.vbasis,
                 factorized=variant != 'Real_v7_coupled',
             )
+            self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
+                variant,'layers')
+            self.net.early_semantics = variant in EARLY_STUDENTS
+            self.net.linear_height = self.height_mode!='layers'
         else:
             raise ValueError(variant)
 
@@ -228,6 +233,7 @@ class RealV7BenchModel(nn.Module):
         bev_vis, state = pv7.lift_compact_v7(
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
             lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
+            height_mode=self.height_mode,
         )
         if state_only:
             return state.detach()

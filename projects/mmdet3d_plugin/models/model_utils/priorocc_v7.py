@@ -152,8 +152,24 @@ class QuantileLifterV7(JointEnergyLifterV7):
         return split_quantile(p, a, width.index_select(0, idx), left.index_select(0, idx), pix_id)
 
 
+def height_moments(low, high, denominator, independent):
+    """Pooled class x linear-height moments and their matched rank-one control.
+
+    Low and high are sums of live mass times q(c|d) times (1-z) and z.
+    Replacing the two rows by the product of their marginals removes just
+    this association. The support, total mass and height totals stay fixed.
+    """
+    low, high = low / denominator, high / denominator
+    if independent:
+        mass = low + high
+        frac = high.sum(-1,keepdim=True) / mass.sum(-1,keepdim=True).clamp_min(1.e-12)
+        low, high = mass*(1.-frac), mass*frac
+    return low, high
+
+
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
-                    lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1):
+                    lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1,
+                    height_mode='layers'):
     """Fused 2-op GPU nucleus lift -> (B,C,NY,NX) visual and (B,71,NY,NX) compact.
 
     Views are flattened in scene-major order. Scene offsets apply to both
@@ -164,6 +180,8 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     (for elevated peak semantics `elev_p`), plus NaN-safe `(var + 1e-6).sqrt()`.
     """
     n, d, h, w = depth_prob.shape
+    if height_mode not in ('layers','paired','independent'):
+        raise ValueError('Unknown height summary')
     if batch_size < 1 or n % batch_size:
         raise ValueError('Expected the same number of views in each scene')
     c_ctx = ctx_feat.shape[1]
@@ -227,6 +245,9 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     wb = p_l[:, None] * basis_h
     w_gnd = wb[:, 0:1]
     w_elev = wb[:, 1:].sum(dim=1, keepdim=True)
+    if height_mode!='layers':
+        w_gnd = (p_l*(1.-z_norm))[:,None]
+        w_elev = (p_l*z_norm)[:,None]
 
     # OP 1: Single fused index_add_ over [ctx(64), wb(K), wz(K), wz2(K), vf(K), vo(K), gnd_q(17), elev_q(17)]
     c_pack = c_ctx + 5 * k_l + 2 * c_sem
@@ -270,8 +291,11 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     vo_k = torch.log1p(vo_acc * 2.0)
     phys_k = torch.stack((mass_k, zm, zs, vf_k, vo_k), dim=-1).view(n_bev, k_l * 5)
 
-    gnd_m = gnd_sum / (w_acc[:, 0:1] + tau)
-    elev_m = elev_sum / (w_acc[:, 1:].sum(dim=1, keepdim=True) + tau)
+    if height_mode=='layers':
+        gnd_m = gnd_sum / (w_acc[:, 0:1] + tau)
+        elev_m = elev_sum / (w_acc[:, 1:].sum(dim=1, keepdim=True) + tau)
+    else:
+        gnd_m, elev_m = height_moments(gnd_sum,elev_sum,w_tot,height_mode=='independent')
     bev_vis = bev_c.view(batch_size, ny, nx, c_ctx).permute(0, 3, 1, 2)
     compact = torch.cat((phys_k, gnd_m, elev_m, elev_p), dim=1).view(batch_size, ny, nx, k_l * 5 + 3 * c_sem)
     return bev_vis, compact.permute(0, 3, 1, 2).contiguous()
@@ -402,6 +426,10 @@ class PriorOccV7DecoupledNet(nn.Module):
         r_sc_l = self.r_scene(ag_sc)
         return r_sc_l, r_loc_l, sm_mass
 
+    # Only the RGB student is allowed to route semantics into geometry.
+    early_semantics = False
+    linear_height = False
+
     def _encode_bev(self, bev_vis, compact_71, hist_compact, extra_sem, return_aux):
         b, _, ny, nx = compact_71.shape
         d_phys = self.k_layers * 5
@@ -411,7 +439,14 @@ class PriorOccV7DecoupledNet(nn.Module):
         polar = _polar_ray_coords(ny, nx, bev_vis.device, dtype=torch.float32).expand(b, -1, -1, -1)
 
         # Single-pass shared visual-geometric-visibility FPN
-        s0 = self.stem_vg(torch.cat((bev_vis.float(), phys, polar), dim=1))
+        inputs = torch.cat((bev_vis.float(), phys, polar), dim=1)
+        if self.early_semantics:
+            if not self.use_sem_prior or self.use_bayesian_rev or extra_sem is not None or hist_compact is not None:
+                raise ValueError('Early semantic evidence requires a single-frame student')
+            raw = self.stem_vg[1](self.stem_vg[0](inputs))
+            s0 = self.stem_vg[2](raw+self.sem_embed(sem_51))
+        else:
+            s0 = self.stem_vg(inputs)
         p1 = self.b1(s0)
         p2 = self.b2(F.avg_pool2d(p1, 2, ceil_mode=True))
         p3 = self.b3(F.avg_pool2d(p2, 2, ceil_mode=True))
@@ -479,8 +514,11 @@ class PriorOccV7DecoupledNet(nn.Module):
                 sem_in = torch.cat((sem_rev, r_eff * extra_sem.float()), dim=1)
             else:
                 sem_in = sem_rev
-            u1_sem = F.silu(u1 + self.sem_embed(sem_in))
-            k_sem_ex = (sem_rev[:, 2 * self.c_sem:] - sem_rev[:, self.c_sem:2 * self.c_sem]).clamp_min(0.0).amax(
+            u1_sem = F.silu(u1 if self.early_semantics else u1 + self.sem_embed(sem_in))
+            mean = sem_rev[:, self.c_sem:2 * self.c_sem]
+            if self.linear_height:
+                mean = mean + sem_rev[:,:self.c_sem]
+            k_sem_ex = (sem_rev[:, 2 * self.c_sem:] - mean).clamp_min(0.0).amax(
                 dim=1, keepdim=True).clamp(0.0, 1.0)
 
         if self.use_hi_detail:
