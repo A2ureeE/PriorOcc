@@ -43,6 +43,10 @@ def check_batch(dataset, rows, indices, sensors, root, training):
                   image_valid=(torch.bool, (2,)))
     if training:
         fields.update(gt=(torch.uint8, (5, 200, 200, 16)), mask=(torch.bool, (5, 200, 200, 16)))
+    if dataset.prior_usage in ('prior','both'):
+        fields['seg_input'] = (torch.float32, (2, 6, 17, 16, 44))
+    if training and dataset.prior_usage in ('supervise','both'):
+        fields['seg_target'] = (torch.float32, (6, 17, 16, 44))
     if set(batch) != set(fields) | {'token'} | ({'lidar_path'} if training else set()):
         raise ValueError('Unexpected fields in registered student sample')
     for key, (dtype, dims) in fields.items():
@@ -60,6 +64,13 @@ def check_batch(dataset, rows, indices, sensors, root, training):
             np.testing.assert_array_equal(batch[name][b].numpy(), w[name], err_msg=name)
         loaded = batch['rgb'][b].numpy().any(axis=(1, 2, 3, 4))
         np.testing.assert_array_equal(loaded, w['image_valid'])
+        if 'seg_input' in batch:
+            q = batch['seg_input'][b]
+            np.testing.assert_array_equal(q.numpy().any(axis=(1,2,3,4)), w['image_valid'])
+            if q[:, :, 8:10].any():
+                raise ValueError('Legacy Cityscapes IDs survived')
+            if 'seg_target' in batch and not torch.equal(q[1], batch['seg_target'][b]):
+                raise ValueError('Expected current-only classification labels')
         record = dict(token=row['token'], scene=Path(row['occ_path']).parent.name,
                       original_index=pos, history_length=w['history_length'])
         if training:
@@ -116,7 +127,7 @@ def run(args):
             with ann_file.open('xb') as f:
                 pickle.dump(dict(infos=rows, metadata=dict(version='v1.0-mini')), f)
             cfg = dict(type=name, ann_file=str(ann_file), data_root=str(args.root),
-                       test_mode=test, pipeline=[])
+                       test_mode=test, pipeline=[], prior_usage=args.prior_usage)
             ds = build_dataset(cfg)
             selection = list(range(len(rows))) if test else anchors
             if (len(ds) != len(selection) or list(ds.anchor_indices) != selection
@@ -149,4 +160,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('/mnt/d/数据/nuscenes_upload/nuscenes'))
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--prior-usage', choices=['none','supervise','prior','both'], default='none')
     run(parser.parse_args())

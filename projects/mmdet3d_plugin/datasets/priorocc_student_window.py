@@ -196,3 +196,25 @@ def load_rgb(window):
                     raise ValueError(f'Image size differs from sensor calibration for {path}')
                 result[j, c] = np.asarray(image.convert('RGB').resize((IMG_W, IMG_H), Image.BILINEAR))
     return result
+
+
+def load_segmentation(path):
+    """Pool a nuScenes-ID PNG exactly as mini_aligned.pt, without dense one-hot.
+
+    Returns the original 17-class FP16 histogram before legacy mapping filters.
+    The caller selects that mapping based on the provenance of the PNG.
+    """
+    from PIL import Image
+    with Image.open(path) as im:
+        if im.mode not in ('L', 'P'):
+            raise ValueError('Expected one integer label per pixel')
+        labels = np.asarray(im.resize((IMG_W, IMG_H), Image.NEAREST))
+    cells = labels.reshape(16, 16, 44, 16).transpose(0, 2, 1, 3).reshape(-1, 256)
+    if ((cells >= 17) & (cells != 255)).any():
+        raise ValueError('Expected nuScenes IDs 0..16 or ignore=255')
+    ids = np.minimum(cells, 17) + np.arange(len(cells), dtype=np.int32)[:, None] * 18
+    counts = np.bincount(ids.ravel(), minlength=len(cells)*18).reshape(-1, 18)[:, :17]
+    counts = counts.astype(np.float32)
+    support = counts.sum(1, keepdims=True)
+    hist = np.divide(counts, support, out=np.zeros_like(counts), where=support > 2)
+    return hist.reshape(16, 44, 17).transpose(2, 0, 1).astype(np.float16)

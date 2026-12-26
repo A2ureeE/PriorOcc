@@ -1,0 +1,23 @@
+{
+  "frames": 36,
+  "views_per_frame": 6,
+  "split": "train",
+  "fold": 5,
+  "input": "PNG or memory mapped pooled histogram -> float32 with legacy 8,9 removed",
+  "cache": "work_dirs/mini_aligned.pt",
+  "cpu_read_threads": 6,
+  "warmup": 2,
+  "matching": true,
+  "pooled_bytes_per_frame": 143616,
+  "png_average_bytes_per_frame": 83106.27777777778,
+  "png_with_pooling": {
+    "median_ms": 17.528263499798413,
+    "p90_ms": 19.60596499998246,
+    "mean_ms": 17.637989166625328
+  },
+  "mmap": {
+    "median_ms": 3.2478515001912456,
+    "p90_ms": 4.021913500082519,
+    "mean_ms": 3.02455119450921
+  }
+}

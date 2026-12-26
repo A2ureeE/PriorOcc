@@ -1,0 +1,115 @@
+{
+  "dataset": "PriorOccStudentDataset",
+  "fold": 5,
+  "mmcv": "1.5.3",
+  "mmdet": "2.25.1",
+  "mmdet3d": "1.0.0rc4",
+  "torch": "1.10.0+cu111",
+  "device": "cpu",
+  "source": "BEVDet-style infos rebuilt from raw mini metadata",
+  "collate": "torch.utils.data.DataLoader default, two distinct scenes, workers=0",
+  "train": {
+    "frames": 242,
+    "anchors": 206,
+    "dataset_size": 206,
+    "scenes": 6,
+    "batch": {
+      "samples": [
+        {
+          "token": "356d81f38dd9473ba590f39e266f54e5",
+          "scene": "scene-0061",
+          "original_index": 2,
+          "history_length": 2,
+          "visible_voxels": [
+            54910,
+            61075,
+            66890,
+            71333,
+            76906
+          ]
+        },
+        {
+          "token": "8057958576034e51bac9bdc5740128d5",
+          "scene": "scene-0655",
+          "original_index": 41,
+          "history_length": 2,
+          "visible_voxels": [
+            49716,
+            53820,
+            60373,
+            64121,
+            67887
+          ]
+        }
+      ],
+      "fields": [
+        "K",
+        "gaps",
+        "gt",
+        "image_valid",
+        "lidar_path",
+        "mask",
+        "prev2cur",
+        "rgb",
+        "s2e",
+        "seg_input",
+        "seg_target",
+        "token"
+      ],
+      "rgb_shape": [
+        2,
+        2,
+        6,
+        256,
+        704,
+        3
+      ]
+    }
+  },
+  "test": {
+    "frames": 162,
+    "anchors": 138,
+    "dataset_size": 162,
+    "scenes": 4,
+    "batch": {
+      "samples": [
+        {
+          "token": "3e8750f331d7499e9b5123e9eb70f2e2",
+          "scene": "scene-0103",
+          "original_index": 0,
+          "history_length": 0
+        },
+        {
+          "token": "e9a1c915c0d641d0b0a3019112a1ee90",
+          "scene": "scene-0553",
+          "original_index": 42,
+          "history_length": 2
+        }
+      ],
+      "fields": [
+        "K",
+        "gaps",
+        "image_valid",
+        "prev2cur",
+        "rgb",
+        "s2e",
+        "seg_input",
+        "token"
+      ],
+      "rgb_shape": [
+        2,
+        2,
+        6,
+        256,
+        704,
+        3
+      ]
+    }
+  },
+  "train_gt_and_masks_exact": 10,
+  "test_label_reads": 0,
+  "test_history_lengths": [
+    0,
+    2
+  ]
+}
