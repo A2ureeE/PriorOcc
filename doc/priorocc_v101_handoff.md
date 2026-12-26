@@ -49,6 +49,29 @@ CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$flash" tools/eval/check_student_data
 CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$avnl" tools/eval/audit_camera_transfer.py work_dirs/v90_spatial/Real_v90_early_0.pth work_dirs/v90_spatial/Real_v90_early_1.pth work_dirs/v101_geometry/Real_v101_surface_0.pth work_dirs/v101_geometry/Real_v101_surface_1.pth work_dirs/v101_geometry/Real_v101_pooled_0.pth work_dirs/v101_geometry/Real_v101_pooled_1.pth work_dirs/v101_geometry/Real_v101_assign_0.pth work_dirs/v101_geometry/Real_v101_assign_1.pth --features work_dirs/v101_rgb.json --out experiment_reports/v101_camera_transfer.csv
 ```
 
-21:02:32 已启动 v101 主队列，会话 14825。先查 work_dirs/v101_run.log。v100_checks 已以 0 结束，已归档。已有 --verify-content 的 CPU 审查结果，不要重复写同名输出。
+## 两种子结论与保留项
+
+保留 v96_both 为同时兼顾 3D、4D 的纯 RGB 参照。v10.1 不升级。下面每行的当前和未来使用同一套权重，冻结主干，各模型空间训练 6 轮后单独拟合时序读出。用 fixed_flux，3D 是完整 162 帧，未来为 138 个有效锚点，单位均为百分点。时延是种子 0 本机 RTX 5060 的六路 JPEG 读入至 GPU 五时刻标签中位数，36 帧，包含历史缓存更新，不含输出复制。无在线分割。
+
+| 方案 | 当前 | +0.5 s | +1 s | +1.5 s | +2 s | 未来均值 | 未来几何 | 未来动态八类 | 毫秒 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| v9.0 原分类 | 14.198 | 13.170 | 12.334 | 11.672 | 11.194 | 12.092 | 52.316 | 6.871 | — |
+| v9.6 分开归一化 | 14.287 | 13.321 | 12.470 | 11.815 | 11.360 | 12.241 | 52.622 | 7.060 | — |
+| surface | 14.048 | 12.971 | 12.157 | 11.543 | 11.115 | 11.947 | 52.371 | 6.274 | 65.08 |
+| pooled | 14.022 | 13.003 | 12.241 | 11.676 | 11.281 | 12.050 | 52.490 | 6.284 | 60.34 |
+| assign | 14.196 | 13.130 | 12.337 | 11.696 | 11.255 | 12.105 | 52.486 | 6.272 | 59.96 |
+
+[逐步与逐类结果](../experiment_reports/v101_joint/paired.csv) · [完整链路](../experiment_reports/v101_assign_end_rgb.json) · [数据清单](../experiment_reports/v101_manifest.json) · [贡献分解](../experiment_reports/v101_contributions.csv) · [重算脚本](../tools/eval/audit_v101_contributions.py)
+
+- **历史保留**。assign 的 current、dual、fixed_flux 未来均值依次 11.886、12.024、12.105。current 仍使用自车运动外推。新增历史图像证据与读出拟合有用，但这些差值不能直接解释为物体速度学得更准。
+- **教师有代价**。assign 对 surface，两个种子的当前差值分别 +0.366、−0.070，未来分别 +0.394、−0.078。[相机诊断](../experiment_reports/v101_camera_transfer.csv)中，53,876 个混合格的融合先验命中率提高 0.517 点。全部 475,255 个教师和表面都有证据的格子下降 0.215 点。在教师首选没有可见类别支持的 131,841 个位置，恢复率从 37.699% 降至 36.566%，四个场景两个种子方向一致。可见投影本身有遮挡与离散化误差，不能把不一致一概称作真实分割错误。
+- **配对增量集中**。assign 对 pooled 的未来差值 +0.054606 点，锥桶贡献 +0.050461，占 92.4%。仅 scene-0103 有锥桶真值，仅 assign 种子 1 在四步中分别命中 16、10、1、0 个。剔除这一场景后差值为 −0.009239。相对 v96_both，assign 未来道路 +2.157，但行人 −1.661，卡车 −3.478。剔除 scene-0916，当前与未来对 v96_both 的差值从 −0.091、−0.137 翻为 +0.210、+0.099。四个反复使用的开发场景不足以判优。
+- **内部配对不足以证明泛化**。[种子 0](../experiment_reports/v101_pairing_0.csv)和[种子 1](../experiment_reports/v101_pairing_1.csv)中，在共同保留两个深度的样本上，assign 相对自己关闭配对分别提高正确率 0.348 和 0.636 点。与重训的 pooled 比，正确率仅多 0.095 和 0.250 点，负对数似然都变差。先查 work_dirs/v101_run.log 是否完成同权重空间干预。已有 --verify-content 审查结果，不重复写同名输出。
+
+## 正式接口
+
+[配置](../projects/configs/priorocc/priorocc-camera-student.py)为单轮接入检查，尚未选作正式训练配方。[注册检测器](../projects/mmdet3d_plugin/models/detectors/priorocc_camera_student.py)和[共享计算](../projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py)训练时当前帧有梯度，上一帧停止梯度。历史无效时不读额外图像。[输入审计](../experiment_reports/student_inputs_cpu.json)与[注册链路](../experiment_reports/camera_detector_cpu.json)在 flash 环境完成，单线程 CPU 真实 MMCV 拼批、反向传播和冷热混合推理。238 个参数张量梯度非零，12 个首步为零，无缺失。每个时间点 200×200×16，冷启动不计未来。训练的 LiDAR 和先验标签在推理入口均被拒绝。
+
+本机 flash 是 torch 1.10，缺 Triton，不能把 CPU 接入与现代 torch 的单独 GPU 训练说成正式环境全流程通过。复现时先在 avnl 运行 tools/eval/export_student_backbone.py，再在 flash 运行 tools/eval/check_camera_detector.py 和 tools/eval/export_student_batches.py。已有本地模型与样本包无需覆盖。GPU 回放只验证同一计算核心、录制批数据和优化器，不含数据加载及正式 runner 恢复。
 
 本轮分别由 verification、innovation、detector 并行复核实现、探索运动处理、核验真实批数据接口。主线程负责检查结果并按明确路径本地提交。尚无正式训练建议。
