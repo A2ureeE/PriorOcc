@@ -44,6 +44,10 @@ def test_grouping_omits_unknown_cells_and_counts_nonpedestrian_false_positives()
     preds = {(name, seed): p for name in audit.MODELS for seed in audit.SEEDS}
     frame = audit.select(labels, radius, preds)
     rows = list(audit.summarize('all', [frame]))
+    expanded = audit.MODELS + ('Real_v109_guard',)
+    values = {(name,seed):p for name in expanded for seed in audit.SEEDS}
+    extra = list(audit.summarize('all',[audit.select(labels,radius,values)],expanded))
+    assert {r['model'] for r in extra}==set(expanded)
     first = rows[0]
     assert first['nonped_cells'] == first['nonped_as_ped'] == first['top1'] == 1
     assert first['cells'] == 2 and first['precision_any_ped_pct'] == 50

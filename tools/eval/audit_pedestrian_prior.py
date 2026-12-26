@@ -108,7 +108,7 @@ def scores(plain, p, target_share, labels):
     return data
 
 
-def summarize(scene, frames):
+def summarize(scene, frames, variants=MODELS):
     combined = {k: np.concatenate([data[k] for data, _ in frames]) for k in frames[0][0]}
     bg = Counter()
     for _, counts in frames:
@@ -121,10 +121,10 @@ def summarize(scene, frames):
             take = support & near
             if not take.any():
                 continue
-            for name in MODELS:
+            for name in variants:
                 rows = []
                 for seed in SEEDS:
-                    row = scores(combined[MODELS[0], seed][take], combined[name, seed][take],
+                    row = scores(combined[variants[0], seed][take], combined[name, seed][take],
                                  target[take], combined['labels'][take])
                     # These diagnostics use all supported non-pedestrian camera cells.
                     # Restrict them to the unstratified rows to avoid false attribution.
@@ -141,14 +141,14 @@ def summarize(scene, frames):
                     yield dict(model=name, seed=seed, scene=scene, group=group, range_xy_m=region, **row)
 
 
-def load_models(directory, cache, pack, train, dev):
+def load_models(directory, cache, pack, train, dev, variants=MODELS):
     meta = json.loads((directory / 'run.json').read_text())
     if (meta['train'] != train or meta['val'] != dev or meta['args']['fold'] != 5
             or Path(meta['args']['cache']).resolve() != cache.resolve()
-            or not set(MODELS) <= set(meta['args']['variants'])):
+            or not set(variants) <= set(meta['args']['variants'])):
         raise ValueError('Run and RGB cache disagree')
     models = {}
-    for name in MODELS:
+    for name in variants:
         for seed in SEEDS:
             path = directory / f'{name}_{seed}.pth'
             if path.name not in meta['checkpoints']:
@@ -172,7 +172,11 @@ def run(args):
     if (len(dev) != 162 or len(train) != 242 or set(train) & set(dev)
             or {'segs', 'layout', 'subcell_labels', 'teacher'} & set(pack)):
         raise ValueError('Expected fold-5 RGB-only features')
+    variants = MODELS
     models = load_models(args.models, args.cache, pack, train, dev)
+    if getattr(args,'transfer',None):
+        models.update(load_models(args.transfer,args.cache,pack,train,dev,b.TRANSFER_STUDENTS))
+        variants += b.TRANSFER_STUDENTS
     groups = {'all': []}
     for i in dev:
         scene = pack['scenes'][i]
@@ -189,7 +193,7 @@ def run(args):
         result = select(label, radius, predictions)
         groups['all'].append(result)
         groups.setdefault(scene, []).append(result)
-    rows = [r for scene, frames in groups.items() for r in summarize(scene, frames)]
+    rows = [r for scene, frames in groups.items() for r in summarize(scene, frames, variants)]
     with args.out.open('x', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=rows[0], lineterminator='\n')
         writer.writeheader()
@@ -204,5 +208,6 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cache', type=Path, default=Path('work_dirs/v86_rgb.pt'))
     parser.add_argument('--models', type=Path, default=Path('work_dirs/v106_geometry'))
+    parser.add_argument('--transfer', type=Path, help='Also replay the protected foreground variants')
     parser.add_argument('--out', type=Path, default=Path('experiment_reports/v106_pedestrian_prior.csv'))
     run(parser.parse_args())
