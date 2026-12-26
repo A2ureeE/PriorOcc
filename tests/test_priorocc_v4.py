@@ -494,3 +494,100 @@ def test_lift_layered_k4_joint_rank_tilt_reduces_ghost_mass():
     assert ped_at_far_jnt < ped_at_far_ind * 0.25
     assert wall_at_near_jnt < wall_at_near_ind * 0.25
     assert float(out_jnt[:, 5 + 7, 0, 0].sum().item()) > float(out_ind[:, 5 + 7, 0, 0].sum().item())
+
+
+def test_factored_joint_lifter_identity_live_q_and_grads():
+    """Verify PriorOcc-v5 FactoredJointLifter Step-0 identity, live-bin q(c|d), and finite grads."""
+    torch.manual_seed(61)
+    b_n, c_img, c_sem, d_bins, h, w = 2, 16, 17, 12, 4, 6
+    lifter = pv4.FactoredJointLifter(
+        img_channels=c_img, sem_channels=c_sem, depth_channels=d_bins, rank=2, prior_drop=0.0
+    ).train()
+    feat = torch.randn(b_n, c_img, h, w, requires_grad=True)
+    sem = torch.randn(b_n, c_sem, h, w, requires_grad=True)
+    dep = torch.randn(b_n, d_bins, h, w, requires_grad=True)
+
+    g_f, q_u, c_u = lifter.gate_features(feat, sem)
+    d_out = lifter.modulate_depth(dep, q_u, c_u)
+    assert torch.equal(g_f, feat)
+    assert torch.equal(d_out, dep)
+
+    u_flat, v_flat = lifter.predict_factors(g_f, q_u)
+    q_flat = q_u.permute(0, 2, 3, 1).reshape(-1, c_sem)
+    cam_id = torch.tensor([0, 0, 1, 1])
+    d_id = torch.tensor([1, 8, 2, 10])
+    hw = h * w
+    hw_id = torch.tensor([3, 3, 9, 9])
+    pix_id = cam_id * hw + hw_id
+
+    q_live = lifter.compute_live_joint_q(q_flat, u_flat, v_flat, cam_id, d_id, pix_id, hw_id, d_bins, hw)
+    assert q_live.shape == (4, c_sem)
+    # Exact Step-0 identity: q(c | d) == q(c) because v_net is zero-init
+    assert (q_live - q_flat.index_select(0, pix_id)).abs().max().item() < 1e-6
+    assert (q_live.sum(dim=1) - 1.0).abs().max().item() < 1e-5
+
+    # Step-0 grad flows directly into v_net (and nonzero u_net after v_net moves)
+    (q_live[:, 7].sum() - q_live[:, 15].sum()).backward()
+    assert lifter.v_net.weight.grad is not None and lifter.v_net.weight.grad.abs().sum() > 0
+
+
+def test_ray_project_3d_to_2d_geo_corr_loss():
+    """Verify training-only `I -.-> C` 3D->2D geometric correction loss and gradient flow."""
+    torch.manual_seed(62)
+    n, d, h, w = 2, 8, 4, 5
+    grid = dict(x=(-10.0, 10.0, 1.0), y=(-10.0, 10.0, 1.0), z=(-1.0, 5.4, 0.4))
+    pts = torch.rand(n, d, h, w, 3) * torch.tensor([12.0, 12.0, 4.0]) + torch.tensor([-6.0, -6.0, 0.0])
+    depth_prob = torch.randn(n, d, h, w).softmax(dim=1)
+    occ_3d = torch.randn(1, 20, 20, 16, 18)
+    sem_2d = torch.randn(n, 17, h, w, requires_grad=True)
+
+    loss = pv4.ray_project_3d_to_2d_geo_corr_loss(sem_2d, occ_3d, depth_prob, pts, grid, weight=0.15)
+    assert torch.isfinite(loss) and loss.item() > 0.0
+    loss.backward()
+    assert sem_2d.grad is not None and torch.isfinite(sem_2d.grad).all()
+    assert sem_2d.grad.abs().sum() > 0.0
+
+
+def test_v5_hi_detail_sparse_taylor_temp_rev_and_e2e_loop():
+    """Verify PriorOcc-v5 complexity-gated VRU detail, sparse Taylor parity, temp rev, and g=0 invariance."""
+    torch.manual_seed(63)
+    net = pv4.PriorOccUniNet(
+        base_dim=16, nz=16, num_classes=18, warm_start_residual=False,
+        use_hi_detail=True, use_sparse_taylor=True, use_temp_rev=True, active_thresh=0.01,
+    ).eval()
+    with torch.no_grad():
+        net.k_mlp[-1].weight.normal_(0, 0.05)
+        net.k_mlp[-1].bias.normal_(0, 0.05)
+    layered = torch.rand(2, 156, 12, 10)
+    layered[:, :5, :6, :] = 0.0  # empty-air region
+    hist = torch.rand(2, 156, 12, 10)
+    base_bev = torch.randn(2, 16, 12, 10)
+
+    l_bad = layered.clone()
+    l_bad.view(2, 4, 39, 12, 10)[:, :, 5:] = 9.0
+    h_bad = hist.clone()
+    h_bad.view(2, 4, 39, 12, 10)[:, :, 5:] = 9.0
+
+    # Exact g=0 invariance even with hi_detail + sparse_taylor + temporal belief revision enabled!
+    y1 = net(layered, base_bev, mode='geo_only', hist_layered=hist)
+    y2 = net(l_bad, torch.randn_like(base_bev) * 10.0, mode='geo_only', hist_layered=h_bad)
+    assert (y1 - y2).abs().max().item() == 0.0
+
+    # Active-pillar parity: sparse Taylor matches dense Taylor < 1e-5
+    net.use_sparse_taylor = False
+    y_dense = net(layered, base_bev, mode='geo_only', hist_layered=hist)
+    net.use_sparse_taylor = True
+    phys_f = layered.view(2, 4, 39, 12, 10)[:, :, :5].permute(0, 4, 3, 1, 2)  # [B, X, Y, K, 5]
+    act_mask = (phys_f[..., 0].sum(dim=-1) > 0.01) | (phys_f[..., 2].sum(dim=-1) > 0.05)
+    assert (y1[act_mask] - y_dense[act_mask]).abs().max().item() < 1e-5
+
+    # Training pass: exact 2-pass DualBN + finite grads through hi_detail & temp_rev
+    net.train()
+    out_t, aux = net(layered, base_bev, return_aux=True, hist_layered=hist)
+    labels = torch.randint(0, 18, (2, 10, 12, 16))
+    mask = torch.ones((2, 10, 12, 16), dtype=torch.bool)
+    losses = net.compute_aux_losses(aux, labels, mask)
+    total = torch.nn.functional.cross_entropy(out_t.reshape(-1, 18), labels.reshape(-1)) + sum(losses.values())
+    total.backward()
+    assert net.hi_gate.weight.grad is not None and torch.isfinite(net.hi_gate.weight.grad).all()
+    assert net.temp_rev[-1].bias.grad is not None and torch.isfinite(net.temp_rev[-1].bias.grad).all()

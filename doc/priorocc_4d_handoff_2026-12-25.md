@@ -513,3 +513,69 @@ bash tools/run_4d_next.sh check
 ### 12.5 测试验证与诚实边界
 - `pytest -q tests/test_priorocc_v4.py`：**`12 passed in 2.89s`**；
 - **诚实边界**：本节所有实验仍属受控物理仿真与单卡局部基准，**下一步需在真实 nuScenes 与 RTX 4090 上运行 `NEXT_VARIANT=v4 bash tools/run_4d_next.sh check/train/3d/eval/stream` 获取端到端实测数据**。
+
+---
+
+## 13. PriorOcc-v5 统一语义-深度联合分布架构、多帧时序纠错与真实 nuScenes `v1.0-mini` 首次端到端验证（2026-12-26）
+
+严格对齐目标架构图 `A(多视角图像) → B(共享图像编码器) → {C(前置2D语义先验), D(视觉与深度特征)} → E(语义与深度联合分布: FactoredJointLifter) → F(自适应空间映射: 活跃核 + rank-R 联合归属) → G(统一 K=4 3D 空间表示) → H(轻量共享空间网络: 复杂度门控 VRU 细节 + 稀疏连续-Z Taylor + 时序信念修正) → {I(3D Occ), J(4D Occ)}` 并新增 **`I -.训练阶段几何纠错.-> C`（推理零开销）**。
+
+### 13.1 前沿文献定位（2024–2026）
+| 方法 | 年份/会议 | 2D→3D 联合建模 | 错误先验纠错 | 复杂度自适应分配 | 纯视觉 / 轻量单卡 |
+|---|---|---|---|---|---|
+| `SDGOCC` | CVPR 2025 | LiDAR 辅助语义+深度引导 LSS | 多模态蒸馏 | 固定网格 | 需 LiDAR 多模态 |
+| `GaussianLSS` | CVPR 2025 | 深度均值/方差高斯抬升 | 无显式闭环 | 高斯分布覆盖 | 纯视觉，无显式联合类-深归属 |
+| `GaussianFormer / -2` | 2024–2025 | 对象级 3D 语义高斯 | 无 | 稀疏高斯 | 需多层 Cross-Attn 迭代 |
+| `SAGFormer` | arXiv 2026 | 高斯属性评分与容量选择 | 无 | 固定预算自适应分配 | 无前置 2D 语义-深度联合分布 |
+| `RayLift` | arXiv 2026 | 超越 rank-1 LSS 的多头最优传输路由 | 无 | 射线级路由 | 计算开销高于核内分解 |
+| `GSDBN` | 2024 | 几何-语义解耦训练 | 解耦防干扰 | 固定网格 | 无联合 `q(c\|d)` 归属 |
+| `STCOcc` | 2024–2025 | 时空场景一致性融合 | 时序一致性 | 固定体素 | 较重时空头 |
+| **`PriorOcc-v5`（本文）** | **2026** | **`O(R(D+C))` 核内分解联合 `q(c\|d)`（零 `D×C` 体）** | **训练期 `I-.->C` + 推理期 `DualBN` 门控 + 时序信念修正** | **复杂度门控高分 VRU 细节 + 稀疏连续-Z Taylor** | **纯视觉、单主干、`105.8k`、`5.79 ms` @ 40k-sp35** |
+
+### 13.2 Stage 1：复杂度门控 VRU 细节 + 训练/推理一致稀疏 Taylor（`v5_hi_sp` 3-seed 确认）
+脚本：`tools/eval/probe_priorocc_v5_jca.py`，报告：`experiment_reports/priorocc_v5_ablate_1seed.csv`、`priorocc_v5_confirm_3seed.csv`、`priorocc_v5_ci_summary.csv`。
+- 关键 bug 修复：1-seed 消融发现仅在 eval 启用稀疏 Taylor 会丢弃 `k_mlp` 学到的空气偏置（`geo 77.32 -> 39.61`）；改为**训练/推理一致启用稀疏 Taylor** 后彻底修复（活跃柱体误差 **`1.49e-08`**，`g=0` 泄漏 **`0.0`**）。
+- **`40k-sp35`（真实驾驶 ~35% 活跃柱体，RTX 5060，`tf32=False`）**：
+  - `bev2d_fpn` (`116,280`): `2.53 ms` / `124.5 MiB`
+  - `v4_moe` (`110,632`): `14.07 ms` / `446.4 MiB`
+  - `v33_orig` (`104,353`): `7.27 ms` / `239.6 MiB`
+  - **`v5_hi_sp` (`105,796`)**: **`5.79 ms` / `198.2 MiB`**（**比 `v33_orig` 快 `1.48 ms`、省 `41.4 MiB`；比 `v4_moe` 快 `2.43×`、省 `248.2 MiB`**；worst-case 100% dense 为 `9.30 ms / 253.2 MiB`）。
+- **3-seed × 5 干净布局 + 3 局部错误 + 4 全局退化（`v5_hi_sp`）**：
+  - 相对 `bev2d_fpn` 与 `v4_moe`：**24/24** 项 95% 配对 bootstrap CI 严格为正。
+  - 相对 `v33_orig`：clean 全 5 布局提升（`bend 47.199 -> 47.395 (+0.197 CI+)`、`yaw +0.176 CI+`、`transverse +0.190 CI+`、`reverse +0.170 CI+`、`junction +0.124`）；`local_moto_misid +0.283 CI+`（`moto 13.40 -> 15.21`）；`local_walk_bleed +0.196 CI+`；**`class_confuse +0.075`（无回退）**；`sem_wrong −0.014`、`sem_off −0.088`；`pos_jitter −0.326`（`−0.50` `Geo`）。`bend clean` 关键类别：**`moto 22.53 -> 23.70 (+1.17)`、`car 31.03 -> 32.07 (+1.04)`、`ped 13.73 -> 14.08 (+0.35)`**。
+
+### 13.3 Stage 2：多帧端到端 `2D → 3D → 4D` 联合抬升 + 时序信念修正（3 seeds）
+脚本：`tools/eval/probe_priorocc_v5_e2e_temporal.py`，报告：`experiment_reports/priorocc_v5_e2e_temporal.csv`。
+
+| 场景 | 方法 | 混合格 KL | `fg@bg` 鬼影 | `fg` MAE | **3D mIoU** | **4D mIoU** | **ped** | **moto** | car |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| clean | `M0_independent` | 1.777 | 29.4% | 8.70 m | 28.16 | 27.32 | 10.63 | 11.03 | 13.88 |
+| clean | `M1_sem_cond_depth` | 1.732 | 29.3% | 8.45 m | 28.68 | 27.79 | 11.79 | 11.43 | 14.93 |
+| clean | `M2_dir_split` | 1.577 | 24.4% | 7.44 m | 28.89 | 27.92 | 12.26 | 12.01 | 15.16 |
+| clean | **`M3_JSDL_single`** (`R=2`, 无 `loss_j`) | **1.213** | **2.8%** | **3.44 m** | **30.18** | **28.83** | **14.32** | **13.47** | **15.52** |
+| clean | `M4_JSDL_TempBeliefRev` | 1.249 | 5.6% | 3.74 m | 29.41 | 27.49 | 12.18 | 11.35 | 14.45 |
+| `local_vru_miss` | `M0 / M1 / M2 / M3` | 4.68–6.79 | — | — | 23.62–24.81 | 22.95–24.12 | 5.63–7.06 | 7.06–8.60 | 13.63–15.02 |
+| `local_vru_miss` | **`M4_JSDL_TempBeliefRev`** | **4.645** | **9.2%** | **4.86 m** | **29.39** | **27.45** | **12.83** | **11.23** | 14.50 |
+| `global_sem_wrong` | `M0 / M1 / M2 / M3` | 7.90–10.00 | — | — | 0.86–2.59 | 2.24–2.66 | 0.00–1.32 | 0.00–0.48 | 0.00–0.10 |
+| `global_sem_wrong` | **`M4_JSDL_TempBeliefRev`** | 8.152 | **4.5%** | **4.10 m** | **28.49** | **26.61** | **12.01** | **11.15** | **14.85** |
+
+### 13.4 Stage 3：真实 nuScenes `v1.0-mini` 首次端到端验证（RTX 5060）
+脚本：`tools/eval/eval_real_nuscenes_mini.py`，报告：`experiment_reports/real_nuscenes_mini_eval.csv`。
+- **真实数据链**：404 帧 6 相机实拍图 + 冻结官方 FlashOcc R50+FPN（`miss: ['fc.weight','fc.bias']` 精确匹配）+ 真实 `seg_2d_labels` + 真实 `LIDAR_TOP` 投影深度（覆盖率 `69.7%`）+ 真实 `ego_pose` SE(3) 变换 + 真实 Occ3D `200×200×16` 真值（场景隔离：`8` train `323` 帧 / `2` val `81` 帧 `scene-0103, scene-0916`，`frustum_in_occ_box=46.6%`）。
+- **真实数据排查出并修复的工程漏洞**：`lift_layered_k4` / `gpu_lift_bev_lss` 中空柱体 `sqrt(0.0)` 反向梯度 `+inf` 导致 `NaN`，已在生产 `priorocc_v4.py` 与评估脚本统一修复为 `(raw_var + 1e-6).sqrt()`；`_apply_temp_rev` 中 `.norm()` 改为带 `1e-8` 平滑的平方根。
+
+| 模型（REAL nuScenes `v1.0-mini`, 4 ep） | 参数量 | **Clean mIoU** | Geo | road | **walk** | **car** | **truck** | **ped** | **wall** | veg | `sem_off` | `infer_ms` | `vram` |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Real_Baseline_LSS` | 168,760 | 9.29 | 49.82 | 58.29 | 15.44 | 20.97 | 1.76 | 1.06 | 14.14 | 22.14 | 9.29 | 5.34 ms | 188 MiB |
+| `Real_PriorOcc_v33` | 150,121 | 8.80 | 43.96 | 55.47 | 22.96 | 23.04 | 2.41 | 0.77 | 13.48 | 17.22 | 5.71 | 11.20 ms | 562 MiB |
+| **`Real_PriorOcc_v5_Unified`** | 263,949 | **10.10** | 44.53 | 55.54 | **23.63** | **24.05** | **5.57** | **4.25** | **14.77** | 16.60 | **7.82** | 14.27 ms | 634 MiB |
+
+- **核心真实数据验证**：`Real_PriorOcc_v5_Unified`（`FactoredJointLifter` + `I -.-> C` 3D→2D 几何纠错 + 真实 `t-1→t` 时序信念修正）将真实 **`pedestrian` 从 `0.77 (v33) / 1.06 (LSS)` 提升至 `4.25`（`5.5× / 4.0×`）**、**`truck` 从 `2.41 / 1.76` 提升至 `5.57`**、**`sidewalk` 提升至 `23.63`（`+8.19` vs LSS）**、**`car` 提升至 `24.05`（`+3.08` vs LSS）**，Clean mIoU 达 **`10.10`（`+0.81` vs LSS、`+1.30` vs v33）**，`sem_off` 相比 v33 提升 **`+2.11`（`5.71 -> 7.82`）**。
+- **诚实边界与下一步**：
+  1. 本次 `Real_PriorOcc_v5_Unified` 直接在 `256`-ch R50+FPN 特征上做了 `R=4` 联合分解（`+113k` 参数，总计 `263,949` vs LSS `168,760`），尚未做严格等参数（如压缩到 `64`-ch `ctx` + `R=2`，仅 `~164k`）对比；
+  2. `v1.0-mini` 仅 8 训练 / 2 验证场景、4 epoch、冻结主干，`local_vru_miss`（`ped 4.25 -> 0.32`）与 `global_sem_wrong`（`10.10 -> 5.69`）在真实数据上仍需补加局部/全局鲁棒训练才能充分兑现 Stage 2 仿真收益；
+  3. 仍需在完整 nuScenes `trainval` 与 RTX 4090 上运行 `tools/run_4d_next.sh` 获得正式基准论文指标。
+
+### 13.5 生产集成与测试
+- `projects/mmdet3d_plugin/models/model_utils/priorocc_v4.py` 已集成：`FactoredJointLifter`（`E+F`）、`ray_project_3d_to_2d_geo_corr_loss`（`I-.->C`）、`PriorOccUniNet` 可选 `use_hi_detail` / `use_sparse_taylor` / `use_temp_rev`（保留 `v3.3` 默认完全向后兼容）及 `lift_layered_k4` 的 `sqrt(raw_var + 1e-6)` 数值安全修复。
+- `pytest -q tests/test_priorocc_v4.py`：**`15 passed, 1 warning in 4.04s`**。

@@ -156,7 +156,7 @@ def lift_layered_k4(pts_live, hits, bev, ny, nx, prior_flat, pix,
     conf_k = w_acc / denom_k
     z_mean_k = wz_acc / denom_k
     raw_var = (wz2_acc / denom_k - z_mean_k.square()).clamp_min(0.0)
-    z_std_k = conf_k * raw_var.sqrt()
+    z_std_k = conf_k * (raw_var + 1e-6).sqrt()
     v_free_k = torch.log1p(vf_acc * 2.0)
     v_occ_k = torch.log1p(vo_acc * 2.0)
     phys_k = torch.stack((mass_k, z_mean_k, z_std_k, v_free_k, v_occ_k), dim=-1)
@@ -264,6 +264,82 @@ class SemanticDepthConditioner(nn.Module):
         return (depth_logits.float() + prior_res).to(depth_logits.dtype)
 
 
+class FactoredJointLifter(SemanticDepthConditioner):
+    """PriorOcc-v5 (E+F): Unified O(R*(D+C)) Semantic-Depth Joint Distribution Lifter.
+
+    Extends `SemanticDepthConditioner` with rank-R factored depth-conditional class attribution:
+        q(c | d) = softmax_c(log q(c) + j_scale * <u(x, d), v(x, q, c)>)
+    Evaluated ONLY on surviving live nucleus bins via `compute_live_joint_q(...)` (zero
+    `[BN, D, C, H, W]` dense volume). Exact Step-0 identity (`v_net` zero-init).
+    """
+
+    def __init__(self, img_channels, sem_channels=17, depth_channels=88,
+                 rank=2, prior_drop=0.15, j_scale_init=1.5):
+        super().__init__(img_channels=img_channels, sem_channels=sem_channels,
+                         depth_channels=depth_channels, prior_drop=prior_drop)
+        self.rank = int(rank)
+        self.u_net = nn.Conv2d(img_channels, self.rank * depth_channels, kernel_size=1)
+        self.v_net = nn.Conv2d(img_channels + sem_channels, self.rank * sem_channels, kernel_size=1)
+        nn.init.normal_(self.u_net.weight, std=0.02)
+        nn.init.zeros_(self.u_net.bias)
+        nn.init.zeros_(self.v_net.weight)
+        nn.init.zeros_(self.v_net.bias)
+        self.j_scale = nn.Parameter(torch.tensor(float(j_scale_init)))
+
+    def predict_factors(self, gated_feat, q_used):
+        """Return flattened low-rank factors `(u_flat [BN*D*H*W, R], v_flat [BN*H*W, R, C])`."""
+        bn, _, h, w = gated_feat.shape
+        u = torch.tanh(self.u_net(gated_feat.float())).view(bn, self.rank, self.depth_channels, h, w)
+        v = torch.tanh(self.v_net(torch.cat((gated_feat.float(), q_used.float()), dim=1))).view(
+            bn, self.rank, self.sem_channels, h, w)
+        u_flat = u.permute(0, 2, 3, 4, 1).reshape(-1, self.rank)
+        v_flat = v.permute(0, 3, 4, 1, 2).reshape(-1, self.rank, self.sem_channels)
+        return u_flat, v_flat
+
+    def compute_live_joint_q(self, q_flat, u_flat, v_flat, cam_id, d_id, pix_id, hw_id, n_d, hw):
+        """Evaluate depth-conditional `q(c | d)` strictly on surviving live nucleus bins `[S, C]`."""
+        d_idx = (cam_id * n_d + d_id) * hw + hw_id
+        uv = torch.bmm(u_flat.index_select(0, d_idx).unsqueeze(1), v_flat.index_select(0, pix_id)).squeeze(1)
+        q0 = q_flat.index_select(0, pix_id).float().clamp_min(1e-6)
+        return F.softmax(q0.log() + uv * self.j_scale.float(), dim=1)
+
+
+def ray_project_3d_to_2d_geo_corr_loss(sem_logits_2d, occ_logits_3d, depth_prob, pts_ego,
+                                       grid_config, num_sem_classes=17, top_k=6,
+                                       min_mass=0.05, weight=0.15):
+    """PriorOcc-v5 (`I -.-> C`): Training-only 3D-to-2D ray-projected geometric error correction.
+
+    Projects detached 3D occupied class probabilities back along the top-K depth bins of each
+    camera ray to supervise the upfront 2D semantic prior. Zero inference overhead.
+    """
+    with torch.no_grad():
+        n, d, h, w = depth_prob.shape
+        hw = h * w
+        k = min(int(top_k), d)
+        p_top, idx_top = depth_prob.float().topk(k, dim=1)
+        pts_flat = pts_ego.view(n, d, hw, 3)
+        pts_s = pts_flat.gather(1, idx_top.view(n, k, hw, 1).expand(-1, -1, -1, 3))
+
+        x0, _, dx = grid_config['x']
+        y0, _, dy = grid_config['y']
+        z0, _, dz = grid_config['z']
+        nx, ny, nz = occ_logits_3d.shape[1], occ_logits_3d.shape[2], occ_logits_3d.shape[3]
+        ix = ((pts_s[..., 0] - x0) / dx).long()
+        iy = ((pts_s[..., 1] - y0) / dy).long()
+        iz = ((pts_s[..., 2] - z0) / dz).long()
+        valid = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny) & (iz >= 0) & (iz < nz)
+        occ_prob = F.softmax(occ_logits_3d.detach().float()[0], dim=-1)[..., :num_sem_classes]
+        sampled = occ_prob[ix.clamp(0, nx - 1), iy.clamp(0, ny - 1), iz.clamp(0, nz - 1)]
+        num = (sampled * (p_top.view(n, k, hw) * valid.float()).unsqueeze(-1)).sum(dim=1)
+        mass = num.sum(dim=-1)
+        ok = mass > float(min_mass)
+    if not bool(ok.any().item()):
+        return sem_logits_2d.sum() * 0.0
+    q_tgt = (num[ok] / mass[ok].unsqueeze(-1).clamp_min(1e-6)).clamp_min(1e-6)
+    log_p = F.log_softmax(sem_logits_2d.permute(0, 2, 3, 1).reshape(n, hw, num_sem_classes)[ok].float(), dim=-1)
+    return float(weight) * F.kl_div(log_p, q_tgt, reduction='batchmean')
+
+
 _POLAR_CACHE = {}
 
 
@@ -344,7 +420,9 @@ class PriorOccUniNet(nn.Module):
 
     def __init__(self, base_dim=256, k_layers=4, c_gp=12, c=32, out_c=64,
                  nz=16, num_classes=18, z_range=(-1.0, 5.4),
-                 warm_start_residual=True, gate_warmup_steps=500):
+                 warm_start_residual=True, gate_warmup_steps=500,
+                 use_hi_detail=False, use_sparse_taylor=False, active_thresh=0.01,
+                 use_temp_rev=False):
         super().__init__()
         self.base_dim = base_dim
         self.k_layers = k_layers
@@ -355,6 +433,10 @@ class PriorOccUniNet(nn.Module):
         self.num_classes = num_classes
         self.warm_start_residual = warm_start_residual
         self.gate_warmup_steps = int(gate_warmup_steps)
+        self.use_hi_detail = bool(use_hi_detail)
+        self.use_sparse_taylor = bool(use_sparse_taylor)
+        self.active_thresh = float(active_thresh)
+        self.use_temp_rev = bool(use_temp_rev)
         self.log17 = math.log(17.0)
         self.register_buffer('_train_step', torch.zeros((), dtype=torch.long))
 
@@ -412,6 +494,21 @@ class PriorOccUniNet(nn.Module):
         nn.init.zeros_(self.vg1.weight); nn.init.zeros_(self.vg1.bias)
         self.fuse_c = nn.Conv2d(c, out_c, 3, padding=1, bias=False)
         self.fuse_n = DualBN2dFast(out_c)
+
+        # ---- 3b. Optional Complexity-Gated High-Res VRU Detail Pathway (PriorOcc-v5) ----
+        if self.use_hi_detail:
+            self.hi_gate = nn.Conv2d(2, 1, 1)
+            nn.init.zeros_(self.hi_gate.weight)
+            nn.init.constant_(self.hi_gate.bias, -1.0)
+            self.hi_dw = nn.Conv2d(c, c, 3, padding=1, groups=c, bias=False)
+            self.hi_pw = nn.Conv2d(c, c, 1, bias=False)
+            self.hi_n = DualBN2dFast(c)
+
+        # ---- 3c. Optional Closed-Loop Temporal Belief Revision Gate (PriorOcc-v5) ----
+        if self.use_temp_rev:
+            self.temp_rev = nn.Sequential(nn.Conv2d(4, 12, 1), nn.SiLU(), nn.Conv2d(12, 1, 1))
+            nn.init.zeros_(self.temp_rev[-1].weight)
+            nn.init.constant_(self.temp_rev[-1].bias, 1.5)
 
         # ---- 4. ONE Single Primary 3D Occ Decoder (Full-Rank Per-Z + Exact O(K) Taylor Residual) ----
         self.head = nn.Linear(out_c, nz * num_classes)
@@ -504,6 +601,19 @@ class PriorOccUniNet(nn.Module):
         vg1_m = 1.0 + torch.tanh(self.vg1(phys))
         u2 = p2 + vg2_m * F.interpolate(p3, size=p2.shape[-2:], mode='bilinear', align_corners=False)
         u1 = p1 + vg1_m * F.interpolate(u2, size=(ny, nx), mode='bilinear', align_corners=False)
+        is_geo = (fb == 'geo') or (isinstance(g_use, float) and g_use == 0.0)
+        if self.use_hi_detail:
+            m_k = phys_k[:, :, 0].clamp(0.0, 1.0)
+            k_geo = (phys_k[:, :, 2].sum(dim=1, keepdim=True) * 2.5
+                     + (m_k * (1.0 - m_k)).sum(dim=1, keepdim=True) * 2.0).clamp(0.0, 1.0)
+            if is_geo:
+                k_sem = torch.zeros_like(k_geo)
+            else:
+                k_ex = (sem_p[:, 1:].float() - sem_m[:, 1:].float()).clamp_min(0.0)
+                k_sem = g_use * k_ex.amax(dim=(1, 2), keepdim=False).unsqueeze(1).clamp(0.0, 1.0)
+            a_hi = torch.sigmoid(self.hi_gate(torch.cat((k_geo, k_sem), dim=1)))
+            hi_feat = F.silu(self.hi_n(self.hi_pw(self.hi_dw(s0)), g_use, fb))
+            u1 = u1 + a_hi * hi_feat
         h_bev = F.silu(self.fuse_n(self.fuse_c(u1), g_use, fb))  # [B, out_c, Y, X]
 
         # Single primary 3D Occ decoder: full-rank per-Z + exact O(K) algebraic continuous-Z Taylor
@@ -512,10 +622,24 @@ class PriorOccUniNet(nn.Module):
         if z_flip:
             out = out.flip(dims=(3,))
         pp = phys_k.float().permute(0, 3, 4, 1, 2)  # [B, Y, X, K, 5]
+        basis = self.m_basis_lin.flip(dims=(0,)) if z_flip else self.m_basis_lin
+        if self.use_sparse_taylor:
+            hb_f = hb.reshape(-1, self.out_c)
+            pp_f = pp.reshape(-1, self.k_layers, 5)
+            out_f = out.reshape(-1, self.nz, self.num_classes)
+            act = ((pp_f[:, :, 0].sum(dim=1) > self.active_thresh)
+                   | (pp_f[:, :, 2].sum(dim=1) > 0.05)).nonzero(as_tuple=False).squeeze(-1)
+            if act.numel() > 0:
+                kf = self.k_proj(hb_f.index_select(0, act)).view(-1, self.k_layers, 8)
+                pp_a = pp_f.index_select(0, act)
+                k0, k1 = self.k_mlp(torch.cat((kf, pp_a), dim=-1)).chunk(2, dim=-1)
+                zm = pp_a[..., 1].clamp(0.0, 1.0).unsqueeze(-1)
+                z_res = torch.matmul(basis.float(), torch.cat((k0 - zm * k1, k1), dim=1).float())
+                out_f = out_f.index_add(0, act, z_res)
+            return out_f.view(b, ny, nx, self.nz, self.num_classes).permute(0, 2, 1, 3, 4)
         kf = self.k_proj(hb).view(b, ny, nx, self.k_layers, 8)
         k0, k1 = self.k_mlp(torch.cat((kf, pp), dim=-1)).chunk(2, dim=-1)
         zm = pp[..., 1].clamp(0.0, 1.0).unsqueeze(-1)
-        basis = self.m_basis_lin.flip(dims=(0,)) if z_flip else self.m_basis_lin
         ab = torch.cat((k0 - zm * k1, k1), dim=3)  # [B, Y, X, 2K, C]
         z_res = torch.matmul(
             basis.float(),
@@ -523,11 +647,29 @@ class PriorOccUniNet(nn.Module):
         ).view(b, ny, nx, self.nz, self.num_classes)
         return (out + z_res).permute(0, 2, 1, 3, 4)  # [B, X, Y, Z, C]
 
+    def _apply_temporal_revision(self, sem_m, sem_p, hist_layered):
+        """Revise K=4 semantic channels using ego-aligned history without touching physical geometry."""
+        _, h_sem_m, h_sem_p = self._unpack_layered(hist_layered)
+        mc = sem_m.sum(dim=2, keepdim=True)
+        mp = h_sem_m.sum(dim=2, keepdim=True)
+        pc_p = (sem_m / mc.clamp_min(1e-4)).mean(dim=1)
+        pp_p = (h_sem_m / mp.clamp_min(1e-4)).mean(dim=1)
+        pc_n = (pc_p.square().sum(dim=1, keepdim=True) + 1e-8).sqrt()
+        pp_n = (pp_p.square().sum(dim=1, keepdim=True) + 1e-8).sqrt()
+        cos_tp = (pc_p * pp_p).sum(dim=1, keepdim=True) / (pc_n * pp_n)
+        l1_tp = (pc_p - pp_p).abs().sum(dim=1, keepdim=True)
+        ent_c = -(pc_p * pc_p.clamp_min(1e-6).log()).sum(dim=1, keepdim=True) / self.log17
+        mr = (mc.sum(dim=1) / (mp.sum(dim=1) + 0.05)).clamp(0.0, 2.0)
+        g_t = torch.sigmoid(self.temp_rev(torch.cat((cos_tp, l1_tp, ent_c, mr), dim=1))).unsqueeze(1)
+        return g_t * sem_m + (1.0 - g_t) * h_sem_m, g_t * sem_p + (1.0 - g_t) * h_sem_p
+
     def forward(self, layered_k4, base_bev, base_logits=None, *, mode='moe',
-                z_flip=False, return_aux=False):
+                z_flip=False, return_aux=False, hist_layered=None):
         out_dtype = base_logits.dtype if base_logits is not None else base_bev.dtype
         with torch.autocast(device_type=layered_k4.device.type, enabled=False):
             phys_k, sem_m, sem_p = self._unpack_layered(layered_k4)
+            if self.use_temp_rev and hist_layered is not None:
+                sem_m, sem_p = self._apply_temporal_revision(sem_m, sem_p, hist_layered)
             grp_g, phys_g = self.forward_geo_probe(phys_k)
             gs_logit, g_trust = self.compute_scene_gate(phys_g, grp_g, sem_m)
 
