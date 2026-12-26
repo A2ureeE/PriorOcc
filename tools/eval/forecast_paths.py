@@ -1,0 +1,241 @@
+"""Single-decode causal transport with paired motion hypotheses.
+
+Each observation already has the one-step nonrecursive history of the
+v7.3/v8.2 lifter. Two adjacent predictions thus use exactly three frames.
+The model compares a world-anchored path and an ego-relative path at their
+respective origins. Only past-to-present odometry is used for extrapolation.
+"""
+import argparse
+import csv
+import gzip
+import hashlib
+import io
+import json
+from pathlib import Path
+import sys
+
+import numpy as np
+import torch
+from torch import nn
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.eval import forecast_semantic_transport as tr
+
+METHODS = ('chain','dual','contrast')
+
+
+def indices(delta, k, nx, ny, device):
+    step = tr.fc.planar(delta)
+    ids = np.arange(nx*ny,dtype=np.int32).reshape(nx,ny)
+    # Static current and previous, plus previous aligned to current.
+    maps = [tr.fc.warp(ids, np.linalg.matrix_power(step, t), fill=-1)
+            for t in (k,k+1,1)]
+    return torch.as_tensor(np.stack(maps,-1).reshape(-1,3),device=device)
+
+
+def query(obs, table, selected=None):
+    previous, now = obs
+    nz, c = now.shape[2:]
+    v = selected if selected is not None else torch.arange(now.numel()//c, device=now.device)
+    z = v % nz
+    a,b,f = table[v//nz].unbind(1)
+
+    def read(t, i):
+        return t.reshape(-1,c)[i.clamp_min(0)*nz+z]*(i>=0)[:,None]
+
+    # A,B world-aligned pair. C,D ego-relative pair. E,F are the alternative
+    # historical samples at the origins of the respective hypotheses.
+    return torch.stack([read(now,a),read(previous,b),now.reshape(-1,c)[v],
+                        previous.reshape(-1,c)[v],read(previous,a),read(previous,f)],1)
+
+
+class PathHead(nn.Module):
+    def __init__(self, mode):
+        super().__init__()
+        if mode not in METHODS:
+            raise ValueError(mode)
+        self.mode = mode
+        self.register_buffer('groups',torch.tensor(tr.GROUPS))
+        self.routes = nn.Parameter(torch.zeros(5,3 if mode=='chain' else 4))
+        self.bias = nn.Parameter(torch.zeros(18))
+        self.agreement = nn.Parameter(torch.zeros(5,2,4),requires_grad=mode=='contrast')
+
+    def forward(self,x,k):
+        x = x.float()
+        x = x/x.sum(-1,keepdim=True).clamp_min(1e-8)
+        a,b,c,d,e,f = x.unbind(1)
+        w = self.routes[k].softmax(0)
+        world = a*w[0]+b*w[1]
+        local = c*w[2]
+        if self.mode!='chain':
+            local = local+d*w[3]
+        if self.mode=='contrast':
+            g,h = self.agreement[k].index_select(1,self.groups)
+            supported = x.amax(-1,keepdim=True)>0
+            left = supported[:,0] & supported[:,1] & supported[:,4]
+            right = supported[:,3] & supported[:,5]
+            world = world * (left*g*(b-e)).exp()
+            local = local * (right*h*(d-f)).exp()
+        vote = (world+local)*self.bias.exp()
+        return vote/vote.sum(1,keepdim=True).clamp_min(1e-10)
+
+    def record(self):
+        return dict(routes=self.routes.tolist(),bias=self.bias.tolist(),agreement=self.agreement.tolist())
+
+    @classmethod
+    def restore(cls,mode,data):
+        head = cls(mode)
+        with torch.no_grad():
+            for key in ('routes','bias','agreement'):
+                getattr(head,key).copy_(torch.tensor(data[key]))
+        return head
+
+
+@torch.no_grad()
+def observations(model,pack,ids):
+    state = old = None
+    for j,i in enumerate(ids):
+        if j==0 or pack['scenes'][i]!=pack['scenes'][ids[j-1]]:
+            state = old = None
+        feat = pack['feats'][i].cuda()
+        pts = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
+        prior = pack['segs'][i].float().cuda()
+        pose = pack['prev2cur'][i] if state is not None else None
+        y, _, _, state = model.forward_frame(feat,prior,pts,state,pose)
+        now = y[0].softmax(-1).half().contiguous()
+        del y
+        yield j, (old if old is not None else torch.zeros_like(now),now), (
+            pose.numpy() if pose is not None else np.eye(4))
+        old = now
+
+
+def training_samples(it, anchors, ids, labels, masks, n, seed):
+    rng = np.random.default_rng(seed)
+    datasets = [[] for _ in range(5)]
+    valid = set(anchors)
+    for j,obs,delta in it:
+        if j not in valid:
+            continue
+        for k,ds in enumerate(datasets):
+            i = ids[j+k]
+            gt = labels[i].numpy().ravel()
+            avail = np.flatnonzero(masks[i].numpy().ravel() & (gt<18))
+            sample = rng.choice(avail,n,replace=False)
+            table = indices(delta,k,*obs[1].shape[:2],'cuda')
+            x = query(obs,table,torch.as_tensor(sample,device='cuda'))
+            y = torch.as_tensor(gt[sample],device='cuda',dtype=torch.long)
+            ds.append((x,y))
+    return [(torch.cat(xs),torch.cat(ys)) for xs,ys in (zip(*ds) for ds in datasets)]
+
+
+def score(it,heads,ids,scenes,anchors,labels,masks,seed,writer):
+    from tools.eval.path_kernel import prepare, predict
+    valid = set(anchors)
+    totals = {}
+    configs = {m:prepare(h) for m,h in heads.items()}
+    for j,obs,delta in it:
+        pred = {m:predict(obs,delta,cfg,first=(not j or scenes[j]!=scenes[j-1])).cpu().numpy()
+                for m,cfg in configs.items()}
+        for k in range(5 if j in valid else 1):
+            i = ids[j+k]
+            gt = labels[i].numpy().ravel()
+            keep = masks[i].numpy().ravel() & (gt<18)
+            ref = gt[keep].astype(np.int32)*18
+            for name,arr in pred.items():
+                cm = np.bincount(ref+arr[k].ravel()[keep],minlength=324).reshape(18,18)
+                writer.writerow([seed,scenes[j],ids[j],i,name,k,*cm.ravel()])
+                groups = ['all',scenes[j]] if j in valid else []
+                if k==0:
+                    groups.extend(['full_3d','full_3d/'+scenes[j]])
+                for group in groups:
+                    key = group,name,k
+                    totals[key] = totals.get(key,0)+cm
+    return totals
+
+
+def run(args):
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    bench = tr.bench
+    pack,train,val,labels,masks = bench.load_mini(args.cache,5)
+    training,ta = tr.fc.chronology(pack,train)
+    scenes,va = tr.fc.chronology(pack,val)
+    if set(training)&set(scenes) or (len(ta),len(va))!=(206,138):
+        raise ValueError('Unexpected split')
+    keys = [p.stem.rsplit('_',1) for p in args.checkpoints]
+    if len({name for name,_ in keys})!=1 or len(set(s for _,s in keys))!=len(keys):
+        raise ValueError('One variant with unique seeds per directory')
+    args.out.mkdir(parents=True,exist_ok=False)
+    for path,(name,s) in zip(args.checkpoints,keys):
+        bench.verify_fold(path,5)
+        if name not in ('Real_v82_order','Real_v73_conditional'):
+            raise ValueError('Needs a model with one-frame, nonrecursive internal history')
+        seed = int(s)
+        model = bench.RealV7BenchModel(name,pack['depth_w'],pack['depth_b'])
+        model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
+        model.eval().cuda()
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        samples = training_samples(observations(model,pack,train),ta,train,labels,masks,args.samples,seed)
+        heads = tr.fit(samples,seed,args.epochs,{m:PathHead(m) for m in METHODS})
+        del samples
+        meta = dict(model=name,seed=seed,fold=5,sha256=digest,train_scenes=sorted(set(training)),
+                    epochs=args.epochs,samples=args.samples,train_anchors=len(ta),
+                    routes={m:h.record() for m,h in heads.items()})
+        with (args.out/(path.stem+'.json')).open('x') as f:
+            json.dump(meta,f,indent=2,allow_nan=False)
+        print('Fitted',path.stem,flush=True)
+    if not args.fit_only:
+        evaluate(args,pack,val,scenes,va,labels,masks)
+
+
+@torch.no_grad()
+def evaluate(args,pack,val,scenes,va,labels,masks):
+    with gzip.GzipFile(filename=str(args.out/'counts.csv.gz'),mode='xb',mtime=0) as buf, \
+            io.TextIOWrapper(buf,newline='') as text, (args.out/'metrics.csv').open('x',newline='') as f:
+        raw = csv.writer(text,lineterminator='\n')
+        raw.writerow(['seed','scene','anchor','target','method','step'] +
+                     [f'gt{i}_pred{j}' for i in range(18) for j in range(18)])
+        writer = None
+        for path in args.checkpoints:
+            meta = json.loads((args.out/(path.stem+'.json')).read_text())
+            if (meta['sha256']!=hashlib.sha256(path.read_bytes()).hexdigest()
+                    or meta['fold']!=5 or set(meta['train_scenes'])&set(scenes)):
+                raise ValueError('Checkpoint mismatch or scene overlap')
+            model = tr.bench.RealV7BenchModel(meta['model'],pack['depth_w'],pack['depth_b'])
+            model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
+            model.cuda().eval()
+            heads = {m:PathHead.restore(m,d).eval().cuda() for m,d in meta['routes'].items()}
+            cms = score(observations(model,pack,val),heads,val,scenes,va,labels,masks,meta['seed'],raw)
+            for (scene,method,k),cm in cms.items():
+                n = sum(scene in ('all',scenes[j]) for j in va)
+                if scene.startswith('full_3d'):
+                    n = len(val) if scene=='full_3d' else scenes.count(scene.split('/')[1])
+                row = dict(model=meta['model'],seed=meta['seed'],scene=scene,anchors=n,method=method,
+                           seconds=.5*k,**tr.fc.metrics(cm),checkpoint_sha256=meta['sha256'])
+                if writer is None:
+                    writer = csv.DictWriter(f,fieldnames=list(row),lineterminator='\n')
+                    writer.writeheader()
+                writer.writerow(row)
+                if scene in ('all','full_3d'):
+                    print(meta['seed'],scene,method,k,*(round(row[x],3) for x in ('miou17','geo','dynamic8','ped')))
+
+
+if __name__=='__main__':
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument('checkpoints',nargs='+',type=Path)
+    ap.add_argument('--cache',type=Path,default=tr.bench.CACHE_FILE)
+    ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--samples',type=int,default=2048)
+    ap.add_argument('--epochs',type=int,default=8)
+    stages = ap.add_mutually_exclusive_group()
+    stages.add_argument('--fit-only',action='store_true')
+    stages.add_argument('--evaluate-only',action='store_true')
+    args = ap.parse_args()
+    if args.evaluate_only:
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+        pack,_,val,labels,masks = tr.bench.load_mini(args.cache,5)
+        scenes,va = tr.fc.chronology(pack,val)
+        evaluate(args,pack,val,scenes,va,labels,masks)
+    else:
+        run(args)

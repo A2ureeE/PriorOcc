@@ -22,6 +22,8 @@ from tools.eval import forecast_semantic_transport as tr
 from tools.eval import transport_kernel as fast
 from tools.eval.check_priorocc_v7_images import rgb, source
 from tools.eval.forecast_semantic_risk import Head
+from tools.eval.forecast_paths import PathHead, METHODS
+from tools.eval import path_kernel
 
 
 class Stream:
@@ -35,20 +37,28 @@ class Stream:
         self.model = net.eval().cuda()
         params = meta['routes'][method]
         self.risk = None
-        if isinstance(params,dict):
+        self.paths = None
+        if method in METHODS:
+            if meta['model'] not in ('Real_v73_conditional','Real_v82_order'):
+                raise ValueError('Paired observations require one-step internal history')
+            self.paths = path_kernel.prepare(PathHead.restore(method,params).eval().cuda())
+        elif isinstance(params,dict):
             head = Head(torch.tensor(params['weights']),True)
             self.risk = torch.tensor([params['bias'],params['conflict']],device='cuda')
         else:
             head = tr.Transport(method)
             with torch.no_grad():
                 head.routes.copy_(torch.tensor(params))
-        self.lookup = fast.prepare(head.eval().cuda())
+        if self.paths is None:
+            self.lookup = fast.prepare(head.eval().cuda())
         self.reset()
 
     def reset(self):
         self.window = deque(maxlen=3)
         self.deltas = deque([np.eye(4),np.eye(4)],maxlen=2)
         self.state = None
+        self.length = 0
+        self.previous = None
 
     @torch.inference_mode()
     def push(self, images, frustum, delta, prior=None):
@@ -56,7 +66,7 @@ class Stream:
             raise ValueError('Prior input does not match checkpoint')
         if delta is None:
             self.reset()
-        elif not self.window:
+        elif not self.length:
             raise ValueError('First observation must start a sequence')
         else:
             if np.shape(delta)!=(4,4) or not np.isfinite(delta).all():
@@ -68,6 +78,12 @@ class Stream:
         y, _, _, self.state = self.model.forward_frame(features,prior,frustum,self.state,pose)
         full = y[0].softmax(-1).half().contiguous()
         del y
+        self.length = min(3,self.length+1)
+        if self.paths is not None:
+            first = self.previous is None
+            pair = (full if first else self.previous,full)
+            self.previous = full
+            return path_kernel.predict(pair,self.deltas[-1],self.paths,first)
         # Store a second readout only for models whose oldest output could
         # otherwise depend on a fourth frame. Reuse the current RGB features.
         single = full
@@ -106,7 +122,7 @@ def validate(args):
         torch.cuda.synchronize()
         elapsed = (time.perf_counter_ns()-start)/1e6
         peak = torch.cuda.max_memory_allocated()/2**20
-        rows.append(dict(frame=i,scene=scenes[j],length=len(model.window),eligible=j in anchors,
+        rows.append(dict(frame=i,scene=scenes[j],length=model.length,eligible=j in anchors,
                          ms=elapsed,peak_mib=peak))
         pred = y.cpu().numpy()
         del y
@@ -143,7 +159,7 @@ if __name__=='__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--checkpoint',type=Path,required=True)
     ap.add_argument('--routes',type=Path,required=True)
-    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated'),required=True)
+    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated',*METHODS),required=True)
     ap.add_argument('--backbone',type=Path,default=source.CKPT_PATH)
     ap.add_argument('--cache',type=Path,default=tr.bench.CACHE_FILE)
     ap.add_argument('--out',type=Path,required=True)
