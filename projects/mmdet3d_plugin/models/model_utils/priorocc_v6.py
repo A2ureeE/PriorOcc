@@ -10,8 +10,8 @@ THREE mathematically unified mechanisms inside ONE single-pass shared network:
        - Marginal depth: `p(d) = softmax_d(e_d + scale_d * alpha_ray * <U(d), V @ q_2d>)`
        - Live-nucleus conditional semantics:
          `q(c | d) = softmax_c(s_vis + beta_p * alpha_ray * log(q_2d) + j_scale * <U(d), V(c)>)`
-     Zero `[BN, D, C, H, W]` dense tensor; exact Step-0 identity; automatic fallback to pure visual
-     `(e_d, s_vis)` when `q_2d` is missing or locally/globally corrupted!
+     No dense `[BN, D, C, H, W]`. Missing priors remove the external term.
+     An incorrect nonempty prior can change both depth and semantic attribution in v6.
 
   2. `lift_learned_layered_k4`: Real CDF ray-visibility (`v_free = 1 - cumsum(p)`, `v_occ = cumsum(p) - p`)
      lifted alongside `[mass_k, z_mean_k, z_std_k]` into `K=4` LEARNABLE continuous vertical layers
@@ -19,7 +19,7 @@ THREE mathematically unified mechanisms inside ONE single-pass shared network:
 
   3. `PriorOccV6UnifiedNet`: ONE single-pass visual-geometric-visibility trunk `H_vg(bev_vis, phys_k, polar)`
      (NEVER blindfolds `bev_vis`!), plus:
-       - Direct 3D pillar semantic head `p_vg [B, K, 17, Y, X]` (100% immune to `q_2d` corruption!)
+       - Direct 3D pillar semantic head `p_vg [B, K, 17, Y, X]` on visual and depth inputs
        - Closed-form Bayesian consistency & belief revision (`r_scene * r_loc(y,x)` + optional `t-1` temporal
          revision `q_rev = r_eff * q_cur + (1 - r_eff) * r_temp * p_prev`)
        - Complexity-gated high-res VRU detail + train/eval-consistent sparse continuous-Z Taylor decoder
@@ -146,18 +146,17 @@ class JointEnergyLifter(nn.Module):
     def compute_live_joint_q(self, s_vis_log, q_2d, alpha, u_flat, v_flat,
                              cam_id, d_id, pix_id, hw_id, n_d, hw, use_prior=True):
         """Evaluate depth-conditional `q(c | d)` strictly on surviving live nucleus bins `[S, C]`."""
-        sv_flat = s_vis_log.permute(0, 2, 3, 1).reshape(-1, self.sem_channels).index_select(0, pix_id).float()
+        # Compute the depth-independent energy once per image cell, then gather it.
+        # Gradients from repeated live bins still accumulate into the same cell.
+        anchor = s_vis_log.float()
         if use_prior and (q_2d is not None):
-            qf_flat = q_2d.permute(0, 2, 3, 1).reshape(-1, self.sem_channels).index_select(0, pix_id).float()
-            a_l = alpha.permute(0, 2, 3, 1).reshape(-1, 1).index_select(0, pix_id).float()
-            has_q = (qf_flat.sum(dim=1, keepdim=True) > 0.01).float()
-            qn = qf_flat / qf_flat.sum(dim=1, keepdim=True).clamp_min(1e-6)
-            prior_term = self.beta_p.float() * a_l * has_q * qn.clamp_min(1e-5).log()
-        else:
-            prior_term = 0.0
+            mass = q_2d.float().sum(dim=1, keepdim=True)
+            qn = q_2d.float() / mass.clamp_min(1e-6)
+            anchor = anchor + self.beta_p.float() * alpha.float() * (mass > 0.01) * qn.clamp_min(1e-5).log()
+        sv_flat = anchor.permute(0, 2, 3, 1).reshape(-1, self.sem_channels).index_select(0, pix_id)
         d_idx = (cam_id * n_d + d_id) * hw + hw_id
         uv = torch.bmm(u_flat.index_select(0, d_idx).unsqueeze(1), v_flat.index_select(0, pix_id)).squeeze(1)
-        return F.softmax(sv_flat + prior_term + self.j_scale.float() * uv, dim=1)
+        return F.softmax(sv_flat + self.j_scale.float() * uv, dim=1)
 
 
 class LearnableVerticalBasis(nn.Module):
@@ -375,7 +374,7 @@ class PriorOccV6UnifiedNet(nn.Module):
         self.log17 = math.log(17.0)
         self.vbasis = vbasis if vbasis is not None else LearnableVerticalBasis(k_layers, nz, z_range)
 
-        # Single-pass visual-geometric-visibility trunk (100% immune to q_2d corruption!)
+        # Single-pass visual-geometric-visibility trunk
         vg_in = vis_dim + k_layers * 5 + 3
         self.stem_vg = nn.Sequential(
             nn.Conv2d(vg_in, c, 1, bias=False), nn.BatchNorm2d(c, momentum=0.05), nn.SiLU(),
@@ -426,6 +425,17 @@ class PriorOccV6UnifiedNet(nn.Module):
         return (a * b).sum(dim=dim, keepdim=True) / (na * nb)
 
     def forward(self, bev_vis, layered_k4, *, hist_layered=None, return_aux=False):
+        # End the lifetime of all BEV alignment and gating temporaries before
+        # allocating 200x200x16x18 logits. Keep autograd's own saved tensors.
+        hb, pp, aux = self._encode_bev(bev_vis, layered_k4, hist_layered, return_aux)
+        phi, basis = self.vbasis.phi_and_taylor_basis()
+        logits = self._decode_bev(hb, pp, basis)
+        if not return_aux:
+            return logits
+        aux['phi'] = phi
+        return logits, aux
+
+    def _encode_bev(self, bev_vis, layered_k4, hist_layered, return_aux):
         b, c_tot, ny, nx = layered_k4.shape
         lg = layered_k4.float().view(b, self.k_layers, 39, ny, nx)
         phys_k = lg[:, :, :5]
@@ -434,7 +444,7 @@ class PriorOccV6UnifiedNet(nn.Module):
         phys = phys_k.reshape(b, self.k_layers * 5, ny, nx)
         polar = _polar_ray_coords(ny, nx, bev_vis.device, dtype=torch.float32).expand(b, -1, -1, -1)
 
-        # ONE single-pass visual-geometric-visibility trunk (immune to q_2d corruption!)
+        # Single pass, with an ungated visual input.
         s0 = self.stem_vg(torch.cat((bev_vis.float(), phys, polar), dim=1))
         p1 = self.b1(s0)
         p2 = self.b2(F.avg_pool2d(p1, 2, ceil_mode=True))
@@ -519,9 +529,16 @@ class PriorOccV6UnifiedNet(nn.Module):
             u1 = u1 + a_hi * F.silu(self.hi_bn(self.hi_pw(self.hi_dw(s0))))
 
         hb = self.fuse(u1).permute(0, 2, 3, 1)  # [B, Y, X, out_c]
-        out = self.head(hb).view(b, ny, nx, self.nz, self.num_classes)
         pp = phys_k.permute(0, 3, 4, 1, 2)  # [B, Y, X, K, 5]
-        phi, basis = self.vbasis.phi_and_taylor_basis()
+        aux = None
+        if return_aux:
+            aux = dict(p_vg_log=p_vg_log, r_scene_logit=r_scene_logit, r_loc_logit=r_loc_logit,
+                       r_eff_mean=r_eff_mean, sem_m=sem_m, w_pil=w_pil)
+        return hb, pp, aux
+
+    def _decode_bev(self, hb, pp, basis):
+        b, ny, nx, _ = hb.shape
+        out = self.head(hb).view(b, ny, nx, self.nz, self.num_classes)
 
         if self.use_sparse_taylor:
             hb_f = hb.reshape(-1, self.out_c)
@@ -535,7 +552,10 @@ class PriorOccV6UnifiedNet(nn.Module):
                 k0, k1 = self.k_mlp(torch.cat((kf, pp_a), dim=-1)).chunk(2, dim=-1)
                 zm = pp_a[..., 1].clamp(0.0, 1.0).unsqueeze(-1)
                 z_res = torch.matmul(basis, torch.cat((k0 - zm * k1, k1), dim=1))
-                out_f = out_f.index_add(0, act, z_res)
+                if torch.is_grad_enabled():
+                    out_f = out_f.index_add(0, act, z_res)
+                else:
+                    out_f.index_add_(0, act, z_res)
             logits = out_f.view(b, ny, nx, self.nz, self.num_classes).permute(0, 2, 1, 3, 4)
         else:
             kf = self.k_proj(hb).view(b, ny, nx, self.k_layers, 8)
@@ -546,17 +566,7 @@ class PriorOccV6UnifiedNet(nn.Module):
                 b, ny, nx, self.nz, self.num_classes)
             logits = (out + z_res).permute(0, 2, 1, 3, 4)
 
-        if not return_aux:
-            return logits
-        return logits, dict(
-            p_vg_log=p_vg_log,
-            r_scene_logit=r_scene_logit,
-            r_loc_logit=r_loc_logit,
-            r_eff_mean=r_eff_mean,
-            sem_m=sem_m,
-            w_pil=w_pil,
-            phi=phi,
-        )
+        return logits
 
     def compute_aux_losses(self, aux, labels, mask, w_pvg=0.25, w_rel=0.25):
         """Self-supervised Occ3D-driven losses for `p_vg` and Bayesian consistency gates (zero extra labels)."""

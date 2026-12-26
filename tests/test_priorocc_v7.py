@@ -90,6 +90,12 @@ def test_audit_distinguishes_joint_and_binary_readout():
     stats = summary(cm)
     np.testing.assert_allclose([stats['miou'], stats['geo'], stats['precision'], stats['recall']],
                                [25., 200/3, 100., 200/3])
+    extra = cm.copy()
+    extra[17, 17] -= 1
+    extra[17, 13] += 1
+    # A false positive in a GT-absent class changes the union denominator.
+    np.testing.assert_allclose([summary(extra)['miou'], summary(extra)['miou17'],
+                                summary(extra)['miou_present']], [50/3, 50/17, 25.])
 
 
 def test_history_only_does_not_update_spatial_batchnorm():

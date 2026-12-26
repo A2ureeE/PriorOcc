@@ -277,7 +277,10 @@ class PriorOccV7DecoupledNet(nn.Module):
                 k0, k1 = k_mlp(torch.cat((kf, pp_a), dim=-1)).chunk(2, dim=-1)
                 zm = pp_a[..., 1].clamp(0.0, 1.0).unsqueeze(-1)
                 z_res = torch.matmul(basis, torch.cat((k0 - zm * k1, k1), dim=1))
-                out_f = out_f.index_add(0, act, z_res)
+                if torch.is_grad_enabled():
+                    out_f = out_f.index_add(0, act, z_res)
+                else:
+                    out_f.index_add_(0, act, z_res)
             return out_f.view(b, ny, nx, self.nz, c_out)
         kf = k_proj(hb).view(b, ny, nx, self.k_layers, k_dim)
         k0, k1 = k_mlp(torch.cat((kf, pp), dim=-1)).chunk(2, dim=-1)
@@ -299,7 +302,7 @@ class PriorOccV7DecoupledNet(nn.Module):
         r_sc_l = self.r_scene(ag_sc)
         return r_sc_l, r_loc_l, sm_mass
 
-    def forward(self, bev_vis, compact_71, *, hist_compact=None, extra_sem=None, return_aux=False):
+    def _encode_bev(self, bev_vis, compact_71, hist_compact, extra_sem, return_aux):
         b, _, ny, nx = compact_71.shape
         d_phys = self.k_layers * 5
         phys = compact_71[:, :d_phys].float()
@@ -382,8 +385,17 @@ class PriorOccV7DecoupledNet(nn.Module):
             u1_sem = u1_sem + torch.sigmoid(self.hi_gate_s(torch.cat((k_geo, k_sem_ex), dim=1))) * hi_feat
         hb_sem = self.fuse_sem(u1_sem).permute(0, 2, 3, 1)
 
-        # Single primary decoupled decoder with train/eval-consistent sparse O(K) Taylor
         pp = phys_k.permute(0, 3, 4, 1, 2)  # [B, Y, X, K, 5]
+        aux = None
+        if return_aux:
+            aux = dict(p_vg_log=p_vg_log, r_scene_logit=r_scene_l, r_loc_logit=r_loc_l,
+                       pv_h=pv_h, w_pil_h=w_pil_h)
+        return hb_geo, hb_sem, pp, aux
+
+    def forward(self, bev_vis, compact_71, *, hist_compact=None, extra_sem=None, return_aux=False):
+        # Release transient BEV features before decoding the 18-class volume.
+        hb_geo, hb_sem, pp, aux = self._encode_bev(
+            bev_vis, compact_71, hist_compact, extra_sem, return_aux)
         phi, basis = self.vbasis.phi_and_taylor_basis()
         z_free = self._decode_branch(hb_geo, pp, self.head_free, self.k_proj_g, self.k_mlp_g, 4, 1, basis)
         z_sem = self._decode_branch(hb_sem, pp, self.head_sem, self.k_proj_s, self.k_mlp_s, 8, self.c_sem, basis)
@@ -394,14 +406,8 @@ class PriorOccV7DecoupledNet(nn.Module):
 
         if not return_aux:
             return logits
-        return logits, dict(
-            p_vg_log=p_vg_log,
-            r_scene_logit=r_scene_l,
-            r_loc_logit=r_loc_l,
-            pv_h=pv_h,
-            w_pil_h=w_pil_h,
-            phi=phi,
-        )
+        aux['phi'] = phi
+        return logits, aux
 
     def compute_pvg_loss(self, p_vg_log, labels, mask, weight=0.25):
         """Supervise 1/2x visual-geometric 3D pillar distribution directly from Occ3D GT (zero extra labels)."""

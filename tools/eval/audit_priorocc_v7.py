@@ -27,6 +27,8 @@ def summary(cm):
     occupied = a[:-1, :-1].sum()
     fp, fn = a[-1, :-1].sum(), a[:-1, -1].sum()
     return dict(miou=iou[:-1][union[:-1] > 0].mean(),
+                miou17=iou[:-1].mean(),
+                miou_present=iou[:-1][a[:-1].sum(1) > 0].mean(),
                 geo=100 * occupied / max(occupied + fp + fn, 1),
                 precision=100 * occupied / max(occupied + fp, 1),
                 recall=100 * occupied / max(occupied + fn, 1),
@@ -44,7 +46,8 @@ def decisions(logits):
 
 
 def confusion(gt, pred):
-    return np.bincount(18 * gt.astype(np.int64) + pred, minlength=324).reshape(18, 18)
+    valid = (gt >= 0) & (gt < 18)
+    return np.bincount(18 * gt[valid].astype(np.int64) + pred[valid], minlength=324).reshape(18, 18)
 
 
 @torch.inference_mode()
@@ -82,7 +85,8 @@ def replay(model, data, mode, clean_probs, save_predictions):
         changes.append(np.abs(free - clean_probs[i]).max())
         del logits, depth, aux, joint, binary, free, feat, seg, pts
     return dict(cm=np.asarray(cms), elapsed=elapsed, peak=peak, delta=changes,
-                pred=np.asarray(predictions, dtype=np.uint8), ids=ids)
+                pred=np.asarray(predictions, dtype=np.uint8), ids=ids,
+                scenes=[pack['scenes'][i] for i in ids])
 
 
 def make_rows(artifact, pack, model, seed, mode, digest):
@@ -116,11 +120,17 @@ def run(args):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             model = bench.RealV7BenchModel(variant, pack['depth_w'], pack['depth_b'])
             model.load_state_dict(torch.load(path, weights_only=True, map_location='cpu'))
+            if args.lift is not None:
+                if not hasattr(model, 'fused'):
+                    raise ValueError('Lift ablation requires a full K4 model')
+                model.fused = args.lift == 'fused'
+                variant += '_' + args.lift
             model.cuda().eval()
             probs = {}
-            for mode in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off'):
-                artifact = replay(model, data, mode, probs, True)
-                np.savez_compressed(args.out / f'{path.stem}_{mode}.npz', **artifact)
+            modes = ('clean',) if args.clean_only else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
+            for mode in modes:
+                artifact = replay(model, data, mode, probs, not args.timings_only)
+                np.savez_compressed(args.out / f'{variant}_{seed}_{mode}.npz', **artifact)
                 rows = list(make_rows(artifact, pack, variant, seed, mode, digest))
                 if writer is None:
                     writer = csv.DictWriter(f, fieldnames=rows[0].keys(), lineterminator='\n')
@@ -137,4 +147,7 @@ if __name__ == '__main__':
     parser.add_argument('checkpoints', nargs='+', type=Path)
     parser.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--lift', choices=('fused', 'unfused'))
+    parser.add_argument('--clean-only', action='store_true')
+    parser.add_argument('--timings-only', action='store_true', help='Omit raw prediction volumes')
     run(parser.parse_args())
