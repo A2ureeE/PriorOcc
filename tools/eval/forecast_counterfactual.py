@@ -16,6 +16,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_paths as paths
+from tools.eval.fit_prior_decisions import decision_distribution
 
 MODES = ('independent','coupled','soft','exchange','single')
 FREE = 17
@@ -29,12 +30,7 @@ def policy(geometry,semantic):
     """
     if geometry.shape!=semantic.shape or geometry.ndim!=2 or geometry.size(1)!=18:
         raise ValueError('Aligned occupancy and semantic tables required')
-    s = semantic[:,:FREE]
-    peak = s.amax(1,keepdim=True)
-    relative = torch.where(peak>0,s/peak.clamp_min(1.e-30),1.)
-    fg = relative*geometry[:,:FREE].amax(1,keepdim=True)
-    z = torch.cat((fg,geometry[:,FREE:]),1)
-    return z/z.sum(1,keepdim=True).clamp_min(1.e-30)
+    return decision_distribution(geometry,semantic)
 
 
 @torch.no_grad()
