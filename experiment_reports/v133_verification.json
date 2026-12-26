@@ -1,0 +1,31 @@
+{
+  "replayed_predictions": [
+    768,
+    384
+  ],
+  "replayed_rank_predictions_including_coarse": 252,
+  "disabled_inputs": [
+    "SegFormer cache",
+    "frustum",
+    "first-hit labels",
+    "surface targets"
+  ],
+  "training_rows_checked": 720,
+  "v122_class_rows_checked": 2380,
+  "coarse_rank_rows_checked": 714,
+  "exact_seed0_refits_including_curves_and_weights": 78,
+  "tolerance": 1e-08,
+  "manifest_sha256": {
+    "heads": "6a298f828f96dcc3469a9b8cfd961dd72679e3a943bc18bf17e0c35d86ad57e7",
+    "pairs_heads": "4716d25acdd72f2452e82ec973c6c45a5eff3d6d7f848f59ec514b7add0901c5",
+    "audit": "be22f0f9c9a46a61d436609b98e29e81d1a185c975bbd6f324f3e85498105475",
+    "confirm_heads": "e2586dc332ec7ec0abe514bd0631f258edcfde76c43460f56840942c858a6098",
+    "confirm_pairs": "76842b39d5c00faea612c528fd6e09679290d8bb912e4a76e7f8bfcd1327f7f8",
+    "confirm_audit": "480347e4ae31f50e83611ce9f95626284f84b64bcd319d62928c932d40af13f6",
+    "rank": "4b48eb1d52a0b60493da091a5e3e3b3563848295f2c64e73f0fdedd19bcf5afb",
+    "recheck_heads": "d311256ac7457b4941813f4b8b8964dc8a152c62e77ef1944b435f4ad26c1416"
+  },
+  "script_sha256": "c67041cf55fed4da821bc7b887fe742fd1afcfe7bc33790cf8842b5b8a23286d",
+  "bounds_sha256": "da33ac5f1ca68c4d142b11b55bb2ae30d5d2e4189949b204ecdc243376a3d3cf",
+  "overview_sha256": "a852164073c33de812bf76b1f511a3e6384ee14a5773d2085900497d6f408e7f"
+}
