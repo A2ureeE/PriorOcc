@@ -54,3 +54,21 @@ def test_routing_identity_on_agreement_and_out_of_view_fallback():
             torch.testing.assert_close(model(x2,1),model(x2[:,[0,2,1,3]],1))
         if method == 'blind':
             torch.testing.assert_close(model(x2,1),model(x2.flip(-1),1).flip(-1))
+
+
+def test_uncertainty_distinguishes_temporal_disagreement_from_shared_ambiguity():
+    from tools.eval.forecast_semantic_risk import moments, Risk
+    x = torch.zeros(3, 4, 18)
+    x[0, :, :2] = .5
+    x[1, :2, 0] = 1.
+    x[1, 2:, 1] = 1.
+    x[2, 3, :2] = .5
+    p, disagreement = moments(x, torch.ones(4))
+    torch.testing.assert_close(p, x[0, :3])
+    assert disagreement[0].sum() == disagreement[2].sum() == 0.
+    torch.testing.assert_close(disagreement[1,:2], torch.ones(2))
+    assert torch.isfinite(disagreement).all()
+    net = Risk(True)
+    torch.testing.assert_close(net(p,disagreement), p)
+    net(p,disagreement)[:,0].sum().backward()
+    assert net.bias.grad.abs().sum() > 0 and net.conflict.grad.abs().sum() > 0

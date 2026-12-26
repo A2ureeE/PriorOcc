@@ -52,8 +52,9 @@ GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair')
-CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only') + STUDENT_VARIANTS
-QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent')
+PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order')
+CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
+QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent', 'Real_v82_order')
 JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS + STUDENT_VARIANTS
 WEIGHTED_VARIANTS = JOINT_VARIANTS + ('Real_v7_weighted',)
 
@@ -463,7 +464,7 @@ def run(args):
             prev_idx_of[tr_ids[j]] = tr_ids[j - 1]
 
     train_pairs = {}
-    if 'Real_v8_pair' in variants:
+    if any(v in PAIR_VARIANTS for v in variants):
         for i in tr_ids:
             pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
             train_pairs[i] = surface.surface_pairs(pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
@@ -520,7 +521,7 @@ def run(args):
                         loss = loss + conditional_log_iou(visible_logits, targets)
                     del visible_logits, targets
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
-                    if var == 'Real_v8_pair':
+                    if var in PAIR_VARIANTS:
                         loss = loss + .2 * surface.pair_loss(aux['joint'], train_pairs[idx], D_BINS, FH * FW)
                     if var in JOINT_VARIANTS:
                         loss = loss + 0.2 * joint_support_loss(

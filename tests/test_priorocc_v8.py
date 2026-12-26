@@ -109,3 +109,32 @@ def test_deployment_manifest_needs_only_calibration_and_rgb(tmp_path):
     path.write_text(json.dumps(dict(cams=[camera] * 5)))
     with pytest.raises(ValueError):
         camera_inputs(path)
+
+
+def test_quantile_order_margin_is_exact_pool_log_odds_even_for_reverse_pairs():
+    from tools.eval.priorocc_surface_pairs import order_margin
+    torch.manual_seed(19)
+    v = torch.randn(5, 2, 17, requires_grad=True)
+    gain = torch.tensor(1.7, requires_grad=True)
+    pairs = torch.tensor([[0,3,8,2,4],[2,8,1,7,4],[4,1,2,11,15]])
+    margin = order_margin(v, gain, pairs)
+    p = torch.randn(5,17).softmax(-1)
+    a = (gain*(v[:,0]-v[:,1])).sigmoid()
+    pn, pf = [F.normalize(x,p=1,dim=1).log() for x in (p*a,p*(1-a))]
+    i, da, db, ca, cb = pairs.T
+    expected = (pn[i,ca]-pf[i,ca]-pn[i,cb]+pf[i,cb])*(db-da).sign()
+    torch.testing.assert_close(margin, expected)
+    torch.testing.assert_close(order_margin(v,gain,pairs[:,[0,2,1,4,3]]),margin)
+    F.softplus(-margin).mean().backward()
+    assert gain.grad.abs() > 0 and v.grad.abs().sum() > 0
+
+
+def test_v82_reuses_v73_inference_and_history():
+    args = torch.randn(152,256,1,1),torch.zeros(152)
+    torch.manual_seed(20)
+    ref = b.RealV7BenchModel('Real_v73_conditional', *args)
+    torch.manual_seed(20)
+    new = b.RealV7BenchModel('Real_v82_order', *args)
+    assert not new.student and new.net.use_bayesian_rev
+    assert type(ref.lifter) == type(new.lifter)
+    torch.testing.assert_close(ref.state_dict(),new.state_dict())

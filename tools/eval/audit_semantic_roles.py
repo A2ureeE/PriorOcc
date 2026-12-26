@@ -47,7 +47,7 @@ def run(args):
         for path in args.checkpoints:
             bench.verify_fold(path, args.fold)
             name, seed = path.stem.rsplit('_', 1)
-            if name not in ('Real_v73_conditional', 'Real_PriorOcc_v7_Unified', *bench.STUDENT_VARIANTS):
+            if name not in ('Real_v73_conditional', 'Real_v82_order', 'Real_PriorOcc_v7_Unified', *bench.STUDENT_VARIANTS):
                 raise ValueError('Unsupported model')
             model = bench.RealV7BenchModel(name, pack['depth_w'], pack['depth_b'])
             model.load_state_dict(torch.load(path, weights_only=True, map_location='cpu'))

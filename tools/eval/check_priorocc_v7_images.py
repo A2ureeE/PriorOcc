@@ -89,7 +89,7 @@ def check(args):
     loss = ce + .2 * joint + .5 * bench._depth_loss(dp, pack['lidar_d'][idx].to(device))
     if variant in bench.CONDITIONAL_VARIANTS:
         loss = loss + bench.conditional_log_iou(logits[mask], gt[mask])
-    if variant == 'Real_v8_pair':
+    if variant in bench.PAIR_VARIANTS:
         pairs = bench.surface.surface_pairs(pts, gt[0], mask[0], bench.GRID_CFG)
         loss = loss + .2 * bench.surface.pair_loss(aux['joint'], pairs, bench.D_BINS, bench.FH*bench.FW)
     loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt, mask)

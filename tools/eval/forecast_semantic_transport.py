@@ -102,7 +102,16 @@ def stream(model, pack, ids, anchors, prior='clean'):
         single = full if pose is None else model.forward_frame(feat, seg, points)[0][0].softmax(-1).half()
         window.append((single, full))
         if j in wanted:
-            yield j, (window[0][0], window[1][1], window[2][1]), pack['prev2cur'][ids[j-1:j+1]].numpy()
+            if len(window) == 3:
+                yield j, (window[0][0], window[1][1], window[2][1]), pack['prev2cur'][ids[j-1:j+1]].numpy()
+            else:
+                # Full 3D validation also covers scene starts. Missing evidence
+                # gets zero mass rather than replicating a prediction.
+                empty = torch.zeros_like(full)
+                deltas = np.repeat(np.eye(4)[None], 2, axis=0)
+                if len(window) == 2:
+                    deltas[-1] = pack['prev2cur'][i].numpy()
+                yield j, (empty, window[0][0] if len(window) == 2 else empty, full), deltas
 
 
 def samples(streaming, ids, labels, masks, size, seed):
@@ -121,10 +130,11 @@ def samples(streaming, ids, labels, masks, size, seed):
     return [(torch.cat(xs),torch.cat(ys)) for xs,ys in (zip(*d) for d in sets)]
 
 
-def fit(sets, seed, epochs):
+def fit(sets, seed, epochs, heads=None):
     g = torch.Generator(device='cuda').manual_seed(seed)
-    models = {m: Transport(m).cuda() for m in METHODS}
-    opt = torch.optim.Adam([net.routes for net in models.values()], lr=.03)
+    heads = heads or {m: Transport(m) for m in METHODS}
+    models = {m: h.cuda() for m,h in heads.items()}
+    opt = torch.optim.Adam([p for h in models.values() for p in h.parameters() if p.requires_grad], lr=.03)
     for ep in range(epochs):
         permutations = [torch.randperm(len(x), generator=g, device='cuda') for x, y in sets]
         for offset in range(0,len(sets[0][0]), 16384):
@@ -142,10 +152,11 @@ def fit(sets, seed, epochs):
 
 
 @torch.no_grad()
-def evaluate(streaming, models, ids, labels, masks, scenes, seed, raw):
+def evaluate(streaming, models, ids, labels, masks, scenes, seed, raw, anchors):
     totals = {}
+    valid = set(anchors)
     for j, frames, poses in streaming:
-        for k in range(5):
+        for k in range(5 if j in valid else 1):
             ix = index_map(poses, k, *frames[-1].shape[:2], 'cuda')
             x = gather(frames, ix)
             preds = {name: head(x,k).argmax(-1) for name, head in models.items()}
@@ -160,7 +171,10 @@ def evaluate(streaming, models, ids, labels, masks, scenes, seed, raw):
             for name, pred in zip(preds,outputs):
                 cm = np.bincount(ref + pred[keep],minlength=324).reshape(18,18)
                 raw.writerow([seed,scenes[j],ids[j],i,name,k,*cm.ravel()])
-                for scene in ('all', scenes[j]):
+                groups = ['all', scenes[j]] if j in valid else []
+                if not k:
+                    groups += ['full_3d', 'full_3d/'+scenes[j]]
+                for scene in groups:
                     key = scene, name, k
                     totals[key] = totals.get(key, 0) + cm
             del x, preds
@@ -188,7 +202,7 @@ def run(args):
         for path in args.checkpoints:
             name, seed = path.stem.rsplit('_',1)
             seed = int(seed)
-            if name not in ('Real_v73_conditional', *bench.STUDENT_VARIANTS):
+            if name not in ('Real_v73_conditional', 'Real_v82_order', *bench.STUDENT_VARIANTS):
                 raise ValueError('Unsupported checkpoint')
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             model = bench.RealV7BenchModel(name, pack['depth_w'], pack['depth_b'])
@@ -197,25 +211,31 @@ def run(args):
             start = time.perf_counter()
             data = samples(stream(model, pack, tr, train_anchors), tr, labels, masks, args.samples, seed)
             print('Sampled training windows', time.perf_counter()-start, flush=True)
-            models = fit(data, seed, args.epochs)
+            heads = None
+            if args.risk_from:
+                from tools.eval.forecast_semantic_risk import make_heads
+                heads = make_heads(args.risk_from,path,digest,args.fold,train_scenes)
+            models = fit(data, seed, args.epochs, heads)
             del data
             checkpoint = dict(model=name, seed=seed, fold=args.fold, sha256=digest, train_scenes=sorted(set(train_scenes)),
                               epochs=args.epochs, samples=args.samples, train_anchors=len(train_anchors),
-                              routes={m: h.routes.tolist() for m,h in models.items()})
+                              routes={m: h.record() if args.risk_from else h.routes.tolist() for m,h in models.items()})
             with (args.out/f'{name}_{seed}.json').open('x') as dest:
                 json.dump(checkpoint, dest, indent=2, allow_nan=False)
             print('Fitted on training GT', time.perf_counter()-start, flush=True)
-            totals = evaluate(stream(model,pack,va,anchors),models,va,labels,masks,scenes,seed,raw)
+            totals = evaluate(stream(model,pack,va,range(len(va))),models,va,labels,masks,scenes,seed,raw,anchors)
             for (scene, method, k), cm in totals.items():
                 n = sum(scene in ('all',scenes[j]) for j in anchors)
+                if scene.startswith('full_3d'):
+                    n = len(va) if scene == 'full_3d' else scenes.count(scene.split('/')[1])
                 row = dict(model=name, seed=seed, scene=scene, anchors=n, method=method, seconds=.5*k,
                            **fc.metrics(cm), checkpoint_sha256=digest)
                 if writer is None:
                     writer = csv.DictWriter(f, fieldnames=list(row), lineterminator='\n')
                     writer.writeheader()
                 writer.writerow(row)
-                if scene == 'all':
-                    print(seed,method,k,*(round(row[x],3) for x in ('miou17','geo','dynamic8','ped')), flush=True)
+                if scene in ('all','full_3d'):
+                    print(seed,method,scene,k,*(round(row[x],3) for x in ('miou17','geo','dynamic8','ped')), flush=True)
             f.flush()
 
 
@@ -226,5 +246,6 @@ if __name__ == '__main__':
     ap.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
     ap.add_argument('--fold', type=int, default=5)
     ap.add_argument('--epochs', type=int, default=8)
+    ap.add_argument('--risk-from', type=Path, help='Use frozen routes from a matching training run')
     ap.add_argument('--samples', type=int, default=2048, help='Uniform visible voxels per train anchor per step')
     run(ap.parse_args())

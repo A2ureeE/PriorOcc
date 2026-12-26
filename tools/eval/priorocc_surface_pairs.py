@@ -55,7 +55,23 @@ def assignment_margin(u, v, gain, pairs, bins, hw):
     return gain * (du * dv).sum(1)
 
 
+def order_margin(v, gain, pairs):
+    """Near/far pool log odds for quantile transport, without depth by class storage.
+
+    A class c contributes p_c a_c and p_c (1-a_c) to the two pools.
+    In the crossed ratio, both p and the two pool normalizers cancel.
+    The ordering of the observed depths selects the sign. This constrains
+    class ownership, not the position of the CDF cut.
+    """
+    pixel, da, db, ca, cb = pairs.unbind(1)
+    scores = gain*(v[:, 0]-v[:, 1])
+    return (db-da).sign() * (scores[pixel, ca] - scores[pixel, cb])
+
+
 def pair_loss(pack, pairs, bins, hw):
     _, _, u, v, lifter = pack
-    score = assignment_margin(u, v, lifter.j_scale, pairs, bins, hw)
+    if isinstance(u, tuple):
+        score = order_margin(v, lifter.j_scale, pairs)
+    else:
+        score = assignment_margin(u, v, lifter.j_scale, pairs, bins, hw)
     return F.softplus(-score).sum() / max(1, score.numel())
