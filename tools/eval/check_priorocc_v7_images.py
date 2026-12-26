@@ -36,8 +36,8 @@ def check(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     device = torch.device('cuda')
-    bench.verify_fold(args.checkpoint)
-    pack, train, _, labels, masks = bench.load_mini(args.cache)
+    bench.verify_fold(args.checkpoint, args.fold)
+    pack, train, _, labels, masks = bench.load_mini(args.cache, args.fold)
     records = source.build_index()
     if [r['gt_path'] for r in records] != pack['gt_paths']:
         raise RuntimeError('Sample identities or order differ from the cache')
@@ -112,7 +112,7 @@ def check(args):
     opt.step()
     if torch.equal(before, encoder.stem[0].weight) or not all(torch.isfinite(p).all() for p in params):
         raise RuntimeError('Invalid parameter update')
-    result = dict(scene=pack['scenes'][idx], frame=int(idx), checkpoint=args.checkpoint.name,
+    result = dict(scene=pack['scenes'][idx], frame=int(idx), checkpoint=args.checkpoint.name, fold=args.fold,
                   gpu=torch.cuda.get_device_name(), torch_version=str(torch.__version__),
                   bf16_encoder=args.bf16_encoder, cached_feature_relative_l2=float(relative_error),
                   loss=float(loss.detach()), joint=float(joint.detach()), grad_norm=float(total),
@@ -128,6 +128,7 @@ def check(args):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('checkpoint', type=Path)
+    parser.add_argument('--fold', type=int, choices=range(len(bench.VALIDATION_GROUPS)), default=0)
     parser.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
     parser.add_argument('--backbone', type=Path, default=source.CKPT_PATH)
     parser.add_argument('--bf16-encoder', action='store_true')
