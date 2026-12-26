@@ -31,3 +31,16 @@ def test_refuse_broken_pairs(mode):
         rows[-1]['miou3d']=float('nan')
     with pytest.raises(ValueError):
         st.paired(rows,['base','test'],'base')
+
+
+def test_crossover_curve_requires_same_teacher_split_and_training_budget():
+    import copy
+    baseline = dict(train=[1,2],val=[3],args=dict(fold=5,epochs=6,first_seed=0,n_seeds=2,
+                                                lr=.001,cache='work_dirs/v86_rgb.pt'),
+                    teacher_sha256='cache')
+    trial = dict(copy.deepcopy(baseline),teacher_sha256='weights',teacher_cache_sha256='cache')
+    st.match_curve_runs(baseline,trial,'cache')
+    for key,value in [('train',[2,1]),('val',[4]),('teacher_cache_sha256','different'),
+                      ('args',dict(trial['args'],lr=.002))]:
+        with pytest.raises(ValueError):
+            st.match_curve_runs(baseline,{**trial,key:value},'cache')

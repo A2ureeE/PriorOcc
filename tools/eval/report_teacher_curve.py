@@ -127,7 +127,10 @@ def summarize(data, precompute=None, models=MODELS):
 
 
 def run(path, out, precompute=None, models=MODELS):
-    tables = summarize(read(path, models), precompute, models)
+    write_tables(summarize(read(path, models), precompute, models),out)
+
+
+def write_tables(tables,out):
     out.mkdir(exist_ok=False, parents=True)
     for name, rows in tables.items():
         with (out / (name + '.csv')).open('x', newline='') as f:

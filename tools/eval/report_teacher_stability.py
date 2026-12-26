@@ -53,17 +53,35 @@ def paired(rows, cases, base):
     return result
 
 
+def match_curve_runs(base,trial,digest):
+    """v106 stored the cache digest under the old teacher_sha256 key."""
+    for meta in (base,trial):
+        if meta.get('teacher_cache_sha256',meta.get('teacher_sha256'))!=digest:
+            raise ValueError('Different training teacher cache')
+    if any(base[k]!=trial[k] for k in ('train','val')):
+        raise ValueError('Different training or development samples')
+    for key in ('fold','cache','epochs','first_seed','n_seeds','lr'):
+        if base['args'][key]!=trial['args'][key]:
+            raise ValueError('Different training settings: '+key)
+
+
 def run(experiment, operation):
     if operation=='curve':
-        if experiment!='v106':
+        if experiment not in ('v106','v109'):
             raise ValueError('Use the matched v106 probability cache only')
         models = tuple(run_v95.GROUPS[experiment])
         report = json.loads((ROOT/'v106_teacher_cache.json').read_text())
         meta = json.loads(Path('work_dirs/v106_geometry/run.json').read_text())
-        if report['cache_sha256']!=meta.get('teacher_cache_sha256',meta.get('teacher_sha256')):
-            raise ValueError('Unmatched teacher preparation cost')
-        report_teacher_curve.run(ROOT/'v106_curve.csv', ROOT/'v106_curve_report',
-                                 report['seconds'],models)
+        source = json.loads((Path('work_dirs')/(experiment+'_geometry')/'run.json').read_text())
+        match_curve_runs(meta,source,report['cache_sha256'])
+        data = report_teacher_curve.read(ROOT/(experiment+'_curve.csv'),models)
+        if experiment=='v109':
+            baseline = tuple(run_v95.GROUPS['v106'])
+            ref = report_teacher_curve.read(ROOT/'v106_curve.csv',baseline)
+            data.update({k:v for k,v in ref.items() if k[0] in baseline[:2]})
+            models = baseline[:2]+models
+        tables = report_teacher_curve.summarize(data,report['seconds'],models)
+        report_teacher_curve.write_tables(tables,ROOT/(experiment+'_curve_report'))
         return
     if experiment=='v103':
         cases = queue.CASES
