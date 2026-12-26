@@ -1,0 +1,11 @@
+{
+  "method": "inflate every oriented box face by 0.2 m",
+  "script": "4d1d34609636995fba6ba9be3f6af2671646c8d0bced475ea7061ba9ac29704d",
+  "attributes": "dc01438363e29188f25785884bb2431a7aa27ba0debbc359cb21cf1f00652210",
+  "strict": "c4bc05a3634e31c3e93856ac1c7885c0a20952215cd95bf88cf3727caf3c4cf3",
+  "padded": "6792e2cdb327357ebbccb4d299d003176f3efb33aa37eca5ac7b0e250dd92dde",
+  "extras": {
+    "coexposure.csv": "1c9055c4cfa2ec05f1be2b637bfcc9a840f36ec56fd7fd6776223488e6dfabef",
+    "annotation.csv": "4bf240e5420b08464879a98b31f0a8c0bfcaa91697b49bf96e94ef7a55f8e723"
+  }
+}
