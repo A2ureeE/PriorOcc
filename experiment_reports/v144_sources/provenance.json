@@ -1,0 +1,51 @@
+{
+  "sources": {
+    "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+    "backbone_origin": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "train_anchors": 206,
+    "batch": 4,
+    "samples": 4096,
+    "fold": 5,
+    "ego": "acceleration",
+    "backbone": {
+      "flashocc_sha256": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+      "checkpoint_keys": [
+        "epoch",
+        "state_dict",
+        "updates"
+      ],
+      "encoder_tensors": 324,
+      "missing_bn_counters": 0
+    },
+    "foreground_file": "c7c339c68d7027b650d4e881148d56fc55ee7476fdad902584775b0fd5c1a7ae",
+    "logged_training_code": "8b89f8a52a4485758f9fb04c14c8132ea7ab7d73c76eb6295498d6630370868f",
+    "logged_core_code": "62b75aef7961a052c9ea1f8dfc4ae66162d61a4dd1fe5c2a4c7029951cc9c0a1",
+    "live_training_code": "a9b0cdc13c60ed7bbcb5a6f43a11feb2a4dc04f73bf5e81125e7b60fbaae003e",
+    "live_core_code": "cdc1d3a323b8d9f1bff75c069b38fc474eff564a02fd27db8dfc028df2fb60a5"
+  },
+  "inputs": {
+    "shards": 47,
+    "windows": {
+      "train": 206,
+      "test": 162
+    },
+    "unique_images": 2244,
+    "checks": {
+      "train_images": 2472,
+      "train_targets": 1030,
+      "test_images": 1920
+    },
+    "max_error": {
+      "pose": 3.8314487937896047e-07,
+      "gap": 2.3645019531226552e-07,
+      "s2e": 1.988599542812608e-07,
+      "K": 5.0334149932496075e-05
+    },
+    "shared_images": 0,
+    "foreground_rows": 242,
+    "current_train": 242,
+    "anchors": 206,
+    "dev": 162
+  },
+  "peak_mib": 648.828125
+}

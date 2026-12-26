@@ -1,0 +1,24 @@
+{
+  "mode": "open",
+  "seed": 0,
+  "sha256": "42688e283d2c5925ed2d782c9817075be9b5dbf216e5ce43db4db5dcfb6c14fa",
+  "seconds": 580.3473720940001,
+  "peak_mib": 1264.796875,
+  "num_threads": 1,
+  "torch": "2.7.0+cu128",
+  "encoder": "CPU float32",
+  "posterior": "float16",
+  "readout": "CPU float32",
+  "pairs": [
+    [
+      "scene-0103",
+      "scene-0553"
+    ],
+    [
+      "scene-0796",
+      "scene-0916"
+    ]
+  ],
+  "current": 160,
+  "anchors": 138
+}
