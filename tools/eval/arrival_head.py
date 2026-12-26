@@ -8,6 +8,8 @@ from torch import nn
 
 
 MODES = ('pillar_bias', 'pillar_point', 'pillar_space', 'pillar_time')
+# Identical pillar_time weights and inference, alternate training objectives.
+MARGIN_MODES = ('pillar_margin','pillar_detached')
 INTERVENTIONS = ('pillar_blank', 'pillar_dual_mask', 'pillar_bias_mask')
 CHANNELS = 65
 WIDTH = 33  # one value per nonfree class and per free-space height

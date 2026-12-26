@@ -49,9 +49,28 @@ def extract(model, base, pack, ids, anchors, labels, masks, n, seed):
     return x,prior,source,height,target
 
 
-def objective(logits,target):
+def training_distribution(logits,mode):
+    """Smooth the two actual label decisions: argmax over classes, then winner vs free.
+
+    This is a training surrogate only. The kernel still compares raw scores.
+    In the detached control only the free-height update can change the margin
+    through its direct gradient. All variants share the same class competition.
+    """
+    if mode in ah.MODES:
+        return logits.softmax(-1)
+    if mode not in ah.MARGIN_MODES:
+        raise ValueError(mode)
+    classes = logits[...,:17]
+    winner = classes.amax(-1,keepdim=True)
+    if mode=='pillar_detached':
+        winner = winner.detach()
+    margin = winner-logits[...,17:]
+    return torch.cat((classes.softmax(-1)*margin.sigmoid(),(-margin).sigmoid()),-1)
+
+
+def objective(logits,target,mode='pillar_time'):
     """Macro overlap per horizon, same definition as the existing readout."""
-    p = logits.softmax(-1)
+    p = training_distribution(logits,mode)
     return torch.stack([fp.tr.objective(p[:,k].reshape(-1,18),target[:,k].reshape(-1))
                         for k in range(5)]).mean()
 
@@ -59,7 +78,7 @@ def objective(logits,target):
 def fit(data,mode,seed,args):
     torch.manual_seed(seed)
     x,prior,source,height,target = data
-    model = ah.Update(mode).cuda().train()
+    model = ah.Update('pillar_time' if mode in ah.MARGIN_MODES else mode).cuda().train()
     opt = torch.optim.AdamW(model.parameters(),lr=.002,weight_decay=.0001,fused=True)
     gen = torch.Generator(device='cuda').manual_seed(seed)
     history = []
@@ -73,7 +92,7 @@ def fit(data,mode,seed,args):
             with torch.autocast('cuda',dtype=torch.bfloat16):
                 update = model(x.index_select(0,ix))
             values = ah.select(update,source[ix],height[ix])
-            loss = objective(prior[ix].float()+values,target[ix])
+            loss = objective(prior[ix].float()+values,target[ix],mode)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(),5.)
             opt.step()
@@ -169,7 +188,7 @@ if __name__=='__main__':
     p.add_argument('--paths',type=Path,required=True)
     p.add_argument('--cache',type=Path,default=Path('work_dirs/v86_rgb.pt'))
     p.add_argument('--out',type=Path,required=True)
-    p.add_argument('--methods',choices=ah.MODES,nargs='+',default=ah.MODES)
+    p.add_argument('--methods',choices=ah.MODES+ah.MARGIN_MODES,nargs='+',default=ah.MODES)
     p.add_argument('--batch',type=int,default=4)
     p.add_argument('--epochs',type=int,default=8)
     stage = p.add_mutually_exclusive_group()

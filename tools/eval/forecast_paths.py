@@ -21,8 +21,8 @@ from torch import nn
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_semantic_transport as tr
 from tools.eval import ego_motion
-from tools.eval.arrival_head import MODES as TRAIN_PILLARS, INTERVENTIONS, Update
-PILLARS = TRAIN_PILLARS + INTERVENTIONS
+from tools.eval.arrival_head import MODES as TRAIN_PILLARS, INTERVENTIONS, MARGIN_MODES, Update
+PILLARS = TRAIN_PILLARS + INTERVENTIONS + MARGIN_MODES
 
 DEFAULT_METHODS = ('chain','dual','contrast')
 VISIBILITY_METHODS = ('cdf','pruned')
@@ -172,7 +172,7 @@ class PathHead(nn.Module):
     def restore(cls,mode,data):
         if mode in PILLARS:
             head = cls.restore('dual',data['base'])
-            active = mode
+            active = 'pillar_time' if mode in MARGIN_MODES else mode
             if mode in INTERVENTIONS:
                 active = 'pillar_space' if mode=='pillar_blank' else 'pillar_time'
             head.update = Update.restore(active,data['update'])
