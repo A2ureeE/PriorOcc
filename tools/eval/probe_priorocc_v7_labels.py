@@ -123,6 +123,7 @@ def run(args):
                          'dense_mib', 'sparse_mib', 'changed'])
         agg = None
         for path in args.checkpoints:
+            bench.verify_fold(path)
             variant = path.stem.rsplit('_', 1)[0]
             model = bench.RealV7BenchModel(variant, pack['depth_w'], pack['depth_b'])
             model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))

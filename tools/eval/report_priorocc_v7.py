@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.eval.audit_priorocc_v7 import summary
+from tools.eval.audit_priorocc_v7 import bench, summary
 
 
 def compare_replays(dirs, out):
@@ -32,7 +32,7 @@ def compare_replays(dirs, out):
                 with np.load(path) as cur, np.load(ref_path) as ref:
                     np.testing.assert_array_equal(cur['ids'], ref['ids'])
                     p, q = cur['pred'], ref['pred']
-                    assert p.shape == q.shape == (81, 200, 200, 16)
+                    assert p.shape == q.shape == (len(cur['ids']), 200, 200, 16)
                     stats = summary(cur['cm'][:, 0].sum(0))
                     writer.writerow([root.name, name, seed, key, r['miou'], stats['miou17'],
                                      r['ms'], r['p90_ms'], r['peak_mib'], np.count_nonzero(p != q),
@@ -63,14 +63,20 @@ def report(dirs, out):
                     cms, ids = a['cm'], a['ids']
                     times, peaks, delta = a['elapsed'], a['peak'], a['delta']
                     scenes = a.get('scenes')
-                if len(set(ids)) != 81 or len(cms) != 81:
+                if len(set(ids)) != len(ids) or len(cms) != len(ids):
                     raise ValueError(f'Incomplete validation {key}')
                 if scenes is None:
                     # Initial v7 replay used the sorted, chronological mini index.
                     parts = [r for r in rows if r['model'] == key[0] and r['seed'] == key[1]
                              and r['mode'] == key[2] and r['readout'] == 'joint' and r['scene'] != 'all']
                     scenes = np.repeat([r['scene'] for r in parts], [int(r['frames']) for r in parts])
-                assert list(np.unique(scenes)) == ['scene-0103', 'scene-0916']
+                pair = tuple(np.unique(scenes))
+                if pair not in bench.MINI_FOLDS:
+                    raise ValueError(f'Unknown validation pair {pair}')
+                full = [s for s, n in bench.MINI_SIZES.items() for _ in range(n)]
+                _, expected = bench.scene_split(full, bench.MINI_FOLDS.index(pair))
+                np.testing.assert_array_equal(ids, expected)
+                np.testing.assert_array_equal(scenes, np.asarray(full)[expected])
                 for j, readout in enumerate(('joint', 'binary')):
                     for i, frame in enumerate(ids):
                         raw.writerow([*key, readout, frame, scenes[i], times[i], peaks[i],

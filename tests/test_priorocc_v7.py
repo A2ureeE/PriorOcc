@@ -138,6 +138,29 @@ def test_class_weights_ignore_validation_and_invisible_labels():
     torch.testing.assert_close(weights[7] + 2 * weights[11], torch.tensor(3.))
 
 
+def test_scene_rotation_covers_every_frame_once_and_rejects_split_mismatch(tmp_path):
+    import json
+    import pytest
+    from tools.eval import eval_real_nuscenes_v7 as b
+    names = [f'scene-{num}' for num, n in zip(
+        ('0061', '0103', '0553', '0655', '0757', '0796', '0916', '1077', '1094', '1100'),
+        (39, 40, 41, 41, 41, 40, 41, 41, 40, 40)) for _ in range(n)]
+    seen = []
+    for fold in range(5):
+        train, valid = b.scene_split(names, fold)
+        assert len(train) + len(valid) == 404
+        assert not {names[i] for i in train} & {names[i] for i in valid}
+        seen.extend(valid)
+    assert sorted(seen) == list(range(404))
+    path = tmp_path / 'weights.pth'
+    with pytest.raises(ValueError):
+        b.verify_fold(path, 1)
+    (tmp_path/'run.json').write_text(json.dumps(dict(args=dict(fold=1))))
+    b.verify_fold(path, 1)
+    with pytest.raises(ValueError):
+        b.verify_fold(path, 0)
+
+
 def test_class_utility_is_iou_derivative_and_never_rewards_unseen_class():
     import numpy as np
     from tools.eval.probe_priorocc_iou import utility_coefficients, readouts

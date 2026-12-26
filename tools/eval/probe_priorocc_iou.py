@@ -61,6 +61,7 @@ def run(args):
         raw = csv.writer(g, lineterminator='\n')
         raw.writerow(['checkpoint', 'gt', 'weight'] + [f'pred_{i}' for i in range(18)])
         for path in args.checkpoints:
+            bench.verify_fold(path)
             var = path.stem.rsplit('_', 1)[0]
             model = bench.RealV7BenchModel(var, pack['depth_w'], pack['depth_b'])
             model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))

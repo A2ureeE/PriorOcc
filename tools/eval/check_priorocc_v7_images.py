@@ -36,6 +36,7 @@ def check(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     device = torch.device('cuda')
+    bench.verify_fold(args.checkpoint)
     pack, train, _, labels, masks = bench.load_mini(args.cache)
     records = source.build_index()
     if [r['gt_path'] for r in records] != pack['gt_paths']:

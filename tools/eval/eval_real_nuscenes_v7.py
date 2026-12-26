@@ -358,7 +358,32 @@ def evaluate_real(model, pack, val_ids, gts_sem, gts_msk, q_mode, device, measur
     return miou, geo_iou, ious, med_ms, vram
 
 
-def load_mini(cache):
+MINI_FOLDS = (('scene-0103', 'scene-0916'), ('scene-0061', 'scene-0553'),
+              ('scene-0655', 'scene-0796'), ('scene-0757', 'scene-1094'),
+              ('scene-1077', 'scene-1100'))
+MINI_SIZES = dict(zip(sorted(s for group in MINI_FOLDS for s in group),
+                      (39, 40, 41, 41, 41, 40, 41, 41, 40, 40)))
+
+
+def scene_split(names, fold):
+    """Keep whole scenes together. Fold 0 is the original mini validation pair."""
+    if fold not in range(len(MINI_FOLDS)):
+        raise ValueError('Unknown validation pair')
+    if list(names) != [s for s, n in MINI_SIZES.items() for _ in range(n)]:
+        raise ValueError('Unexpected scene order or frame counts')
+    val = MINI_FOLDS[fold]
+    return ([i for i, s in enumerate(names) if s not in val],
+            [i for i, s in enumerate(names) if s in val])
+
+
+def verify_fold(checkpoint, fold=0):
+    meta = checkpoint.parent / 'run.json'
+    recorded = json.loads(meta.read_text())['args'].get('fold', 0) if meta.exists() else 0
+    if recorded != fold:
+        raise ValueError(f'Checkpoint has validation fold {recorded}, expected {fold}. Keep run.json with weights.')
+
+
+def load_mini(cache, fold=0):
     pack = torch.load(cache, map_location='cpu', weights_only=True)
     tr = (~pack['is_val']).nonzero().flatten().tolist()
     va = pack['is_val'].nonzero().flatten().tolist()
@@ -368,6 +393,10 @@ def load_mini(cache):
         raise ValueError('Unexpected train/validation counts or overlapping scenes')
     if val_scenes != {'scene-0103', 'scene-0916'} or len(set(pack['gt_paths'])) != 404:
         raise ValueError('Unexpected validation split or repeated samples')
+    tr, va = scene_split(pack['scenes'], fold)
+    if fold:
+        pack['is_val'] = torch.zeros_like(pack['is_val'])
+        pack['is_val'][va] = True
     labels, masks = [], []
     for scene, path in zip(pack['scenes'], pack['gt_paths']):
         if Path(path).parent.parent.name != scene:
@@ -383,7 +412,7 @@ def run(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
-    pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache)
+    pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache, args.fold)
     variants = args.variants
     weights = occupied_weights(gts_sem, gts_msk, tr_ids).to(device) if any(
         v in WEIGHTED_VARIANTS for v in variants) else None
@@ -535,6 +564,7 @@ if __name__ == '__main__':
     ap.add_argument('--n-seeds', type=int, default=2)
     ap.add_argument('--first-seed', type=int, default=0)
     ap.add_argument('--cache', type=Path, default=CACHE_FILE)
+    ap.add_argument('--fold', type=int, choices=range(len(MINI_FOLDS)), default=0)
     ap.add_argument('--save-dir', type=Path)
     ap.add_argument('--variants', nargs='+', default=['Real_Baseline_LSS', 'Real_PriorOcc_v33',
                     'Real_PriorOcc_v6_C', 'Real_v7_coupled', 'Real_PriorOcc_v7_Unified'])

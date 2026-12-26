@@ -114,7 +114,9 @@ def make_rows(artifact, pack, model, seed, mode, digest):
 def run(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
-    data = bench.load_mini(args.cache)
+    for path in args.checkpoints:
+        bench.verify_fold(path, args.fold)
+    data = bench.load_mini(args.cache, args.fold)
     pack = data[0]
     args.out.mkdir(parents=True, exist_ok=False)
     with (args.out / 'audit.csv').open('w', newline='') as f:
@@ -155,6 +157,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('checkpoints', nargs='+', type=Path)
     parser.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
+    parser.add_argument('--fold', type=int, choices=range(len(bench.MINI_FOLDS)), default=0)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--lift', choices=('fused', 'unfused'))
     parser.add_argument('--assignment', choices=('independent', 'reverse'),
