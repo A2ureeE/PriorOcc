@@ -40,7 +40,7 @@ def _semantic(a,b,u,d,offset,c,valid_pair,FIRST:tl.constexpr):
 
 
 @triton.jit
-def _vote(old,now,maps,params,out,N:tl.constexpr,Z:tl.constexpr,
+def _vote(old,now,maps,coeffs,out,N:tl.constexpr,Z:tl.constexpr,
           BLOCK:tl.constexpr,FIRST:tl.constexpr,AGREE:tl.constexpr,SKIP:tl.constexpr):
     k = tl.program_id(1)
     v = tl.program_id(0)*BLOCK + tl.arange(0,BLOCK)
@@ -57,7 +57,7 @@ def _vote(old,now,maps,params,out,N:tl.constexpr,Z:tl.constexpr,
     else:
         b = _read(old,j,c,valid)
         d = _read(old,v,c,valid)
-    row = params+94*k
+    row = coeffs+94*k
     original = _occupied(a,b,u,d,row,c)
     extra = _occupied(a,b,u,d,row+2*470,c)
     candidate = (v<N)&(original==0)&extra
