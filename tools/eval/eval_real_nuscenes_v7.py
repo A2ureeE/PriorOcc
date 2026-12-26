@@ -35,6 +35,7 @@ sys.path.insert(0, str(ROOT))
 from tools.eval import priorocc_surface_pairs as surface
 from tools.eval import first_surface_joint
 from tools.eval import city_supervision
+from tools.eval import foreground_transfer
 
 _pkg = types.ModuleType('_v7_real')
 _pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
@@ -64,8 +65,10 @@ SCALE_TEACHER = SCALE_STUDENTS[1:]
 V9_TEACHER = ('Real_v103_add', 'Real_v103_fill', 'Real_v103_correct')
 FIRST_STUDENTS = tuple('Real_v105_' + tag for tag in first_surface_joint.MODES)
 CITY_STUDENTS = tuple('Real_v106_' + tag for tag in city_supervision.MODES)
+TRANSFER_STUDENTS = tuple('Real_v109_' + tag for tag in foreground_transfer.MODES)
+CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
-                    + CAMERA_STUDENTS[:1] + FIRST_STUDENTS + CITY_STUDENTS)
+                    + CAMERA_STUDENTS[:1] + FIRST_STUDENTS + CITY_STUDENTS + TRANSFER_STUDENTS)
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
 PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
@@ -220,10 +223,10 @@ class RealV7BenchModel(nn.Module):
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
             self.net.early_semantics = variant in (EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS
-                                                   + V9_TEACHER + FIRST_STUDENTS + CITY_STUDENTS)
+                                                   + V9_TEACHER + FIRST_STUDENTS + CITY_STUDENTS + TRANSFER_STUDENTS)
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
-            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS + CITY_STUDENTS:
+            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS + CITY_STUDENTS + TRANSFER_STUDENTS:
                 self.net.split_semantics('both')
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
@@ -675,9 +678,9 @@ def run(args):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache, args.fold)
     variants = args.variants
-    city = bool(set(variants).intersection(CITY_STUDENTS[1:]))
+    city = bool(set(variants).intersection(CITY_TRAIN))
     if city:
-        if args.fold!=5 or not set(variants).issubset(CITY_STUDENTS) or 'segs' in pack:
+        if args.fold!=5 or not set(variants).issubset(CITY_STUDENTS+TRANSFER_STUDENTS) or 'segs' in pack:
             raise ValueError('City teacher requires fold 5 and the RGB-only feature cache')
         city_data, city_digest = city_supervision.load(args.city_teacher,tr_ids,pack['gt_paths'])
     first_surfaces = bool(set(variants).intersection(FIRST_STUDENTS))
@@ -713,13 +716,14 @@ def run(args):
         if first_surfaces:
             sources.append(first_surface_joint.__file__)
         if city:
-            sources.append(city_supervision.__file__)
+            sources.extend([city_supervision.__file__,foreground_transfer.__file__])
         meta = dict(args=vars(args), checkpoints={}, argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
                     gpu=torch.cuda.get_device_name() if device == 'cuda' else 'cpu',
                     numpy=np.__version__, python=sys.version, train=tr_ids, val=va_ids,
                     sources={Path(f).name: hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in sources})
         if city:
-            meta['teacher_sha256'] = city_digest
+            meta['teacher_cache_sha256'] = city_digest
+            meta['teacher_sha256'] = json.loads(Path('experiment_reports/v106_teacher_cache.json').read_text())['teacher_sha256']
         (args.save_dir / 'run.json').write_text(json.dumps(meta, default=str, indent=2))
     print('[real-v7] EXACT PARAMETER BUDGET:', flush=True)
     for var in variants:
@@ -835,6 +839,10 @@ def run(args):
                         if var in CITY_STUDENTS[1:]:
                             loss = loss + .25 * city_supervision.loss(
                                 sv, city_data[int(idx)], var.rsplit('_',1)[1])
+                        if var in TRANSFER_STUDENTS:
+                            q = city_supervision.distribution(city_data[int(idx)][0].to(device))
+                            loss = loss + .25 * foreground_transfer.loss(
+                                sv, q, seg_raw.to(device), var.rsplit('_',1)[1])
                         if var in CAMERA_STUDENTS:
                             camera = pv7.camera_target(seg_raw,png,var.rsplit('_',1)[1])
                             loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera.to(device),weight=.25)

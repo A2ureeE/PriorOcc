@@ -18,6 +18,7 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v100': ['Real_v100_surface','Real_v100_prior','Real_v100_repair'],
           'v101': ['Real_v101_surface','Real_v101_pooled','Real_v101_assign'],
           'v105': ['Real_v105_product','Real_v105_paired','Real_v105_support'],
+          'v109': ['Real_v109_'+tag for tag in ('guard','balance','both','shift')],
           'v106': ['Real_v106_'+tag for tag in
                    ('plain','binary','prob','edge','full','masked','shared')]}
 
@@ -32,7 +33,7 @@ def stages(experiment='v95'):
     yield 'train', ['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',0,'--n-seeds',2,
                     '--variants',*variants,'--cache',cache,'--save-dir',weights,
                     '--csv',root/(experiment + '_geometry_train.csv'),
-                    *(['--curve',root/'v106_curve.csv'] if experiment=='v106' else [])]
+                    *(['--curve',root/(experiment+'_curve.csv')] if experiment in ('v106','v109') else [])]
     if experiment=='v101':
         for seed in (0,1):
             yield 'pairing_'+str(seed),['diagnose_priorocc_v8.py',
@@ -62,6 +63,8 @@ def stages(experiment='v95'):
         refs = [root/'v98_layout',root/'v101_assign',root/'v90_early',root/'v96_both']
     if experiment == 'v106':
         refs = [root/'v98_layout',root/'v103_early',root/'v103_add',root/'v96_both']
+    if experiment == 'v109':
+        refs = [root/'v96_both',root/'v106_plain',root/'v106_binary']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
     base = cases[0] if experiment=='v106' else refs[-1]
     compared = cases[1:] if experiment=='v106' else cases
@@ -71,7 +74,7 @@ def stages(experiment='v95'):
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else replay,
                        '--out',root/(experiment + '_manifest.json')]
-    if experiment in ('v100','v101','v105','v106'):
+    if experiment in ('v100','v101','v105','v106','v109'):
         yield 'geometry', ['audit_geometry_change.py',base/'fixed_flux',
                            *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_geometry_change')]
         for v in (['Real_v96_both',*variants] if experiment=='v105' else variants):

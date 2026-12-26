@@ -1,0 +1,19 @@
+{
+  "endpoint": "raw single-frame, camera-visible",
+  "device": "cpu",
+  "threads": 2,
+  "torch": "2.7.0+cu128",
+  "seconds": 193.80752693199975,
+  "checkpoints": {
+    "Real_v106_plain_0": "e802d67a6e6c0b85b3b2a7b63d7ad5c8cefd7d5af63f80cad9bdd63b28922f6a",
+    "Real_v106_binary_0": "0f7d281f3a3d8ce59a9ea960860b062c6995ff4a2e729b66286060b00a544f32",
+    "Real_v106_plain_1": "32feb0152722a018a1cbcceb60f1ed9d164b3125ad7be51779cecd98e98fc959",
+    "Real_v106_binary_1": "0870b4b00236d275be2a35596386b97ccf1da4f35e479b9947e3326b435679d0"
+  },
+  "cpu_minus_gpu_ped_pp": {
+    "plain_0": 0.001466793162123281,
+    "binary_0": -0.0009288615653506582,
+    "plain_1": 0.0,
+    "binary_1": 0.0
+  }
+}

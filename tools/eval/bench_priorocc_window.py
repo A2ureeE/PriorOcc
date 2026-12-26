@@ -29,7 +29,7 @@ from tools.eval import check_priorocc_v7_images as images
 
 bench = fp.tr.bench
 MODES = ('offline_3d', 'offline_4d', 'surface_4d', 'pillar_4d', 'fixed_4d')
-WINDOW_STUDENTS = (tuple(v for v in bench.SURFACE_STUDENTS if v not in bench.CITY_STUDENTS[1:])
+WINDOW_STUDENTS = (tuple(v for v in bench.SURFACE_STUDENTS if v not in bench.CITY_TRAIN)
                    + bench.PNG_STUDENTS + bench.SCALE_STUDENTS + bench.V9_TEACHER)
 
 

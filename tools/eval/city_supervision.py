@@ -37,7 +37,7 @@ def distribution(target):
     return F.avg_pool2d(q,2)
 
 
-def binary_loss(logits,q):
+def group_margin(logits):
     """Coarse movable vs background, leaving individual class labels unspecified.
 
     Each log group mass has the same derivative for every *member* logit.
@@ -51,9 +51,13 @@ def binary_loss(logits,q):
         return z.logsumexp(1).detach() + (avg-avg.detach())
     positive = group(DYNAMIC)
     negative = group([j for j in range(17) if j not in DYNAMIC])
+    return positive-negative
+
+
+def binary_loss(logits,q):
     pos = q[:,CITY_MOVABLE].sum(1)
     neg = q[:,CITY_STATIC].sum(1)
-    margin = positive-negative
+    margin = group_margin(logits)
     return (pos*F.softplus(-margin) + neg*F.softplus(margin)).mean()
 
 
