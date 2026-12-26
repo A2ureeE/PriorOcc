@@ -86,6 +86,8 @@ class QuantileLifterV7(JointEnergyLifterV7):
 
     def forward_marginal(self, base_depth_logits, ctx, q_2d=None):
         dp, sv, alpha, _, v = super().forward_marginal(base_depth_logits, ctx, q_2d)
+        if self.assignment == 'independent':
+            return dp, sv, alpha, None, None
         left = dp.cumsum(1) - dp
         return dp, sv, alpha, (dp.flatten(), left.flatten()), v
 

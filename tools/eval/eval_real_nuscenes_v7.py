@@ -50,7 +50,8 @@ D_BINS = 88
 GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
-QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional')
+CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only')
+QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent')
 JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS
 WEIGHTED_VARIANTS = JOINT_VARIANTS + ('Real_v7_weighted',)
 
@@ -139,10 +140,13 @@ class RealV7BenchModel(nn.Module):
             self.net = pv6.PriorOccV6UnifiedNet(
                 64, 4, 32, 64, NZ, C_OCC, True, True, True, True, 0.01, self.vbasis,
             )
-        elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled') + WEIGHTED_VARIANTS:
+        elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled', 'Real_v74_loss_only') + WEIGHTED_VARIANTS:
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
             cls = pv7.QuantileLifterV7 if variant in QUANTILE_VARIANTS else pv7.JointEnergyLifterV7
             self.lifter = cls(64, C_SEM, D_BINS, rank=2)
+            if variant == 'Real_v74_independent':
+                self.lifter.assignment = 'independent'
+                self.lifter.j_scale.requires_grad_(False)
             self.lifter.visual_marginal = variant != 'Real_v7_coupled'
             self.net = pv7.PriorOccV7DecoupledNet(
                 vis_dim=64, k_layers=4, c=32, out_c_geo=24, out_c_sem=40,
@@ -490,7 +494,7 @@ def run(args):
                         feat, seg, pts, prev_state=prev_st, prev2cur=p2c, return_aux=True)
                     visible_logits, targets = logits[gt_m].float(), gt_s[gt_m].long()
                     loss = F.cross_entropy(visible_logits, targets, weight=ce_weights)
-                    if var == 'Real_v73_conditional':
+                    if var in CONDITIONAL_VARIANTS:
                         loss = loss + conditional_log_iou(visible_logits, targets)
                     del visible_logits, targets
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)

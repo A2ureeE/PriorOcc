@@ -138,6 +138,27 @@ def test_class_weights_ignore_validation_and_invisible_labels():
     torch.testing.assert_close(weights[7] + 2 * weights[11], torch.tensor(3.))
 
 
+def test_paired_ablation_changes_only_conditional_loss_or_assignment():
+    from tools.eval import eval_real_nuscenes_v7 as b
+    def build(name):
+        torch.manual_seed(40)
+        return b.RealV7BenchModel(name, torch.zeros(152, 256, 1, 1), torch.zeros(152))
+    for name, reference in [('Real_v74_loss_only', 'Real_PriorOcc_v7_Unified'),
+                            ('Real_v74_independent', 'Real_v73_conditional')]:
+        assert name in b.CONDITIONAL_VARIANTS
+        assert (name in b.WEIGHTED_VARIANTS) == (reference in b.WEIGHTED_VARIANTS)
+        assert (name in b.JOINT_VARIANTS) == (reference in b.JOINT_VARIANTS)
+        variant = build(name)
+        old = build(reference)
+        torch.testing.assert_close(variant.state_dict(), old.state_dict())
+        if name == 'Real_v74_independent':
+            assert variant.lifter.assignment == 'independent'
+            assert not variant.lifter.j_scale.requires_grad
+            assert old.lifter.assignment == 'ordered'
+        else:
+            assert type(variant.lifter) is type(old.lifter)
+
+
 def test_scene_rotation_covers_every_frame_once_and_rejects_split_mismatch(tmp_path):
     import json
     import pytest
