@@ -1,0 +1,35 @@
+{
+  "model": "Real_v96_both",
+  "seed": 1,
+  "fold": 5,
+  "train_scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "train_anchors": 206,
+  "ego": "acceleration",
+  "mode": "before",
+  "epochs": 0,
+  "batch": 4,
+  "samples": 4096,
+  "backbone_origin": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "spatial_origin": "8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957",
+  "route_origin": "abad84c4e8f0bcc82a3a840d52c67f242d27bffb9611c23ab0052505e2595451",
+  "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "teacher": null,
+  "torch": "2.7.0+cu128",
+  "device": "NVIDIA GeForce RTX 5060",
+  "training": [],
+  "initial_lr": {
+    "encoder": 0.0,
+    "spatial": 0.0,
+    "readout": 0.0
+  },
+  "training_code": "8b89f8a52a4485758f9fb04c14c8132ea7ab7d73c76eb6295498d6630370868f",
+  "core_code": "62b75aef7961a052c9ea1f8dfc4ae66162d61a4dd1fe5c2a4c7029951cc9c0a1",
+  "sha256": "4ba44c3ce97dd9d50ed1f4fd934475303bb47acbbea0e00d2446650a7924683c"
+}
