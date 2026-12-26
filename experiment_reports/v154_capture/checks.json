@@ -1,0 +1,11 @@
+{
+  "depth_frames": 206,
+  "previous_rgb": 1236,
+  "increments": 412,
+  "current_rgb": 1236,
+  "frame_count": 242,
+  "unique_jpegs": 1452,
+  "expected_common_batches": 630,
+  "logs": 4,
+  "peak_mib": 740.828125
+}

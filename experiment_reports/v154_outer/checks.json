@@ -1,0 +1,20 @@
+{
+  "official": {
+    "rows": 90,
+    "fields": 2430,
+    "max_abs_error": 3.552713678800501e-15,
+    "mismatches": 0
+  },
+  "unique_indices": 1066,
+  "all_matrices": 6396,
+  "visible_by_step": [
+    14576347,
+    12851301,
+    12785996,
+    12693135,
+    12576201
+  ],
+  "visible": 65482980,
+  "num_students": 18,
+  "peak_mib": 565.9140625
+}

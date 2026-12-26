@@ -1,0 +1,12 @@
+{
+  "hashes": {
+    "work_dirs/v86_rgb.pt": "fdfcdcfa05e9904079e2ff990d0a13bac93728e61a022f5213650b53cad82b38",
+    "work_dirs/v106_teacher.pt": "97386ad25d9b5ef1e6ca8e8ae0581e1e53661545e3086e6418ace6f1dbe91004",
+    "work_dirs/student_backbone.npz": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "/mnt/d/\u6570\u636e/flashocc-r50-256x704.pth": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3"
+  },
+  "frames": 242,
+  "anchors": 206,
+  "peak_mib": 732.01953125
+}

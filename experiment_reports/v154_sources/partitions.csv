@@ -1,0 +1,4 @@
+fold,train_frames,training_anchors,held_frames,held_anchors,denied_rgb,denied_depth,route_target_groups,finetune_target_groups,batches_per_epoch,last_batch,held_rows
+A,162,138,80,68,68,68,690,690,35,2,352
+B,161,137,81,69,69,69,685,685,35,1,357
+C,161,137,81,69,69,69,685,685,35,1,357

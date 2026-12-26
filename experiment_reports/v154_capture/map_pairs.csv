@@ -1,0 +1,5 @@
+a,b,location,same_log,nearest_m,gap_s,grid_clearance_bound_m
+scene-0655,scene-0757,boston-seaport,False,1452.794256044864,271996.352131,1339.6571710550163
+scene-1077,scene-1094,singapore-hollandvillage,True,955.1013994519551,460.050296,841.9643144621075
+scene-1077,scene-1100,singapore-hollandvillage,True,1075.9863770083061,600.049876,962.8492920184585
+scene-1094,scene-1100,singapore-hollandvillage,True,252.49096991162568,120.500011,139.35388492177808
