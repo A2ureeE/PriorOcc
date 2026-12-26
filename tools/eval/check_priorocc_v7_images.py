@@ -60,8 +60,12 @@ def check(args):
         return images, seg, pts
 
     with torch.no_grad():
-        prev_img, prev_q, prev_pts = frame(idx-1)
-        prev = model.forward_frame(encoder(prev_img), prev_q, prev_pts, state_only=True)
+        prev = pose = None
+        if not model.student:
+            prev_img, prev_q, prev_pts = frame(idx-1)
+            prev = model.forward_frame(encoder(prev_img), prev_q, prev_pts, state_only=True)
+            pose = pack['prev2cur'][idx]
+            del prev_img, prev_q, prev_pts
         images, q, pts = frame(idx)
         with torch.autocast('cuda', dtype=torch.bfloat16):
             features = encoder(images)
@@ -69,7 +73,7 @@ def check(args):
         relative_error = (features.float() - ref).norm() / ref.norm().clamp_min(1e-8)
         if not torch.isfinite(relative_error) or relative_error > .02:
             raise RuntimeError(f'Image and cache features differ: {relative_error.item()}')
-    del features, ref, prev_img, prev_q, prev_pts
+    del features, ref
     gt = labels[idx].unsqueeze(0).to(device)
     mask = masks[idx].unsqueeze(0).to(device)
     weights = bench.occupied_weights(labels, masks, train).to(device)
@@ -78,17 +82,21 @@ def check(args):
     # Keep accumulation, ray probabilities and log-likelihoods in FP32.
     with torch.autocast('cuda', dtype=torch.bfloat16, enabled=args.bf16_encoder):
         feat = encoder.encode(images)
-    logits, dp, aux, _ = model.forward_frame(feat, q, pts, prev, pack['prev2cur'][idx], return_aux=True)
+    prior = None if model.student else q
+    logits, dp, aux, _ = model.forward_frame(feat, prior, pts, prev, pose, return_aux=True)
     ce = F.cross_entropy(logits[mask].float(), gt[mask].long(), weight=weights)
-    joint = bench.joint_support_loss(dp, pts, aux['joint'], q, q, gt, mask, weights)
+    joint = bench.joint_support_loss(dp, pts, aux['joint'], prior, q, gt, mask, weights)
     loss = ce + .2 * joint + .5 * bench._depth_loss(dp, pack['lidar_d'][idx].to(device))
     if variant in bench.CONDITIONAL_VARIANTS:
         loss = loss + bench.conditional_log_iou(logits[mask], gt[mask])
+    if variant == 'Real_v8_pair':
+        pairs = bench.surface.surface_pairs(pts, gt[0], mask[0], bench.GRID_CFG)
+        loss = loss + .2 * bench.surface.pair_loss(aux['joint'], pairs, bench.D_BINS, bench.FH*bench.FW)
     loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt, mask)
     loss = loss + model.lifter.vis_2d_ce_loss(aux['s_vis_log'], q)
     loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(
         aux['s_vis_log'], logits, dp, pts, bench.GRID_CFG)
-    for key in ('r_scene_logit', 'r_loc_logit'):
+    for key in (() if model.student else ('r_scene_logit', 'r_loc_logit')):
         logit = aux[key]
         target = torch.full_like(logit, .95)
         if key == 'r_scene_logit':

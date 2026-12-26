@@ -55,13 +55,13 @@ def confusion(gt, pred):
 
 
 @torch.inference_mode()
-def replay(model, data, mode, clean_probs, save_predictions, rgb_input=None):
+def replay(model, data, mode, clean_probs, save_predictions, rgb_input=None, no_history=False):
     pack, _, ids, labels, masks = data
     prev = None
     elapsed, peak, cms, changes, predictions = [], [], [], [], []
     feature_errors = []
     for j, i in enumerate(ids):
-        if not (j and ids[j-1] == i-1 and pack['scenes'][i] == pack['scenes'][i-1]
+        if no_history or not (j and ids[j-1] == i-1 and pack['scenes'][i] == pack['scenes'][i-1]
                 and pack['has_prev'][i]):
             prev = None
         pose = pack['prev2cur'][i] if prev is not None else None
@@ -151,6 +151,8 @@ def run(args):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             model = bench.RealV7BenchModel(variant, pack['depth_w'], pack['depth_b'])
             model.load_state_dict(torch.load(path, weights_only=True, map_location='cpu'))
+            if args.no_history:
+                variant += '_nohistory'
             if args.assignment is not None:
                 if not isinstance(getattr(model, 'lifter', None), bench.pv7.QuantileLifterV7):
                     raise ValueError('Assignment interventions require quantile transport')
@@ -165,7 +167,7 @@ def run(args):
             probs = {}
             modes = ('clean',) if args.clean_only or model.student else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
             for mode in modes:
-                artifact = replay(model, data, mode, probs, not args.timings_only, rgb_input)
+                artifact = replay(model, data, mode, probs, not args.timings_only, rgb_input, args.no_history)
                 np.savez_compressed(args.out / f'{variant}_{seed}_{mode}.npz', **artifact)
                 rows = list(make_rows(artifact, pack, variant, seed, mode, digest))
                 if writer is None:
@@ -188,6 +190,7 @@ if __name__ == '__main__':
     parser.add_argument('--assignment', choices=('independent', 'reverse'),
                         help='Change class assignment on current and history frames, keeping marginals')
     parser.add_argument('--clean-only', action='store_true')
+    parser.add_argument('--no-history', action='store_true', help='Reset previous state before every frame')
     parser.add_argument('--rgb', action='store_true',
                         help='Time normalized RGB through BF16 R50/FPN and FP32 occupancy. Prior remains offline.')
     parser.add_argument('--timings-only', action='store_true', help='Omit raw prediction volumes')

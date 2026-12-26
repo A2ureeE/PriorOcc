@@ -186,7 +186,7 @@ class FrozenFlashOccBackbone(nn.Module):
         self.lat1 = nn.Conv2d(2048, 256, 1)
         self.fpn0 = nn.Conv2d(256, 256, 3, padding=1)
 
-        sd = torch.load(ckpt_path, map_location='cpu', weights_only=False)['state_dict']
+        sd = torch.load(ckpt_path, map_location='cpu', weights_only=True)['state_dict']
         bb_sd = {k[13:]: v for k, v in sd.items() if k.startswith('img_backbone.')}
         missing, _ = r50.load_state_dict(bb_sd, strict=False)
         missing = [k for k in missing if not k.startswith('fc.') and not k.endswith('num_batches_tracked')]

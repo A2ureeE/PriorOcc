@@ -1,4 +1,5 @@
 import torch
+import pytest
 import torch.nn.functional as F
 from tools.eval import eval_real_nuscenes_v7 as b
 
@@ -70,6 +71,8 @@ def test_single_frame_student_has_no_prior_gate_or_history_and_uses_current_sema
     with torch.no_grad():
         pred, _, _, history = m.forward_frame(x, None, xyz)
         assert history is None
+        with pytest.raises(ValueError, match='Single-frame'):
+            m.forward_frame(x, torch.rand(2,17,3,4), xyz)
         torch.testing.assert_close(pred, m(x, xyz))
         before = pred.clone()
         m.lifter.s_vis.bias[7].add_(5.)
@@ -80,3 +83,29 @@ def test_single_frame_student_has_no_prior_gate_or_history_and_uses_current_sema
     assert y.shape == (1,8,8,16,18)
     (y.square().mean() + aux['p_vg_log'].square().mean() + d.square().mean()).backward()
     assert all(p.grad is not None and torch.isfinite(p.grad).all() for p in m.parameters())
+
+
+def test_live_pairs_need_both_bins_inside_the_volume_and_above_threshold():
+    from tools.eval.diagnose_priorocc_v8 import both_live
+    p = torch.tensor([.45,.45,.1]).view(1,3,1,1)
+    xyz = torch.zeros(1,3,1,1,3)
+    pairs = torch.tensor([[0,0,1,7,15], [0,0,2,7,4]])
+    assert both_live(p, xyz, pairs, b.GRID_CFG).tolist() == [True, False]
+    xyz[0,1,0,0,0] = 40.
+    assert not both_live(p, xyz, pairs, b.GRID_CFG).any()
+
+
+def test_deployment_manifest_needs_only_calibration_and_rgb(tmp_path):
+    import json
+    from PIL import Image
+    from tools.eval.predict_priorocc_v8 import camera_inputs
+    path = tmp_path / 'views.json'
+    Image.new('RGB', (352, 128)).save(tmp_path / 'view.png')
+    camera = dict(img_path='view.png', K=torch.eye(3).tolist(), s2e=torch.eye(4).tolist())
+    path.write_text(json.dumps(dict(cams=[camera] * 6)))
+    record, pose, k = camera_inputs(path)
+    assert len(record['cams']) == 6 and pose.shape == (6, 4, 4)
+    assert k[0,0,0] == k[0,1,1] == 2
+    path.write_text(json.dumps(dict(cams=[camera] * 5)))
+    with pytest.raises(ValueError):
+        camera_inputs(path)

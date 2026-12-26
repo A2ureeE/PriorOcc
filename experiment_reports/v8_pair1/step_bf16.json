@@ -1,0 +1,25 @@
+{
+  "scene": "scene-0061",
+  "frame": 1,
+  "checkpoint": "Real_v8_pair_0.pth",
+  "fold": 5,
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch_version": "2.7.0+cu128",
+  "bf16_encoder": true,
+  "cached_feature_relative_l2": 0.0,
+  "loss": 7.388977527618408,
+  "joint": 4.983915328979492,
+  "grad_norm": 30.79388427734375,
+  "gradients": {
+    "stem": 10.246598243713379,
+    "fpn": 5.905270576477051,
+    "depth": 8.324379920959473,
+    "sem": 2.1354167461395264,
+    "joint": 1.6658308506011963,
+    "basis": 0.11657088249921799,
+    "free": 0.09028361737728119,
+    "class": 0.9116469025611877
+  },
+  "parameters": 25035167,
+  "peak_allocated_mib": 1705.49853515625
+}
