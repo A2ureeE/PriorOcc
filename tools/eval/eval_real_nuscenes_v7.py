@@ -9,6 +9,7 @@ Compares 4 models across 2 seeds (0, 1), 6 epochs, identical `323 train / 81 val
      + direct visual CE and a visible-VRU proxy for local corruption.
   5. Real_v7_coupled: previous v7 equations on the same corrected evaluation protocol.
   6. Real_PriorOcc_v61: v6 with full K4 fused lift and v7 supervision.
+  7. Real_v7_weighted and Real_v7_joint: training-only controls for ray attribution.
 """
 import argparse
 import csv
@@ -133,7 +134,7 @@ class RealV7BenchModel(nn.Module):
             self.net = pv6.PriorOccV6UnifiedNet(
                 64, 4, 32, 64, NZ, C_OCC, True, True, True, True, 0.01, self.vbasis,
             )
-        elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled'):
+        elif variant in ('Real_PriorOcc_v7_Unified', 'Real_v7_coupled', 'Real_v7_weighted', 'Real_v7_joint'):
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
             self.lifter = pv7.JointEnergyLifterV7(64, C_SEM, D_BINS, rank=2)
             self.lifter.visual_marginal = variant != 'Real_v7_coupled'
@@ -198,6 +199,8 @@ class RealV7BenchModel(nn.Module):
         if self.training and return_aux:
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log
+            if self.variant == 'Real_v7_joint':
+                aux['joint'] = (s_vis_log, alpha, u_flat, v_flat, self.lifter)
             return logits, d_prob, aux, state.detach()
         return self.net(bev_vis, state, hist_compact=hist_w, return_aux=False), d_prob, None, state.detach()
 
@@ -214,6 +217,59 @@ def reliability_targets(logits, labels, visible, augmentation, *, half):
             pillars = F.max_pool2d(pillars.float(), 2, ceil_mode=True).bool()
         target.masked_fill_(pillars, 0.)
     return target
+
+
+def occupied_weights(labels, masks, train_ids):
+    """Inverse cube-root frequencies. Preserve mean occupied weight and free weight."""
+    counts = torch.zeros(C_OCC, dtype=torch.float64)
+    for i in train_ids:
+        counts += torch.bincount(labels[i][masks[i]].long(), minlength=C_OCC)
+    occupied = counts[:-1]
+    weights = (occupied.mean() / occupied.clamp_min(1)).pow(1/3).clamp(.6, 3.)
+    weights *= occupied.sum() / (occupied * weights).sum().clamp_min(1e-8)
+    return torch.cat((weights, weights.new_ones(1))).float()
+
+
+def joint_support_loss(dp, pts, pack, seg, clean, labels, mask, weights, grid=GRID_CFG):
+    """Negative log of matched joint mass per (ray, class), batch size one.
+
+    A mixed pixel may own several classes. For each, integrate over visible GT
+    bins of that class before taking logs, so multiple matching bins do not
+    duplicate the target. Only query conditionals on those sparse bins.
+    """
+    n, d, h, w = dp.shape
+    hw = h * w
+    with torch.no_grad():
+        if labels.shape[0] != 1:
+            raise ValueError('Joint support expects a single scene frame')
+        xyz = []
+        valid = torch.ones_like(dp, dtype=torch.bool)
+        for axis, key in enumerate('xyz'):
+            origin, _, step = grid[key]
+            idx = ((pts[..., axis] - origin) / step).floor().long()
+            limit = labels.shape[axis + 1]
+            valid &= (idx >= 0) & (idx < limit)
+            xyz.append(idx.clamp(0, limit - 1))
+        target = labels[0][tuple(xyz)]
+        valid &= mask[0][tuple(xyz)] & (target < C_SEM) & (target >= 0)
+        cam, depth, y, x = valid.nonzero(as_tuple=True)
+        cell = y * w + x
+        pixel = cam * hw + cell
+        cls = target[cam, depth, y, x].long()
+        pair = pixel * C_SEM + cls
+        support = dp.new_zeros(n * hw * C_SEM)
+        support.index_fill_(0, pair, 1.)
+        strength = clean.detach().float().permute(0, 2, 3, 1).reshape(-1, C_SEM)
+        strength = strength * support.view_as(strength)
+        strength = strength / strength.sum(-1, keepdim=True).clamp_min(1e-6)
+        importance = (strength * weights[:C_SEM]).flatten()
+    sv, a, u, v, lifter = pack
+    if not pair.numel():
+        return dp.sum() * 0
+    q = lifter.compute_live_joint_q(sv, seg, a, u, v, cam, depth, pixel, cell, d, hw)
+    mass = dp[cam, depth, y, x] * q.gather(1, cls[:, None]).squeeze(1)
+    pooled = torch.zeros_like(importance).index_add_(0, pair, mass)
+    return -(importance * (pooled + 1e-7).log()).sum() / importance.sum().clamp_min(1e-6)
 
 
 def _depth_loss(d_prob, lidar_d):
@@ -298,6 +354,8 @@ def run(args):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache)
     variants = args.variants
+    weights = occupied_weights(gts_sem, gts_msk, tr_ids).to(device) if any(
+        v in ('Real_v7_weighted', 'Real_v7_joint') for v in variants) else None
     args.csv.parent.mkdir(parents=True, exist_ok=True)
     if args.csv.exists():
         raise FileExistsError(f'Choose an unused --csv path: {args.csv}')
@@ -327,6 +385,7 @@ def run(args):
     seeds = tuple(range(args.first_seed, args.first_seed + args.n_seeds))
     for var in variants:
         agg[var] = {qm: [] for qm in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')}
+        ce_weights = weights if var in ('Real_v7_weighted', 'Real_v7_joint') else None
         for sd in seeds:
             tv = time.perf_counter()
             torch.manual_seed(sd)
@@ -365,7 +424,11 @@ def run(args):
 
                     logits, d_prob, aux, _ = model.forward_frame(
                         feat, seg, pts, prev_state=prev_st, prev2cur=p2c, return_aux=True)
-                    loss = F.cross_entropy(logits[gt_m].float(), gt_s[gt_m].long()) + 0.5 * _depth_loss(d_prob, lid_d)
+                    loss = F.cross_entropy(logits[gt_m].float(), gt_s[gt_m].long(), weight=ce_weights)
+                    loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
+                    if var == 'Real_v7_joint':
+                        loss = loss + 0.2 * joint_support_loss(
+                            d_prob, pts, aux.pop('joint'), seg, seg_raw.to(device), gt_s, gt_m, ce_weights)
 
                     if var == 'Real_PriorOcc_v33' and aux is not None:
                         loss = loss + sum(model.uninet.compute_aux_losses(aux, gt_s, gt_m).values())

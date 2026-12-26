@@ -30,6 +30,40 @@ def test_free_probability_not_only_raw_free_logit():
     torch.testing.assert_close(a.softmax(-1)[..., -1], a[..., -1].sigmoid())
 
 
+def test_joint_support_groups_depth_by_pixel_and_class():
+    from tools.eval.eval_real_nuscenes_v7 import joint_support_loss
+    grid = dict(x=(0., 4., 1.), y=(0., 1., 1.), z=(0., 1., 1.))
+    labels = torch.tensor([7, 7, 15, 17]).reshape(1, 4, 1, 1)
+    mask = torch.ones_like(labels, dtype=torch.bool)
+    pts = torch.zeros(1, 4, 1, 1, 3)
+    pts[0, :, 0, 0, 0] = torch.arange(4)
+    clean = torch.zeros(1, 17, 1, 1)
+    clean[:, [7, 15]] = .5
+    dp = torch.tensor([.1, .2, .4, .3]).view(1, 4, 1, 1).requires_grad_()
+    sv = torch.zeros_like(clean, requires_grad=True)
+    lifter = pv7.JointEnergyLifterV7(8, 17, 4)
+    pack = (sv, torch.zeros_like(dp[:, :1]), torch.zeros(4, 2), torch.zeros(1, 2, 17), lifter)
+    loss = joint_support_loss(dp, pts, pack, clean, clean, labels, mask, torch.ones(18), grid)
+    torch.testing.assert_close(loss, -(torch.tensor([.3, .4]) / 17).log().mean())
+    loss.backward()
+    assert torch.isfinite(sv.grad).all() and dp.grad[0, 0].item() < 0
+    assert dp.grad[0, 3].item() == 0
+    empty = joint_support_loss(dp, pts, pack, clean, clean, labels, ~mask, torch.ones(18), grid)
+    torch.testing.assert_close(empty, torch.zeros_like(loss))
+
+
+def test_class_weights_ignore_validation_and_invisible_labels():
+    from tools.eval.eval_real_nuscenes_v7 import occupied_weights
+    gt = [torch.tensor([7, 11, 11, 17, 4]), torch.tensor([11, 11, 11, 11, 11])]
+    valid = [torch.tensor([1, 1, 1, 1, 0]).bool(), torch.ones(5).bool()]
+    weights = occupied_weights(gt, valid, [0])
+    gt[1].fill_(7)
+    gt[0][-1] = 11
+    torch.testing.assert_close(weights, occupied_weights(gt, valid, [0]))
+    torch.testing.assert_close(weights[17], torch.tensor(1.))
+    torch.testing.assert_close(weights[7] + 2 * weights[11], torch.tensor(3.))
+
+
 def test_lift_bounds_do_not_alias_negative_cells_to_zero():
     grid = dict(x=(0., 2., 1.), y=(0., 2., 1.), z=(-1., 5.4, .4))
     pts = torch.tensor([[-.1, 0., 0.], [0., -.1, 0.]]).view(1, 1, 1, 2, 3)
