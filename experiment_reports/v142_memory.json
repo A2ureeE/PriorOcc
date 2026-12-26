@@ -1,0 +1,296 @@
+{
+  "summary": {
+    "host": {
+      "median_ms": 2.093287999741733,
+      "anonymous_growth_mib": 0.0
+    },
+    "staged": {
+      "median_ms": 0.4780069998560066,
+      "anonymous_growth_mib": 0.0
+    },
+    "model": {
+      "median_ms": 23.395541500121908,
+      "anonymous_growth_mib": 0.0
+    },
+    "pixels": {
+      "median_ms": 26.273172500168585,
+      "anonymous_growth_mib": 0.0
+    },
+    "upload": {
+      "median_ms": 24.295923500176286,
+      "anonymous_growth_mib": 0.0
+    },
+    "copy": {
+      "median_ms": 24.11208700050338,
+      "anonymous_growth_mib": 0.0
+    },
+    "reader": {
+      "median_ms": 18.802748000325664,
+      "anonymous_growth_mib": 0.0
+    },
+    "reader_staged": {
+      "median_ms": 16.918389999773353,
+      "anonymous_growth_mib": 0.0
+    }
+  },
+  "snapshots": [
+    {
+      "test": "host",
+      "frame": 1,
+      "VmHWM": 1284.4375,
+      "VmRSS": 1284.4375,
+      "RssAnon": 872.3125,
+      "RssFile": 334.125
+    },
+    {
+      "test": "host",
+      "frame": 10,
+      "VmHWM": 1321.4375,
+      "VmRSS": 1321.4375,
+      "RssAnon": 909.3125,
+      "RssFile": 334.125
+    },
+    {
+      "test": "host",
+      "frame": 40,
+      "VmHWM": 1321.4375,
+      "VmRSS": 1321.4375,
+      "RssAnon": 909.3125,
+      "RssFile": 334.125
+    },
+    {
+      "test": "host",
+      "frame": 48,
+      "VmHWM": 1321.4375,
+      "VmRSS": 1321.4375,
+      "RssAnon": 909.3125,
+      "RssFile": 334.125
+    },
+    {
+      "test": "staged",
+      "frame": 1,
+      "VmHWM": 1321.6875,
+      "VmRSS": 1321.6875,
+      "RssAnon": 909.3125,
+      "RssFile": 334.375
+    },
+    {
+      "test": "staged",
+      "frame": 10,
+      "VmHWM": 1321.6875,
+      "VmRSS": 1321.6875,
+      "RssAnon": 909.3125,
+      "RssFile": 334.375
+    },
+    {
+      "test": "staged",
+      "frame": 40,
+      "VmHWM": 1321.6875,
+      "VmRSS": 1321.6875,
+      "RssAnon": 909.3125,
+      "RssFile": 334.375
+    },
+    {
+      "test": "staged",
+      "frame": 48,
+      "VmHWM": 1321.6875,
+      "VmRSS": 1321.6875,
+      "RssAnon": 909.3125,
+      "RssFile": 334.375
+    },
+    {
+      "test": "model",
+      "frame": 1,
+      "VmHWM": 2288.21875,
+      "VmRSS": 2288.21875,
+      "RssAnon": 1769.84765625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "model",
+      "frame": 10,
+      "VmHWM": 2288.21875,
+      "VmRSS": 2288.21875,
+      "RssAnon": 1769.84765625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "model",
+      "frame": 40,
+      "VmHWM": 2288.21875,
+      "VmRSS": 2288.21875,
+      "RssAnon": 1769.84765625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "model",
+      "frame": 48,
+      "VmHWM": 2288.21875,
+      "VmRSS": 2288.21875,
+      "RssAnon": 1769.84765625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "pixels",
+      "frame": 1,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "pixels",
+      "frame": 10,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "pixels",
+      "frame": 40,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "pixels",
+      "frame": 48,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "upload",
+      "frame": 1,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "upload",
+      "frame": 10,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "upload",
+      "frame": 40,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "upload",
+      "frame": 48,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "copy",
+      "frame": 1,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "copy",
+      "frame": 10,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "copy",
+      "frame": 40,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "copy",
+      "frame": 48,
+      "VmHWM": 2312.84375,
+      "VmRSS": 2312.84375,
+      "RssAnon": 1794.47265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader",
+      "frame": 1,
+      "VmHWM": 2321.34375,
+      "VmRSS": 2321.34375,
+      "RssAnon": 1802.97265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader",
+      "frame": 10,
+      "VmHWM": 2346.59375,
+      "VmRSS": 2346.59375,
+      "RssAnon": 1828.22265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader",
+      "frame": 40,
+      "VmHWM": 2346.59375,
+      "VmRSS": 2346.59375,
+      "RssAnon": 1828.22265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader",
+      "frame": 48,
+      "VmHWM": 2346.59375,
+      "VmRSS": 2346.59375,
+      "RssAnon": 1828.22265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader_staged",
+      "frame": 1,
+      "VmHWM": 2346.59375,
+      "VmRSS": 2346.59375,
+      "RssAnon": 1828.22265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader_staged",
+      "frame": 10,
+      "VmHWM": 2346.59375,
+      "VmRSS": 2346.59375,
+      "RssAnon": 1828.22265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader_staged",
+      "frame": 40,
+      "VmHWM": 2346.59375,
+      "VmRSS": 2346.59375,
+      "RssAnon": 1828.22265625,
+      "RssFile": 440.37109375
+    },
+    {
+      "test": "reader_staged",
+      "frame": 48,
+      "VmHWM": 2346.59375,
+      "VmRSS": 2346.59375,
+      "RssAnon": 1828.22265625,
+      "RssFile": 440.37109375
+    }
+  ],
+  "steps": 48,
+  "same_values_and_strides": true
+}

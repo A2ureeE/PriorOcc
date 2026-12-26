@@ -40,6 +40,20 @@ class CameraReader:
             raise ValueError('Expected six RGB byte arrays at camera resolution')
         return torch.from_numpy(array)
 
+    @staticmethod
+    def collect_into(ticket,target):
+        """Consume a ticket into caller-owned staging storage in camera order."""
+        if (len(ticket)!=6 or target.shape!=(6,256,704,3) or target.device.type!='cpu'
+                or target.dtype!=torch.uint8 or not target.is_contiguous()):
+            raise ValueError('Need six requests and one contiguous CPU camera batch')
+        array = target.numpy()
+        for j,future in enumerate(ticket):
+            view = future.result()
+            if view.dtype!=np.uint8 or view.shape!=array[j].shape:
+                raise ValueError('Wrong camera frame')
+            np.copyto(array[j],view,casting='no')
+        return target
+
     def __call__(self, paths):
         return self.collect(self.submit(paths))
 

@@ -57,7 +57,22 @@ def summary(rows):
                 mean_ms=times.mean(),fps=1000./times.mean())
 
 
-def predictions(model,test,files,reader,rows):
+class ReusableFrames:
+    """Synchronous streaming only. Views of the CPU result expire on next copy."""
+    def __init__(self):
+        self.host = torch.empty((6,256,704,3),dtype=torch.uint8,pin_memory=True)
+        self.device = torch.empty_like(self.host,device='cuda')
+        self.labels = torch.empty((5,200,200,16),dtype=torch.uint8,pin_memory=True)
+
+    def read(self,reader,files):
+        reader.collect_into(reader.submit(files),self.host)
+        return self.device.copy_(self.host)
+
+    def copy(self,result):
+        return self.labels.copy_(result).numpy()
+
+
+def predictions(model,test,files,reader,rows,stage=None):
     length = 0
     for j,i in enumerate(test.ids):
         row = test.rows[i]
@@ -72,11 +87,11 @@ def predictions(model,test,files,reader,rows):
         s2e,k = row['s2e'][1],row['K'][1]
         torch.cuda.synchronize()
         t = time.perf_counter()
-        views = reader(files[i])
+        views = reader(files[i]) if stage is None else stage.read(reader,files[i])
         out = model.push_pixels(views,s2e,k,delta,elapsed=gap)
         torch.cuda.synchronize()
         elapsed = (time.perf_counter()-t)*1000.
-        if not torch.equal(views,row['rgb'][1]):
+        if not torch.equal(views if stage is None else stage.host,row['rgb'][1]):
             raise ValueError('JPEG reader and training pixels differ')
         if out.dtype!=torch.uint8 or out.shape!=(5,200,200,16):
             raise ValueError('Wrong 3D or 4D output')
@@ -85,7 +100,7 @@ def predictions(model,test,files,reader,rows):
             rows[-1]['host_mib'] = host_usage()
             print('Frame',j+1,rows[-1]['host_mib'],flush=True)
         length += 1
-        pred = out.cpu().numpy()
+        pred = out.cpu().numpy() if stage is None else stage.copy(out)
         del out
         yield j,row['token'],pred
 
@@ -106,8 +121,9 @@ def run(args):
     args.out.mkdir(parents=True,exist_ok=False)
     results,folders = [],[]
     for mode in args.modes:
-        root = args.out/(mode+'_jpeg')
+        root = args.out/(mode+('_reuse' if args.reuse else '_jpeg'))
         with CameraReader() as reader,Writer(root,pack,test.ids) as writer:
+            stage = ReusableFrames() if args.reuse else None
             for seed in (0,1):
                 file = args.work/mode/f'student_{seed}.pt'
                 meta = json.loads(file.with_suffix('.json').read_text())
@@ -117,8 +133,8 @@ def run(args):
                 model = load_stream(file)
                 rows = []
                 torch.cuda.reset_peak_memory_stats()
-                writer.score(dict(meta,stream='current JPEG and one cached posterior'),labels,masks,
-                             predictions(model,test,files,reader,rows))
+                writer.score(dict(meta,stream='current JPEG and one cached posterior',reuse=args.reuse),
+                             labels,masks,predictions(model,test,files,reader,rows,stage))
                 peak = torch.cuda.max_memory_allocated()/2**20
                 result = dict(mode=mode,seed=seed,peak_mib=peak,**summary(rows))
                 print(result,flush=True)
@@ -140,5 +156,6 @@ if __name__=='__main__':
     ap.add_argument('--reference',type=Path,default=Path('experiment_reports/v131'))
     ap.add_argument('--out',type=Path,default=Path('experiment_reports/v137'))
     ap.add_argument('--modes',choices=train.MODES,nargs='+',default=train.MODES)
+    ap.add_argument('--reuse',action='store_true')
     args = ap.parse_args()
     run(args)

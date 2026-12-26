@@ -19,6 +19,13 @@ def test_readers_reproduce_every_byte_and_view_order(tmp_path):
         a = bench.io.reference(pool,files)
         b = reader(files)
         assert torch.equal(a,b)
+        buf = torch.empty_like(b)
+        for items in (files,list(reversed(files))):
+            batch_view = reader.collect_into(reader.submit(items),buf)
+            assert batch_view.data_ptr()==buf.data_ptr()
+            assert torch.equal(batch_view,a if items==files else a.flip(0))
+        with pytest.raises(ValueError):
+            reader.collect_into(reader.submit(files),buf[:5])
         batch = [files,list(reversed(files)),files]
         for mode in bench.MODES:
             items = list(bench.read_frames(mode,reader,pool,batch))
