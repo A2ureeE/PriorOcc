@@ -43,7 +43,10 @@ def check(args):
     idx = next(i for i in train if i-1 in train and pack['has_prev'][i]
                and pack['scenes'][i-1] == pack['scenes'][i])
     encoder = source.FrozenFlashOccBackbone(args.backbone).to(device).eval()
-    model = bench.RealV7BenchModel('Real_v7_joint', encoder.depth_w, encoder.depth_b)
+    variant = args.checkpoint.stem.rsplit('_', 1)[0]
+    if variant not in bench.JOINT_VARIANTS:
+        raise ValueError('Expected a joint supervision checkpoint with its original filename')
+    model = bench.RealV7BenchModel(variant, encoder.depth_w, encoder.depth_b)
     model.load_state_dict(torch.load(args.checkpoint, map_location='cpu', weights_only=True))
     model.to(device).train()
     params = list(encoder.parameters()) + list(model.parameters())

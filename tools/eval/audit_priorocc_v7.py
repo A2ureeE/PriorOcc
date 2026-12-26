@@ -124,6 +124,11 @@ def run(args):
             digest = hashlib.sha256(path.read_bytes()).hexdigest()
             model = bench.RealV7BenchModel(variant, pack['depth_w'], pack['depth_b'])
             model.load_state_dict(torch.load(path, weights_only=True, map_location='cpu'))
+            if args.assignment is not None:
+                if not isinstance(getattr(model, 'lifter', None), bench.pv7.QuantileLifterV7):
+                    raise ValueError('Assignment interventions require quantile transport')
+                model.lifter.assignment = args.assignment
+                variant += '_' + args.assignment
             if args.lift is not None:
                 if not hasattr(model, 'fused'):
                     raise ValueError('Lift ablation requires a full K4 model')
@@ -152,6 +157,8 @@ if __name__ == '__main__':
     parser.add_argument('--cache', type=Path, default=bench.CACHE_FILE)
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--lift', choices=('fused', 'unfused'))
+    parser.add_argument('--assignment', choices=('independent', 'reverse'),
+                        help='Change class assignment on current and history frames, keeping marginals')
     parser.add_argument('--clean-only', action='store_true')
     parser.add_argument('--timings-only', action='store_true', help='Omit raw prediction volumes')
     run(parser.parse_args())
