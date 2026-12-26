@@ -1,0 +1,31 @@
+{
+  "mode": "pillar_4d",
+  "variant": "Real_v90_early",
+  "batch": 2,
+  "windows": 32,
+  "warmup": 8,
+  "has_offline_cache": false,
+  "prefetch_workers": 4,
+  "loop_windows_s": 6.77881963043101,
+  "samples_per_step": 2048,
+  "fold": 5,
+  "recompute": true,
+  "cache": "work_dirs/v85_geometry.pt",
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "parameters": 25049194,
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "peak_mib": 2377.75,
+  "reserved_mib": 2616.0,
+  "median_data_ms": 32.78007649998926,
+  "median_train_ms": 259.3386325000324,
+  "train_windows_s": 7.708003811754291,
+  "total_windows_s": 6.828161224792363
+}
