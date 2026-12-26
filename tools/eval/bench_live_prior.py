@@ -124,7 +124,7 @@ def run(args, audit=None):
     model = stream.Stream(seg.source.CKPT_PATH, args.checkpoint, args.routes, 'fixed_flux')
     layout = meta['model'] in bench.LAYOUT_STUDENTS
     if (model.model.requires_prior != (args.mode!='rgb') or
-            meta['model'] not in ('Real_v90_early',) + bench.PRIOR_INPUTS + bench.CAMERA_STUDENTS):
+            meta['model'] not in ('Real_v90_early',) + bench.PRIOR_INPUTS + bench.CAMERA_STUDENTS + bench.SCALE_STUDENTS):
         raise ValueError('Select the RGB control or a direct-prior checkpoint')
     if args.mode in LIVE_MODES:
         teacher, processor, version = seg.local_model(args)

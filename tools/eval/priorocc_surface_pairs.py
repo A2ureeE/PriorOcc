@@ -57,7 +57,7 @@ def surface_pairs(points, gt, visible, grid):
 
 
 @torch.no_grad()
-def surface_targets(points, gt, visible, grid, classes=17):
+def surface_targets(points, gt, visible, grid, classes=17, *, return_hits=False):
     """Training-only 2D labels and anti-swap pairs from the same visible hits.
 
     Ignore unsupported quadrants. An entirely unsupported ray receives zero
@@ -69,7 +69,8 @@ def surface_targets(points, gt, visible, grid, classes=17):
     target = points.new_zeros((classes,n*h*w), dtype=torch.float32)
     target.scatter_add_(0, c.clamp_min(0), (c >= 0).float())
     target = target / target.sum(0, keepdim=True).clamp_min(1.)
-    return target.view(classes,n,h,w).transpose(0,1).contiguous(), hit_pairs(d,c)
+    parts = target.view(classes,n,h,w).transpose(0,1).contiguous(), hit_pairs(d,c)
+    return (*parts,(d,c)) if return_hits else parts
 
 
 def assignment_margin(u, v, gain, pairs, bins, hw):

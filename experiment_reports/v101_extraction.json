@@ -1,0 +1,19 @@
+{
+  "frames": 404,
+  "teacher_frames": 242,
+  "teacher_views": 1452,
+  "teacher_bytes": 69580091,
+  "elapsed_s": 45.29443180900034,
+  "aggregated_exact": true,
+  "raw_sha256": "6a36932b5eeaa8349847a725659af6e190f985e4b0a48f4dc5b123fb0b125c3d",
+  "max_relative_l2": 0.0,
+  "original_tapped_exact_frames": [
+    0,
+    39
+  ],
+  "backbone_sha256": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "teacher_sha256": "589612a0fd3ed64b7374da0d1d3bcda16df8ba9014cb58f78e9fa393fd6668a5",
+  "raw_bytes": 5242355712,
+  "peak_mib": 295.12353515625,
+  "gpu": "NVIDIA GeForce RTX 5060"
+}

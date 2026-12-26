@@ -31,6 +31,11 @@ def digest(path):
 def cache_digest(path):
     """Bind a restart to the manifest, segmentation cache and class centres."""
     path = Path(path)
+    if path.name in ('v101_inputs.json','v101_rgb.json'):
+        # Image training explicitly drops all cached features.
+        info = json.loads(path.read_text())
+        return dict(manifest=digest(path),**{key:digest(path.parent/info[key])
+                                            for key in ('cache','teacher') if key in info})
     if path.name != 'v98_inputs.json':
         return digest(path)
     items = json.loads(path.read_text())
@@ -70,7 +75,7 @@ def worker(args):
     args.recompute = True
     args.warmup,args.windows = args.batch*2,args.batch
     data,modules,scenes,order,offline,variant = w.prepare(args)
-    if bool(offline) != (variant in w.bench.PNG_STUDENTS):
+    if bool(offline) != (variant in w.bench.PNG_STUDENTS+w.bench.SCALE_TEACHER):
         raise ValueError('Cache does not match the prior requirements of the candidate')
     blocks,opt = modules[:3],modules[3]
     ckpt = args.temp/'checkpoint.pt'
@@ -139,7 +144,7 @@ def main(args):
 
 if __name__=='__main__':
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--student',choices=w.bench.SURFACE_STUDENTS+w.bench.PNG_STUDENTS,default='Real_v90_early')
+    p.add_argument('--student',choices=w.WINDOW_STUDENTS,default='Real_v90_early')
     p.add_argument('--mode',choices=['surface_4d','pillar_4d','fixed_4d'],default='fixed_4d')
     p.add_argument('--objective',choices=('independent','locked','joint'),default='independent')
     p.add_argument('--batch',type=int,choices=(1,2,4),default=2)

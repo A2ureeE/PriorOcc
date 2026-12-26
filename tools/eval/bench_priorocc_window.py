@@ -29,7 +29,7 @@ from tools.eval import check_priorocc_v7_images as images
 
 bench = fp.tr.bench
 MODES = ('offline_3d', 'offline_4d', 'surface_4d', 'pillar_4d', 'fixed_4d')
-WINDOW_STUDENTS = bench.SURFACE_STUDENTS + bench.PNG_STUDENTS
+WINDOW_STUDENTS = bench.SURFACE_STUDENTS + bench.PNG_STUDENTS + bench.SCALE_STUDENTS
 
 
 def semantic_protocol(variant):
@@ -40,7 +40,9 @@ def semantic_protocol(variant):
     target = 'legacy_png' if variant == 'Real_v8_pair' else 'visible_surface'
     return dict(model_input='rgb_cached_png_layout' if layout else 'rgb_cached_png' if external else 'rgb',
                 prior_channels=51 if layout else 17 if external else 0,
-                camera_target=variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else 'none',
+                camera_target=('quadrant_teacher' if variant in bench.SCALE_TEACHER else
+                               'quadrant_surface' if variant in bench.SCALE_STUDENTS else
+                               variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else 'none'),
                 classification_target='mapped_png' if variant in bench.PNG_TARGETS else target,
                 joint_target=target, online_segmentation=False,
                 prior_augmentation='current_per_anchor_history_clean' if external else 'none')
@@ -50,6 +52,11 @@ def prepare_cache(pack, variant):
     """Drop frozen RGB features and every unused source of segmentation."""
     policy = semantic_protocol(variant)
     pack.pop('feats', None)
+    pack.pop('scales',None)
+    if variant not in bench.SCALE_TEACHER:
+        pack.pop('subcell_labels',None)
+    elif 'subcell_labels' not in pack:
+        raise ValueError('Missing train-only quadrant supervision')
     if policy['prior_channels'] != 51:
         pack.pop('layout', None)
     if (not policy['prior_channels'] and policy['classification_target'] == 'visible_surface'
@@ -74,6 +81,11 @@ def semantic_batch(net, pack, batch, offset, device):
     if offset not in (-1, 0):
         raise ValueError('Only current and previous frames are available')
     current = offset == 0
+    if current and net.variant in bench.SCALE_TEACHER:
+        teacher = torch.cat([pack['subcell_labels'][int(i)] for i in batch])
+        if teacher.shape!=(6*len(batch),17,32,88) or teacher.dtype!=torch.uint8:
+            raise ValueError('Expected per-view quadrant counts')
+        return None,teacher.to(device),(),teacher.numel()*teacher.element_size()
     target = current and net.variant in bench.PNG_TARGETS + bench.CAMERA_STUDENTS[1:] + ('Real_v8_pair',)
     if not (net.requires_prior or target):
         return None, None, (), 0
@@ -229,17 +241,22 @@ def step(args, batch, data, modules, pending=None):
         net.eval()
         with torch.no_grad():
             with torch.autocast('cuda',dtype=torch.bfloat16):
-                feat = encoder(prev)
+                feat = encoder(prev,return_scales=True) if hasattr(net,'subcell') else encoder(prev)
             history = net.forward_frame(feat, prev_prior, prev_pts, batch_size=size)[0].half()
         del prev, prev_pts, prev_prior, feat
     net.train()
+    extra = dict(return_scales=True) if hasattr(net,'subcell') else {}
     with torch.autocast('cuda',dtype=torch.bfloat16):
-        feat = (checkpoint(encoder.encode, rgb, use_reentrant=False) if args.recompute
-                else encoder.encode(rgb))
+        feat = (checkpoint(encoder.encode, rgb, use_reentrant=False,**extra) if args.recompute
+                else encoder.encode(rgb,**extra))
     y, dp, aux, _ = net.forward_frame(feat, prior, pts, return_aux=True, batch_size=size)
     png = classification if net.variant in bench.CAMERA_STUDENTS else None
-    q, classification, pairs = training_targets(
-        net.variant, None if net.variant in bench.CAMERA_STUDENTS else classification, pts, gt, mask)
+    if hasattr(net,'subcell'):
+        q,pairs,hits = bench.surface.surface_targets(pts,gt,mask,bench.GRID_CFG,return_hits=True)
+        subcell_labels,classification = classification,q
+    else:
+        q, classification, pairs = training_targets(
+            net.variant, None if net.variant in bench.CAMERA_STUDENTS else classification, pts, gt, mask)
     occupied, classes = y[mask].float(), gt[mask].long()
     joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
     loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
@@ -252,6 +269,9 @@ def step(args, batch, data, modules, pending=None):
     if net.variant in bench.CAMERA_STUDENTS:
         camera = bench.pv7.camera_target(q,png,net.variant.rsplit('_',1)[1])
         loss = loss + net.lifter.vis_2d_ce_loss(aux['camera_logits'],camera,weight=.25)
+    if hasattr(net,'subcell'):
+        semantic,ownership = bench.subcell.supervision(*aux['subcell'],hits,subcell_labels)
+        loss = loss + .25*semantic + .2*ownership
     loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(
         aux['s_vis_log'],y,dp,pts,bench.GRID_CFG,weight=.15)
     future = loss.new_zeros(())
@@ -268,6 +288,8 @@ def step(args, batch, data, modules, pending=None):
         raise RuntimeError('Disconnected parameters')
     camera_grad = (net.camera_head.weight.grad.norm() if hasattr(net,'camera_head')
                    else future.new_zeros(()))
+    if hasattr(net,'subcell'):
+        camera_grad = net.subcell.labels.weight.grad.norm()
     if head is not None:
         temporal_grad = head.routes.grad[1:].norm()
     update_grad = (head.update.head[-1].weight.grad[ah.WIDTH:].norm()
@@ -278,7 +300,7 @@ def step(args, batch, data, modules, pending=None):
     torch.cuda.synchronize()
     end = time.perf_counter()
     if not (0 < float(loss.detach()) < float('inf') and float(stem)>0 and
-            (not hasattr(net,'camera_head') or float(camera_grad)>0) and
+            (not (hasattr(net,'camera_head') or hasattr(net,'subcell')) or float(camera_grad)>0) and
             (head is None or float(temporal_grad)>0) and
             (not hasattr(head,'update') or float(update_grad)>0)):
         raise RuntimeError('Invalid loss or gradients')
@@ -354,7 +376,7 @@ def prepare(args):
     if [r['gt_path'] for r in records]!=pack['gt_paths'] or len(anchors)!=206:
         raise ValueError('Wrong cache or train split')
     variant = 'Real_v8_pair' if args.mode.startswith('offline') else args.student
-    has_offline_cache = 'segs' in pack
+    has_offline_cache = 'segs' in pack or 'subcell_labels' in pack
     prepare_cache(pack, variant)
     permutation = np.random.default_rng(112).permutation(anchors)
     if len(permutation)<args.warmup+args.windows:

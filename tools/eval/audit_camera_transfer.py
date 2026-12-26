@@ -42,11 +42,16 @@ def row(values):
 
 
 def maps(model, features):
+    if hasattr(model,'subcell'):
+        features,fine,coarse = features
     ctx = model.depth_conv(features)[:,b.D_BINS:]
     s = model.lifter.s_vis(ctx)
-    if not hasattr(model,'camera_head'):
+    if hasattr(model,'subcell'):
+        q = model.subcell(fine,coarse)[0].softmax(2).mean(1)
+    elif hasattr(model,'camera_head'):
+        q = model.camera_head(features).softmax(1)
+    else:
         return dict(context=s.softmax(1))
-    q = model.camera_head(features).softmax(1)
     return dict(context=s.softmax(1),camera=q,
                 anchor=b.pv7.prior_anchor(s,q,learned=True).softmax(1))
 
@@ -56,13 +61,16 @@ def run(args):
     if args.out.exists():
         raise FileExistsError(args.out)
     torch.set_num_threads(1)
-    pack = b.input_cache(args.cache,mmap=True)
+    reference = b.input_cache(args.cache,mmap=True)
+    pack = b.input_cache(args.features,mmap=True) if args.features else reference
     train,ids = b.scene_split(pack['scenes'],5)
-    assert len(ids)==162 and 'segs' in pack
+    if (len(ids)!=162 or 'segs' not in reference or 'subcell_labels' in pack or
+            reference['gt_paths']!=pack['gt_paths']):
+        raise ValueError('Need paired development set and aligned post-prediction reference')
     models = {}
     for ckpt in args.checkpoints:
         name,seed = ckpt.stem.rsplit('_',1)
-        if name not in b.CAMERA_STUDENTS+('Real_v90_early',) or ckpt.stem in models:
+        if name not in b.CAMERA_STUDENTS+b.SCALE_STUDENTS+('Real_v90_early',) or ckpt.stem in models:
             raise ValueError('Expected distinct RGB-only students')
         b.verify_fold(ckpt,5)
         model = b.RealV7BenchModel(name,pack['depth_w'],pack['depth_b'])
@@ -73,9 +81,12 @@ def run(args):
         raise ValueError('Need two matched seeds for every variant')
     totals = {}
     for i in ids:
-        x = pack['feats'][i].float()
-        predictions = {(key,kind):p for key,m in models.items() for kind,p in maps(m,x).items()}
-        teacher = b.pv7.mapped_cityscapes(pack['segs'][i])
+        predictions = {}
+        for key,m in models.items():
+            x = b.frame_features(pack,i,'cpu',m.variant)
+            x = (x[0].float(),x[1],x[2]) if isinstance(x,tuple) else x.float()
+            predictions.update({(key,kind):p for kind,p in maps(m,x).items()})
+        teacher = b.pv7.mapped_cityscapes(reference['segs'][i])
         predictions['teacher','png'] = teacher
         with np.load(pack['gt_paths'][i]) as gt:
             pts = b.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cpu')
@@ -102,5 +113,6 @@ if __name__=='__main__':
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('checkpoints',type=Path,nargs='+')
     cli.add_argument('--cache',type=Path,default=Path('work_dirs/mini_aligned.pt'))
+    cli.add_argument('--features',type=Path,help='Separate RGB-only multiscale deployment cache')
     cli.add_argument('--out',type=Path,required=True)
     run(cli.parse_args())

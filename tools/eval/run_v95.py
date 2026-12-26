@@ -15,18 +15,26 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v96': ['Real_v96_rows', 'Real_v96_peak', 'Real_v96_both'],
           'v97': ['Real_v97_prior', 'Real_v97_supervise', 'Real_v97_both'],
           'v98': ['Real_v98_layout', 'Real_v98_norm', 'Real_v98_combined'],
-          'v100': ['Real_v100_surface','Real_v100_prior','Real_v100_repair']}
+          'v100': ['Real_v100_surface','Real_v100_prior','Real_v100_repair'],
+          'v101': ['Real_v101_surface','Real_v101_pooled','Real_v101_assign']}
 
 
 def stages(experiment='v95'):
     root = Path('experiment_reports')
     cache = Path('work_dirs') / {'v97':'mini_aligned.pt','v98':'v98_inputs.json',
-                                 'v100':'mini_aligned.pt'}.get(experiment,'v86_rgb.pt')
+                                 'v100':'mini_aligned.pt','v101':'v101_inputs.json'}.get(experiment,'v86_rgb.pt')
+    replay = Path('work_dirs/v101_rgb.json') if experiment=='v101' else cache
     weights = Path('work_dirs') / (experiment + '_geometry')
     variants = GROUPS[experiment]
     yield 'train', ['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',0,'--n-seeds',2,
                     '--variants',*variants,'--cache',cache,'--save-dir',weights,
                     '--csv',root/(experiment + '_geometry_train.csv')]
+    if experiment=='v101':
+        for seed in (0,1):
+            yield 'pairing_'+str(seed),['diagnose_priorocc_v8.py',
+                  Path('work_dirs/v90_spatial')/f'Real_v90_early_{seed}.pth',
+                  *(weights/f'{v}_{seed}.pth' for v in variants),'--fold',5,'--cache',replay,
+                  '--out',root/f'v101_pairing_{seed}.csv']
     cases = []
     for variant in variants:
         key = variant[5:]
@@ -36,41 +44,49 @@ def stages(experiment='v95'):
         yield key+'_fit', ['forecast_paths.py',*w,'--cache',cache,'--out',folder,'--methods',
                            'current','dual','flux','--with-fixed','--ego','acceleration']
         yield key+'_rgb', ['stream_priorocc.py','--checkpoint',w[0],'--routes',folder/(w[0].stem+'.json'),
-                           '--cache',cache,'--method','all_paths','--out',root/(key+'_rgb')]
-        yield key+'_motion', ['audit_path_motion.py',*w,'--cache',cache,'--paths',folder,
+                           '--cache',replay,'--method','all_paths','--out',root/(key+'_rgb')]
+        yield key+'_motion', ['audit_path_motion.py',*w,'--cache',replay,'--paths',folder,
                               '--out',root/(key+'_motion')]
     refs = [root/'v85_teacher_acc',root/'v86_surface',root/'v90_early']
     if experiment == 'v98':
         refs.extend([root/'v96_both',root/'v97_prior'])
     if experiment == 'v100':
         refs = [root/'v97_supervise',root/'v97_prior',root/'v98_layout',root/'v90_early']
+    if experiment == 'v101':
+        refs = [root/'v98_layout',root/'v100_repair',root/'v96_both',root/'v90_early']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
     yield 'classes', ['decompose_priorocc_iou.py',refs[-1]/'fixed_flux',
                       *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_iou.csv')]
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
-                       '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else cache,
+                       '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else replay,
                        '--out',root/(experiment + '_manifest.json')]
-    if experiment == 'v100':
+    if experiment in ('v100','v101'):
         yield 'geometry', ['audit_geometry_change.py',refs[-1]/'fixed_flux',
                            *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_geometry_change')]
         for v in variants:
             key = v[5:]
             stem = v+'_0'
-            yield key+'_end',['bench_live_prior.py','--mode','rgb','--cache','work_dirs/v86_rgb.pt',
+            yield key+'_end',['bench_live_prior.py','--mode','rgb','--cache',
+                              replay if experiment=='v101' else 'work_dirs/v86_rgb.pt',
                               '--checkpoint',weights/(stem+'.pth'),'--routes',root/key/(stem+'.json'),
                               '--out',root/(key+'_end_rgb.json')]
         yield 'tests',['-m','pytest','-q','tests','--disable-warnings','--tb=short']
-    if experiment in ('v97', 'v98'):
+    if experiment in ('v97', 'v98','v101'):
         for v in (['Real_v90_early', *variants] if experiment == 'v97' else variants):
             ref = v == 'Real_v90_early'
             directory = Path('work_dirs/v90_spatial') if ref else weights
-            source = Path('work_dirs/v86_rgb.pt') if ref else cache
+            source = Path('work_dirs/v86_rgb.pt') if ref else replay
             tag = 'v97_baseline' if ref else v[5:]
             yield tag + '_ranges', ['audit_prior_ranges.py',
                                     *(directory/f'{v}_{s}.pth' for s in (0, 1)),
                                     '--cache',source,'--paths',root/v[5:],
                                     '--out',root/(tag + '_ranges.csv')]
+        if experiment=='v101':
+            yield 'range_report',['report_prior_ranges.py',root/'v97_baseline_ranges.csv',
+                                  root/'v98_layout_ranges.csv',
+                                  *(root/(v[5:]+'_ranges.csv') for v in variants),
+                                  '--base','Real_v90_early','--out',root/'v101_ranges_summary.csv']
 
 
 def run(args, stages_fn=stages):

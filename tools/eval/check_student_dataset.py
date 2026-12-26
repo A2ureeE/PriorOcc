@@ -31,6 +31,10 @@ def cache_digests(cache):
     entries = {}
     for i, path in enumerate(pack['gt_paths']):
         token = Path(path).parent.name
+        if 'subcell_labels' in pack:
+            if i in pack['subcell_labels']:
+                entries[token] = fingerprint(pack['subcell_labels'][i])
+            continue
         prob = bench.pv7.mapped_cityscapes(pack['segs'][i])
         x = bench.pack_prior(prob, pack['layout'][i])
         if x.shape != (6, 51, 16, 44) or token in entries:
@@ -43,7 +47,7 @@ def cache_digests(cache):
 
 def check_all_priors(args, infos, sensors):
     """Compare real PNG pooling on all cameras to the independently packed cache."""
-    from projects.mmdet3d_plugin.datasets.priorocc_student_dataset import load_prior
+    from projects.mmdet3d_plugin.datasets.priorocc_student_dataset import load_prior, load_subcells
     from projects.mmdet3d_plugin.datasets.priorocc_student_window import student_window
     if args.reference_python:
         # flash uses PyTorch 1.10. Transfer only per-token hashes from avnl.
@@ -53,6 +57,18 @@ def check_all_priors(args, infos, sensors):
     else:
         ref = cache_digests(args.layout_cache)
     entries = ref['entries']
+    if args.prior_usage=='subcell':
+        train = make_split(infos,args.root,False)
+        if len(entries)!=242 or set(entries)!={r['token'] for r in train}:
+            raise ValueError('Teacher must cover exactly the training frames')
+        for i,row in enumerate(train):
+            w = student_window(train,i,sensors,data_root=args.root)
+            if fingerprint(load_subcells(w['paths'][1],args.root))!=entries[row['token']]:
+                raise ValueError('Mismatched per-camera subcell labels')
+        return entries,dict(frames=len(entries),camera_views=6*len(entries),reference_torch=ref['torch'],
+                            cache=str(args.layout_cache),counts_shape=[6,17,32,88],
+                            verification='SHA256 of contiguous uint8 counts matched for each train token',
+                            digest_of_token_hashes=hashlib.sha256(json.dumps(entries,sort_keys=True).encode()).hexdigest())
     if len(entries) != 404 or set(entries) != {r['token'] for r in infos}:
         raise ValueError('Cache and dataset tokens differ')
     supported = 0
@@ -90,7 +106,9 @@ def check_batch(dataset, rows, indices, sensors, root, training, reference=None)
         batch = next(iter(loader))
     else:
         # A test batch must be complete even when no labels can be opened.
-        with patch('numpy.load', side_effect=AssertionError('Inference tried to read a label archive')):
+        with patch('numpy.load', side_effect=AssertionError('Inference tried to read a label archive')), \
+                patch('projects.mmdet3d_plugin.datasets.priorocc_student_dataset.load_subcells',
+                      side_effect=AssertionError('Inference tried to access the teacher')):
             batch = next(iter(loader))
     fields = dict(rgb=(torch.uint8, (2, 6, 256, 704, 3)),
                   K=(torch.float32, (2, 6, 3, 3)), s2e=(torch.float32, (2, 6, 4, 4)),
@@ -102,6 +120,8 @@ def check_batch(dataset, rows, indices, sensors, root, training, reference=None)
         fields['seg_input'] = (torch.float32, (2, 6, 51 if dataset.use_prior_layout else 17, 16, 44))
     if training and dataset.prior_usage in ('supervise','both'):
         fields['seg_target'] = (torch.float32, (6, 17, 16, 44))
+    if training and dataset.prior_usage=='subcell':
+        fields['subcell_target'] = (torch.uint8,(6,17,32,88))
     if set(batch) != set(fields) | {'token'} | ({'lidar_path'} if training else set()):
         raise ValueError('Unexpected fields in registered student sample')
     for key, (dtype, dims) in fields.items():
@@ -115,6 +135,8 @@ def check_batch(dataset, rows, indices, sensors, root, training, reference=None)
         w = student_window(rows, pos, sensors, data_root=root)
         if batch['token'][b] != row['token']:
             raise ValueError('Collation changed sample identity')
+        if 'subcell_target' in batch and fingerprint(batch['subcell_target'][b])!=reference[row['token']]:
+            raise ValueError('Teacher count order changed during collation')
         for name in ('K', 's2e', 'prev2cur', 'gaps', 'image_valid'):
             np.testing.assert_array_equal(batch[name][b].numpy(), w[name], err_msg=name)
         loaded = batch['rgb'][b].numpy().any(axis=(1, 2, 3, 4))
@@ -153,7 +175,7 @@ def check_batch(dataset, rows, indices, sensors, root, training, reference=None)
     if len({r['scene'] for r in inspected}) != 2:
         raise ValueError('Expected two different scenes per batch')
     details = dict(samples=inspected, fields=sorted(batch), rgb_shape=list(batch['rgb'].shape))
-    for key in ('seg_input', 'seg_target'):
+    for key in ('seg_input', 'seg_target','subcell_target'):
         if key in batch:
             details[key + '_shape'] = list(batch[key].shape)
     return details
@@ -184,6 +206,8 @@ def run(args):
                   source='BEVDet-style infos rebuilt from raw mini metadata',
                   collate='torch.utils.data.DataLoader default, two distinct scenes, workers=0')
     reference = None
+    if args.prior_usage=='subcell' and not args.use_prior_layout:
+        reference, report['subcells'] = check_all_priors(args, infos, sensors)
     if args.use_prior_layout:
         if args.prior_usage not in ('prior', 'both'):
             raise ValueError('Layout requires direct prior input')
@@ -239,7 +263,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('/mnt/d/数据/nuscenes_upload/nuscenes'))
     parser.add_argument('--out', type=Path)
-    parser.add_argument('--prior-usage', choices=['none','supervise','prior','both'], default='none')
+    parser.add_argument('--prior-usage', choices=['none','supervise','prior','both','subcell'], default='none')
     parser.add_argument('--use-prior-layout', action='store_true')
     parser.add_argument('--layout-cache', type=Path, default=Path('work_dirs/v98_inputs.json'))
     parser.add_argument('--reference-python', type=Path, help='Optional CPU Python for mmap cache checks')

@@ -50,8 +50,8 @@ def _targets(infos, index, root):
 
 
 def _check_prior(prior_usage, use_prior_layout):
-    if prior_usage not in ('none', 'supervise', 'prior', 'both'):
-        raise ValueError('Expected none, supervise, prior or both')
+    if prior_usage not in ('none', 'supervise', 'prior', 'both','subcell'):
+        raise ValueError('Expected none, supervise, prior, both or subcell')
     if use_prior_layout and prior_usage not in ('prior', 'both'):
         raise ValueError('use_prior_layout requires prior_usage=prior or both')
 
@@ -71,6 +71,27 @@ def load_prior(paths, root, *, use_prior_layout=False):
     return torch.cat([q, (layout * q[:, None]).flatten(1, 2)], 1)
 
 
+def load_subcells(paths, root):
+    """Training-only counts for each 8 by 8 region of the six RGB frames."""
+    from PIL import Image
+    views = []
+    for path in paths:
+        label = root/'seg_2d_labels'/Path(path).relative_to(root).with_suffix('.png')
+        with Image.open(label) as im:
+            if im.mode not in ('L','P'):
+                raise ValueError('Expected camera label IDs')
+            y = np.asarray(im.resize((704,256),Image.NEAREST))
+        if ((y>=17)&(y!=255)).any():
+            raise ValueError('Invalid segmentation label')
+        # Independent count implementation. Preserve ignored pixels and
+        # class IDs; filtering of legacy IDs happens in the training loss.
+        y = y.reshape(32,8,88,8)
+        views.append(np.stack([(y==c).sum((1,3),dtype=np.uint8) for c in range(17)]))
+    if len(views)!=6:
+        raise ValueError('Expected six camera poses')
+    return torch.from_numpy(np.stack(views))
+
+
 def student_sample(infos, index, sensors, data_root, *, training=False, prior_usage='none',
                    use_prior_layout=False):
     """One collatable sample at an index in the *unfiltered* chronology.
@@ -81,6 +102,7 @@ def student_sample(infos, index, sensors, data_root, *, training=False, prior_us
     Optional legacy SegFormer histograms are filtered before use. Only
     direct fusion needs the previous frame. Supervision is always the
     current 17-class histogram, including when fusion uses all 51 channels.
+    The subcell mode provides current uint8 counts at twice the resolution.
     """
     _check_prior(prior_usage, use_prior_layout)
     root = Path(data_root)
@@ -99,6 +121,8 @@ def student_sample(infos, index, sensors, data_root, *, training=False, prior_us
                         if window['image_valid'][0] else torch.zeros_like(current))
             sample['seg_input'] = torch.stack([previous, current])
     if training:
+        if prior_usage=='subcell':
+            sample['subcell_target'] = load_subcells(window['paths'][1],root)
         sample['gt'], sample['mask'] = _targets(infos, index, root)
         if sensors is None:  # infos enriched with lidar_timestamp and camera sizes
             sample['lidar_path'] = str(infos[index]['lidar_path'])

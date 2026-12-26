@@ -86,7 +86,8 @@ class Stream:
                 self.gaps.append(elapsed)
             self.deltas.append(np.array(delta,dtype=np.float32))
         with torch.autocast('cuda',dtype=torch.bfloat16):
-            features = self.encoder(images)
+            features = (self.encoder(images,return_scales=True) if hasattr(self.model,'subcell')
+                        else self.encoder(images))
         pose = torch.as_tensor(delta) if self.state is not None else None
         y, dp, _, self.state = self.model.forward_frame(features,prior,frustum,self.state,pose)
         full = y[0].softmax(-1).half().contiguous()

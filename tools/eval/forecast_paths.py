@@ -37,6 +37,10 @@ def calibration_hash(pack, *, model=None):
     if model in tr.bench.CAMERA_STUDENTS:
         pack = {k:v for k,v in pack.items() if k not in ('segs','layout')}
     digest = hashlib.sha256()
+    if model in tr.bench.SCALE_STUDENTS:
+        if len(pack.get('scale_sha256',''))!=64:
+            raise ValueError('Missing RGB feature identity')
+        digest.update(pack['scale_sha256'].encode('ascii'))
     for key in ('s2e', 'K', 'prev2cur', 'lidar_d', 'segs', 'layout'):
         if key == 'layout' and key not in pack:
             continue
@@ -236,7 +240,7 @@ def observations(model,pack,ids,ego='inertia',need_visibility=False):
         if j==0 or pack['scenes'][i]!=pack['scenes'][ids[j-1]]:
             state = old = None
             start = j
-        feat = pack['feats'][i].cuda()
+        feat = tr.bench.frame_features(pack,i,'cuda',model.variant)
         pts = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
         prior = None
         if model.requires_prior:
@@ -319,6 +323,8 @@ def run(args):
     if keys[0][0] in bench.CAMERA_STUDENTS:
         pack.pop('segs',None)
         pack.pop('layout',None)
+    if keys[0][0] in bench.SCALE_STUDENTS:
+        pack.pop('subcell_labels',None)
     args.out.mkdir(parents=True,exist_ok=False)
     for path,(name,s) in zip(args.checkpoints,keys):
         bench.verify_fold(path,5)

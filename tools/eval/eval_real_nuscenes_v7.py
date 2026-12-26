@@ -40,6 +40,7 @@ sys.modules[_pkg.__name__] = _pkg
 pv4 = importlib.import_module('_v7_real.priorocc_v4')
 pv6 = importlib.import_module('_v7_real.priorocc_v6')
 pv7 = importlib.import_module('_v7_real.priorocc_v7')
+subcell = importlib.import_module('_v7_real.priorocc_subcell')
 
 CACHE_FILE = Path('/mnt/c/Users/A2ure1/.gemini/antigravity/brain/80098c9c-f1d5-4c56-b5d2-5cf46c240d80/scratch/nusc_mini_cache/index_v1.pt')
 
@@ -56,14 +57,16 @@ GEOMETRY_STUDENTS = ('Real_v95_binary','Real_v95_credit')
 EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach') + GEOMETRY_STUDENTS
 SPLIT_STUDENTS = ('Real_v96_rows', 'Real_v96_peak', 'Real_v96_both')
 CAMERA_STUDENTS = ('Real_v100_surface','Real_v100_prior','Real_v100_repair')
+SCALE_STUDENTS = ('Real_v101_surface','Real_v101_pooled','Real_v101_assign')
+SCALE_TEACHER = SCALE_STUDENTS[1:]
 SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS + CAMERA_STUDENTS[:1]
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
 PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
 PRIOR_INPUTS = ('Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS
 PNG_TARGETS = ('Real_v97_supervise', 'Real_v97_both')
-STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS + PNG_STUDENTS
-PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS + PNG_STUDENTS
+STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS
+PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS
 CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
 QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent', 'Real_v82_order')
 JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS + STUDENT_VARIANTS
@@ -221,6 +224,9 @@ class RealV7BenchModel(nn.Module):
                 # Keep initial shared parameters identical to Real_v90_early.
                 self.net.early_semantics = True
                 self.camera_head = nn.Conv2d(256, C_SEM, 1)
+            if variant in SCALE_STUDENTS:
+                self.net.early_semantics = True
+                self.subcell = subcell.SubcellPrior(C_SEM,D_BINS)
         else:
             raise ValueError(variant)
 
@@ -244,6 +250,10 @@ class RealV7BenchModel(nn.Module):
         if labels_only and (self.training or return_aux or state_only or
                             not isinstance(getattr(self, 'net', None), pv7.PriorOccV7DecoupledNet)):
             raise ValueError('Label-only mode is for v7 inference')
+        if self.variant in SCALE_STUDENTS:
+            if not isinstance(feat,tuple) or len(feat)!=3:
+                raise ValueError('Need FPN and both shared RGB feature maps')
+            feat,fine,coarse = feat
         raw_d = self.depth_conv(feat.float())
         d_log, ctx = raw_d[:, :D_BINS], raw_d[:, D_BINS:]
 
@@ -289,7 +299,24 @@ class RealV7BenchModel(nn.Module):
             du, dv = pv7.layout_factors(d_prob, centres)
             u_flat = torch.cat((u_flat, du), 1)
             v_flat = torch.cat((v_flat, dv), 1)
-        if self.variant in CAMERA_STUDENTS:
+        if self.variant in SCALE_STUDENTS:
+            classes,ownership = self.subcell(fine,coarse)
+            probe = getattr(self,'subcell_probe','clean')
+            prior_logits = classes
+            if probe=='view_shift':
+                prior_logits = classes.roll(1,0)
+            elif probe=='global_sem_wrong':
+                prior_logits = classes.roll(5,2)
+            elif probe not in ('clean','sem_off','zero_match','reverse_match'):
+                raise ValueError('Unknown subcell intervention')
+            q = prior_logits.float().softmax(2).mean(1)
+            anchor = s_vis_log if probe=='sem_off' else pv7.prior_anchor(s_vis_log,q,learned=True)
+            if self.variant!='Real_v101_pooled' and probe not in ('sem_off','zero_match'):
+                linked = prior_logits.flip(1) if probe=='reverse_match' else prior_logits
+                du,dv = subcell.factors(linked,ownership)
+                u_flat = torch.cat((u_flat,du),1)
+                v_flat = torch.cat((v_flat,dv),1)
+        elif self.variant in CAMERA_STUDENTS:
             # Before compression into the 64-channel depth context. The map
             # comes only from the six RGB features, never from a file.
             camera_logits = self.camera_head(feat.float())
@@ -316,6 +343,8 @@ class RealV7BenchModel(nn.Module):
             aux['s_vis_log'] = s_vis_log
             if self.variant in CAMERA_STUDENTS:
                 aux['camera_logits'] = camera_logits
+            if self.variant in SCALE_STUDENTS:
+                aux['subcell'] = classes,ownership
             if self.variant in JOINT_VARIANTS:
                 aux['joint'] = (anchor, alpha, u_flat, v_flat, self.lifter)
             return logits, d_prob, aux, history
@@ -465,7 +494,7 @@ def evaluate_real(model, pack, val_ids, gts_sem, gts_msk, q_mode, device, measur
 
     for idx in val_ids:
         sc = pack['scenes'][idx]
-        feat = pack['feats'][idx].to(device)
+        feat = frame_features(pack,idx,device,model.variant)
         seg = None
         if model.requires_prior:
             seg = external_input(model, pack, idx, device, q_mode)
@@ -543,6 +572,29 @@ def verify_fold(checkpoint, fold=0):
 
 def input_cache(cache, mmap=False):
     path = Path(cache)
+    if path.name in ('v101_inputs.json','v101_rgb.json'):
+        info = json.loads(path.read_text())
+        if ('teacher' in info)!=(path.name=='v101_inputs.json'):
+            raise ValueError('Use a clean deployment manifest without teacher labels')
+        pack = torch.load(path.parent/info['cache'],map_location='cpu',weights_only=True,mmap=True)
+        if 'segs' in pack or info['tokens']!=[Path(p).parent.name for p in pack['gt_paths']]:
+            raise ValueError('Expected matched RGB features without PNG labels')
+        file = path.parent/info['scales']
+        frame_size = 6*(256*32*88+512*16*44)
+        n = len(pack['gt_paths'])
+        if file.stat().st_size!=info['scale_bytes'] or info['scale_bytes']!=n*frame_size*2:
+            raise ValueError('Incomplete R50 feature file')
+        pack['scales'] = torch.from_file(str(file),size=n*frame_size,dtype=torch.bfloat16).view(n,-1)
+        pack['scale_sha256'] = info['scale_sha256']
+        if 'teacher' in info:
+            teacher = path.parent/info['teacher']
+            if hashlib.sha256(teacher.read_bytes()).hexdigest()!=info['teacher_sha256']:
+                raise ValueError('Teacher content changed')
+            labels = torch.load(teacher,map_location='cpu',weights_only=True,mmap=True)
+            if sorted(labels)!=info['train'] or sorted(labels)!=scene_split(pack['scenes'],5)[0]:
+                raise ValueError('Teacher is restricted to train frames')
+            pack['subcell_labels'] = labels
+        return pack
     if path.name != 'v98_inputs.json':
         return torch.load(path, map_location='cpu', weights_only=True, mmap=mmap)
     info = json.loads(path.read_text())
@@ -552,6 +604,15 @@ def input_cache(cache, mmap=False):
         raise ValueError('Mismatched spatial prior cache')
     pack['layout'] = extra['offsets']
     return pack
+
+
+def frame_features(pack,i,device,variant):
+    top = pack['feats'][i].to(device)
+    if variant not in SCALE_STUDENTS:
+        return top
+    x = pack['scales'][i].to(device)
+    k = 6*256*32*88
+    return top,x[:k].view(6,256,32,88),x[k:].view(6,512,16,44)
 
 
 def load_mini(cache, fold=0):
@@ -585,7 +646,15 @@ def run(args):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache, args.fold)
     variants = args.variants
-    if set(variants).issubset(SURFACE_STUDENTS):
+    scales = bool(set(variants).intersection(SCALE_STUDENTS))
+    if scales:
+        if args.fold!=5 or not set(variants).issubset(SCALE_STUDENTS) or 'scales' not in pack:
+            raise ValueError('Use paired scale variants on split 5')
+        if set(variants).intersection(SCALE_TEACHER) and 'subcell_labels' not in pack:
+            raise ValueError('Training teacher variants requires train-only labels')
+        if hashlib.sha256(memoryview(pack['scales'].view(torch.int16).numpy())).hexdigest()!=pack['scale_sha256']:
+            raise ValueError('Mismatched RGB scale content')
+    elif set(variants).issubset(SURFACE_STUDENTS):
         pack.pop('segs', None)
     elif 'segs' not in pack:
         raise ValueError('Legacy training variants need an offline segmentation cache')
@@ -597,6 +666,8 @@ def run(args):
     if args.save_dir:
         args.save_dir.mkdir(parents=True, exist_ok=False)
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
+        if scales:
+            sources.append(subcell.__file__)
         meta = dict(args=vars(args), checkpoints={}, argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
                     gpu=torch.cuda.get_device_name() if device == 'cuda' else 'cpu',
                     numpy=np.__version__, python=sys.version, train=tr_ids, val=va_ids,
@@ -615,11 +686,15 @@ def run(args):
         if pack['scenes'][tr_ids[j]] == pack['scenes'][tr_ids[j - 1]] and bool(pack['has_prev'][tr_ids[j]]):
             prev_idx_of[tr_ids[j]] = tr_ids[j - 1]
 
-    train_pairs, surface_labels = {}, {}
+    train_pairs, surface_labels, quadrant_labels = {}, {}, {}
     if any(v in PAIR_VARIANTS for v in variants):
         for i in tr_ids:
             pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
-            if any(v in SURFACE_STUDENTS + PNG_STUDENTS for v in variants):
+            if scales:
+                target,train_pairs[i],quadrant_labels[i] = surface.surface_targets(
+                    pts,gts_sem[i].to(device),gts_msk[i].to(device),GRID_CFG,return_hits=True)
+                surface_labels[i] = target.cpu()
+            elif any(v in SURFACE_STUDENTS + PNG_STUDENTS for v in variants):
                 target, train_pairs[i] = surface.surface_targets(
                     pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
                 surface_labels[i] = target.cpu()
@@ -648,8 +723,8 @@ def run(args):
             model.train()
             for ep in range(args.epochs):
                 for idx in rng.permutation(tr_ids):
-                    feat = pack['feats'][idx].to(device)
-                    seg_raw = surface_labels[idx] if var in SURFACE_STUDENTS + PNG_STUDENTS else pack['segs'][idx].float()
+                    feat = frame_features(pack,idx,device,var)
+                    seg_raw = surface_labels[idx] if var in SURFACE_STUDENTS + PNG_STUDENTS + SCALE_STUDENTS else pack['segs'][idx].float()
                     png = pv7.mapped_cityscapes(pack['segs'][idx]) if var in PNG_STUDENTS else None
                     aug_kind = 'clean'
                     # Consume the same RNG sequence even for non-augmented controls.
@@ -702,6 +777,10 @@ def run(args):
                         if var in CAMERA_STUDENTS:
                             camera = pv7.camera_target(seg_raw,png,var.rsplit('_',1)[1])
                             loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera.to(device),weight=.25)
+                        if scales:
+                            labels = pack['subcell_labels'][int(idx)].to(device) if var in SCALE_TEACHER else None
+                            ce,assign = subcell.supervision(*aux['subcell'],quadrant_labels[idx],labels)
+                            loss = loss + .25*ce + .2*assign
                         loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=.15)
                     elif hasattr(model, 'lifter') and aux is not None:
                         sv = aux.pop('s_vis_log', None)

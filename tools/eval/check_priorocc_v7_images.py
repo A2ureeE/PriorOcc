@@ -41,7 +41,7 @@ def rgb(record, device):
 
 def training_targets(variant, pack, idx, pts, gt, mask):
     """Supervision only. Student inference must never receive these targets."""
-    if variant in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS:
+    if variant in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS + bench.SCALE_STUDENTS:
         return bench.surface.surface_targets(pts, gt[0], mask[0], bench.GRID_CFG)
     q = pack['segs'][idx].float().to(pts.device)
     pairs = None
@@ -79,6 +79,7 @@ def check(args):
     if variant not in bench.JOINT_VARIANTS:
         raise ValueError('Expected a joint supervision checkpoint with its original filename')
     model = bench.RealV7BenchModel(variant, encoder.depth_w, encoder.depth_b)
+    scales = variant in bench.SCALE_STUDENTS
     model.load_state_dict(torch.load(args.checkpoint, map_location='cpu', weights_only=True))
     model.to(device).train()
     params = list(encoder.parameters()) + list(model.parameters())
@@ -99,7 +100,13 @@ def check(args):
             del prev_img, prev_q, prev_pts
         images, pts = frame(idx)
         with torch.autocast('cuda', dtype=torch.bfloat16):
-            features = encoder(images)
+            features = encoder(images,return_scales=True) if scales else encoder(images)
+        if scales:
+            cached = bench.frame_features(pack,idx,device,variant)
+            for actual,expected in zip(features[1:],cached[1:]):
+                torch.testing.assert_close(actual,expected,rtol=0,atol=0)
+            features = features[0]
+            del cached,actual,expected
         ref = pack['feats'][idx].float().to(device)
         relative_error = (features.float() - ref).norm() / ref.norm().clamp_min(1e-8)
         if not torch.isfinite(relative_error) or relative_error > .02:
@@ -110,10 +117,13 @@ def check(args):
     weights = bench.occupied_weights(labels, masks, train).to(device)
     encoder.train()
     torch.cuda.reset_peak_memory_stats()
-    q, pairs = training_targets(variant, pack, idx, pts, gt, mask)
+    if scales:
+        q,pairs,hits = bench.surface.surface_targets(pts,gt,mask,bench.GRID_CFG,return_hits=True)
+    else:
+        q, pairs = training_targets(variant, pack, idx, pts, gt, mask)
     # Keep accumulation, ray probabilities and log-likelihoods in FP32.
     with torch.autocast('cuda', dtype=torch.bfloat16, enabled=args.bf16_encoder):
-        feat = encoder.encode(images)
+        feat = encoder.encode(images,return_scales=True) if scales else encoder.encode(images)
     prior = (bench.external_input(model,pack,idx,device) if variant in bench.PRIOR_INPUTS
              else None if model.student else q)
     logits, dp, aux, _ = model.forward_frame(feat, prior, pts, prev, pose, return_aux=True)
@@ -131,6 +141,10 @@ def check(args):
     if variant in bench.CAMERA_STUDENTS:
         camera = bench.pv7.camera_target(q,png,variant.rsplit('_',1)[1])
         loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera)
+    if scales:
+        labels = pack['subcell_labels'][idx].to(device) if variant in bench.SCALE_TEACHER else None
+        semantic,assign = bench.subcell.supervision(*aux['subcell'],hits,labels)
+        loss = loss + .25*semantic + .2*assign
     loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(
         aux['s_vis_log'], logits, dp, pts, bench.GRID_CFG)
     for key in (() if model.student else ('r_scene_logit', 'r_loc_logit')):
@@ -152,6 +166,9 @@ def check(args):
         ('free', model.net.head_free.weight), ('class', model.net.head_sem.weight))}
     if variant in bench.CAMERA_STUDENTS:
         norms['camera'] = float(model.camera_head.weight.grad.norm())
+    if scales:
+        norms['camera'] = float(model.subcell.labels.weight.grad.norm())
+        norms['depth_assignment'] = float(model.subcell.depth.weight.grad.norm())
     if min(norms.values()) <= 0:
         raise RuntimeError(f'Zero gradient: {norms}')
     total = torch.nn.utils.clip_grad_norm_(params, 5., error_if_nonfinite=True)
@@ -160,8 +177,10 @@ def check(args):
     if torch.equal(before, encoder.stem[0].weight) or not all(torch.isfinite(p).all() for p in params):
         raise RuntimeError('Invalid parameter update')
     result = dict(scene=pack['scenes'][idx], frame=int(idx), checkpoint=args.checkpoint.name, fold=fold,
-                  cache=str(cache), supervision='surface' if variant in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS else 'offline',
-                  camera_target=variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else None,
+                  cache=str(cache), supervision='surface' if variant in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS + bench.SCALE_STUDENTS else 'offline',
+                  camera_target=('quadrant_teacher' if variant in bench.SCALE_TEACHER else
+                                 'quadrant_surface' if scales else
+                                 variant.rsplit('_',1)[1] if variant in bench.CAMERA_STUDENTS else None),
                   external_at_inference=model.requires_prior,
                   gpu=torch.cuda.get_device_name(), torch_version=str(torch.__version__),
                   bf16_encoder=args.bf16_encoder, cached_feature_relative_l2=float(relative_error),

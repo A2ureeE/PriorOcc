@@ -102,7 +102,7 @@ def cached_prediction(pack, index, variant, ckpt, device):
     external = None
     if variant in bench.PRIOR_INPUTS:
         external = bench.external_input(model, pack, index, device)
-    logits = model(pack['feats'][index].to(device), pts, external=external)
+    logits = model(bench.frame_features(pack,index,device,variant), pts, external=external)
     if logits.shape != (1, 200, 200, 16, 18) or not torch.isfinite(logits).all():
         raise ValueError('Invalid cached prediction')
     return logits[0].argmax(-1).byte().cpu().numpy()
@@ -126,7 +126,7 @@ def run(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     pack = bench.input_cache(args.cache, mmap=True)
-    rgb_pack = {k:v for k,v in pack.items() if k not in ('segs','layout')}
+    rgb_pack = {k:v for k,v in pack.items() if k not in ('segs','layout','scales','scale_sha256')}
     index, results = train_frame(rgb_pack, args.checkpoints)
     direct = any(r['variant'] in bench.PRIOR_INPUTS for r in results)
     if direct != ('segs' in pack):

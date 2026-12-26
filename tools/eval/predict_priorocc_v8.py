@@ -38,12 +38,12 @@ def student_settings(checkpoint, pixel_center=None):
         name = students[0] if students else 'Real_v8_student'
     if pixel_center is None:
         cache = Path(str(settings.get('cache', '')).replace('\\', '/')).name
-        if cache in ('mini_aligned.pt', 'v86_rgb.pt', 'v98_inputs.json'):
+        if cache in ('mini_aligned.pt', 'v86_rgb.pt', 'v98_inputs.json', 'v101_inputs.json','v101_rgb.json'):
             pixel_center = True
         elif cache == 'index_v1.pt':
             pixel_center = False
         elif not cache:
-            pixel_center = name in bench.SURFACE_STUDENTS
+            pixel_center = name in bench.SURFACE_STUDENTS + bench.PNG_STUDENTS + bench.SCALE_STUDENTS
         else:
             raise ValueError('Unknown resize convention. Pass --pixel-center or --no-pixel-center.')
     return name, pixel_center
@@ -85,7 +85,7 @@ def predict(manifest, backbone, checkpoint, device, *, pixel_center=None):
     images = rgb(record, device)
     pts = bench.make_frustum_ego(poses, intrinsics, device)
     with torch.autocast('cuda', dtype=torch.bfloat16, enabled=device.type == 'cuda' and torch.cuda.is_bf16_supported()):
-        feat = encoder(images)
+        feat = encoder(images,return_scales=True) if variant in bench.SCALE_STUDENTS else encoder(images)
     if variant in bench.PRIOR_INPUTS:
         prior = manifest_prior(manifest, variant in bench.LAYOUT_STUDENTS).to(device)
         logits = model(feat, pts, external=prior)

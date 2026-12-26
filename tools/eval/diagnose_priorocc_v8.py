@@ -36,6 +36,8 @@ def run(args):
         if name not in bench.STUDENT_VARIANTS or path.stem in models:
             raise ValueError('Expected unique student checkpoints')
         m = bench.RealV7BenchModel(name, pack['depth_w'], pack['depth_b'])
+        if m.requires_prior:
+            raise ValueError('This test expects RGB-only priors')
         m.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))
         models[path.stem] = m.eval().cuda()
     totals = {}
@@ -49,12 +51,19 @@ def run(args):
             for name, m in models.items():
                 raw = m.depth_conv(feat)
                 dp, _, _, u, v = m.lifter.forward_marginal(raw[:, :bench.D_BINS], raw[:, bench.D_BINS:])
+                if m.variant in bench.SCALE_STUDENTS and m.variant!='Real_v101_pooled':
+                    if 'subcell_labels' in pack or 'segs' in pack:
+                        raise ValueError('Teacher labels must not be loaded by this audit')
+                    _,fine,coarse = bench.frame_features(pack,i,'cuda',m.variant)
+                    du,dv = bench.subcell.factors(*m.subcell(fine,coarse))
+                    preds[name+'/zero_match'] = dp,u,v
+                    u,v = torch.cat((u,du),1),torch.cat((v,dv),1)
                 preds[name] = dp, u, v
             pairs = surface_pairs(points, labels[i].cuda(), masks[i].cuda(), bench.GRID_CFG)
             live = {name: both_live(dp, points, pairs, bench.GRID_CFG) for name, (dp, _, _) in preds.items()}
             common = torch.stack(list(live.values())).all(0)
             for name, (dp, u, v) in preds.items():
-                score = pair_margin(u, v, models[name].lifter, pairs, dp.size(1), feat.size(2)*feat.size(3))
+                score = pair_margin(u, v, models[name.split('/')[0]].lifter, pairs, dp.size(1), feat.size(2)*feat.size(3))
                 if not torch.isfinite(score).all():
                     raise ValueError('Nonfinite assignment scores')
                 for subset, s in [('all', score), ('live', score[live[name]]), ('common', score[common])]:

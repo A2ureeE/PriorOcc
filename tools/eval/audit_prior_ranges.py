@@ -88,10 +88,18 @@ def run(args):
             probes = PROBES + ('view_shift',)
         if name in bench.LAYOUT_STUDENTS:
             probes += ('reverse_xy','zero_xy')
+        if name in bench.SCALE_STUDENTS:
+            if 'subcell_labels' in pack or 'segs' in pack:
+                raise ValueError('Use RGB-only features, no teacher for evaluation')
+            probes = ('clean','sem_off','view_shift','global_sem_wrong')
+            if name!='Real_v101_pooled':
+                probes += ('zero_match','reverse_match')
         for probe in probes:
             model.prior_probe = probe
             if name in bench.CAMERA_STUDENTS:
                 camera_intervention(bench, model, probe)
+            if name in bench.SCALE_STUDENTS:
+                model.subcell_probe = probe
             cms = np.zeros((5, 3, 18, 18), dtype=np.int64)
             for j, obs, delta in fp.observations(model, pack, ids, data['ego']):
                 pred = predict(obs, delta, head, not j or scenes[j]!=scenes[j-1]).cpu().numpy()
