@@ -41,6 +41,7 @@ from tools.eval import edge_transport
 from tools.eval import physical_surface
 from tools.eval import teacher_response
 from tools.eval import bev_orientation
+from tools.eval import temporal_credit
 
 _pkg = types.ModuleType('_v7_real')
 _pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
@@ -720,6 +721,16 @@ def run(args):
     pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache, args.fold)
     variants = args.variants
     orientation = getattr(args,'orientation',None)
+    temporal = getattr(args,'temporal',None)
+    online = getattr(args,'online',None)
+    if temporal:
+        if (args.fold!=5 or not args.save_dir or not online or online.exists() or
+                not set(variants).issubset(NORMALIZED_STUDENTS+SPLIT_STUDENTS) or
+                'segs' in pack or orientation):
+            raise ValueError('Use a fold 5 RGB student with a fresh route directory')
+        windows = temporal_credit.prepare(temporal,pack,tr_ids,gts_sem,gts_msk,device)
+    elif online:
+        raise ValueError('Online records require joint temporal training')
     if orientation and not set(variants).issubset(NORMALIZED_STUDENTS+SPLIT_STUDENTS):
         raise ValueError('Use the normalized, single-frame RGB student')
     city = bool(set(variants).intersection(CITY_TRAIN))
@@ -758,6 +769,10 @@ def run(args):
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
         if orientation:
             sources.append(bev_orientation.__file__)
+        if temporal:
+            from tools.eval import forecast_paths
+            sources.extend([temporal_credit.__file__,forecast_paths.__file__,
+                            forecast_paths.ego_motion.__file__,forecast_paths.tr.fc.__file__])
         if set(variants).intersection(HEIGHT_STUDENTS):
             sources.append(calibrated.__file__)
         if set(variants).intersection(GROUND_STUDENTS):
@@ -854,7 +869,11 @@ def run(args):
             if orientation:
                 views = bev_orientation.schedule(orientation,len(pack['scenes']),args.epochs,sd)
             n_params = sum(p.numel() for p in model.parameters())
-            opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
+            params = [dict(params=model.parameters())]
+            if temporal:
+                head = temporal_credit.make_head(device)
+                params.append(dict(params=head.parameters(),lr=.003))
+            opt = torch.optim.AdamW(params, lr=args.lr, weight_decay=1e-4)
             sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=args.epochs * len(tr_ids))
 
             model.train()
@@ -976,11 +995,16 @@ def run(args):
                         loss = loss + 0.25 * 0.5 * (l_sc + l_lc)
                         loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=0.15)
 
+                    if temporal and idx in windows:
+                        loss = loss + .25*temporal_credit.loss(
+                            head,temporal,model,pack,idx,logits,windows[idx])
                     opt.zero_grad(set_to_none=True)
                     loss.backward()
                     if not torch.isfinite(loss):
                         raise FloatingPointError(f'Non-finite loss in {var} sd={sd} ep={ep} idx={idx}')
                     torch.nn.utils.clip_grad_norm_(model.parameters(), 5.0, error_if_nonfinite=True)
+                    if temporal and idx in windows:
+                        torch.nn.utils.clip_grad_norm_(head.parameters(), 5.0, error_if_nonfinite=True)
                     opt.step()
                     sched.step()
                 if curve:
@@ -1003,6 +1027,8 @@ def run(args):
             if args.save_dir:
                 ckpt = args.save_dir / f'{var}_{sd}.pth'
                 torch.save(model.state_dict(), ckpt)
+                if temporal:
+                    temporal_credit.save(head,pack,windows,var,sd,args.epochs,temporal,ckpt,online)
                 meta['checkpoints'][ckpt.name] = hashlib.sha256(ckpt.read_bytes()).hexdigest()
                 tmp = args.save_dir / 'run.json.tmp'
                 tmp.write_text(json.dumps(meta,default=str,indent=2))
@@ -1057,5 +1083,7 @@ if __name__ == '__main__':
     ap.add_argument('--curve', type=Path, help='Record clean validation after each whole epoch')
     ap.add_argument('--city-teacher', type=Path, default=Path('work_dirs/v106_teacher.pt'))
     ap.add_argument('--orientation',choices=bev_orientation.MODES)
+    ap.add_argument('--temporal',choices=temporal_credit.MODES)
+    ap.add_argument('--online',type=Path,help='Save the jointly trained forecast readouts')
     args = ap.parse_args()
     run(args)

@@ -21,6 +21,9 @@ EXPERIMENTS = {
     'v125':dict(
         cases={k:('v125_'+k,()) for k in ('layers','pooled','wrong','shallow')},
         refs=('v109_both','v96_both','v111_joint'),seeds=(0,1)),
+    'v126':dict(
+        cases={k:('v96_both',('--temporal',k)) for k in ('future','guard','strict','now')},
+        refs=('v96_both','v109_both'),seeds=(0,1)),
 }
 
 
@@ -40,12 +43,19 @@ def stages(tag):
     cache = Path('work_dirs/v86_rgb.pt')
     for arm,(name,extra) in cases.items():
         ckpts = weights(tag,arm)
+        online = root/(arm+'_online')
+        if '--temporal' in extra:
+            extra = (*extra,'--online',online)
         yield arm+'_train',['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',seeds[0],
               '--n-seeds',len(seeds),'--variants','Real_'+name,'--cache',cache,
               '--save-dir',ckpts[0].parent,'--csv',root/(arm+'_train.csv'),*extra]
         yield arm+'_fit',['forecast_paths.py',*ckpts,'--cache',cache,'--out',root/arm,
                           '--methods','current','dual','flux','--with-fixed','--ego','acceleration']
+        if '--temporal' in extra and 'now' not in extra:
+            yield arm+'_online',['forecast_paths.py',*ckpts,'--cache',cache,'--out',online,'--evaluate-only']
     folders = [*(store/ref for ref in cfg['refs']),*(root/key for key in cases)]
+    folders.extend(root/(arm+'_online') for arm,(_,args) in cases.items()
+                   if '--temporal' in args and 'now' not in args)
     if len({f.name for f in folders})!=len(folders) or (root/'summary') in folders:
         raise ValueError('Duplicate comparison path')
     yield 'report',['report_priorocc_joint.py',*folders,'--seeds',*seeds,
