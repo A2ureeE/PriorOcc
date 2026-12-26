@@ -1,0 +1,878 @@
+{
+  "mode": "reflect",
+  "seed": 1,
+  "peak_mib": 283.28857421875,
+  "implementation": "fused",
+  "kernel_hash": "c18164e2c02fd06bf7c644b74eb96419db5421efe365645b1dbf52f8f1258e09",
+  "n": 154,
+  "median_ms": 37.87086499960424,
+  "p90_ms": 40.32481300055224,
+  "mean_ms": 38.03354220777786,
+  "fps": 26.29258128356764,
+  "rows": [
+    {
+      "id": 39,
+      "elapsed_ms": 44.67011899942008,
+      "hot": false
+    },
+    {
+      "id": 40,
+      "elapsed_ms": 34.258198998941225,
+      "hot": false
+    },
+    {
+      "id": 41,
+      "elapsed_ms": 34.379223001451464,
+      "hot": true
+    },
+    {
+      "id": 42,
+      "elapsed_ms": 34.66251600002579,
+      "hot": true
+    },
+    {
+      "id": 43,
+      "elapsed_ms": 34.248298999955296,
+      "hot": true
+    },
+    {
+      "id": 44,
+      "elapsed_ms": 35.44517599948449,
+      "hot": true
+    },
+    {
+      "id": 45,
+      "elapsed_ms": 38.32452400092734,
+      "hot": true
+    },
+    {
+      "id": 46,
+      "elapsed_ms": 37.69355000076757,
+      "hot": true
+    },
+    {
+      "id": 47,
+      "elapsed_ms": 35.85879300044326,
+      "hot": true
+    },
+    {
+      "id": 48,
+      "elapsed_ms": 36.30744000111008,
+      "hot": true
+    },
+    {
+      "id": 49,
+      "elapsed_ms": 35.65331900063029,
+      "hot": true
+    },
+    {
+      "id": 50,
+      "elapsed_ms": 36.13956299886922,
+      "hot": true
+    },
+    {
+      "id": 51,
+      "elapsed_ms": 38.34075200029474,
+      "hot": true
+    },
+    {
+      "id": 52,
+      "elapsed_ms": 39.32576599981985,
+      "hot": true
+    },
+    {
+      "id": 53,
+      "elapsed_ms": 36.930786998709664,
+      "hot": true
+    },
+    {
+      "id": 54,
+      "elapsed_ms": 36.1392929989961,
+      "hot": true
+    },
+    {
+      "id": 55,
+      "elapsed_ms": 37.73623900087841,
+      "hot": true
+    },
+    {
+      "id": 56,
+      "elapsed_ms": 37.921467001069686,
+      "hot": true
+    },
+    {
+      "id": 57,
+      "elapsed_ms": 37.51901800023916,
+      "hot": true
+    },
+    {
+      "id": 58,
+      "elapsed_ms": 39.40476499883516,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3120.6640625,
+        "VmRSS": 3120.6640625,
+        "RssAnon": 2086.5390625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 59,
+      "elapsed_ms": 43.53255100068054,
+      "hot": true
+    },
+    {
+      "id": 60,
+      "elapsed_ms": 44.143668999822694,
+      "hot": true
+    },
+    {
+      "id": 61,
+      "elapsed_ms": 36.765028000445454,
+      "hot": true
+    },
+    {
+      "id": 62,
+      "elapsed_ms": 38.23661699971126,
+      "hot": true
+    },
+    {
+      "id": 63,
+      "elapsed_ms": 43.69874400072149,
+      "hot": true
+    },
+    {
+      "id": 64,
+      "elapsed_ms": 40.25087300033192,
+      "hot": true
+    },
+    {
+      "id": 65,
+      "elapsed_ms": 39.813036999476026,
+      "hot": true
+    },
+    {
+      "id": 66,
+      "elapsed_ms": 39.2632089988183,
+      "hot": true
+    },
+    {
+      "id": 67,
+      "elapsed_ms": 40.63614799997595,
+      "hot": true
+    },
+    {
+      "id": 68,
+      "elapsed_ms": 38.502403998791124,
+      "hot": true
+    },
+    {
+      "id": 69,
+      "elapsed_ms": 38.95862399986072,
+      "hot": true
+    },
+    {
+      "id": 70,
+      "elapsed_ms": 36.98251499918115,
+      "hot": true
+    },
+    {
+      "id": 71,
+      "elapsed_ms": 36.63883800072654,
+      "hot": true
+    },
+    {
+      "id": 72,
+      "elapsed_ms": 36.792826000237255,
+      "hot": true
+    },
+    {
+      "id": 73,
+      "elapsed_ms": 35.579475999838905,
+      "hot": true
+    },
+    {
+      "id": 74,
+      "elapsed_ms": 37.09876299944881,
+      "hot": true
+    },
+    {
+      "id": 75,
+      "elapsed_ms": 38.686227999278344,
+      "hot": true
+    },
+    {
+      "id": 76,
+      "elapsed_ms": 38.95282300072722,
+      "hot": true
+    },
+    {
+      "id": 77,
+      "elapsed_ms": 39.335729999947944,
+      "hot": true
+    },
+    {
+      "id": 78,
+      "elapsed_ms": 38.24536799947964,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3120.9140625,
+        "VmRSS": 3120.9140625,
+        "RssAnon": 2086.7890625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 79,
+      "elapsed_ms": 34.60898299999826,
+      "hot": false
+    },
+    {
+      "id": 80,
+      "elapsed_ms": 37.24388099908538,
+      "hot": false
+    },
+    {
+      "id": 81,
+      "elapsed_ms": 36.90251099942543,
+      "hot": true
+    },
+    {
+      "id": 82,
+      "elapsed_ms": 35.07829199952539,
+      "hot": true
+    },
+    {
+      "id": 83,
+      "elapsed_ms": 36.40505099974689,
+      "hot": true
+    },
+    {
+      "id": 84,
+      "elapsed_ms": 36.18708399881143,
+      "hot": true
+    },
+    {
+      "id": 85,
+      "elapsed_ms": 35.03103299954091,
+      "hot": true
+    },
+    {
+      "id": 86,
+      "elapsed_ms": 34.60226999959559,
+      "hot": true
+    },
+    {
+      "id": 87,
+      "elapsed_ms": 35.55991499888478,
+      "hot": true
+    },
+    {
+      "id": 88,
+      "elapsed_ms": 35.59820100053912,
+      "hot": true
+    },
+    {
+      "id": 89,
+      "elapsed_ms": 38.1738559990481,
+      "hot": true
+    },
+    {
+      "id": 90,
+      "elapsed_ms": 38.5243310010992,
+      "hot": true
+    },
+    {
+      "id": 91,
+      "elapsed_ms": 35.56049799954053,
+      "hot": true
+    },
+    {
+      "id": 92,
+      "elapsed_ms": 38.26444300102594,
+      "hot": true
+    },
+    {
+      "id": 93,
+      "elapsed_ms": 34.55246599878592,
+      "hot": true
+    },
+    {
+      "id": 94,
+      "elapsed_ms": 37.72957299952395,
+      "hot": true
+    },
+    {
+      "id": 95,
+      "elapsed_ms": 34.773204000885016,
+      "hot": true
+    },
+    {
+      "id": 96,
+      "elapsed_ms": 36.847195000518695,
+      "hot": true
+    },
+    {
+      "id": 97,
+      "elapsed_ms": 37.75836800014076,
+      "hot": true
+    },
+    {
+      "id": 98,
+      "elapsed_ms": 39.583340998433414,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3120.9140625,
+        "VmRSS": 3120.9140625,
+        "RssAnon": 2086.7890625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 99,
+      "elapsed_ms": 37.92531500039331,
+      "hot": true
+    },
+    {
+      "id": 100,
+      "elapsed_ms": 38.02945400093449,
+      "hot": true
+    },
+    {
+      "id": 101,
+      "elapsed_ms": 34.72591699937766,
+      "hot": true
+    },
+    {
+      "id": 102,
+      "elapsed_ms": 35.69204400082526,
+      "hot": true
+    },
+    {
+      "id": 103,
+      "elapsed_ms": 35.92275499977404,
+      "hot": true
+    },
+    {
+      "id": 104,
+      "elapsed_ms": 35.70766300072137,
+      "hot": true
+    },
+    {
+      "id": 105,
+      "elapsed_ms": 38.70618000109971,
+      "hot": true
+    },
+    {
+      "id": 106,
+      "elapsed_ms": 37.24151599999459,
+      "hot": true
+    },
+    {
+      "id": 107,
+      "elapsed_ms": 37.7104250001139,
+      "hot": true
+    },
+    {
+      "id": 108,
+      "elapsed_ms": 37.67240299930563,
+      "hot": true
+    },
+    {
+      "id": 109,
+      "elapsed_ms": 40.38121600024169,
+      "hot": true
+    },
+    {
+      "id": 110,
+      "elapsed_ms": 37.34066899960453,
+      "hot": true
+    },
+    {
+      "id": 111,
+      "elapsed_ms": 34.76861899980577,
+      "hot": true
+    },
+    {
+      "id": 112,
+      "elapsed_ms": 35.86502600046515,
+      "hot": true
+    },
+    {
+      "id": 113,
+      "elapsed_ms": 36.67518400106928,
+      "hot": true
+    },
+    {
+      "id": 114,
+      "elapsed_ms": 39.509195999926305,
+      "hot": true
+    },
+    {
+      "id": 115,
+      "elapsed_ms": 33.92284700021264,
+      "hot": true
+    },
+    {
+      "id": 116,
+      "elapsed_ms": 35.983390000183135,
+      "hot": true
+    },
+    {
+      "id": 117,
+      "elapsed_ms": 37.193935000686906,
+      "hot": true
+    },
+    {
+      "id": 118,
+      "elapsed_ms": 38.13559899936081,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3120.9140625,
+        "VmRSS": 3120.9140625,
+        "RssAnon": 2086.7890625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 119,
+      "elapsed_ms": 35.12701999898127,
+      "hot": true
+    },
+    {
+      "id": 202,
+      "elapsed_ms": 37.40792399912607,
+      "hot": false
+    },
+    {
+      "id": 203,
+      "elapsed_ms": 39.04965199944854,
+      "hot": false
+    },
+    {
+      "id": 204,
+      "elapsed_ms": 37.78451399921323,
+      "hot": true
+    },
+    {
+      "id": 205,
+      "elapsed_ms": 36.09568000138097,
+      "hot": true
+    },
+    {
+      "id": 206,
+      "elapsed_ms": 38.79911399963021,
+      "hot": true
+    },
+    {
+      "id": 207,
+      "elapsed_ms": 37.959430999762844,
+      "hot": true
+    },
+    {
+      "id": 208,
+      "elapsed_ms": 36.01988899936259,
+      "hot": true
+    },
+    {
+      "id": 209,
+      "elapsed_ms": 37.82760300055088,
+      "hot": true
+    },
+    {
+      "id": 210,
+      "elapsed_ms": 37.53739900093933,
+      "hot": true
+    },
+    {
+      "id": 211,
+      "elapsed_ms": 40.33191400048963,
+      "hot": true
+    },
+    {
+      "id": 212,
+      "elapsed_ms": 40.93500899944047,
+      "hot": true
+    },
+    {
+      "id": 213,
+      "elapsed_ms": 39.1881249997823,
+      "hot": true
+    },
+    {
+      "id": 214,
+      "elapsed_ms": 39.20137399836676,
+      "hot": true
+    },
+    {
+      "id": 215,
+      "elapsed_ms": 40.764223000223865,
+      "hot": true
+    },
+    {
+      "id": 216,
+      "elapsed_ms": 38.098520000858116,
+      "hot": true
+    },
+    {
+      "id": 217,
+      "elapsed_ms": 38.345581999237766,
+      "hot": true
+    },
+    {
+      "id": 218,
+      "elapsed_ms": 39.91532500003814,
+      "hot": true
+    },
+    {
+      "id": 219,
+      "elapsed_ms": 40.37379600049462,
+      "hot": true
+    },
+    {
+      "id": 220,
+      "elapsed_ms": 37.71836300074938,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3121.1640625,
+        "VmRSS": 3121.1640625,
+        "RssAnon": 2087.0390625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 221,
+      "elapsed_ms": 38.29739499997231,
+      "hot": true
+    },
+    {
+      "id": 222,
+      "elapsed_ms": 40.55645500011451,
+      "hot": true
+    },
+    {
+      "id": 223,
+      "elapsed_ms": 39.14320599869825,
+      "hot": true
+    },
+    {
+      "id": 224,
+      "elapsed_ms": 38.62039300111064,
+      "hot": true
+    },
+    {
+      "id": 225,
+      "elapsed_ms": 39.19360500003677,
+      "hot": true
+    },
+    {
+      "id": 226,
+      "elapsed_ms": 37.064207999719656,
+      "hot": true
+    },
+    {
+      "id": 227,
+      "elapsed_ms": 40.53677799856814,
+      "hot": true
+    },
+    {
+      "id": 228,
+      "elapsed_ms": 39.41674299858278,
+      "hot": true
+    },
+    {
+      "id": 229,
+      "elapsed_ms": 38.46154699931503,
+      "hot": true
+    },
+    {
+      "id": 230,
+      "elapsed_ms": 39.45953900074528,
+      "hot": true
+    },
+    {
+      "id": 231,
+      "elapsed_ms": 39.06137900048634,
+      "hot": true
+    },
+    {
+      "id": 232,
+      "elapsed_ms": 37.0206670013431,
+      "hot": true
+    },
+    {
+      "id": 233,
+      "elapsed_ms": 37.616966999848955,
+      "hot": true
+    },
+    {
+      "id": 234,
+      "elapsed_ms": 41.51140100111661,
+      "hot": true
+    },
+    {
+      "id": 235,
+      "elapsed_ms": 56.26511999980721,
+      "hot": true
+    },
+    {
+      "id": 236,
+      "elapsed_ms": 40.06670399940049,
+      "hot": true
+    },
+    {
+      "id": 237,
+      "elapsed_ms": 39.1474610005389,
+      "hot": true
+    },
+    {
+      "id": 238,
+      "elapsed_ms": 39.97195299962186,
+      "hot": true
+    },
+    {
+      "id": 239,
+      "elapsed_ms": 38.57746399989992,
+      "hot": true
+    },
+    {
+      "id": 240,
+      "elapsed_ms": 40.0198930001352,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3121.4140625,
+        "VmRSS": 3121.4140625,
+        "RssAnon": 2087.2890625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 241,
+      "elapsed_ms": 39.49824799929047,
+      "hot": true
+    },
+    {
+      "id": 242,
+      "elapsed_ms": 38.94967199994426,
+      "hot": false
+    },
+    {
+      "id": 243,
+      "elapsed_ms": 38.49701900071523,
+      "hot": false
+    },
+    {
+      "id": 244,
+      "elapsed_ms": 37.82513300029677,
+      "hot": true
+    },
+    {
+      "id": 245,
+      "elapsed_ms": 38.8497420008207,
+      "hot": true
+    },
+    {
+      "id": 246,
+      "elapsed_ms": 36.034820001077605,
+      "hot": true
+    },
+    {
+      "id": 247,
+      "elapsed_ms": 40.30824400069832,
+      "hot": true
+    },
+    {
+      "id": 248,
+      "elapsed_ms": 38.46418600005563,
+      "hot": true
+    },
+    {
+      "id": 249,
+      "elapsed_ms": 42.692819000876625,
+      "hot": true
+    },
+    {
+      "id": 250,
+      "elapsed_ms": 39.4024460001674,
+      "hot": true
+    },
+    {
+      "id": 251,
+      "elapsed_ms": 39.58302799946978,
+      "hot": true
+    },
+    {
+      "id": 252,
+      "elapsed_ms": 39.41593399940757,
+      "hot": true
+    },
+    {
+      "id": 253,
+      "elapsed_ms": 38.908246000573854,
+      "hot": true
+    },
+    {
+      "id": 254,
+      "elapsed_ms": 37.250630999551504,
+      "hot": true
+    },
+    {
+      "id": 255,
+      "elapsed_ms": 40.002642999752425,
+      "hot": true
+    },
+    {
+      "id": 256,
+      "elapsed_ms": 38.42649500074913,
+      "hot": true
+    },
+    {
+      "id": 257,
+      "elapsed_ms": 39.05115499946987,
+      "hot": true
+    },
+    {
+      "id": 258,
+      "elapsed_ms": 37.798270999701344,
+      "hot": true
+    },
+    {
+      "id": 259,
+      "elapsed_ms": 47.020364998388686,
+      "hot": true
+    },
+    {
+      "id": 260,
+      "elapsed_ms": 37.28971099917544,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3121.5390625,
+        "VmRSS": 3121.5390625,
+        "RssAnon": 2087.4140625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 261,
+      "elapsed_ms": 37.1442579998984,
+      "hot": true
+    },
+    {
+      "id": 262,
+      "elapsed_ms": 37.96357000101125,
+      "hot": true
+    },
+    {
+      "id": 263,
+      "elapsed_ms": 38.73898100027873,
+      "hot": true
+    },
+    {
+      "id": 264,
+      "elapsed_ms": 35.26808400056325,
+      "hot": true
+    },
+    {
+      "id": 265,
+      "elapsed_ms": 40.43556000033277,
+      "hot": true
+    },
+    {
+      "id": 266,
+      "elapsed_ms": 37.462414999026805,
+      "hot": true
+    },
+    {
+      "id": 267,
+      "elapsed_ms": 37.841741999727674,
+      "hot": true
+    },
+    {
+      "id": 268,
+      "elapsed_ms": 38.72729199974856,
+      "hot": true
+    },
+    {
+      "id": 269,
+      "elapsed_ms": 35.427356999207404,
+      "hot": true
+    },
+    {
+      "id": 270,
+      "elapsed_ms": 38.018739000108326,
+      "hot": true
+    },
+    {
+      "id": 271,
+      "elapsed_ms": 36.46391500114987,
+      "hot": true
+    },
+    {
+      "id": 272,
+      "elapsed_ms": 37.90035599922703,
+      "hot": true
+    },
+    {
+      "id": 273,
+      "elapsed_ms": 37.62848799851781,
+      "hot": true
+    },
+    {
+      "id": 274,
+      "elapsed_ms": 37.670634999813046,
+      "hot": true
+    },
+    {
+      "id": 275,
+      "elapsed_ms": 34.90019300079439,
+      "hot": true
+    },
+    {
+      "id": 276,
+      "elapsed_ms": 36.99318299914012,
+      "hot": true
+    },
+    {
+      "id": 277,
+      "elapsed_ms": 37.064640999233234,
+      "hot": true
+    },
+    {
+      "id": 278,
+      "elapsed_ms": 37.19659600028535,
+      "hot": true
+    },
+    {
+      "id": 279,
+      "elapsed_ms": 35.59646000030625,
+      "hot": true
+    },
+    {
+      "id": 280,
+      "elapsed_ms": 35.26398200119729,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3121.6640625,
+        "VmRSS": 3121.6640625,
+        "RssAnon": 2087.5390625,
+        "RssFile": 948.125
+      }
+    },
+    {
+      "id": 281,
+      "elapsed_ms": 35.32024300147896,
+      "hot": true
+    },
+    {
+      "id": 282,
+      "elapsed_ms": 37.8999879994808,
+      "hot": true,
+      "host_mib": {
+        "VmHWM": 3121.6640625,
+        "VmRSS": 3121.6640625,
+        "RssAnon": 2087.5390625,
+        "RssFile": 948.125
+      }
+    }
+  ]
+}
