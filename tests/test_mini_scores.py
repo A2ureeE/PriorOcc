@@ -60,3 +60,34 @@ def test_each_train_anchor_once_last_two_kept():
     assert a==mini.batches(ids,41,0) and a!=mini.batches(ids,41,1)
     with pytest.raises(ValueError):
         mini.batches([1,2,1],0,0)
+
+def test_finetune_preserves_camera_calibration_without_visual_cache(tmp_path,monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from pathlib import Path
+    monkeypatch.chdir(tmp_path)
+    Path('experiment_reports').mkdir()
+    Path('experiment_reports/v131_audit.json').write_text(json.dumps({
+        'input_manifest':'checked','foreground':'checked'}))
+    monkeypatch.setattr(mini,'digest',lambda *_:'checked')
+    monkeypatch.setattr(mini,'origin',lambda *_:None)
+    monkeypatch.setattr(mini.b,'scene_split',lambda *_:([0],[1]))
+    calibrated = {k:object() for k in ('K','s2e','gt_paths','has_prev','scenes')}
+    monkeypatch.setattr(mini.b,'input_cache',lambda *a,**kw:dict(calibrated,feats='unused'))
+    monkeypatch.setattr(mini.ar,'Windows',lambda pack,name:name)
+    checks = []
+    class Checked(Exception):
+        pass
+    def inspect(pack,split):
+        assert pack==calibrated
+        checks.append(split)
+        if split=='test':
+            raise Checked()
+    monkeypatch.setattr(mini.ar,'geometry',inspect)
+    monkeypatch.setattr(mini.torch,'set_num_threads',lambda *_:None)
+    monkeypatch.setattr(mini.torch.backends.cudnn,'allow_tf32',False)
+    monkeypatch.setattr(mini.torch.backends.cuda.matmul,'allow_tf32',False)
+    args = SimpleNamespace(epochs=1,modes=['before'],out=tmp_path/'out',work=tmp_path/'work')
+    with pytest.raises(Checked):
+        mini.run(args)
+    assert checks==['train','test']

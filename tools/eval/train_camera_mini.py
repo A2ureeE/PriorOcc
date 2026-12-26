@@ -212,7 +212,7 @@ def run(args):
     source = b.input_cache(ar.BASE,mmap=True)
     train,val = b.scene_split(source['scenes'],5)
     initial = {s:origin(s,source,train) for s in (0,1)}
-    pack = {k:source[k] for k in ('gt_paths','scenes','has_prev')}
+    pack = {k:source[k] for k in ('gt_paths','scenes','has_prev','K','s2e')}
     del source
     dataset = ar.Windows(pack,'train')
     ar.geometry(pack,dataset)
