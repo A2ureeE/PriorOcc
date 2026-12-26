@@ -47,9 +47,31 @@ def build_infos(root):
     return infos, adapter['index_sensors'](data)
 
 
+def reference_motion(pack):
+    """Reconstruct t-1 to t from the two original LiDAR ego measurements."""
+    from tools.eval.audit_priorocc_mini_inputs import relative_pose
+    meta = source.DATA_ROOT/'v1.0-mini'
+    poses = {r['token']:r for r in json.loads((meta/'ego_pose.json').read_text())}
+    records = {r['sample_token']:poses[r['ego_pose_token']]
+               for r in json.loads((meta/'sample_data.json').read_text())
+               if r['is_key_frame'] and Path(r['filename']).parent.name=='LIDAR_TOP'}
+    tokens = [Path(path).parent.name for path in pack['gt_paths']]
+    rows = []
+    for i,token in enumerate(tokens):
+        if pack['has_prev'][i]:
+            if i==0 or pack['scenes'][i]!=pack['scenes'][i-1]:
+                raise ValueError('Unexpected inter-scene history')
+            delta = relative_pose(records[token],records[tokens[i-1]])
+        else:
+            delta = np.eye(4)
+        rows.append(delta.astype(np.float32))
+    return torch.from_numpy(np.stack(rows))
+
+
 def run(args):
     infos, sensors = build_infos(source.DATA_ROOT)
     pack = torch.load(args.cache, map_location='cpu', weights_only=True)
+    motion = reference_motion(pack)
     records, clock = source.build_index(), frame_times(pack)
     indices = {Path(p).parent.name: i for i, p in enumerate(pack['gt_paths'])}
     if len(indices) != 404 or len(infos) != 404 or len(records) != 404:
@@ -90,10 +112,11 @@ def run(args):
                 images += 6
         for back in range(2):
             k = j-back
-            ref = pack['prev2cur'][k].numpy() if back < length else np.eye(4)
+            ref = motion[k].numpy() if back < length else np.eye(4)
             compare('prev2cur', w['prev2cur'][1-back], ref)
             compare('gaps', w['gaps'][1-back], clock[k]-clock[k-1] if back < length else 0.)
     report = dict(cache=str(args.cache), frames=len(infos), history=dict(counts),
+                  maximum_legacy_pose_difference=float((motion-pack['prev2cur']).abs().max()),
                   sample_lidar_timestamp_differences=distinct, max_abs=dict(maximum),
                   raw_images_checked_with_repeats=images, decoded_all_windows=args.all_rgb)
     with args.out.open('x') as f:

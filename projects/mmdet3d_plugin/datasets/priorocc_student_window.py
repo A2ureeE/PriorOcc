@@ -168,8 +168,12 @@ def student_window(infos, index, sensors=None, *, data_root=None):
     for j in range(length):
         if not 200000 <= stamps[j] - stamps[j+1] <= 800000:
             raise ValueError('Invalid 2 Hz LiDAR keyframe gap; check order and unfiltered history')
-        # Match build_index's FP32 transforms and frame_times's seconds.
-        prev2cur[1-j] = np.linalg.inv(_matrix(poses[j])) @ _matrix(poses[j+1])
+        # Subtract map coordinates before rounding, as for the camera views.
+        # Inverting an FP32 pose containing a kilometre-scale translation
+        # produced different sub-millimetre offsets in the two data runtimes.
+        inverse = poses[j][0].astype(np.float64).T
+        prev2cur[1-j,:3,:3] = inverse @ poses[j+1][0].astype(np.float64)
+        prev2cur[1-j,:3,3] = inverse @ (poses[j+1][1]-poses[j][1])
         gaps[1-j] = stamps[j] / 1.e6 - stamps[j+1] / 1.e6
     s2e = np.tile(np.eye(4, dtype=np.float32), (2, 6, 1, 1))
     K = np.tile(np.eye(3, dtype=np.float32), (2, 6, 1, 1))

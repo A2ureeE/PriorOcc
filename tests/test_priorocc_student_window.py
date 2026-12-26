@@ -42,6 +42,16 @@ def frame(i, scene='a', height=900, width=1600):
     return info, rows
 
 
+def test_history_uses_local_displacements_before_float32_conversion():
+    frames = [frame(i) for i in range(3)]
+    infos = [info for info,_ in frames]
+    index = student.index_sensors(row for _,rows in frames for row in rows)
+    for i,info in enumerate(infos):
+        info['ego2global_translation'] = [1.e6,2.e6+i/64.,0.]
+    result = student.student_window(infos,2,index)
+    np.testing.assert_allclose(result['prev2cur'][:,:3,3],[[-1./64.,0.,0.]]*2,atol=1.e-10)
+
+
 def test_lidar_alignment_camera_order_pixel_centers_and_measured_gaps():
     frames = [frame(i) for i in range(3)]
     infos = [info for info, _ in frames]

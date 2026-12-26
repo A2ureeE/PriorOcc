@@ -1,0 +1,19 @@
+{
+  "cache": "work_dirs/v85_geometry.pt",
+  "frames": 404,
+  "history": {
+    "0": 10,
+    "1": 10,
+    "2": 384
+  },
+  "maximum_legacy_pose_difference": 0.00035410933196544647,
+  "sample_lidar_timestamp_differences": 0,
+  "max_abs": {
+    "K": 0,
+    "s2e": 0,
+    "prev2cur": 0,
+    "gaps": 0
+  },
+  "raw_images_checked_with_repeats": 300,
+  "decoded_all_windows": false
+}

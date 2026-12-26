@@ -1,0 +1,40 @@
+{
+  "input_manifest": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "foreground": "c7c339c68d7027b650d4e881148d56fc55ee7476fdad902584775b0fd5c1a7ae",
+  "train": {
+    "windows": 206,
+    "history_pairs": 206,
+    "rows_checked_with_recorded_rgb": 8,
+    "targets": 1030,
+    "old_pose_max_difference": 0.00012874603271484375,
+    "keys": [
+      "K",
+      "foreground_target",
+      "gaps",
+      "gt",
+      "image_valid",
+      "lidar_path",
+      "mask",
+      "prev2cur",
+      "rgb",
+      "s2e",
+      "token"
+    ]
+  },
+  "test": {
+    "windows": 162,
+    "history_pairs": 158,
+    "rows_checked_with_recorded_rgb": 2,
+    "targets": 0,
+    "old_pose_max_difference": 1.2546970538096502e-05,
+    "keys": [
+      "K",
+      "gaps",
+      "image_valid",
+      "prev2cur",
+      "rgb",
+      "s2e",
+      "token"
+    ]
+  }
+}

@@ -25,7 +25,7 @@ CONFIG = dict(type='PriorOccCameraStudent', variant='Real_v101_assign',
               backbone='work_dirs/student_backbone.npz', samples=128, checkpointing=False)
 
 
-def datasets(root, tmp):
+def datasets(root, tmp, prior_usage='subcell'):
     from mmdet3d.datasets.builder import build_dataset
     from projects.mmdet3d_plugin.datasets import PriorOccStudentDataset
     from tools.eval.check_student_dataset import make_split
@@ -49,7 +49,7 @@ def datasets(root, tmp):
         with path.open('xb') as f:
             pickle.dump(dict(infos=rows, metadata=dict(version='v1.0-mini')), f)
         ds = build_dataset(dict(type='PriorOccStudentDataset', ann_file=str(path), data_root=str(root),
-                                sensors=sensors, test_mode=testing, prior_usage='subcell', pipeline=[],
+                                sensors=sensors, test_mode=testing, prior_usage=prior_usage, pipeline=[],
                                 mmcv_collate=True))
         if not isinstance(ds, PriorOccStudentDataset) or len(ds) != (162 if testing else 206):
             raise ValueError('Expected full mini fold 5')

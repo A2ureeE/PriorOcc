@@ -1,0 +1,25 @@
+# v13.1 双帧六路 RGB 数据与可训练主干验证
+
+## 两个运行环境的位姿差异
+
+真实注册数据集在 flash 环境加载，现代 GPU 训练与冻结特征对照在 avnl 运行。旧的历史变换先把带全局平移的 4×4 矩阵转成 FP32，再求逆相乘。比较 206 个训练窗口和 162 个测试窗口，两环境时间间隔、内外参、训练激光投影一致，历史变换的最大平移分量差为 0.00024414 米。虽然小于一个体素，未来位置带有取整和加速度外推。对 138 个开发起点，比较两条世界路径各自的 40,000 个平面索引，两秒时 23,114 / 11,040,000 即 0.2094% 的采样位置不同。该比例指所取索引不同，不能当作最终预测或 mIoU 的变化。
+
+[历史取样对照](../experiment_reports/v131_positions.csv) · [复算](../tools/eval/check_window_alignment.py)。旧版导出在本机 work_dirs/v131_rgb，历史归档使用的 v86_rgb.pt 不变。比较 v13.1 的主干与教师时给所有组相同的新坐标，先用已有 v96_both 权重在同一数据入口下回放。跨版本原始分数保留区别。
+
+[注册数据集](../projects/mmdet3d_plugin/datasets/priorocc_student_window.py) 现在先在 FP64 减全局平移，再转入当前坐标，最后以 FP32 输出。通过单独读取 sample_data 和 ego_pose 并重新计算相对变换核对 404 帧。加入大坐标、小位移回归，防止 1/64 米增量因绝对地图位置过大丢失。
+
+## 输入边界
+
+通过实际 build_dataset 和 MMCV collate 导出 206 段训练输入与 162 帧评测输入。训练包含 1,030 份体素标注与相机掩码，对照原数据逐一相等。所有 206 帧的六相机稀疏深度也逐值一致。评测输入只有帧标识、两帧六路 RGB、相机标定、历史有效性、过去两次位姿与时间间隔。导出评测时禁止加载 GT 数组。八条训练样本和两条测试样本的 RGB 与独立保存的批次逐字节一致。离线前景监督从另外的 v121 训练表读取，验证全部 token 恰好属于训练折后才允许加入批次。没有在线教师。
+
+[四百零四帧检查](../experiment_reports/v131_alignment.json) · [47 个本地分片摘要](../experiment_reports/v131_inputs.json) · [新导出核对](../experiment_reports/v131_audit.json) · [字段及损坏检测](../tests/test_rgb_archive.py)。本次分片 3,710,130,305 字节，已排除出 Git。归档记录输入哈希，重做导出时使用独立输出名。
+
+```bash
+export PYTHONPATH="$PWD" PYTHONHASHSEED=0
+avnl=/home/azure/miniconda3/envs/avnl/bin/python
+flash=/home/azure/miniconda3/envs/flash/bin/python
+CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$flash" tools/eval/export_rgb_windows.py
+CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$avnl" tools/eval/rgb_archive.py
+```
+
+这是注册数据集到同一计算核心的跨环境验证。录制后从 CPU 分片读取的时间不能当作完整训练数据加载耗时。
