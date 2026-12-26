@@ -1,0 +1,64 @@
+{
+  "device": "cpu",
+  "threads": 2,
+  "seconds": 195.909713205,
+  "frames": 162,
+  "anchors": 138,
+  "torch": "2.7.0+cu128",
+  "check_only": false,
+  "cache": "work_dirs/v86_rgb.pt",
+  "reference_model": "Real_v110_uniform",
+  "candidate_model": "Real_v110_aligned",
+  "checkpoints": {
+    "reference_0": "99848c50330b47cf1caa6ec3812d17d296a1bdee747684e77d2981ead92a15e5",
+    "reference_1": "e31c5bfb69bdaa25b5ddfa531e478dcfe926c4c7d243bec43c95036719ba7757",
+    "candidate_0": "1730ca554a9eb3367b747720fb4d841a8dd0b3d5cc1e5ef52bd24169ec10f814",
+    "candidate_1": "13187ea5f5023969c5539002d2270fd28399fe0136207a54b9e7aed050f889ad"
+  },
+  "identities": {
+    "reference_0": {
+      "model": "Real_v110_uniform",
+      "seed": 0,
+      "checkpoint": "work_dirs/v110_geometry/Real_v110_uniform_0.pth",
+      "sha256": "99848c50330b47cf1caa6ec3812d17d296a1bdee747684e77d2981ead92a15e5",
+      "route": "experiment_reports/v110_uniform/Real_v110_uniform_0.json",
+      "route_sha256": "7a043d157365f5cecef908eae9f86de3c66b4c4c8938755da1d353a985bcb390",
+      "calibration": "90d87a9781f2d686bebd6f6f0a7769f2dfff03c8a42e794e018faa56ad20d80d"
+    },
+    "reference_1": {
+      "model": "Real_v110_uniform",
+      "seed": 1,
+      "checkpoint": "work_dirs/v110_geometry/Real_v110_uniform_1.pth",
+      "sha256": "e31c5bfb69bdaa25b5ddfa531e478dcfe926c4c7d243bec43c95036719ba7757",
+      "route": "experiment_reports/v110_uniform/Real_v110_uniform_1.json",
+      "route_sha256": "a1b3c1b3ad498f1111a9e9896edc64516d0e7a38db96576c1fbbb9a58a117e84",
+      "calibration": "90d87a9781f2d686bebd6f6f0a7769f2dfff03c8a42e794e018faa56ad20d80d"
+    },
+    "candidate_0": {
+      "model": "Real_v110_aligned",
+      "seed": 0,
+      "checkpoint": "work_dirs/v110_geometry/Real_v110_aligned_0.pth",
+      "sha256": "1730ca554a9eb3367b747720fb4d841a8dd0b3d5cc1e5ef52bd24169ec10f814",
+      "route": "experiment_reports/v110_aligned/Real_v110_aligned_0.json",
+      "route_sha256": "642d150f5fdfb86e32d1c6bbd21d61b6a09cfbda06cc5cf1ce79d852e828c46b",
+      "calibration": "90d87a9781f2d686bebd6f6f0a7769f2dfff03c8a42e794e018faa56ad20d80d"
+    },
+    "candidate_1": {
+      "model": "Real_v110_aligned",
+      "seed": 1,
+      "checkpoint": "work_dirs/v110_geometry/Real_v110_aligned_1.pth",
+      "sha256": "13187ea5f5023969c5539002d2270fd28399fe0136207a54b9e7aed050f889ad",
+      "route": "experiment_reports/v110_aligned/Real_v110_aligned_1.json",
+      "route_sha256": "4527945a3f1b54fb5a0a0369cfb9ead4e28e347c832073238a72afbb0e1680f3",
+      "calibration": "90d87a9781f2d686bebd6f6f0a7769f2dfff03c8a42e794e018faa56ad20d80d"
+    }
+  },
+  "protocol": "Local 3D and 4D effects of two RGB students, CPU fixed_flux replay.\n\nDefault pair: v106_plain, v106_edge (legacy plain_ and edge_ columns).\nFor another pair pass --arms v105_product v105_paired or two result directories.\nThe first is the reference, the second the candidate. Weights default to\nwork_dirs/<version>_geometry. Use --checkpoints for nonstandard directories.\n--check-only authenticates both archives and replays the first three frames\nincluding all four horizons at the first eligible anchor. It writes no files.\n\nUse each visible, six-connected undirected GT face once, and only when both\nvoxels have mask_camera and valid labels. Semantic = different occupied classes.\nGeometry = exactly one free endpoint. Endpoint masks overlap, but boundary\n(union), ring1 (one more visible step), interior and isolated partition all\nscored voxels. Predictions never receive masks or labels as evidence. Only\nthe independent pointwise temporal readout is limited to evaluated sites.\n\nPer-region IoUs use the fixed set of 17 occupied classes with empty IoU zero.\nVRU = bicycle, motorcycle and pedestrian. Small adds traffic cone. Face F1 is\nbinary interface localization, independent of category identity. Exact recall\nalso requires both ordered endpoint labels correct. Cross errors predict the\nopposite endpoint's GT class. A voxel may participate in several faces.\n\nCompute metrics after pooling frames by scene or over all scenes. 'future'\naverages the four horizons, 'mean' averages the two seeds, including counts.\nDeltas are candidate minus reference, in percentage points for scores. Frame confusion\nhalf-L1 is only a lower bound on CPU/CUDA label disagreement.",
+  "max_abs_cpu_minus_cuda_pp": {
+    "miou17": 0.0007022830962366555,
+    "geo": 0.00030717109259370545,
+    "ped": 0.002871235137313022,
+    "car": 0.001165790807618805,
+    "small": 0.0025867989369121602
+  }
+}
