@@ -1,8 +1,93 @@
 # PriorOcc4D-next 研究交接与 nuScenes 上机验证清单
 
-2026 年 12 月 25 日 · 分支 `PriorOcc4D-next` · 默认 [base](../projects/configs/priorocc/priorocc-4d-next.py) 保持 **100% 未改动**
+最后更新：2026 年 12 月 26 日（截至 commit `aff747d`） · 分支 `PriorOcc4D-next` · 默认 [base](../projects/configs/priorocc/priorocc-4d-next.py) 与 [unified](../projects/configs/priorocc/priorocc-4d-next-unified.py) 保持 **100% 未改动**
 
-## 核心结论与命名约定
+---
+
+## 0. 最新研究状态总览（2026-12-26 · 截至 PriorOcc-v6 / v7）
+
+> 本节为当前接手者的**首选入口**（工作区干净，`HEAD = aff747d`，已同步 `origin/PriorOcc4D-next`，WSL 单测 **`22 passed`**）。下方第 1–15 节完整保留历次审计、仿真、消融与演进原文。
+
+### 0.1 当前统一架构与核心定位（严格坚持 2D 先验前置）
+
+```text
+多视角图像 [A]
+  → 共享图像编码器 [B]
+      ├─→ 前置二维语义先验 q_2d [C]
+      └─→ 视觉与深度特征 (ctx, e_d, bev_vis) [D]
+            → JointEnergyLifter E(d, c | ctx, q_2d) [E]  (R=2, 仅 14,760 参, 零 [BN,D,C,H,W] 体)
+                  → 真实 CDF 射线可见性 (v_free + p + v_occ = 1) + 可学习 K=4 分层抬升 [F → G]
+                        → 单遍贝叶斯统一空间网络 H_vg [H]  (永不屏蔽 bev_vis, 零 DualBN, 零 GeoProbe)
+                              ├─→ 单一主 3D Occupancy 解码器 [I]
+                              └─→ 4D Occupancy 自然延伸 [J]
+                        [I -.训练阶段 3D→2D 几何纠错 (ray_project / vis_2d_ce, 推理零开销).-> C]
+```
+
+**演进主线**：`PriorOcc-v3.3`（`c0af690`，`DualBN2dFast` + `1/2×` 门控 + `O(K)` Taylor）→ 4 项正式代码一致性审计修复 + `v3.4` 局部错误 + 前景背景联合归属 `M0..M3`（`084f7c4`）→ `PriorOcc-v5`（`5fc7b4e`，`FactoredJointLifter` + `I -.-> C` + 稀疏 Taylor + 多帧时序 + 首次真实 nuScenes `v1.0-mini`）→ **`PriorOcc-v6` 纵向收敛**（`90013c4`，统一联合能量 + 真实 CDF 可见性 + 单遍贝叶斯融合 + 严格参数匹配 `v1.0-mini` 五组消融）→ **`PriorOcc-v7` 解耦与融合抬升**（`aff747d`，几何分支 `z_free` 数学零泄漏 + 融合 2-op `index_add_` 抬升省 `140 MiB` 显存 + 2-seed 真实 `v1.0-mini` 终审）。
+
+### 0.2 核心实测总表（严格区分证据轨道）
+
+#### 轨道 A：真实 nuScenes `v1.0-mini`（2-Seed 均值，RTX 5060，6 ep，严格参数匹配）
+数据链：`8` 训练场景（`323` 帧）/ `2` 验证场景（`81` 帧，`scene-0103, scene-0916`，场景隔离），冻结官方 FlashOcc R50+FPN、真实 `seg_2d_labels`、真实 `LIDAR_TOP` 深度（`69.7%` 覆盖率）、真实 Occ3D `200×200×16` GT。明细见 [real_nuscenes_v7_2seed.csv](../experiment_reports/real_nuscenes_v7_2seed.csv)。
+
+| 模型（2-seed 均值） | 参数量 | **Clean mIoU** | **Geo** | road | walk | **car** | **truck** | **`ped`** | **wall** | veg | `local_vru` | **`global_wrong`** | **`sem_off`** | `infer_ms` | **`vram`** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `Real_Baseline_LSS` | 168,760 | 10.00 | **49.86** | 58.57 | 17.81 | 22.37 | 1.15 | 1.83 | 14.39 | **22.22** | 10.00 | 10.00 | 10.00 | 7.61 ms | 261 MiB |
+| `Real_PriorOcc_v33` | 150,129 | 11.06 | 44.45 | 56.05 | **24.54** | 22.77 | 4.35 | 5.21 | 12.42 | 18.44 | 10.85 | 6.50 | 6.45 | 11.09 ms | 534 MiB |
+| **`Real_PriorOcc_v6_C`**（**当前真实主力最强**） | **159,234** | **13.44** | 46.68 | **58.88** | 24.50 | 29.32 | 11.71 | **10.59** | 15.49 | 20.98 | **12.90** | 8.00 | **11.31** | 11.30 ms | 545 MiB |
+| `Real_PriorOcc_v7_Unified` | **150,129** | 12.19 | 45.89 | 57.53 | 24.00 | **29.55** | **12.97** | 7.46 | **15.78** | 19.30 | 11.86 | **8.56** | 10.83 | 11.29 ms | **405 MiB** |
+
+- **`Real_PriorOcc_v6_C`** 参数比 `Real_Baseline_LSS` 少 **`9,526`**：Clean **`+3.44`**（`+2.38` vs `v33`）、`truck 10.2×`、`ped 5.8×`（`2.0×` vs `v33`）、`sem_off 11.31`（**高于无语义基线 LSS `+1.31`**）。
+- **`Real_PriorOcc_v7_Unified`** 融合 2-op 抬升将真实显存从 **`545 → 405 MiB`（`−140 MiB`）**，且 `global_wrong` 下 `Geo` 几乎不变（`45.89 → 45.76`）。
+- 1-seed 五组消融（[real_nuscenes_v6_ablation.csv](../experiment_reports/real_nuscenes_v6_ablation.csv)）中，纯几何可见性 **`Real_v6_A_GeoVisOnly`（`140,519` 参）达 `Geo 50.82`（`+1.25` vs LSS `49.57`）**，直接证明真实 CDF 射线可见性与可学习垂直层的真实几何增益。
+
+#### 轨道 B：受控 3-Seed 仿真 & 专项机理验证摘要
+
+| 模型 / 专项实验 | 参数量 | 关键指标 / 结论 | 报告 |
+|---|---:|---|---|
+| `v33_orig`（`DualBN` + `1/2×` Gate + `O(K)` Taylor） | 104,353 | `bend clean 47.199`；`40k-sp35` `7.27 ms / 239.6 MiB`（`36/36 CI+`） | [priorocc_v33_confirm_3seed.csv](../experiment_reports/priorocc_v33_confirm_3seed.csv) |
+| `v5_hi_sp`（复杂度门控 VRU + 训练/推理一致稀疏 Taylor） | 105,796 | **`bend clean 47.395`**、`5.79 ms / 198.2 MiB`、`24/24 CI+` vs `bev2d_fpn`/`v4_moe` | [priorocc_v5_confirm_3seed.csv](../experiment_reports/priorocc_v5_confirm_3seed.csv) |
+| `v6_unified`（单遍无 `DualBN` 仿真适配） | 103,426 | **`4.72 ms` CUDA @ `40k-sp35`（全系最快）**；`bend clean 44.109`（仿真无 64-ch 视觉 `bev_vis`） | [priorocc_v6_confirm_3seed.csv](../experiment_reports/priorocc_v6_confirm_3seed.csv) |
+| `v7_decoupled`（解耦 `z_free` + 融合 2-op） | **96,497** | **`clean ped 15.12` / `class_confuse ped 16.31`（仿真新高）**、`5.72 ms`、`sem_off Geo 73.75`、`bend clean 45.127` | [priorocc_v7_sim_3seed.csv](../experiment_reports/priorocc_v7_sim_3seed.csv) |
+| 前景背景混合格联合归属 `M0 → M3_occ_only`（`R=2`, 无 `loss_j`） | 29,193 | `fg@bg` 鬼影 **`31.6% → 2.6%`（`−12.2×`）**、`fg MAE 10.25 → 3.61 m`、`mIoU +1.45`、`ped +2.07`、`moto +2.21` | [joint_sem_depth_attribution.csv](../experiment_reports/joint_sem_depth_attribution.csv) |
+| 多帧 3D→4D 时序信念修正 `M4` | — | `local_vru_miss`：`3D 29.39`、`ped 12.83`（`+7.20` vs `M0`）；`global_sem_wrong`：`3D 28.49 / 4D 26.61` | [priorocc_v5_e2e_temporal.csv](../experiment_reports/priorocc_v5_e2e_temporal.csv) |
+
+### 0.3 生产代码、评测脚本、单测与报告总索引
+
+| 类别 | 关键文件（点击跳转） |
+|---|---|
+| 核心网络模块 | [priorocc_v6.py](../projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py) · [priorocc_v7.py](../projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py) · [priorocc_v4.py](../projects/mmdet3d_plugin/models/model_utils/priorocc_v4.py) · [depthnet.py](../projects/mmdet3d_plugin/models/model_utils/depthnet.py) · [semantic_footprint.py](../projects/mmdet3d_plugin/models/model_utils/semantic_footprint.py) |
+| 正式检测器与配置 | [priorocc_4d_next.py](../projects/mmdet3d_plugin/models/detectors/priorocc_4d_next.py) · [priorocc-4d-next-v4.py](../projects/configs/priorocc/priorocc-4d-next-v4.py)（`base` 与 `unified` 未改） |
+| 单元测试（`22 passed`） | [test_priorocc_v4.py](../tests/test_priorocc_v4.py) · [test_priorocc_v6.py](../tests/test_priorocc_v6.py) · [test_priorocc_v7.py](../tests/test_priorocc_v7.py) |
+| 真实 nuScenes 评测 | [eval_real_nuscenes_v7.py](../tools/eval/eval_real_nuscenes_v7.py)（[CSV](../experiment_reports/real_nuscenes_v7_2seed.csv)） · [eval_real_nuscenes_v6.py](../tools/eval/eval_real_nuscenes_v6.py)（[CSV](../experiment_reports/real_nuscenes_v6_ablation.csv)） · [eval_real_nuscenes_mini.py](../tools/eval/eval_real_nuscenes_mini.py)（[CSV](../experiment_reports/real_nuscenes_mini_eval.csv)） |
+| 专项与仿真探针 | [probe_joint_sem_depth_attribution.py](../tools/eval/probe_joint_sem_depth_attribution.py) · [probe_priorocc_v5_e2e_temporal.py](../tools/eval/probe_priorocc_v5_e2e_temporal.py) · [probe_priorocc_v5_jca.py](../tools/eval/probe_priorocc_v5_jca.py) · [probe_priorocc_v6_unified.py](../tools/eval/probe_priorocc_v6_unified.py) · [probe_priorocc_v7_sim.py](../tools/eval/probe_priorocc_v7_sim.py) |
+| 本地环境与数据路径 | WSL `Ubuntu-22.04` 环境 `/home/azure/miniconda3/envs/avnl/bin/python`（PyTorch `2.7.0+cu128`, RTX 5060 `sm_120`）；nuScenes `v1.0-mini`：`D:\数据\nuscenes_upload\nuscenes`；权重：`D:\数据\flashocc-r50-256x704.pth`；FP16 特征缓存保存在仓库外 scratch 目录（不入 git）。 |
+
+### 0.4 已验证剪枝红线（不要重复踩坑）
+1. **禁止把视觉特征 `bev_vis` 放进语义门控分支**：`g=0` 会蒙蔽 ResNet 视觉主干（真实 `Geo −5.86`、`sem_off 6.45`）。
+2. **禁止把 `K=4` 语义分层（`156`-ch）压成 `71`-ch 或拆分 `out_c=64 → 24+40`**：`v7` 实测丢失 `k=1`（行人高度）与 `k=2..3` 分辨（`Clean 13.44 → 12.19`，`ped 10.59 → 7.46`）。
+3. **禁止单独合入无 soft-confusion 防护的 `v34_locgate`（`class_confuse −1.049`）或 `vru_peak`（`ped −0.60`）**。
+4. **禁止重回双 FPN 专家（`v4_moe`）或双解码器过渡态**；所有空柱体标准差必须用 `(raw_var + 1e-6).sqrt()` 防反向 NaN；稀疏 Taylor 必须训练/推理一致启用。
+
+### 0.5 诚实证据边界与尚未解决的 3 项问题
+1. **数据规模与端到端边界**：当前全部真实结果基于 `v1.0-mini`（`8` 训练 / `2` 验证场景、6 ep、冻结主干、`moto/bike` 样本极少均为 `0.00`），**尚未在完整 nuScenes `trainval` + RTX 4090 上端到端微调**。
+2. **真实数据仍存差距**：`Real_PriorOcc_v6_C` Clean `Geo IoU` 低于 `Real_Baseline_LSS`（`46.68 vs 49.86`，`−3.18`）；真实 `local_vru_miss` 下 `ped` 仍跌至 `2.20`；`global_sem_wrong` 仍略低于无语义基线 LSS（`8.00 vs 10.00`）。
+3. **真实 4D 验证待补**：真实 nuScenes 上的未来帧（`0.5/1.0/1.5/2.0s`）4D 评测尚未运行。
+
+### 0.6 下一阶段一键续跑清单（2026-12-26）
+1. **验环境与回归单测**：
+   ```bash
+   wsl -d Ubuntu-22.04 --cd /mnt/d/PriorOcc -- env PYTHONPATH=/mnt/d/PriorOcc \
+     /home/azure/miniconda3/envs/avnl/bin/python -m pytest -q \
+     tests/test_priorocc_v4.py tests/test_priorocc_v6.py tests/test_priorocc_v7.py
+   # 预期：22 passed
+   ```
+2. **最优合并 `PriorOcc-v6.1`（不横向加模块）**：以 **`Real_PriorOcc_v6_C`**（保留完整 `K=4` `156`-ch + `out_c=64` 单主解码器）为底，**仅移植 `v7` 已验证的两项改进**：① 融合 `index_add_` 抬升算子（**不压缩 `K=4` 通道**，目标是省 `~140 MiB` 显存）；② `vis_2d_ce` + 精确空间 VRU `r_loc` 掩码监督；复跑 2-seed `v1.0-mini` 确认 Clean/`ped` 保持 `>= 13.44 / 10.59` 且显存与鲁棒性同步改善，并排查 `Clean Geo 46.68 → 49.86` 差距来源。
+3. **正式配置接入与 RTX 4090 完整 nuScenes `trainval` 实测**：将通过的 `v6.1` 接入正式检测器新配置（保持 `base` 与 `unified` 100% 不动），或先用已就绪的 `NEXT_VARIANT=v4` 跑 `bash tools/run_4d_next.sh check/train/3d/eval/stream`，并补齐真实 nuScenes 4D 未来帧验证。
+
+---
+
+## 核心结论与命名约定（2026-12-25 历史初版存档）
 
 为保持清晰可读，文档统一使用简短命名：**`DualLift`**（双预算稀疏抬升 + 64 通道三频带垂直可见性场）、**`RayHead`**（代数分解径向-连续 Z 物理头 `FactorizedRayHead2D`）、**`GroundHead`**（`321` 参数类隔离 Bregman 地面残差 `DecoupledGroundResidual2D`）、**`KinTrack`**（4D 运动学传输 + 全分辨率平流）。
 
@@ -280,6 +365,8 @@
 ---
 
 ## 8. nuScenes / 4090 上机命令与回归状态
+
+> **最新状态提示（2026-12-26）**：最新 `PriorOcc-v6 / v7` 状态与 WSL 回归测试（`22 passed`）请优先查阅 [0.6 下一阶段一键续跑清单](#06-下一阶段一键续跑清单2026-12-26)；已修复 4 项审计问题的 standalone `NEXT_VARIANT=v4` 配置见第 9.3 / 12.1 节。
 
 - 本地回归测试：`PYTHONPATH="$PWD" arch -arm64 /Users/azure.zhang/.cache/priorocc-venv/bin/python -m pytest -q tests`（**`378 passed, 0 failed`**）。
 - 可选配置：`base`（未改）、`footprint-nucleus`、`footprint-bregman`、`kinematic`、`ovvr`、**`unified`（当前 4090 主推）**、`3b`（实验性）。
