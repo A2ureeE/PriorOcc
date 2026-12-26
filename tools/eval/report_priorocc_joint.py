@@ -22,7 +22,7 @@ def detail(cm):
     return {name:100*tp[i]/max(1,union[i]) for name,i in SMALL.items()}
 
 
-def score_folder(root, reference, leave_one_out=False):
+def score_folder(root, reference, leave_one_out=False, matrices=None):
     records = {}
     with (root/'metrics.csv').open() as f:
         for r in csv.DictReader(f):
@@ -77,6 +77,8 @@ def score_folder(root, reference, leave_one_out=False):
                 subset = ids if k==-1 else expected
                 cm = sum(v for i,v in maps[seed,method,max(k,0)].items()
                          if i in subset and scene in ('all',full[i]) and full[i]!=excluded)
+                if matrices is not None and k != 0 and scene=='all' and excluded is None:
+                    matrices[root.name,method,seed,max(k,0)] = cm
                 stats = metrics(cm)
                 if scene=='all' and excluded is None:
                     record = records[seed,method,k]
