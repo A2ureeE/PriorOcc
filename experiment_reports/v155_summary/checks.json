@@ -1,0 +1,154 @@
+{
+  "keys": 714,
+  "motion_groups": 100,
+  "inputs": {
+    "windows": 162,
+    "shards": 21,
+    "bytes": 1051330147,
+    "manifest": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3"
+  },
+  "sources_at_summary": {
+    "tools/eval/paths_v155.py": "958e681c812b1d0a5c28cc674d94ccc3ff135c5d2ad538fc11684bac3dd56655",
+    "tools/eval/summarize_paths_v155.py": "fb809e90ede78734b64c78dce5108ff284fc0d8852eec201745d29fb3b677ed6",
+    "tools/eval/camera_swap_v144.py": "dcc665ec33e1bd45b2725204f20580f950375d0c8ce42e137caf7acdbdb46f7c",
+    "tools/eval/audit_v144.py": "13d5e1c629d4cffe69d2d5042fb0ea142290729c32cb6e12904b0f17a33301b5",
+    "tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+    "tools/eval/audit_path_motion.py": "857a1dacb5d780e411d6332c50399096ce2e54f55de57da3a198d2b524bf0568",
+    "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+    "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+    "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02"
+  },
+  "peak_mib": 1161.05859375,
+  "seconds": 904.7680488720016,
+  "readout_checks": 1485208,
+  "runs": [
+    {
+      "host": "open",
+      "seed": 0,
+      "sha256": {
+        "open": "42688e283d2c5925ed2d782c9817075be9b5dbf216e5ce43db4db5dcfb6c14fa",
+        "winner": "539701b387e478375ceb4e7c0b4a6497ebbaaba61f3d8a6ed1f4609cfc022df3"
+      },
+      "max_abs_diff": {
+        "routes": 0.006754398345947266,
+        "bias": 0.014144709333777428,
+        "agreement": 0.012620091438293457,
+        "direction": 0.00965765118598938,
+        "occupancy.routes": 0.0594477653503418,
+        "occupancy.bias": 0.2117534577846527
+      },
+      "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+      "counts": [
+        162,
+        138,
+        138,
+        138,
+        138
+      ],
+      "readout_checks": 371302,
+      "seconds": 230.85570898599872,
+      "peak_mib": 1161.05859375,
+      "num_threads": 2,
+      "torch": "2.7.0+cu128",
+      "encoder": "CPU float32",
+      "posterior": "float16",
+      "readout": "CPU float32"
+    },
+    {
+      "host": "open",
+      "seed": 1,
+      "sha256": {
+        "open": "58da7e064672a0b1156e06fd28027a62f4764c9cb6b6a934427b55a945ca9724",
+        "winner": "f1dba0be2d5d36e3ed7a7f5931fe169e043ab6a146e5ceccca0481b98202bd2e"
+      },
+      "max_abs_diff": {
+        "routes": 0.010431885719299316,
+        "bias": 0.02225831151008606,
+        "agreement": 0.016243934631347656,
+        "direction": 0.008956730365753174,
+        "occupancy.routes": 0.03533005714416504,
+        "occupancy.bias": 0.17742204666137695
+      },
+      "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+      "counts": [
+        162,
+        138,
+        138,
+        138,
+        138
+      ],
+      "readout_checks": 371302,
+      "seconds": 230.7599490320008,
+      "peak_mib": 1156.59765625,
+      "num_threads": 2,
+      "torch": "2.7.0+cu128",
+      "encoder": "CPU float32",
+      "posterior": "float16",
+      "readout": "CPU float32"
+    },
+    {
+      "host": "winner",
+      "seed": 0,
+      "sha256": {
+        "winner": "539701b387e478375ceb4e7c0b4a6497ebbaaba61f3d8a6ed1f4609cfc022df3",
+        "open": "42688e283d2c5925ed2d782c9817075be9b5dbf216e5ce43db4db5dcfb6c14fa"
+      },
+      "max_abs_diff": {
+        "routes": 0.006754398345947266,
+        "bias": 0.014144709333777428,
+        "agreement": 0.012620091438293457,
+        "direction": 0.00965765118598938,
+        "occupancy.routes": 0.0594477653503418,
+        "occupancy.bias": 0.2117534577846527
+      },
+      "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+      "counts": [
+        162,
+        138,
+        138,
+        138,
+        138
+      ],
+      "readout_checks": 371302,
+      "seconds": 223.20490598300057,
+      "peak_mib": 1158.90234375,
+      "num_threads": 2,
+      "torch": "2.7.0+cu128",
+      "encoder": "CPU float32",
+      "posterior": "float16",
+      "readout": "CPU float32"
+    },
+    {
+      "host": "winner",
+      "seed": 1,
+      "sha256": {
+        "winner": "f1dba0be2d5d36e3ed7a7f5931fe169e043ab6a146e5ceccca0481b98202bd2e",
+        "open": "58da7e064672a0b1156e06fd28027a62f4764c9cb6b6a934427b55a945ca9724"
+      },
+      "max_abs_diff": {
+        "routes": 0.010431885719299316,
+        "bias": 0.02225831151008606,
+        "agreement": 0.016243934631347656,
+        "direction": 0.008956730365753174,
+        "occupancy.routes": 0.03533005714416504,
+        "occupancy.bias": 0.17742204666137695
+      },
+      "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+      "counts": [
+        162,
+        138,
+        138,
+        138,
+        138
+      ],
+      "readout_checks": 371302,
+      "seconds": 219.9474848710015,
+      "peak_mib": 1158.390625,
+      "num_threads": 2,
+      "torch": "2.7.0+cu128",
+      "encoder": "CPU float32",
+      "posterior": "float16",
+      "readout": "CPU float32"
+    }
+  ]
+}

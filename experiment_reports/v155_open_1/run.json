@@ -1,0 +1,32 @@
+{
+  "host": "open",
+  "seed": 1,
+  "sha256": {
+    "open": "58da7e064672a0b1156e06fd28027a62f4764c9cb6b6a934427b55a945ca9724",
+    "winner": "f1dba0be2d5d36e3ed7a7f5931fe169e043ab6a146e5ceccca0481b98202bd2e"
+  },
+  "max_abs_diff": {
+    "routes": 0.010431885719299316,
+    "bias": 0.02225831151008606,
+    "agreement": 0.016243934631347656,
+    "direction": 0.008956730365753174,
+    "occupancy.routes": 0.03533005714416504,
+    "occupancy.bias": 0.17742204666137695
+  },
+  "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "counts": [
+    162,
+    138,
+    138,
+    138,
+    138
+  ],
+  "readout_checks": 371302,
+  "seconds": 230.7599490320008,
+  "peak_mib": 1156.59765625,
+  "num_threads": 2,
+  "torch": "2.7.0+cu128",
+  "encoder": "CPU float32",
+  "posterior": "float16",
+  "readout": "CPU float32"
+}
