@@ -1,0 +1,43 @@
+{
+  "checkpoints": {
+    "0": "671cbd01eb31015fce87c539f839dfbc11b6cda43e77a7a752a3087704f1e8f7",
+    "1": "357842a94d1fdd6a1acdbe309b1d070ed930d06d0f3359b9078e9e7daf132b5a"
+  },
+  "cache": "work_dirs/v86_rgb.pt",
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "pairs": 236,
+  "fold": 5,
+  "held_out": "velocity head only; the RGB occupancy model was trained on all six scenes",
+  "missing_previous_box": {
+    "0": 94,
+    "1": 94
+  },
+  "ridge": 0.01,
+  "radii_cells": [
+    1,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16
+  ],
+  "step_m": 0.4,
+  "direction": "current axes, displacement=current XY minus aligned past XY; past read at x-d",
+  "target": "matched center difference / measured lidar dt for moving, zero for stationary",
+  "selection": "unique XY pillars per current visible matched instance, no old visibility requirement",
+  "hypothesis": "3x3 patch dot and mismatch at 360 offsets, same-time vs aligned past, signed ring moments",
+  "weighting": "per-pillar losses and errors averaged within track-frame; equal track-frame weights",
+  "diagnostic": "reverse negates velocity; speed in m/s; false move is >0.4m over measured interval",
+  "angle": "zero prediction counted 90 degrees, zero targets omitted; ties worth half",
+  "scope": "history displacement probe only; no future labels, no deployed source selector or mIoU"
+}
