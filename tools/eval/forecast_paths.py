@@ -31,6 +31,9 @@ SUPPORTED = ('Real_v73_conditional','Real_v82_order') + tr.bench.STUDENT_VARIANT
 def calibration_hash(pack):
     digest = hashlib.sha256()
     for key in ('s2e', 'K', 'prev2cur', 'lidar_d', 'segs'):
+        if key == 'segs' and key not in pack:
+            digest.update(b'no_external_semantics')
+            continue
         a = pack[key].contiguous().numpy()
         digest.update(str((key, a.dtype, a.shape)).encode())
         digest.update(memoryview(a))

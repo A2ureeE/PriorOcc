@@ -51,8 +51,9 @@ D_BINS = 88
 GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
-STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair')
-PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order')
+SURFACE_STUDENTS = ('Real_v86_surface',)
+STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS
+PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS
 CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
 QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent', 'Real_v82_order')
 JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS + STUDENT_VARIANTS
@@ -440,6 +441,10 @@ def run(args):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     pack, tr_ids, va_ids, gts_sem, gts_msk = load_mini(args.cache, args.fold)
     variants = args.variants
+    if set(variants).issubset(SURFACE_STUDENTS):
+        pack.pop('segs', None)
+    elif 'segs' not in pack:
+        raise ValueError('Legacy training variants need an offline segmentation cache')
     weights = occupied_weights(gts_sem, gts_msk, tr_ids).to(device) if any(
         v in WEIGHTED_VARIANTS for v in variants) else None
     args.csv.parent.mkdir(parents=True, exist_ok=True)
@@ -466,11 +471,16 @@ def run(args):
         if pack['scenes'][tr_ids[j]] == pack['scenes'][tr_ids[j - 1]] and bool(pack['has_prev'][tr_ids[j]]):
             prev_idx_of[tr_ids[j]] = tr_ids[j - 1]
 
-    train_pairs = {}
+    train_pairs, surface_labels = {}, {}
     if any(v in PAIR_VARIANTS for v in variants):
         for i in tr_ids:
             pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
-            train_pairs[i] = surface.surface_pairs(pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
+            if any(v in SURFACE_STUDENTS for v in variants):
+                target, train_pairs[i] = surface.surface_targets(
+                    pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
+                surface_labels[i] = target.cpu()
+            else:
+                train_pairs[i] = surface.surface_pairs(pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
         print('Training sub-ray pairs:', sum(len(p) for p in train_pairs.values()), flush=True)
         del pts
     raw_rows = []
@@ -495,7 +505,7 @@ def run(args):
             for ep in range(args.epochs):
                 for idx in rng.permutation(tr_ids):
                     feat = pack['feats'][idx].to(device)
-                    seg_raw = pack['segs'][idx].float()
+                    seg_raw = surface_labels[idx] if var in SURFACE_STUDENTS else pack['segs'][idx].float()
                     aug_kind = 'clean'
                     # Consume the same RNG sequence even for non-augmented controls.
                     seg_in, aug_kind = _augment_prior_train(seg_raw, rng)

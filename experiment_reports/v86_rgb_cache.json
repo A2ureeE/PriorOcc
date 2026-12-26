@@ -1,0 +1,46 @@
+{
+  "scenes": [
+    "scene-0061",
+    "scene-0103",
+    "scene-0553",
+    "scene-0655",
+    "scene-0757",
+    "scene-0796",
+    "scene-0916",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "frames": 404,
+  "keys": [
+    "K",
+    "depth_b",
+    "depth_w",
+    "feats",
+    "gt_paths",
+    "has_prev",
+    "is_val",
+    "lidar_d",
+    "prev2cur",
+    "s2e",
+    "scenes"
+  ],
+  "seconds": 17.162459464,
+  "bytes": 881025481,
+  "geometry_sha256": "3f799517dfd4ddde3ac4cfd3ba24f98396c80cb4fe6136a12c730d9c0e533225",
+  "features_sha256": "d706bb0c275f6bcd6c6f2fc2e366ba0d11cbf6da4c5d655947a8a6871803cac6",
+  "backbone_sha256": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "exact_reference_keys": [
+    "K",
+    "depth_b",
+    "depth_w",
+    "feats",
+    "gt_paths",
+    "has_prev",
+    "is_val",
+    "lidar_d",
+    "prev2cur",
+    "s2e",
+    "scenes"
+  ]
+}
