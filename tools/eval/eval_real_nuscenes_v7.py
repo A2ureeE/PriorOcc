@@ -51,6 +51,7 @@ pv7 = importlib.import_module('_v7_real.priorocc_v7')
 subcell = importlib.import_module('_v7_real.priorocc_subcell')
 calibrated = importlib.import_module('_v7_real.priorocc_calibrated')
 ground_ray = importlib.import_module('_v7_real.priorocc_ground_ray')
+column_semantics = importlib.import_module('_v7_real.priorocc_column_semantics')
 
 CACHE_FILE = Path('/mnt/c/Users/A2ure1/.gemini/antigravity/brain/80098c9c-f1d5-4c56-b5d2-5cf46c240d80/scratch/nusc_mini_cache/index_v1.pt')
 
@@ -79,7 +80,9 @@ PROXY_STUDENTS = tuple('Real_v112_' + tag for tag in physical_surface.MODES)
 ORDER_STUDENTS = tuple('Real_v113_' + tag for tag in foreground_order.MODES)
 GROUND_STUDENTS = tuple('Real_v115_' + tag for tag in ground_ray.MODES)
 RESPONSE_STUDENTS = tuple('Real_v117_' + tag for tag in teacher_response.MODES)
-CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:] + RESPONSE_STUDENTS
+COLUMN_STUDENTS = tuple('Real_v125_' + tag for tag in column_semantics.MODES)
+FOREGROUND_STUDENTS = TRANSFER_STUDENTS + COLUMN_STUDENTS
+CITY_TRAIN = CITY_STUDENTS[1:] + FOREGROUND_STUDENTS + EDGE_STUDENTS[1:] + RESPONSE_STUDENTS
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1] + ORDER_STUDENTS
 NORMALIZED_STUDENTS = (FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS
                        + PROXY_STUDENTS + GROUND_STUDENTS)
@@ -248,6 +251,8 @@ class RealV7BenchModel(nn.Module):
                 self.net.split_semantics('both')
             if variant in HEIGHT_STUDENTS:
                 self.calibration = calibrated.CalibratedPrior(variant.rsplit('_',1)[1], C_SEM)
+            if variant in COLUMN_STUDENTS:
+                self.net.column = column_semantics.ColumnSemanticReadout(variant.rsplit('_',1)[1],NZ)
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
             if variant in CAMERA_STUDENTS:
@@ -757,6 +762,8 @@ def run(args):
             sources.append(calibrated.__file__)
         if set(variants).intersection(GROUND_STUDENTS):
             sources.append(ground_ray.__file__)
+        if set(variants).intersection(COLUMN_STUDENTS):
+            sources.append(column_semantics.__file__)
         if set(variants).intersection(RESPONSE_STUDENTS):
             sources.append(teacher_response.__file__)
         if set(variants).intersection(PROXY_STUDENTS):
@@ -927,10 +934,10 @@ def run(args):
                         if var in CITY_STUDENTS[1:]:
                             loss = loss + .25 * city_supervision.loss(
                                 sv, city_data[int(idx)], var.rsplit('_',1)[1])
-                        if var in TRANSFER_STUDENTS:
+                        if var in FOREGROUND_STUDENTS:
                             q = city_supervision.distribution(city_data[int(idx)][0].to(device))
                             loss = loss + .25 * foreground_transfer.loss(
-                                sv, q, seg_raw.to(device), var.rsplit('_',1)[1])
+                                sv,q,seg_raw.to(device),'both' if var in COLUMN_STUDENTS else var.rsplit('_',1)[1])
                         if var in RESPONSE_STUDENTS:
                             q = city_supervision.distribution(city_data[int(idx)][0].to(device))
                             table = tables[pack['scenes'][int(idx)]]

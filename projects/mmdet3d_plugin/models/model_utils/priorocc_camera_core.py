@@ -17,7 +17,7 @@ class CameraStudentCore(nn.Module):
         allowed = (('Real_v90_early','Real_v96_both') + w.bench.SCALE_STUDENTS
                    + w.bench.V9_TEACHER + w.bench.FIRST_STUDENTS + w.bench.HEIGHT_STUDENTS
                    + w.bench.PROXY_STUDENTS + w.bench.ORDER_STUDENTS + w.bench.GROUND_STUDENTS
-                   + w.bench.TRANSFER_STUDENTS)
+                   + w.bench.FOREGROUND_STUDENTS)
         if variant not in allowed or samples < 1:
             raise ValueError('Expected a supported RGB student and positive sample count')
         self.samples = samples
@@ -79,7 +79,7 @@ class CameraStudentCore(nn.Module):
     def _losses(self, inputs, t, y, dp, aux, previous):
         from tools.eval import bench_priorocc_window as w
         b, fp, net = w.bench, w.fp, self.spatial
-        if ((t.foreground_target is not None) != (net.variant in b.TRANSFER_STUDENTS) or
+        if ((t.foreground_target is not None) != (net.variant in b.FOREGROUND_STUDENTS) or
                 (t.subcell_target is not None) != (net.variant in b.SCALE_TEACHER) or
                 (t.seg_target is not None) != (net.variant in b.V9_TEACHER)):
             raise ValueError('Unexpected or missing camera supervision')
@@ -107,9 +107,9 @@ class CameraStudentCore(nn.Module):
             loss_ray=b.pv6.ray_project_3d_to_2d_geo_corr_loss(sv, y, dp, pts, b.GRID_CFG, weight=.15))
         if net.variant in b.ORDER_STUDENTS:
             losses['loss_foreground'] = .25*b.foreground_order.loss(sv,q,mode)
-        if net.variant in b.TRANSFER_STUDENTS:
+        if net.variant in b.FOREGROUND_STUDENTS:
             losses['loss_foreground'] = .25*b.foreground_transfer.from_counts(
-                sv,t.foreground_target,q,mode)
+                sv,t.foreground_target,q,'both' if net.variant in b.COLUMN_STUDENTS else mode)
         if net.variant in b.SCALE_STUDENTS:
             semantic, ownership = b.subcell.supervision(*aux['subcell'], hits, t.subcell_target)
             losses['loss_subcell'] = .25*semantic + .2*ownership

@@ -18,6 +18,9 @@ EXPERIMENTS = {
             'mentor':('v109_both',('--orientation','orbit')),
             'joint':('v111_joint',('--orientation','orbit'))},
         refs=('v96_both','v109_both','v111_joint'),seeds=(0,1)),
+    'v125':dict(
+        cases={k:('v125_'+k,()) for k in ('layers','pooled','wrong','shallow')},
+        refs=('v109_both','v96_both','v111_joint'),seeds=(0,1)),
 }
 
 

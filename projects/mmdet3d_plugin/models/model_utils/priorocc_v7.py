@@ -693,6 +693,8 @@ class PriorOccV7DecoupledNet(nn.Module):
             phys = pp.reshape(-1, self.k_layers, 5).index_select(0, ids)[None, None]
             sem = self._decode_branch(feats, phys, self.head_sem, self.k_proj_s, self.k_mlp_s,
                                       8, self.c_sem, basis)[0, 0]
+            if hasattr(self,'column'):
+                sem = self.column(sem,compact_71,ids)
             score, cls = F.log_softmax(sem, -1).max(-1)
             pred = cls.masked_fill(free.index_select(0, ids) > score, self.c_sem)
             labels.index_copy_(0, ids, pred.byte())
@@ -705,6 +707,8 @@ class PriorOccV7DecoupledNet(nn.Module):
         phi, basis = self.vbasis.phi_and_taylor_basis()
         z_free = self._decode_branch(hb_geo, pp, self.head_free, self.k_proj_g, self.k_mlp_g, 4, 1, basis)
         z_sem = self._decode_branch(hb_sem, pp, self.head_sem, self.k_proj_s, self.k_mlp_s, 8, self.c_sem, basis)
+        if hasattr(self,'column'):
+            z_sem = self.column(z_sem,compact_71)
         if self.factorized:
             # sum_c exp(z_sem[c]) = 1, hence P(free) = sigmoid(z_free).
             z_sem = F.log_softmax(z_sem, dim=-1)

@@ -62,7 +62,7 @@ def run(args):
         # The recorded batch was produced for v10.1. Remove all offline
         # teacher labels before constructing inputs for the RGB controls.
         data['train'].pop('subcell_target',None)
-    if variant in window.bench.TRANSFER_STUDENTS:
+    if variant in window.bench.FOREGROUND_STUDENTS:
         from tools.eval.foreground_cache import ForegroundTable
         table = ForegroundTable(args.foreground)
         if set(data['test']['token']).intersection(table.index):
@@ -80,6 +80,8 @@ def run(args):
             raise ValueError('Expected a zero-initialized class factor')
     if hasattr(model.spatial,'calibration'):
         order.append('height_table')
+    if hasattr(model.spatial.net,'column'):
+        order.append('column_class')
 
     def step(start):
         opt.zero_grad(set_to_none=True)
@@ -104,6 +106,8 @@ def run(args):
                  model.head.occupancy.routes.grad[1:]]
         if hasattr(model.spatial,'calibration'):
             grads.append(model.spatial.calibration.table.grad)
+        if hasattr(model.spatial.net,'column'):
+            grads.append(model.spatial.net.column.height.grad)
         norms = [float(g.norm()) for g in grads]
         check_gradients(order,norms,initial_factor=start==0)
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 5., error_if_nonfinite=True)
@@ -164,7 +168,7 @@ if __name__ == '__main__':
     parser.add_argument('--variant',default='Real_v101_assign',
                         choices=('Real_v101_assign','Real_v96_both')+
                                 window.bench.HEIGHT_STUDENTS+window.bench.PROXY_STUDENTS+
-                                window.bench.GROUND_STUDENTS+window.bench.TRANSFER_STUDENTS)
+                                window.bench.GROUND_STUDENTS+window.bench.FOREGROUND_STUDENTS)
     parser.add_argument('--foreground',type=Path,default=Path('work_dirs/v121_foreground.npy'))
     parser.add_argument('--batch', type=int, choices=[1,2,4], default=4)
     parser.add_argument('--backbone', type=Path, default=Path('work_dirs/student_backbone.npz'))
