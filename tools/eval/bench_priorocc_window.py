@@ -1,0 +1,305 @@
+"""Single-optimizer multi-scene 3D + sampled four-step training check.
+
+Compares actual RGB training with and without offline semantic targets. The
+current image path has gradients, the previous image path is stop-gradient.
+Two past pose increments span three keyframes. No future RGB or pose input.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import nullcontext
+import csv
+import json
+from pathlib import Path
+import sys
+import tempfile
+import time
+
+import numpy as np
+import torch
+from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from tools.eval import forecast_paths as fp
+from tools.eval import check_priorocc_v7_images as images
+
+bench = fp.tr.bench
+MODES = ('offline_3d', 'offline_4d', 'surface_4d')
+
+
+def selected_votes(current, previous, maps, selected):
+    """Gather at training targets BEFORE softmax, using both registered and local histories.
+
+    current/previous are B,X,Y,Z,C. maps is B,T,3,X*Y. selected is B,T,Q.
+    Return the four inputs of the flux head in time-major order.
+    """
+    b, nx, ny, nz, c = current.shape
+    if (maps.shape != (b, selected.size(1), 3, nx*ny) or selected.size(0) != b or
+            current.shape != previous.shape):
+        raise ValueError('Inconsistent batched forecast inputs')
+    xy, z = selected // nz, selected % nz
+    bi = torch.arange(b, device=xy.device)[:,None,None]
+    def get(tensor, slot):
+        site = maps[:,:,slot].gather(2, xy)
+        coord = torch.stack([site.clamp_min(0), xy], -1)
+        values = tensor[bi[...,None], coord//ny, coord%ny, z[...,None]].float().softmax(-1)
+        return values[...,0,:]*(site>=0)[...,None], values[...,1,:]
+    a, c0 = get(current, 0)
+    b0, d = get(previous, 1)
+    return torch.stack([a,b0,c0,d], 3).transpose(0,1).reshape(selected.size(1), -1, 4, c)
+
+
+def temporal_loss(head, votes, target):
+    if head.mode != 'flux':
+        raise ValueError('These sampled four paths implement the flux head')
+    labels = target.transpose(0,1).reshape(len(votes), -1)
+    losses = []
+    for k, x in enumerate(votes):
+        # E/F are exclusive to contrast. They have zero weight in flux.
+        pred = head(torch.cat([x, x[:,:2]],1), k)
+        losses.append(fp.tr.objective(pred, labels[k]))
+    return torch.stack(losses).mean()
+
+
+def samples(ids, labels, masks, count):
+    # Independent, reproducible draws for every anchor and step across B=1/2/4.
+    indices, targets = [], []
+    for a in ids:
+        rng = np.random.default_rng(311+a)
+        for k in range(5):
+            gt = labels[a+k].numpy().ravel()
+            valid = np.flatnonzero(masks[a+k].numpy().ravel() & (gt < 18))
+            sel = rng.choice(valid, count, replace=False)
+            indices.append(sel)
+            targets.append(gt[sel])
+    return tuple(torch.from_numpy(np.stack(arr)).long().view(len(ids),5,count).cuda()
+                 for arr in (indices, targets))
+
+
+def paths(ids, pack, times):
+    from tools.eval.transport_kernel import index_maps
+    tables = []
+    for a in ids:
+        poses = pack['prev2cur'][a-1:a+1].numpy()
+        gaps = np.diff(times[a-2:a+1])
+        forecast = fp.ego_motion.predict(poses, gaps, 'acceleration')
+        tables.append(index_maps(poses, bench.NX, bench.NY, 'cuda', forecast))
+    return torch.stack(tables)
+
+
+def step(args, batch, data, modules, pending=None):
+    pack, records, times, labels, masks, weights = data
+    encoder, net, head, opt, params = modules
+    size = len(batch)
+    opt.zero_grad(set_to_none=True)
+
+    def frame(offset):
+        idx = [i+offset for i in batch]
+        rgb = torch.cat([images.pixels(records[i]) if pending is None else pending[i].result()
+                         for i in idx])
+        return (images.normalized(rgb, 'cuda'),
+                bench.make_frustum_ego(pack['s2e'][idx].flatten(0,1),pack['K'][idx].flatten(0,1),'cuda'))
+
+    torch.cuda.synchronize()
+    start = time.perf_counter()
+    if head is not None:
+        prev, prev_pts = frame(-1)
+        indices, targets = samples(batch, labels, masks, args.samples)
+        table = paths(batch, pack, times)
+    rgb, pts = frame(0)
+    gt = torch.stack([labels[i] for i in batch]).cuda()
+    mask = torch.stack([masks[i] for i in batch]).cuda()
+    lidar = pack['lidar_d'][batch].flatten(0,1).cuda()
+    offline = args.mode.startswith('offline')
+    if offline:
+        q = pack['segs'][batch].flatten(0,1).float().cuda()
+    torch.cuda.synchronize()
+    loaded = time.perf_counter()
+    if head is not None:
+        net.eval()
+        with torch.no_grad():
+            with torch.autocast('cuda',dtype=torch.bfloat16):
+                feat = encoder(prev)
+            history = net.forward_frame(feat, None, prev_pts, batch_size=size)[0].half()
+        del prev, prev_pts, feat
+    net.train()
+    with torch.autocast('cuda',dtype=torch.bfloat16):
+        feat = (checkpoint(encoder.encode, rgb, use_reentrant=False) if args.recompute
+                else encoder.encode(rgb))
+    y, dp, aux, _ = net.forward_frame(feat, None, pts, return_aux=True, batch_size=size)
+    if offline:
+        pairs = bench.surface.surface_pairs(pts, gt, mask, bench.GRID_CFG)
+    else:
+        q, pairs = bench.surface.surface_targets(pts, gt, mask, bench.GRID_CFG)
+    occupied, classes = y[mask].float(), gt[mask].long()
+    joint = bench.joint_support_loss(dp,pts,aux['joint'],None,q,gt,mask,weights)
+    loss = F.cross_entropy(occupied,classes,weight=weights) + bench.conditional_log_iou(occupied,classes)
+    loss = loss + .2*joint + .5*bench._depth_loss(dp,lidar)
+    loss = loss + .2*bench.surface.pair_loss(aux['joint'],pairs,bench.D_BINS,bench.FH*bench.FW)
+    loss = loss + net.net.compute_pvg_loss(aux['p_vg_log'],gt,mask,weight=.25)
+    loss = loss + net.lifter.vis_2d_ce_loss(aux['s_vis_log'],q,weight=.25)
+    loss = loss + bench.pv6.ray_project_3d_to_2d_geo_corr_loss(
+        aux['s_vis_log'],y,dp,pts,bench.GRID_CFG,weight=.15)
+    future = loss.new_zeros(())
+    temporal_grad = future
+    if head is not None:
+        votes = selected_votes(y, history, table, indices)
+        future = temporal_loss(head, votes, targets)
+        loss = loss + future
+        del history, table, votes
+    loss.backward()
+    if any(p.grad is None for p in params):
+        raise RuntimeError('Disconnected parameters')
+    if head is not None:
+        temporal_grad = head.routes.grad[1:].norm()
+    norm = torch.nn.utils.clip_grad_norm_(params,5.,error_if_nonfinite=True)
+    stem = encoder.stem[0].weight.grad.norm()
+    opt.step()
+    torch.cuda.synchronize()
+    end = time.perf_counter()
+    if not (0 < float(loss.detach()) < float('inf') and float(stem)>0 and
+            (head is None or float(temporal_grad)>0)):
+        raise RuntimeError('Invalid loss or gradients')
+    return dict(anchors=' '.join(map(str,batch)), data_ms=(loaded-start)*1000,
+                train_ms=(end-loaded)*1000, total_ms=(end-start)*1000, loss=float(loss.detach()),
+                temporal_0_to_4=float(future.detach()), norm=float(norm), stem_grad=float(stem),
+                future_grad=float(temporal_grad), allocated_mib=torch.cuda.max_memory_allocated()/2**20,
+                reserved_mib=torch.cuda.max_memory_reserved()/2**20)
+
+
+def check_resume(args, data, modules, next_batch):
+    """Roll back after one more step, then repeat it with serialized AdamW state."""
+    encoder, net, head, opt, params = modules
+    blocks = [encoder,net] + ([] if head is None else [head])
+    opt.zero_grad(set_to_none=True)
+    torch.cuda.synchronize()
+    with tempfile.TemporaryFile(dir=args.out) as tmp:
+        begin = time.perf_counter()
+        torch.save(dict(models=[m.state_dict() for m in blocks], optimizer=opt.state_dict(),
+                        next_batch=next_batch, cpu=torch.get_rng_state(), gpu=torch.cuda.get_rng_state()),tmp)
+        tmp.flush()
+        saved = tmp.tell()
+        save_s = time.perf_counter()-begin
+        direct = step(args,next_batch,data,modules)
+        ref = [p.detach().cpu() for p in params]
+        opt.zero_grad(set_to_none=True)
+        tmp.seek(0)
+        begin = time.perf_counter()
+        snapshot = torch.load(tmp,map_location='cpu',weights_only=True)
+        for mod,state in zip(blocks,snapshot['models']):
+            mod.load_state_dict(state,strict=True)
+        opt.load_state_dict(snapshot['optimizer'])
+        torch.set_rng_state(snapshot['cpu'])
+        torch.cuda.set_rng_state(snapshot['gpu'])
+        torch.cuda.synchronize()
+        load_s = time.perf_counter()-begin
+        replay = step(args,snapshot['next_batch'],data,modules)
+    diff = [p.detach().cpu()-r for p,r in zip(params,ref)]
+    relative = (sum(d.square().sum().item() for d in diff) /
+                sum(r.square().sum().item() for r in ref))**.5
+    result = dict(checkpoint_bytes=saved,save_s=save_s,load_s=load_s,anchors=next_batch,
+                  direct_loss=direct['loss'],replay_loss=replay['loss'],
+                  relative_l2=relative,max_abs=max(d.abs().max().item() for d in diff),
+                  step_range=sorted(set(int(v['step'].item()) for v in opt.state.values())))
+    with (args.out/'resume.json').open('x') as f:
+        json.dump(result,f,indent=2,allow_nan=False)
+        f.write('\n')
+    if (result['step_range'] != [(args.warmup+args.windows)//args.batch+1] or
+            abs(direct['loss']-replay['loss'])>1e-3 or relative>1e-5):
+        raise ValueError('Inspect numerical divergence after recovery')
+
+
+def run(args):
+    if any(n%args.batch for n in [args.warmup,args.windows]) or min(args.warmup,args.windows,args.batch)<1:
+        raise ValueError('Warmup and measured counts must be positive multiples of batch')
+    torch.manual_seed(0)
+    torch.set_num_threads(2)
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    pack, train, _, labels, masks = bench.load_mini(args.cache, 5)
+    scenes, anchors = fp.tr.fc.chronology(pack, train)
+    records = images.source.build_index()
+    if [r['gt_path'] for r in records]!=pack['gt_paths'] or len(anchors)!=206:
+        raise ValueError('Wrong cache or train split')
+    # Release all cached activations. A surface run also has no access to
+    # offline 2D labels after reading the shared calibration cache.
+    has_offline_cache = 'segs' in pack
+    pack.pop('feats',None)
+    if args.mode == 'surface_4d':
+        pack.pop('segs',None)
+    elif not has_offline_cache:
+        raise ValueError('Offline supervision requires precomputed semantic targets')
+    permutation = np.random.default_rng(112).permutation(anchors)
+    order = permutation[:args.warmup+args.windows]
+    if len(order)!=args.warmup+args.windows:
+        raise ValueError('Too many requested windows')
+    data = pack,records,fp.frame_times(pack),labels,masks,bench.occupied_weights(labels,masks,train).cuda()
+    # Keep running statistics fixed during history and checkpoint recomputation.
+    # All affine parameters and convolution weights remain trainable.
+    encoder = images.source.FrozenFlashOccBackbone(args.backbone).cuda().eval()
+    net = bench.RealV7BenchModel('Real_v8_pair',encoder.depth_w,encoder.depth_b).cuda()
+    head = None if args.mode=='offline_3d' else fp.PathHead('flux').cuda()
+    params = list(encoder.parameters())+list(net.parameters())+([] if head is None else list(head.parameters()))
+    opt = torch.optim.AdamW(params,lr=1e-5,weight_decay=1e-4,fused=True)
+    modules = encoder,net,head,opt,params
+    args.out.mkdir(exist_ok=False,parents=True)
+    rows = []
+    before = encoder.stem[0].weight.detach().clone()
+    batches = [[train[k] for k in order[j:j+args.batch]] for j in range(0,len(order),args.batch)]
+    # Decode up to two batches ahead on CPU. No CUDA calls in the workers.
+    with (ThreadPoolExecutor(args.prefetch) if args.prefetch else nullcontext()) as pool:
+        pending = {}
+        for j,batch in enumerate(batches):
+            if j*args.batch == args.warmup:
+                started = time.perf_counter()
+            if pool is not None:
+                for idx in range(j,min(len(batches),j+3)):
+                    if idx not in pending:
+                        keys = [i+off for off in ((-1,0) if head is not None else (0,))
+                                for i in batches[idx]]
+                        pending[idx] = {i:pool.submit(images.pixels,records[i]) for i in dict.fromkeys(keys)}
+            torch.cuda.reset_peak_memory_stats()
+            row = step(args,batch,data,modules,pending.pop(j,None))
+            rows.append(dict(warmup=j*args.batch<args.warmup, **row))
+        wall_s = time.perf_counter()-started
+    if torch.equal(before,encoder.stem[0].weight) or not all(torch.isfinite(p).all() for p in params):
+        raise RuntimeError('No update or nonfinite parameters')
+    with (args.out/'steps.csv').open('x',newline='') as f:
+        writer = csv.DictWriter(f,list(rows[0]),lineterminator='\n')
+        writer.writeheader()
+        writer.writerows(rows)
+    active = [r for r in rows if not r['warmup']]
+    stats = dict(mode=args.mode,batch=args.batch,windows=args.windows,warmup=args.warmup,
+                 has_offline_cache=has_offline_cache,
+                 prefetch_workers=args.prefetch,loop_windows_s=args.windows/wall_s,
+                 samples_per_step=args.samples if head else 0,fold=5,recompute=args.recompute,
+                 cache=str(args.cache),gpu=torch.cuda.get_device_name(),torch=str(torch.__version__),
+                 parameters=sum(p.numel() for p in params),scenes=sorted(set(scenes)),
+                 peak_mib=max(r['allocated_mib'] for r in rows),reserved_mib=max(r['reserved_mib'] for r in rows),
+                 median_data_ms=np.median([r['data_ms'] for r in active]),
+                 median_train_ms=np.median([r['train_ms'] for r in active]),
+                 train_windows_s=1000*args.windows/sum(r['train_ms'] for r in active),
+                 total_windows_s=1000*args.windows/sum(r['total_ms'] for r in active))
+    (args.out/'summary.json').write_text(json.dumps(stats,indent=2,allow_nan=False)+'\n')
+    print(json.dumps(stats),flush=True)
+    if args.check_resume:
+        ids = [train[k] for k in permutation[len(order):len(order)+args.batch]]
+        if len(ids)!=args.batch:
+            raise ValueError('Need a held-back training batch for recovery')
+        check_resume(args,data,modules,ids)
+
+
+if __name__=='__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--batch',type=int,choices=(1,2,4),required=True)
+    parser.add_argument('--mode',choices=MODES,required=True)
+    parser.add_argument('--out',type=Path,required=True)
+    parser.add_argument('--backbone',type=Path,default=images.source.CKPT_PATH)
+    parser.add_argument('--cache',type=Path,default=Path('work_dirs/mini_aligned.pt'))
+    parser.add_argument('--recompute',action='store_true')
+    parser.add_argument('--check-resume',action='store_true')
+    parser.add_argument('--prefetch',type=int,choices=(0,1,2,4),default=0)
+    parser.add_argument('--samples',type=int,default=2048)
+    parser.add_argument('--warmup',type=int,default=8)
+    parser.add_argument('--windows',type=int,default=32)
+    run(parser.parse_args())

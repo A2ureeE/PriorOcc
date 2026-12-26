@@ -112,21 +112,26 @@ class QuantileLifterV7(JointEnergyLifterV7):
 
 
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
-                    lifter_pack=None, use_prior=True, cap_p=None, tau=0.05):
-    """Fused 2-op GPU nucleus lift -> `(bev_vis [1, C_ctx, NY, NX], compact_71 [1, 71, NY, NX])`.
+                    lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1):
+    """Fused 2-op GPU nucleus lift -> (B,C,NY,NX) visual and (B,71,NY,NX) compact.
+
+    Views are flattened in scene-major order. Scene offsets apply to both
+    sums and maxima before reduction, so coincident pillars cannot mix.
 
     `compact_71` packs `[phys_k(20), gnd_m(17), elev_m(17), elev_p(17)]` (`2.2x` smaller than `156`-ch).
     Uses strictly ONE `index_add_` (for all linear moments + context) and ONE `scatter_reduce(amax)`
     (for elevated peak semantics `elev_p`), plus NaN-safe `(var + 1e-6).sqrt()`.
     """
     n, d, h, w = depth_prob.shape
+    if batch_size < 1 or n % batch_size:
+        raise ValueError('Expected the same number of views in each scene')
     c_ctx = ctx_feat.shape[1]
     c_sem = 17
     x0, x1, dx = grid_config['x']
     y0, y1, dy = grid_config['y']
     z0, z1, _ = grid_config['z']
     nx, ny = round((x1 - x0) / dx), round((y1 - y0) / dy)
-    n_bev = ny * nx
+    n_bev = batch_size * ny * nx
     k_l = vbasis.k_layers
     dev = depth_prob.device
     thresh = (1.0 / d) if cap_p is None else float(cap_p)
@@ -147,14 +152,16 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
         bev_idx = iy * nx + ix
         hw = h * w
         cam_id = torch.div(live, d * hw, rounding_mode='floor')
+        if batch_size > 1:
+            bev_idx = bev_idx + (cam_id // (n // batch_size)) * (ny * nx)
         rem = live - cam_id * (d * hw)
         d_id = torch.div(rem, hw, rounding_mode='floor')
         hw_id = rem - d_id * hw
         pix_id = cam_id * hw + hw_id
 
     if live.numel() == 0:
-        z_ctx = ctx_feat.new_zeros((1, c_ctx, ny, nx)) + depth_prob.sum() * 0.0
-        z_cmp = ctx_feat.new_zeros((1, k_l * 5 + 3 * c_sem, ny, nx))
+        z_ctx = ctx_feat.new_zeros((batch_size, c_ctx, ny, nx)) + depth_prob.sum() * 0.0
+        z_cmp = ctx_feat.new_zeros((batch_size, k_l * 5 + 3 * c_sem, ny, nx))
         return z_ctx, z_cmp
 
     p_l = depth_prob.reshape(-1).index_select(0, live).float()
@@ -224,9 +231,9 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
 
     gnd_m = gnd_sum / (w_acc[:, 0:1] + tau)
     elev_m = elev_sum / (w_acc[:, 1:].sum(dim=1, keepdim=True) + tau)
-    bev_vis = bev_c.view(ny, nx, c_ctx).permute(2, 0, 1).unsqueeze(0)
-    compact = torch.cat((phys_k, gnd_m, elev_m, elev_p), dim=1).view(ny, nx, k_l * 5 + 3 * c_sem)
-    return bev_vis, compact.permute(2, 0, 1).unsqueeze(0).contiguous()
+    bev_vis = bev_c.view(batch_size, ny, nx, c_ctx).permute(0, 3, 1, 2)
+    compact = torch.cat((phys_k, gnd_m, elev_m, elev_p), dim=1).view(batch_size, ny, nx, k_l * 5 + 3 * c_sem)
+    return bev_vis, compact.permute(0, 3, 1, 2).contiguous()
 
 
 class PriorOccV7DecoupledNet(nn.Module):

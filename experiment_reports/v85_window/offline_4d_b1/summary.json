@@ -1,0 +1,27 @@
+{
+  "mode": "offline_4d",
+  "batch": 1,
+  "windows": 32,
+  "warmup": 8,
+  "samples_per_step": 2048,
+  "fold": 5,
+  "recompute": false,
+  "cache": "work_dirs/mini_aligned.pt",
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "parameters": 25035285,
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "peak_mib": 1892.4970703125,
+  "reserved_mib": 2012.0,
+  "median_data_ms": 160.15579950000358,
+  "median_train_ms": 123.46040000000258,
+  "train_windows_s": 8.040615710891803,
+  "total_windows_s": 3.4861219320456995
+}

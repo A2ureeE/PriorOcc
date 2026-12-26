@@ -1,0 +1,17 @@
+{
+  "frames": 404,
+  "keys": [
+    "K",
+    "gt_paths",
+    "has_prev",
+    "is_val",
+    "lidar_d",
+    "prev2cur",
+    "s2e",
+    "scenes"
+  ],
+  "size": 7142549,
+  "seconds": 22.292024863999984,
+  "sha256": "3f799517dfd4ddde3ac4cfd3ba24f98396c80cb4fe6136a12c730d9c0e533225",
+  "matched_after_save": "work_dirs/mini_aligned.pt"
+}

@@ -6,7 +6,10 @@ import torch.nn.functional as F
 @torch.no_grad()
 def first_hit(points, gt, visible, grid):
     """First sampled non-free voxel. Reject invisible hits instead of looking through them."""
-    x, y, z = gt.shape
+    x, y, z = gt.shape[-3:]
+    batches = gt.shape[0] if gt.ndim==4 else 1
+    if gt.ndim not in (3,4) or points.shape[0] % batches or visible.shape != gt.shape:
+        raise ValueError('Invalid batch of surface targets')
     valid = torch.ones(points.shape[:-1], dtype=torch.bool, device=points.device)
     index = 0
     for a, (axis, size) in enumerate(zip('xyz', (x, y, z))):
@@ -14,6 +17,10 @@ def first_hit(points, gt, visible, grid):
         i = ((points[..., a] - origin) / step).floor().long()
         valid &= (i >= 0) & (i < size)
         index = index * size + i.clamp(0, size - 1)
+    if batches > 1:
+        n = points.shape[0]
+        batch = torch.arange(n,device=points.device)[:,None,None,None] // (n//batches)
+        index = index + batch * (x*y*z)
     target = gt.reshape(-1)[index]
     hit = valid & (target != 17)
     depth = hit.float().argmax(1, keepdim=True)
@@ -24,8 +31,8 @@ def first_hit(points, gt, visible, grid):
 
 
 @torch.no_grad()
-def surface_pairs(points, gt, visible, grid):
-    """Four quadrant centers per cell. A row is pixel, depth A, depth B, class A, class B."""
+def quadrant_hits(points, gt, visible, grid):
+    """First visible occupied depth and label at each of four quadrant centers."""
     if points.shape[2] < 2 or points.shape[3] < 2:
         raise ValueError('Need two neighboring rays per image axis')
     center = points[:, :, :1, :1]
@@ -33,12 +40,36 @@ def surface_pairs(points, gt, visible, grid):
     dy = (points[:, :, 1:2, :1] - center) * .25
     hits = [first_hit(points + delta, gt, visible, grid)
             for delta in (-dx-dy, -dx+dy, dx-dy, dx+dy)]
-    d, c = (torch.stack(items) for items in zip(*hits))
-    a, b = torch.triu_indices(4, 4, 1, device=points.device)
+    return tuple(torch.stack(items) for items in zip(*hits))
+
+
+def hit_pairs(d, c):
+    """A row is pixel, depth A, depth B, class A, class B."""
+    a, b = torch.triu_indices(4, 4, 1, device=c.device)
     live = (c[a] >= 0) & (c[b] >= 0) & (c[a] != c[b]) & (d[a] != d[b])
     k, p = live.nonzero(as_tuple=True)
     l, r = a[k], b[k]
     return torch.stack((p, d[l, p], d[r, p], c[l, p], c[r, p]), 1)
+
+
+def surface_pairs(points, gt, visible, grid):
+    return hit_pairs(*quadrant_hits(points, gt, visible, grid))
+
+
+@torch.no_grad()
+def surface_targets(points, gt, visible, grid, classes=17):
+    """Training-only 2D labels and anti-swap pairs from the same visible hits.
+
+    Ignore unsupported quadrants. An entirely unsupported ray receives zero
+    supervised mass. No predicted occupancy, external segmentation or future
+    frame contributes to the labels.
+    """
+    d, c = quadrant_hits(points, gt, visible, grid)
+    n, _, h, w = points.shape[:4]
+    target = points.new_zeros((classes,n*h*w), dtype=torch.float32)
+    target.scatter_add_(0, c.clamp_min(0), (c >= 0).float())
+    target = target / target.sum(0, keepdim=True).clamp_min(1.)
+    return target.view(classes,n,h,w).transpose(0,1).contiguous(), hit_pairs(d,c)
 
 
 def assignment_margin(u, v, gain, pairs, bins, hw):

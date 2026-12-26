@@ -353,8 +353,14 @@ def ray_project_3d_to_2d_geo_corr_loss(s_vis_log, occ_logits_3d, depth_prob, pts
         iy = ((pts_s[..., 1] - y0) / dy).floor().long()
         iz = ((pts_s[..., 2] - z0) / dz).floor().long()
         valid = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny) & (iz >= 0) & (iz < nz)
-        occ_prob = F.softmax(occ_logits_3d.detach().float()[0], dim=-1)[..., :num_sem_classes]
-        sampled = occ_prob[ix.clamp(0, nx - 1), iy.clamp(0, ny - 1), iz.clamp(0, nz - 1)]
+        b = occ_logits_3d.shape[0]
+        if n % b:
+            raise ValueError('Expected scene-major cameras for training reprojection')
+        batch = torch.arange(n,device=ix.device)[:,None,None] // (n//b)
+        # Gather the queried logits before normalizing instead of materializing
+        # another full B x X x Y x Z x 18 volume.
+        picked = occ_logits_3d.detach()[batch, ix.clamp(0, nx - 1), iy.clamp(0, ny - 1), iz.clamp(0, nz - 1)]
+        sampled = F.softmax(picked.float(), dim=-1)[..., :num_sem_classes]
         num = (sampled * (p_top.view(n, k, hw) * valid.float()).unsqueeze(-1)).sum(dim=1)
         mass = num.sum(dim=-1)
         ok = mass > float(min_mass)

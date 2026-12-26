@@ -67,7 +67,7 @@ def make_frustum_ego(s2e, K, device):
     pts_pix = torch.stack((uu * dd, vv * dd, dd), dim=-1).view(1, -1, 3)
     comb = torch.matmul(s2e[:, :3, :3].float().to(device), torch.linalg.inv(K.float().to(device)))
     t = s2e[:, :3, 3].float().to(device)
-    return (torch.matmul(pts_pix, comb.transpose(1, 2)) + t[:, None, :]).view(6, D_BINS, FH, FW, 3)
+    return (torch.matmul(pts_pix, comb.transpose(1, 2)) + t[:, None, :]).view(len(s2e), D_BINS, FH, FW, 3)
 
 
 def warp_bev_se3(bev, prev2cur):
@@ -170,7 +170,9 @@ class RealV7BenchModel(nn.Module):
         return self.forward_frame(feat, None, pts_ego)[0]
 
     def forward_frame(self, feat, seg_prob, pts_ego, prev_state=None, prev2cur=None,
-                      return_aux=False, state_only=False, labels_only=False):
+                      return_aux=False, state_only=False, labels_only=False, batch_size=1):
+        if batch_size != 1 and not self.student:
+            raise ValueError('Batch support here requires a student with external temporal readout')
         if self.student and (seg_prob is not None or prev_state is not None or prev2cur is not None or state_only):
             raise ValueError('Single-frame student accepts features and frustum only')
         if labels_only and (self.training or return_aux or state_only or
@@ -219,7 +221,7 @@ class RealV7BenchModel(nn.Module):
         # Real_PriorOcc_v7_Unified (fused 2-op 71-ch lift + decoupled geo/sem single-pass!)
         bev_vis, state = pv7.lift_compact_v7(
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
-            lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True,
+            lifter_pack=(s_vis_log, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
         )
         if state_only:
             return state.detach()
@@ -281,7 +283,7 @@ def conditional_log_iou(logits, labels):
 
 
 def joint_support_loss(dp, pts, pack, seg, clean, labels, mask, weights, grid=GRID_CFG):
-    """Negative log of matched joint mass per (ray, class), batch size one.
+    """Negative log of matched joint mass per (ray, class), scene-major cameras.
 
     A mixed pixel may own several classes. For each, integrate over visible GT
     bins of that class before taking logs, so multiple matching bins do not
@@ -290,8 +292,8 @@ def joint_support_loss(dp, pts, pack, seg, clean, labels, mask, weights, grid=GR
     n, d, h, w = dp.shape
     hw = h * w
     with torch.no_grad():
-        if labels.shape[0] != 1:
-            raise ValueError('Joint support expects a single scene frame')
+        if n % labels.shape[0]:
+            raise ValueError('Expected equal camera counts per scene')
         xyz = []
         valid = torch.ones_like(dp, dtype=torch.bool)
         for axis, key in enumerate('xyz'):
@@ -300,8 +302,9 @@ def joint_support_loss(dp, pts, pack, seg, clean, labels, mask, weights, grid=GR
             limit = labels.shape[axis + 1]
             valid &= (idx >= 0) & (idx < limit)
             xyz.append(idx.clamp(0, limit - 1))
-        target = labels[0][tuple(xyz)]
-        valid &= mask[0][tuple(xyz)] & (target < C_SEM) & (target >= 0)
+        batch = torch.arange(n,device=dp.device)[:,None,None,None] // (n//labels.shape[0])
+        target = labels[(batch,*xyz)]
+        valid &= mask[(batch,*xyz)] & (target < C_SEM) & (target >= 0)
         cam, depth, y, x = valid.nonzero(as_tuple=True)
         cell = y * w + x
         pixel = cam * hw + cell
