@@ -8,6 +8,7 @@ from torch import nn
 
 
 MODES = ('pillar_bias', 'pillar_point', 'pillar_space', 'pillar_time')
+INTERVENTIONS = ('pillar_blank', 'pillar_dual_mask', 'pillar_bias_mask')
 CHANNELS = 65
 WIDTH = 33  # one value per nonfree class and per free-space height
 

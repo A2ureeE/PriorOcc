@@ -21,7 +21,8 @@ from torch import nn
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_semantic_transport as tr
 from tools.eval import ego_motion
-from tools.eval.arrival_head import MODES as PILLARS, Update
+from tools.eval.arrival_head import MODES as TRAIN_PILLARS, INTERVENTIONS, Update
+PILLARS = TRAIN_PILLARS + INTERVENTIONS
 
 DEFAULT_METHODS = ('chain','dual','contrast')
 VISIBILITY_METHODS = ('cdf','pruned')
@@ -113,7 +114,7 @@ class PathHead(nn.Module):
             else:
                 self.register_buffer(key,values)
 
-    def forward(self,x,k):
+    def forward(self,x,k,*,pillar=None):
         aux = x[:,6,:4].float() if x.shape[1]==7 else None
         x = x[:,:6].float()
         x = x/x.sum(-1,keepdim=True).clamp_min(1e-8)
@@ -155,6 +156,10 @@ class PathHead(nn.Module):
             world = world*correction(a,b,g,s)
             local = local*correction(c,d,h,t)
         vote = (world+local)*self.bias.exp()
+        if hasattr(self,'update'):
+            if pillar is None or pillar.shape!=vote.shape:
+                raise ValueError('Gather the matching per-site class and height update first')
+            vote = vote*pillar.exp()
         return vote/vote.sum(1,keepdim=True).clamp_min(1e-10)
 
     def record(self):
@@ -167,7 +172,17 @@ class PathHead(nn.Module):
     def restore(cls,mode,data):
         if mode in PILLARS:
             head = cls.restore('dual',data['base'])
-            head.update = Update.restore(mode,data['update'])
+            active = mode
+            if mode in INTERVENTIONS:
+                active = 'pillar_space' if mode=='pillar_blank' else 'pillar_time'
+            head.update = Update.restore(active,data['update'])
+            if mode in ('pillar_dual_mask','pillar_bias_mask'):
+                shift = torch.zeros(5,33)
+                if mode=='pillar_bias_mask':
+                    shift = torch.as_tensor(data['mask_shift'],dtype=torch.float32)
+                if shift.shape!=(5,33) or not torch.isfinite(shift).all():
+                    raise ValueError('Bad occupancy reference')
+                head.register_buffer('mask_shift',4.*torch.tanh(shift/4.))
             return head
         if mode in FIXED:
             head = cls.restore(mode[6:],data['semantic'])

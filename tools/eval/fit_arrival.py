@@ -93,6 +93,25 @@ def fit(data,mode,seed,args):
     return model.record(),stats
 
 
+def intervene(args):
+    """Disable only the change input or freeze the binary occupancy decisions."""
+    args.out.mkdir(exist_ok=False,parents=True)
+    for path in args.checkpoints:
+        src = args.paths/(path.stem+'.json')
+        meta = json.loads(src.read_text())
+        time_head = meta['routes']['pillar_time']
+        bias = meta['routes']['pillar_bias']
+        if (time_head['base']!=bias['base'] or meta['sha256']!=hashlib.sha256(path.read_bytes()).hexdigest()
+                or meta['model']!=path.stem.rsplit('_',1)[0] or meta['seed']!=int(path.stem.rsplit('_',1)[1])):
+            raise ValueError('Expected same prior and frozen checkpoint')
+        meta['routes'] = {m:dict(time_head) for m in ah.INTERVENTIONS}
+        meta['routes']['pillar_bias_mask']['mask_shift'] = bias['update']['shift']
+        meta['intervention_from'] = hashlib.sha256(src.read_bytes()).hexdigest()
+        with (args.out/src.name).open('x') as f:
+            json.dump(meta,f,separators=(',',':'),allow_nan=False)
+            f.write('\n')
+
+
 def run(args):
     torch.set_num_threads(2)
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -103,7 +122,9 @@ def run(args):
     if (set(training)&set(scenes) or (len(ta),len(va))!=(206,138) or 'segs' in pack or
             len(set(args.methods))!=len(args.methods)):
         raise ValueError('Expected RGB-only fold 5 with unique methods')
-    if args.evaluate_only:
+    if args.intervene:
+        intervene(args)
+    if args.evaluate_only or args.intervene:
         return fp.evaluate(args,pack,val,scenes,va,labels,masks)
     args.out.mkdir(exist_ok=False,parents=True)
     for path in args.checkpoints:
@@ -154,4 +175,5 @@ if __name__=='__main__':
     stage = p.add_mutually_exclusive_group()
     stage.add_argument('--fit-only',action='store_true')
     stage.add_argument('--evaluate-only',action='store_true')
+    stage.add_argument('--intervene',action='store_true')
     run(p.parse_args())

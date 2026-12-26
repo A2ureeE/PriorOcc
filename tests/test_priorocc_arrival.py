@@ -82,7 +82,39 @@ def test_fused_pillar_scores_and_invalid_sites():
                 delta = ah.select(update,torch.stack([m[v//16,0] for m in links])[None],
                                   (v%16).expand(1,5,-1))
                 for j,m in enumerate(links):
-                    prior = head(fp.query(seen,m),j)
-                    scores = prior*delta[0,j].exp()
+                    scores = head(fp.query(seen,m),j,pillar=delta[0,j])
                     best = scores.gather(1,pred[j].long().reshape(-1,1)).flatten()
                     assert (scores.max(1).values-best).max()<1e-5
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(),reason='Triton on CUDA')
+def test_fixed_mask_and_change_removal_are_literal_interventions():
+    from tools.eval import path_kernel as fast
+    torch.manual_seed(139)
+    x = tuple(torch.randn(12,11,16,18,device='cuda').softmax(-1).half() for _ in range(2))
+    step = np.eye(4)
+    step[:2,3] = [1.55,-.7]
+    base = fp.PathHead('dual').record()
+    bias = ah.Update('pillar_bias')
+    net = ah.Update('pillar_time')
+    with torch.no_grad():
+        bias.shift.normal_()
+        net.head[-1].weight.normal_()
+        net.head[-1].bias.normal_()
+    payload = dict(base=base,update=net.record(),mask_shift=bias.record()['shift'])
+    def labels(mode, rec):
+        head = fp.PathHead.restore(mode,rec).eval().cuda()
+        return fast.predict(x,step,fast.prepare(head))
+    dual = labels('dual',base)
+    fixed = labels('pillar_dual_mask',payload)
+    torch.testing.assert_close(dual==17,fixed==17)
+    a = labels('pillar_bias',dict(base=base,update=bias.record()))
+    b = labels('pillar_bias_mask',payload)
+    torch.testing.assert_close(a==17,b==17)
+    changed = labels('pillar_time',payload)
+    both = (changed!=17)&(b!=17)
+    torch.testing.assert_close(changed[both],b[both])
+    blank = fp.PathHead.restore('pillar_blank',payload)
+    features = torch.randn(1,12,11,130)
+    features[...,65:]=0
+    torch.testing.assert_close(net.eval()(features),blank.update.eval()(features))

@@ -1,0 +1,28 @@
+{
+  "checkpoint_sha256": [
+    "671cbd01eb31015fce87c539f839dfbc11b6cda43e77a7a752a3087704f1e8f7",
+    "357842a94d1fdd6a1acdbe309b1d070ed930d06d0f3359b9078e9e7daf132b5a"
+  ],
+  "fold": 5,
+  "anchors": 206,
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "near": "voxel XY radius <20 m",
+  "low": "z <=0",
+  "mid": "0.4 through 1.2 m",
+  "high": "z >=1.6 m",
+  "occupied_top1": "argmax among 17 nonfree classes at every positive voxel",
+  "free_occ_majority": "free wins 18 classes but total nonfree probability > 0.5",
+  "unique_box": "visible GT class in exactly one same-category oriented box",
+  "paired_match": "actual_real paired entries with visible same-instance source, repeated per target",
+  "step_zero": "all four steps pooled in paired_match, anchor otherwise",
+  "status": "anchor status, target moving required only in paired_match",
+  "cost": "binary support probes on all visible anchor cells. FP includes other classes and free",
+  "tracks": "counts per track and anchor status. A frame hit requires any correct source voxel"
+}

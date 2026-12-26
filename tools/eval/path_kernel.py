@@ -38,7 +38,7 @@ def _paths(old,now,maps,coeffs,base,visibility,update,labels,N:tl.constexpr,Z:tl
     offset = coeffs+94*k
     world = a*tl.load(offset)
     local = u*tl.load(offset+2)
-    if FIXED:
+    if FIXED and MODE!=7:
         ref = base+94*k
         ref_world = a*tl.load(ref)
         ref_local = u*tl.load(ref+2)
@@ -56,7 +56,7 @@ def _paths(old,now,maps,coeffs,base,visibility,update,labels,N:tl.constexpr,Z:tl
             d = _release(uf,d,tl.load(offset+22+c,c<18,0.),c)
         world += b*tl.load(offset+1)
         local += d*tl.load(offset+3)
-        if FIXED:
+        if FIXED and MODE!=7:
             ref_world += b*tl.load(ref+1)
             ref_local += d*tl.load(ref+3)
         if MODE==1:
@@ -82,10 +82,14 @@ def _paths(old,now,maps,coeffs,base,visibility,update,labels,N:tl.constexpr,Z:tl
         col = tl.where(c[None,:]==17,17+(v%Z)[:,None],c[None,:])
         src = ((i//Z)*5+k)*33
         factor = tl.load(update+src[:,None]+col,valid & (i[:,None]>=0),0.).to(tl.float32)
+        if FIXED:
+            ref_shift = tl.load(base+k*33+col,valid & (i[:,None]>=0),0.)
+            joint = scores*tl.exp(ref_shift)
         scores *= tl.exp(factor)
     if FIXED:
-        ref_bias = tl.load(ref+40+c,c<18,0.)
-        joint = (ref_world+ref_local)*ref_bias[None,:]
+        if MODE!=7:
+            ref_bias = tl.load(ref+40+c,c<18,0.)
+            joint = (ref_world+ref_local)*ref_bias[None,:]
         free = tl.argmax(tl.where(valid,joint,-1.),1)==17
         label = tl.argmax(tl.where(valid & (c[None,:]<17),scores,-1.),1)
         cls = tl.where(free,17,label)
@@ -111,7 +115,7 @@ def prepare(head):
     if hasattr(head,'update'):
         if head.mode!='dual' or hasattr(head,'occupancy') or head.training:
             raise ValueError('A pillar update requires a frozen dual path')
-        return table.contiguous(),7,None,head.update
+        return table.contiguous(),7,getattr(head,'mask_shift',None),head.update
     base = prepare(head.occupancy)[0] if hasattr(head,'occupancy') else None
     modes = {'contrast':1,'flux':2,'unsigned':2,'release':3,'current':4,'cdf':5,'pruned':6}
     return table.contiguous(), modes.get(head.mode,0), base
@@ -132,8 +136,8 @@ def predict(obs,delta,config,first=False):
         if (visibility.shape!=(nx,ny,nz,2) or visibility.dtype!=torch.float32 or
                 visibility.device!=now.device or not visibility.is_contiguous()):
             raise ValueError('Expected aligned XYZ ray visibility')
-    for p in (params,base):
-        if p is not None and (p.dtype!=torch.float32 or p.shape!=(5,94) or p.device!=now.device
+    for p,width in ((params,94),(base,33 if mode==7 else 94)):
+        if p is not None and (p.dtype!=torch.float32 or p.shape!=(5,width) or p.device!=now.device
                 or not p.is_contiguous()):
             raise ValueError('Invalid prepared parameters')
     if params is None:
