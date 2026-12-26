@@ -9,6 +9,9 @@ from tools.eval import run_v95
 
 def stages(tag):
     root = Path('experiment_reports')/tag
+    if tag=='v145':
+        yield 'coupling',['audit_rgb_coupling.py','--out',root]
+        return
     if tag in ('v141','v143'):
         baseline = root.parent/'v131'
         teacher = tag=='v141'
@@ -61,7 +64,7 @@ def stages(tag):
 
 if __name__=='__main__':
     ap = ArgumentParser(description=__doc__)
-    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143'))
+    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143','v145'))
     ap.add_argument('--log',type=Path)
     ap.add_argument('--start')
     ap.add_argument('--list',action='store_true')
