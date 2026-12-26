@@ -1,12 +1,20 @@
 # PriorOcc4D-next 研究交接与 nuScenes 上机验证清单
 
-最后更新：2026 年 12 月 26 日（截至 commit `aff747d`） · 分支 `PriorOcc4D-next` · 默认 [base](../projects/configs/priorocc/priorocc-4d-next.py) 与 [unified](../projects/configs/priorocc/priorocc-4d-next-unified.py) 保持 **100% 未改动**
+## 2026-12-26 复核更新 · 先读这里
+
+**暂缓租机**。截至 `8246f35`，已按原 §0.6 和 §15.3 复核 v7、修复并验证 v6.1。详见 [复跑与后续任务](priorocc_v7_audit.md)。下方 §0–15 为当时的判断，涉及解耦、显存归因、架构取舍和参数匹配时，以本次同协议实测为准。
+
+* 原 v7 只保护了固定几何输入下的裸 free logit。修复后，81 帧 × 2 种子 × 三种先验干预，最大空闲后验偏差低于 0.000001。联合类别 argmax 仍可能改变几何决策。
+* 两种子 clean mIoU 按旧口径为 v6_C 12.83、修复版 v7 12.65、v6.1 12.43。mini 验证集只有 14 类有 GT，固定 17 类诊断下三者为 11.68、11.91、11.70。不能把历史 13.44 当成此次对照，也没有证据禁止 71 通道。
+* 同权重单独融合抬升没有节省 140 MiB。缩短临时张量生命周期后，修复版 v7 缓存特征推理峰值约 270 → 187 MiB，v6_C 约 368 → 261 MiB。未验证完整训练显存，未确认加速或大幅 mIoU 提升。
+
+原交接版本截至 `aff747d` · 分支 `PriorOcc4D-next` · 默认 [base](../projects/configs/priorocc/priorocc-4d-next.py) 与 [unified](../projects/configs/priorocc/priorocc-4d-next-unified.py) 保持未改动
 
 ---
 
 ## 0. 最新研究状态总览（2026-12-26 · 截至 PriorOcc-v6 / v7）
 
-> 本节为当前接手者的**首选入口**（工作区干净，`HEAD = aff747d`，已同步 `origin/PriorOcc4D-next`，WSL 单测 **`22 passed`**）。下方第 1–15 节完整保留历次审计、仿真、消融与演进原文。
+> 历史状态（`aff747d`，WSL 单测 22 passed）。以下保留历次审计、仿真、消融与演进原文。
 
 ### 0.1 当前统一架构与核心定位（严格坚持 2D 先验前置）
 
