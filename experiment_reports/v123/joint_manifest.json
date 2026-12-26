@@ -1,0 +1,34 @@
+{
+  "train_index": 0,
+  "views": 6,
+  "K_exact": true,
+  "s2e_exact": true,
+  "comparisons": [
+    {
+      "variant": "Real_v111_joint",
+      "seed": 0,
+      "fold": 5,
+      "sha256": "988472781c782bd4e40973bdfd8303d5810a78e3903025155a1673c0f4e4b3fb",
+      "voxels": 640000,
+      "different": 0,
+      "free_occupied_flips": 0,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 360342,
+      "cached_occupied": 360342,
+      "agreement_percent": 100.0
+    },
+    {
+      "variant": "Real_v111_joint",
+      "seed": 1,
+      "fold": 5,
+      "sha256": "ea3d87facaeb4b27a0553dce8b2fbfff41c2a1dfed1defb73bb1552cba88c276",
+      "voxels": 640000,
+      "different": 1,
+      "free_occupied_flips": 1,
+      "occupied_class_changes": 0,
+      "rgb_occupied": 341001,
+      "cached_occupied": 341002,
+      "agreement_percent": 99.99984375
+    }
+  ]
+}
