@@ -22,7 +22,7 @@ def detail(cm):
     return {name:100*tp[i]/max(1,union[i]) for name,i in SMALL.items()}
 
 
-def score_folder(root, reference):
+def score_folder(root, reference, leave_one_out=False):
     records = {}
     with (root/'metrics.csv').open() as f:
         for r in csv.DictReader(f):
@@ -73,21 +73,25 @@ def score_folder(root, reference):
             for k in range(5):
                 if set(maps[seed,method,k])!=(expected if k else ids):
                     raise ValueError(f'Incomplete protocol {root} {seed} {method} step {k}')
-            def score(k, scene):
+            def score(k, scene, excluded=None):
                 subset = ids if k==-1 else expected
                 cm = sum(v for i,v in maps[seed,method,max(k,0)].items()
-                         if i in subset and scene in ('all',full[i]))
+                         if i in subset and scene in ('all',full[i]) and full[i]!=excluded)
                 stats = metrics(cm)
-                if scene=='all':
+                if scene=='all' and excluded is None:
                     record = records[seed,method,k]
                     assert int(record['anchors'])==len(subset)
                     for key in ('miou17','geo','ped','dynamic8','car','truck','road'):
                         np.testing.assert_allclose(stats[key],float(record[key]),rtol=0,atol=1e-8)
                 return {**stats,**detail(cm)}
-            for scene in ('all',*bench.FULL_VAL_MINI):
-                now = score(-1,scene)
-                seq = [score(k,scene) for k in range(5)]
-                data = dict(run=root.name, model=name, method=method, seed=seed, scene=scene,
+            groups = [(s,None) for s in ('all',*bench.FULL_VAL_MINI)]
+            if leave_one_out:
+                groups.extend(('all',s) for s in bench.FULL_VAL_MINI)
+            for scene,excluded in groups:
+                now = score(-1,scene,excluded)
+                seq = [score(k,scene,excluded) for k in range(5)]
+                label = scene if excluded is None else 'without/'+excluded
+                data = dict(run=root.name, model=name, method=method, seed=seed, scene=label,
                             miou3d=now['miou17'], anchors3d=seq[0]['miou17'],
                             **{f'f{k}':seq[k]['miou17'] for k in range(1,5)})
                 for key in ('miou17','geo','dynamic8','ped','car','truck','road',*SMALL):
@@ -104,9 +108,11 @@ def write(path, rows):
         w.writerows(rows)
 
 
-def run(roots,out):
+def run(roots,out,leave_one_out=False):
     reference = {}
-    rows = [r for root in roots for r in score_folder(root,reference)]
+    rows = [r for root in roots for r in score_folder(root,reference,leave_one_out)]
+    reduced = [r for r in rows if r['scene'].startswith('without/')]
+    rows = [r for r in rows if not r['scene'].startswith('without/')]
     pairs = {}
     for r in rows:
         if r['scene']=='all':
@@ -123,11 +129,15 @@ def run(roots,out):
     out.mkdir(parents=True,exist_ok=False)
     write(out/'scene_seed.csv',rows)
     write(out/'paired.csv',means)
+    if reduced:
+        write(out/'leave_one_out.csv',reduced)
 
 
 if __name__=='__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('roots',type=Path,nargs='+')
     ap.add_argument('--out',type=Path,required=True)
+    ap.add_argument('--leave-one-out', action='store_true',
+                    help='Re-pool confusion matrices after excluding each development scene in turn')
     args = ap.parse_args()
-    run(args.roots,args.out)
+    run(args.roots,args.out,args.leave_one_out)

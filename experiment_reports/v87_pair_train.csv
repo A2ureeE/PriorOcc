@@ -1,0 +1,5 @@
+q_mode,model,seed,params,miou,geo_iou,road,sidewalk,car,truck,pedestrian,motorcycle,bicycle,wall,vegetation,infer_ms,peak_vram_mib
+clean,Real_v87_density,0,150111,12.841,52.09,54.19,24.02,28.24,22.57,14.97,3.79,0.22,16.05,22.00,9.49,242.6
+clean,Real_v87_density,1,150111,12.524,51.93,53.86,23.44,27.48,17.96,15.63,4.98,0.11,14.37,22.21,8.50,242.6
+clean,Real_v87_locked,0,150111,13.053,51.94,54.07,24.75,27.77,23.29,13.56,3.84,0.35,16.52,21.94,8.61,245.1
+clean,Real_v87_locked,1,150111,12.517,51.67,54.84,24.41,26.39,14.24,13.01,6.19,0.37,14.90,21.44,8.75,246.0
