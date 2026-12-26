@@ -32,6 +32,7 @@ import torch.nn.functional as F
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
+from tools.eval import priorocc_surface_pairs as surface
 
 _pkg = types.ModuleType('_v7_real')
 _pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
@@ -50,9 +51,10 @@ D_BINS = 88
 GRID_CFG = dict(x=(-40.0, 40.0, 0.4), y=(-40.0, 40.0, 0.4), z=(-1.0, 5.4, 0.4))
 NX, NY, NZ = 200, 200, 16
 C_SEM, C_OCC = 17, 18
-CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only')
+STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair')
+CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only') + STUDENT_VARIANTS
 QUANTILE_VARIANTS = ('Real_v72_quantile', 'Real_v73_conditional', 'Real_v74_independent')
-JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS
+JOINT_VARIANTS = ('Real_v7_joint',) + QUANTILE_VARIANTS + STUDENT_VARIANTS
 WEIGHTED_VARIANTS = JOINT_VARIANTS + ('Real_v7_weighted',)
 
 
@@ -115,6 +117,7 @@ class RealV7BenchModel(nn.Module):
     def __init__(self, variant, depth_w, depth_b):
         super().__init__()
         self.variant = variant
+        self.student = variant in STUDENT_VARIANTS
         self.depth_conv = nn.Conv2d(256, D_BINS + 64, 1)
         with torch.no_grad():
             self.depth_conv.weight.copy_(depth_w)
@@ -144,21 +147,31 @@ class RealV7BenchModel(nn.Module):
             self.vbasis = pv6.LearnableVerticalBasis(4, NZ, (-1.0, 5.4))
             cls = pv7.QuantileLifterV7 if variant in QUANTILE_VARIANTS else pv7.JointEnergyLifterV7
             self.lifter = cls(64, C_SEM, D_BINS, rank=2)
+            if self.student:
+                del self.lifter.w_a, self.lifter.b_a, self.lifter.beta_p
             if variant == 'Real_v74_independent':
                 self.lifter.assignment = 'independent'
                 self.lifter.j_scale.requires_grad_(False)
             self.lifter.visual_marginal = variant != 'Real_v7_coupled'
             self.net = pv7.PriorOccV7DecoupledNet(
                 vis_dim=64, k_layers=4, c=32, out_c_geo=24, out_c_sem=40,
-                nz=NZ, num_classes=C_OCC, use_sem_prior=True, use_bayesian_rev=True,
+                nz=NZ, num_classes=C_OCC, use_sem_prior=True, use_bayesian_rev=not self.student,
                 use_hi_detail=True, use_sparse_taylor=True, active_thresh=0.01, vbasis=self.vbasis,
                 factorized=variant != 'Real_v7_coupled',
             )
         else:
             raise ValueError(variant)
 
+    def forward(self, feat, pts_ego):
+        """Student inference from the shared encoder features and calibration alone."""
+        if not self.student:
+            raise ValueError('Use forward_frame for variants with external inputs')
+        return self.forward_frame(feat, None, pts_ego)[0]
+
     def forward_frame(self, feat, seg_prob, pts_ego, prev_state=None, prev2cur=None,
                       return_aux=False, state_only=False, labels_only=False):
+        if self.student and (seg_prob is not None or prev_state is not None or prev2cur is not None or state_only):
+            raise ValueError('Single-frame student accepts features and frustum only')
         if labels_only and (self.training or return_aux or state_only or
                             not isinstance(getattr(self, 'net', None), pv7.PriorOccV7DecoupledNet)):
             raise ValueError('Label-only mode is for v7 inference')
@@ -209,15 +222,16 @@ class RealV7BenchModel(nn.Module):
         )
         if state_only:
             return state.detach()
+        history = None if self.student else state.detach()
         if labels_only:
-            return self.net.predict_labels(bev_vis, state, hist_compact=hist_w), d_prob, None, state.detach()
+            return self.net.predict_labels(bev_vis, state, hist_compact=hist_w), d_prob, None, history
         if self.training and return_aux:
             logits, aux = self.net(bev_vis, state, hist_compact=hist_w, return_aux=True)
             aux['s_vis_log'] = s_vis_log
             if self.variant in JOINT_VARIANTS:
                 aux['joint'] = (s_vis_log, alpha, u_flat, v_flat, self.lifter)
-            return logits, d_prob, aux, state.detach()
-        return self.net(bev_vis, state, hist_compact=hist_w, return_aux=False), d_prob, None, state.detach()
+            return logits, d_prob, aux, history
+        return self.net(bev_vis, state, hist_compact=hist_w, return_aux=False), d_prob, None, history
 
 
 def reliability_targets(logits, labels, visible, augmentation, *, half):
@@ -330,7 +344,7 @@ def evaluate_real(model, pack, val_ids, gts_sem, gts_msk, q_mode, device, measur
     for idx in val_ids:
         sc = pack['scenes'][idx]
         feat = pack['feats'][idx].to(device)
-        seg = _corrupt_val_seg(pack['segs'][idx].float(), q_mode).to(device)
+        seg = None if model.student else _corrupt_val_seg(pack['segs'][idx].float(), q_mode).to(device)
         pts = make_frustum_ego(pack['s2e'][idx], pack['K'][idx], device)
         use_prev = (prev_st is not None) and (prev_sc == sc) and bool(pack['has_prev'][idx])
         p2c = pack['prev2cur'][idx] if use_prev else None
@@ -429,7 +443,7 @@ def run(args):
         raise FileExistsError(f'Choose an unused --csv path: {args.csv}')
     if args.save_dir:
         args.save_dir.mkdir(parents=True, exist_ok=False)
-        sources = [__file__, pv6.__file__, pv7.__file__]
+        sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
         meta = dict(args=vars(args), argv=sys.argv, torch=torch.__version__, cuda=torch.version.cuda,
                     gpu=torch.cuda.get_device_name() if device == 'cuda' else 'cpu',
                     numpy=np.__version__, python=sys.version, train=tr_ids, val=va_ids,
@@ -448,11 +462,19 @@ def run(args):
         if pack['scenes'][tr_ids[j]] == pack['scenes'][tr_ids[j - 1]] and bool(pack['has_prev'][tr_ids[j]]):
             prev_idx_of[tr_ids[j]] = tr_ids[j - 1]
 
+    train_pairs = {}
+    if 'Real_v8_pair' in variants:
+        for i in tr_ids:
+            pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
+            train_pairs[i] = surface.surface_pairs(pts, gts_sem[i].to(device), gts_msk[i].to(device), GRID_CFG)
+        print('Training sub-ray pairs:', sum(len(p) for p in train_pairs.values()), flush=True)
+        del pts
     raw_rows = []
     agg = {}
     seeds = tuple(range(args.first_seed, args.first_seed + args.n_seeds))
     for var in variants:
-        agg[var] = {qm: [] for qm in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')}
+        modes = ('clean',) if var in STUDENT_VARIANTS else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
+        agg[var] = {qm: [] for qm in modes}
         ce_weights = weights if var in WEIGHTED_VARIANTS else None
         for sd in seeds:
             tv = time.perf_counter()
@@ -475,14 +497,14 @@ def run(args):
                     seg_in, aug_kind = _augment_prior_train(seg_raw, rng)
                     if not hasattr(model, 'lifter'):
                         seg_in, aug_kind = seg_raw, 'clean'
-                    seg = seg_in.to(device)
+                    seg = None if model.student else seg_in.to(device)
                     lid_d = pack['lidar_d'][idx].to(device)
                     pts = make_frustum_ego(pack['s2e'][idx], pack['K'][idx], device)
                     gt_s = gts_sem[idx].to(device).unsqueeze(0)
                     gt_m = gts_msk[idx].to(device).unsqueeze(0)
 
                     prev_st = p2c = None
-                    if hasattr(model, 'lifter') and idx in prev_idx_of:
+                    if hasattr(model, 'lifter') and not model.student and idx in prev_idx_of:
                         pid = prev_idx_of[idx]
                         with torch.no_grad():
                             prev_st = model.forward_frame(
@@ -498,12 +520,19 @@ def run(args):
                         loss = loss + conditional_log_iou(visible_logits, targets)
                     del visible_logits, targets
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
+                    if var == 'Real_v8_pair':
+                        loss = loss + .2 * surface.pair_loss(aux['joint'], train_pairs[idx], D_BINS, FH * FW)
                     if var in JOINT_VARIANTS:
                         loss = loss + 0.2 * joint_support_loss(
                             d_prob, pts, aux.pop('joint'), seg, seg_raw.to(device), gt_s, gt_m, ce_weights)
 
                     if var == 'Real_PriorOcc_v33' and aux is not None:
                         loss = loss + sum(model.uninet.compute_aux_losses(aux, gt_s, gt_m).values())
+                    elif model.student:
+                        sv = aux['s_vis_log']
+                        loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=.25)
+                        loss = loss + model.lifter.vis_2d_ce_loss(sv, seg_raw.to(device), weight=.25)
+                        loss = loss + pv6.ray_project_3d_to_2d_geo_corr_loss(sv, logits, d_prob, pts, GRID_CFG, weight=.15)
                     elif hasattr(model, 'lifter') and aux is not None:
                         sv = aux.pop('s_vis_log', None)
                         half = 'w_pil_h' in aux
@@ -536,7 +565,7 @@ def run(args):
             del logits, d_prob, aux, loss, opt, sched, prev_st
             model.zero_grad(set_to_none=True)
             print(f'[{var}] seed={sd} trained {args.epochs}ep in {time.perf_counter()-tv:.1f}s', flush=True)
-            for qm in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off'):
+            for qm in modes:
                 miou, geo, ious, ms, vram = evaluate_real(model, pack, va_ids, gts_sem, gts_msk, qm, device, measure_timing=(qm == 'clean' and device == 'cuda'))
                 agg[var][qm].append((miou, geo, ious, ms, vram, n_params))
                 raw_rows.append([qm, var, sd, n_params, f'{miou:.3f}', f'{geo:.2f}',
@@ -545,7 +574,7 @@ def run(args):
                                  '' if math.isnan(ms) else f'{ms:.2f}', '' if math.isnan(vram) else f'{vram:.1f}'])
 
         print(f'--- {args.n_seeds}-SEED MEAN: {var} ---', flush=True)
-        for qm in ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off'):
+        for qm in modes:
             rs = agg[var][qm]
             mm = float(np.mean([r[0] for r in rs]))
             mg = float(np.mean([r[1] for r in rs]))

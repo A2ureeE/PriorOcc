@@ -392,15 +392,16 @@ class PriorOccV7DecoupledNet(nn.Module):
         k_sem_ex = torch.zeros_like(w_pil)
 
         if self.use_sem_prior:
-            p_vg_log = self.p_vg_head(u2)  # [B, 17, hy, hx]
-            hy, hx = p_vg_log.shape[-2:]
-            pv_h = F.softmax(p_vg_log.detach(), dim=1)
-            w_pil_h = F.avg_pool2d(w_pil, 2, ceil_mode=True)
-            sem_m_pil = 0.5 * (sem_51[:, :self.c_sem] + sem_51[:, self.c_sem:2 * self.c_sem])
-            sem_m_h = F.avg_pool2d(sem_m_pil, 2, ceil_mode=True)
-            has_sem = (sem_m_pil.sum(dim=1, keepdim=True) > 1e-4).float()
+            if return_aux or self.use_bayesian_rev:
+                p_vg_log = self.p_vg_head(u2)
+                pv_h = F.softmax(p_vg_log.detach(), dim=1)
+                w_pil_h = F.avg_pool2d(w_pil, 2, ceil_mode=True)
+            if self.use_bayesian_rev or extra_sem is not None:
+                sem_m_pil = 0.5 * (sem_51[:, :self.c_sem] + sem_51[:, self.c_sem:2 * self.c_sem])
+                has_sem = (sem_m_pil.sum(dim=1, keepdim=True) > 1e-4).float()
 
             if self.use_bayesian_rev:
+                sem_m_h = F.avg_pool2d(sem_m_pil, 2, ceil_mode=True)
                 r_scene_l, r_loc_l, _ = self._compute_agree_half(pv_h, sem_m_h, w_pil_h)
                 r_sc = torch.sigmoid(2.5 * r_scene_l).view(b, 1, 1, 1)
                 r_lc = F.interpolate(torch.sigmoid(2.0 * r_loc_l), size=(ny, nx), mode='bilinear', align_corners=False)
@@ -423,7 +424,8 @@ class PriorOccV7DecoupledNet(nn.Module):
                     sem_rev = r_eff * sem_51
             else:
                 sem_rev = sem_51
-                r_eff = has_sem
+                if extra_sem is not None:
+                    r_eff = has_sem
 
             if extra_sem is not None:
                 sem_in = torch.cat((sem_rev, r_eff * extra_sem.float()), dim=1)

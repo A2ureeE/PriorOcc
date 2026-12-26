@@ -65,7 +65,7 @@ def replay(model, data, mode, clean_probs, save_predictions, rgb_input=None):
                 and pack['has_prev'][i]):
             prev = None
         pose = pack['prev2cur'][i] if prev is not None else None
-        seg = bench._corrupt_val_seg(pack['segs'][i].float(), mode).cuda()
+        seg = None if model.student else bench._corrupt_val_seg(pack['segs'][i].float(), mode).cuda()
         if rgb_input is None:
             feat = pack['feats'][i].cuda()
         else:
@@ -163,7 +163,7 @@ def run(args):
                 variant += '_' + args.lift
             model.cuda().eval()
             probs = {}
-            modes = ('clean',) if args.clean_only else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
+            modes = ('clean',) if args.clean_only or model.student else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
             for mode in modes:
                 artifact = replay(model, data, mode, probs, not args.timings_only, rgb_input)
                 np.savez_compressed(args.out / f'{variant}_{seed}_{mode}.npz', **artifact)
