@@ -1,0 +1,21 @@
+{
+  "hot": 308,
+  "pairs": 324,
+  "timing_fields": 44,
+  "timing_max_error": 3.552713678800501e-15,
+  "score_rows": 57,
+  "score_fields": 1539,
+  "score_max_error": 3.552713678800501e-15,
+  "visible_by_step": [
+    20905380,
+    18830636,
+    18701568,
+    18513610,
+    18283648
+  ],
+  "scored_rows": 1428,
+  "full_grid": 1036800000,
+  "eligible_grid": 913920000,
+  "visible": 95234842,
+  "peak_mib": 45.34375
+}

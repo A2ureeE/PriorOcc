@@ -1,0 +1,9 @@
+seed,scene,anchor,target,step,gt,original,fused,effect
+0,scene-0103,43,45,2,7,15,13,wrong_to_wrong
+0,scene-0796,230,233,3,17,16,17,corrected
+0,scene-0796,233,235,2,11,13,14,wrong_to_wrong
+0,scene-0916,267,271,4,11,11,15,lost
+0,scene-0916,271,271,0,11,15,16,wrong_to_wrong
+1,scene-0103,61,65,4,13,17,11,wrong_to_wrong
+1,scene-0553,84,87,3,10,11,13,wrong_to_wrong
+1,scene-0916,257,261,4,17,4,17,corrected
