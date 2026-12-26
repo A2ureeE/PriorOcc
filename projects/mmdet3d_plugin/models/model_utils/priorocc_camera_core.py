@@ -129,6 +129,12 @@ class CameraStudentCore(nn.Module):
                       for p, g in zip(inputs.prev2cur, inputs.gaps)]
             maps = torch.stack([torch.stack([fp.indices(d, k, 200, 200, y.device).T
                                              for k in range(5)]) for d in deltas]).long()
+        losses['loss_temporal'] = self._temporal_loss(y, previous, maps, t)
+        return losses
+
+    def _temporal_loss(self, y, previous, maps, t):
+        """Keep sampling and its matching estimator out of the inference path."""
+        from tools.eval import bench_priorocc_window as w
         selected = []
         for visible in (t.mask & (t.gt < 18)).flatten(2).flatten(0, 1):
             valid = visible.nonzero().flatten()
@@ -138,8 +144,7 @@ class CameraStudentCore(nn.Module):
         ids = torch.stack(selected).view(len(y), 5, self.samples)
         votes = self._training_votes(y,previous,maps,ids,t)
         labels = t.gt.flatten(2).gather(2, ids).long()
-        losses['loss_temporal'] = w.temporal_loss(self.head, votes, labels,objective=self.temporal_objective)
-        return losses
+        return w.temporal_loss(self.head, votes, labels,objective=self.temporal_objective)
 
     def _training_votes(self, current, previous, maps, ids, targets):
         """Separate temporal sampling from any training-only gradient rules."""

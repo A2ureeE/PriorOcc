@@ -16,11 +16,14 @@ def stages(tag):
     if tag=='v147':
         yield 'crossfit',['outer_camera_v147.py','--out',root]
         return
-    if tag in ('v146','v148','v149','v150'):
+    if tag in ('v146','v148','v149','v150','v156'):
         from tools.eval.train_matched_student import setup
         spec,_ = setup(tag)
         yield 'train',['train_matched_student.py',tag,*(['--references'] if tag=='v146' else [])]
-        yield 'sensitivity',['replicate_v120.py',root.parent/'v131/open',
+        if tag=='v156':
+            yield 'matched',['report_priorocc_joint.py',root.parent/'v131/open',root.parent/'v143/winner',
+                             *(root/m for m in spec.ARMS),'--out',root/'matched','--leave-one-out']
+        yield 'sensitivity',['replicate_v120.py',root.parent/('v143/winner' if tag=='v156' else 'v131/open'),
                               *(root/m for m in spec.ARMS),'--counts-only','--out',root/'recomputed']
         return
     if tag=='v145':
@@ -78,7 +81,7 @@ def stages(tag):
 
 if __name__=='__main__':
     ap = ArgumentParser(description=__doc__)
-    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143','v145','v146','v147','v148','v149','v150','v152'))
+    ap.add_argument('experiment',choices=('v136_motion','v137','v139','v140','v141','v142','v143','v145','v146','v147','v148','v149','v150','v152','v156'))
     ap.add_argument('--log',type=Path)
     ap.add_argument('--start')
     ap.add_argument('--list',action='store_true')
