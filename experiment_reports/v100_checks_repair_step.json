@@ -1,0 +1,30 @@
+{
+  "scene": "scene-0061",
+  "frame": 1,
+  "checkpoint": "Real_v100_repair_0.pth",
+  "fold": 5,
+  "cache": "/mnt/d/PriorOcc/work_dirs/mini_aligned.pt",
+  "supervision": "surface",
+  "camera_target": "repair",
+  "external_at_inference": false,
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch_version": "2.7.0+cu128",
+  "bf16_encoder": true,
+  "cached_feature_relative_l2": 0.0,
+  "loss": 7.495488166809082,
+  "joint": 5.3250837326049805,
+  "grad_norm": 35.18368911743164,
+  "gradients": {
+    "stem": 10.883589744567871,
+    "fpn": 6.348825454711914,
+    "depth": 6.132144927978516,
+    "sem": 3.5766074657440186,
+    "joint": 4.501753807067871,
+    "basis": 0.360542893409729,
+    "free": 0.05391869693994522,
+    "class": 0.9882720708847046,
+    "camera": 5.386709690093994
+  },
+  "parameters": 25039536,
+  "peak_allocated_mib": 1711.8857421875
+}

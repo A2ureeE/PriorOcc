@@ -1,0 +1,30 @@
+{
+  "scene": "scene-0061",
+  "frame": 1,
+  "checkpoint": "Real_v100_surface_0.pth",
+  "fold": 5,
+  "cache": "/mnt/d/PriorOcc/work_dirs/mini_aligned.pt",
+  "supervision": "surface",
+  "camera_target": "surface",
+  "external_at_inference": false,
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch_version": "2.7.0+cu128",
+  "bf16_encoder": true,
+  "cached_feature_relative_l2": 0.0,
+  "loss": 7.4689178466796875,
+  "joint": 5.275684356689453,
+  "grad_norm": 32.216590881347656,
+  "gradients": {
+    "stem": 11.653919219970703,
+    "fpn": 5.949125289916992,
+    "depth": 5.750822067260742,
+    "sem": 3.5469844341278076,
+    "joint": 3.810861587524414,
+    "basis": 0.20947755873203278,
+    "free": 0.06603861600160599,
+    "class": 0.9750614166259766,
+    "camera": 4.958672046661377
+  },
+  "parameters": 25039536,
+  "peak_allocated_mib": 1711.40478515625
+}

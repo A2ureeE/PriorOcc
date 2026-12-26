@@ -1,0 +1,27 @@
+{
+  "checkpoint_bytes": 301051197,
+  "save_s": 1.5882036610000796,
+  "load_s": 1.3739642769996863,
+  "anchors": [
+    368,
+    175
+  ],
+  "variant": "Real_v100_prior",
+  "objective": "independent",
+  "model_input": "rgb",
+  "prior_channels": 0,
+  "camera_target": "prior",
+  "classification_target": "visible_surface",
+  "joint_target": "visible_surface",
+  "online_segmentation": false,
+  "prior_augmentation": "none",
+  "prior_augmentations": "",
+  "replay_augmentations": "",
+  "direct_loss": 19.875349044799805,
+  "replay_loss": 19.875349044799805,
+  "relative_l2": 1.320412727716087e-07,
+  "max_abs": 1.126900315284729e-07,
+  "step_range": [
+    21
+  ]
+}

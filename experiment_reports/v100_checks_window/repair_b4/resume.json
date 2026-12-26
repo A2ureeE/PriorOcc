@@ -1,0 +1,29 @@
+{
+  "checkpoint_bytes": 301051197,
+  "save_s": 1.6083492119996663,
+  "load_s": 1.4187040540000453,
+  "anchors": [
+    368,
+    175,
+    286,
+    152
+  ],
+  "variant": "Real_v100_repair",
+  "objective": "independent",
+  "model_input": "rgb",
+  "prior_channels": 0,
+  "camera_target": "repair",
+  "classification_target": "visible_surface",
+  "joint_target": "visible_surface",
+  "online_segmentation": false,
+  "prior_augmentation": "none",
+  "prior_augmentations": "",
+  "replay_augmentations": "",
+  "direct_loss": 21.166484832763672,
+  "replay_loss": 21.166484832763672,
+  "relative_l2": 1.9799717253944763e-07,
+  "max_abs": 2.384185791015625e-07,
+  "step_range": [
+    11
+  ]
+}
