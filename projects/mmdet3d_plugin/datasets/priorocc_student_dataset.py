@@ -49,35 +49,54 @@ def _targets(infos, index, root):
     return torch.from_numpy(gt), torch.from_numpy(mask)
 
 
-def student_sample(infos, index, sensors, data_root, *, training=False, prior_usage='none'):
+def _check_prior(prior_usage, use_prior_layout):
+    if prior_usage not in ('none', 'supervise', 'prior', 'both'):
+        raise ValueError('Expected none, supervise, prior or both')
+    if use_prior_layout and prior_usage not in ('prior', 'both'):
+        raise ValueError('use_prior_layout requires prior_usage=prior or both')
+
+
+def load_prior(paths, root, *, use_prior_layout=False):
+    """Return per-view class probabilities, optionally followed by q*dx and q*dy."""
+    values = [load_segmentation(root / 'seg_2d_labels' / Path(p).relative_to(root).with_suffix('.png'),
+                                with_layout=use_prior_layout) for p in paths]
+    if use_prior_layout:
+        values, offsets = zip(*values)
+    q = np.stack(values).astype(np.float32)
+    q[:, 8:10] = 0.
+    q = torch.from_numpy(q / q.sum(1, keepdims=True).clip(min=1.e-8))
+    if not use_prior_layout:
+        return q
+    layout = torch.from_numpy(np.stack(offsets)).permute(0, 3, 4, 1, 2).float()
+    return torch.cat([q, (layout * q[:, None]).flatten(1, 2)], 1)
+
+
+def student_sample(infos, index, sensors, data_root, *, training=False, prior_usage='none',
+                   use_prior_layout=False):
     """One collatable sample at an index in the *unfiltered* chronology.
 
     Images are uint8 [previous/current, camera, H, W, RGB]. Pose gaps are in
     seconds, oldest first. Treat image_valid[0] == False as missing history.
     GT and camera masks are [current, +.5, +1, +1.5, +2] x X x Y x Z.
     Optional legacy SegFormer histograms are filtered before use. Only
-    direct fusion needs the previous frame. Supervision is current-only.
+    direct fusion needs the previous frame. Supervision is always the
+    current 17-class histogram, including when fusion uses all 51 channels.
     """
+    _check_prior(prior_usage, use_prior_layout)
     root = Path(data_root)
     window = student_window(infos, index, sensors, data_root=root)
     fields = ('K', 's2e', 'prev2cur', 'gaps', 'image_valid')
     sample = {key: torch.from_numpy(window[key]) for key in fields}
     sample.update(rgb=torch.from_numpy(load_rgb(window)), token=window['token'])
-    if prior_usage not in ('none', 'supervise', 'prior', 'both'):
-        raise ValueError('Expected none, supervise, prior or both')
     live = prior_usage in ('prior', 'both')
     target = training and prior_usage in ('supervise', 'both')
     if live or target:
-        def histogram(paths):
-            q = np.stack([load_segmentation(root / 'seg_2d_labels' /
-                          Path(p).relative_to(root).with_suffix('.png')) for p in paths]).astype(np.float32)
-            q[:, 8:10] = 0.
-            return torch.from_numpy(q / q.sum(1, keepdims=True).clip(min=1.e-8))
-        current = histogram(window['paths'][1])
+        current = load_prior(window['paths'][1], root, use_prior_layout=use_prior_layout)
         if target:
-            sample['seg_target'] = current
+            sample['seg_target'] = current[:, :17]
         if live:
-            previous = histogram(window['paths'][0]) if window['image_valid'][0] else torch.zeros_like(current)
+            previous = (load_prior(window['paths'][0], root, use_prior_layout=use_prior_layout)
+                        if window['image_valid'][0] else torch.zeros_like(current))
             sample['seg_input'] = torch.stack([previous, current])
     if training:
         sample['gt'], sample['mask'] = _targets(infos, index, root)
@@ -98,8 +117,10 @@ class PriorOccStudentDataset(NuScenes4DOccForecastDataset):
     reads data_root/<metadata.version>/sample_data.json once at construction.
     """
     def __init__(self, ann_file, data_root, test_mode=False, pipeline=None,
-                 sensors=None, prior_usage='none', **kwargs):
+                 sensors=None, prior_usage='none', use_prior_layout=False, **kwargs):
+        _check_prior(prior_usage, use_prior_layout)
         self.prior_usage = prior_usage
+        self.use_prior_layout = use_prior_layout
         if pipeline:
             raise ValueError('Student RGB calibration requires an empty external pipeline')
         kwargs.setdefault('modality', dict(use_camera=True, use_lidar=False, use_radar=False,
@@ -128,7 +149,7 @@ class PriorOccStudentDataset(NuScenes4DOccForecastDataset):
     def __getitem__(self, index):
         return student_sample(self.window_infos, self.anchor_indices[index],
                               self.sensors, self.data_root, training=not self.test_mode,
-                              prior_usage=self.prior_usage)
+                              prior_usage=self.prior_usage, use_prior_layout=self.use_prior_layout)
 
     def evaluate(self, occ_results, runner=None, show_dir=None, **kwargs):
         # The base evaluator's joint metric uses every frame for 3D and

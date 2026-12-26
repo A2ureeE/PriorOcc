@@ -1,10 +1,12 @@
 """Build the registered student Dataset in CPU-only flash and collate mini windows."""
 import argparse
 from collections import Counter
+import hashlib
 import json
 import os
 from pathlib import Path
 import pickle
+import subprocess
 import sys
 import tempfile
 from unittest.mock import patch
@@ -14,6 +16,59 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.create_4d_forecast_infos import build_forecast
 from tools.eval.check_joint_entry import SCENES
+
+
+def fingerprint(x):
+    return hashlib.sha256(x.contiguous().numpy().tobytes()).hexdigest()
+
+
+def cache_digests(cache):
+    """Read-only CPU reference under a PyTorch version supporting weights_only and mmap."""
+    import torch
+    from tools.eval import eval_real_nuscenes_v7 as bench
+    torch.set_num_threads(1)
+    pack = bench.input_cache(cache, mmap=True)
+    entries = {}
+    for i, path in enumerate(pack['gt_paths']):
+        token = Path(path).parent.name
+        prob = bench.pv7.mapped_cityscapes(pack['segs'][i])
+        x = bench.pack_prior(prob, pack['layout'][i])
+        if x.shape != (6, 51, 16, 44) or token in entries:
+            raise ValueError('Unexpected v9.8 cache or repeated token')
+        entries[token] = fingerprint(x)
+    if torch.cuda.is_initialized():
+        raise RuntimeError('Cache reference initialized CUDA')
+    return dict(torch=str(torch.__version__), entries=entries)
+
+
+def check_all_priors(args, infos, sensors):
+    """Compare real PNG pooling on all cameras to the independently packed cache."""
+    from projects.mmdet3d_plugin.datasets.priorocc_student_dataset import load_prior
+    from projects.mmdet3d_plugin.datasets.priorocc_student_window import student_window
+    if args.reference_python:
+        # flash uses PyTorch 1.10. Transfer only per-token hashes from avnl.
+        command = [str(args.reference_python), '-B', str(Path(__file__).resolve()),
+                   '--reference-only', '--layout-cache', str(args.layout_cache)]
+        ref = json.loads(subprocess.check_output(command, text=True))
+    else:
+        ref = cache_digests(args.layout_cache)
+    entries = ref['entries']
+    if len(entries) != 404 or set(entries) != {r['token'] for r in infos}:
+        raise ValueError('Cache and dataset tokens differ')
+    supported = 0
+    for i, row in enumerate(infos):
+        w = student_window(infos, i, sensors, data_root=args.root)
+        x = load_prior(w['paths'][1], args.root, use_prior_layout=True)
+        if fingerprint(x) != entries[row['token']]:
+            raise ValueError(f'Full 51-channel mismatch for {row["token"]}')
+        supported += int(x[:, 17:].ne(0).any(1).sum())
+    if not supported:
+        raise ValueError('No nonzero first moments in the student dataset')
+    combined = hashlib.sha256(json.dumps(entries, sort_keys=True).encode()).hexdigest()
+    return entries, dict(cache=str(args.layout_cache), reference_torch=ref['torch'],
+                         verification='SHA256 of contiguous FP32 tensors matched for each sample token',
+                         digest_of_token_hashes=combined, frames=len(entries), camera_views=6*len(entries),
+                         channels=['q', 'q*dx', 'q*dy'], nonzero_moment_cells=supported)
 
 
 def make_split(infos, root, test):
@@ -27,7 +82,7 @@ def make_split(infos, root, test):
     return rows
 
 
-def check_batch(dataset, rows, indices, sensors, root, training):
+def check_batch(dataset, rows, indices, sensors, root, training, reference=None):
     import torch
     from projects.mmdet3d_plugin.datasets.priorocc_student_window import student_window
     loader = torch.utils.data.DataLoader(dataset, batch_size=2, sampler=indices, num_workers=0)
@@ -44,7 +99,7 @@ def check_batch(dataset, rows, indices, sensors, root, training):
     if training:
         fields.update(gt=(torch.uint8, (5, 200, 200, 16)), mask=(torch.bool, (5, 200, 200, 16)))
     if dataset.prior_usage in ('prior','both'):
-        fields['seg_input'] = (torch.float32, (2, 6, 17, 16, 44))
+        fields['seg_input'] = (torch.float32, (2, 6, 51 if dataset.use_prior_layout else 17, 16, 44))
     if training and dataset.prior_usage in ('supervise','both'):
         fields['seg_target'] = (torch.float32, (6, 17, 16, 44))
     if set(batch) != set(fields) | {'token'} | ({'lidar_path'} if training else set()):
@@ -67,10 +122,15 @@ def check_batch(dataset, rows, indices, sensors, root, training):
         if 'seg_input' in batch:
             q = batch['seg_input'][b]
             np.testing.assert_array_equal(q.numpy().any(axis=(1,2,3,4)), w['image_valid'])
-            if q[:, :, 8:10].any():
+            if q.reshape(2, 6, -1, 17, 16, 44)[:, :, :, 8:10].any() or not torch.isfinite(q).all():
                 raise ValueError('Legacy Cityscapes IDs survived')
-            if 'seg_target' in batch and not torch.equal(q[1], batch['seg_target'][b]):
+            if 'seg_target' in batch and not torch.equal(q[1, :, :17], batch['seg_target'][b]):
                 raise ValueError('Expected current-only classification labels')
+            if reference is not None:
+                for slot in np.flatnonzero(w['image_valid']):
+                    key = rows[pos - 1 + slot]['token']
+                    if fingerprint(q[slot]) != reference[key]:
+                        raise ValueError(f'Incorrect collated prior at {key}')
         record = dict(token=row['token'], scene=Path(row['occ_path']).parent.name,
                       original_index=pos, history_length=w['history_length'])
         if training:
@@ -92,12 +152,19 @@ def check_batch(dataset, rows, indices, sensors, root, training):
         inspected.append(record)
     if len({r['scene'] for r in inspected}) != 2:
         raise ValueError('Expected two different scenes per batch')
-    return dict(samples=inspected, fields=sorted(batch), rgb_shape=list(batch['rgb'].shape))
+    details = dict(samples=inspected, fields=sorted(batch), rgb_shape=list(batch['rgb'].shape))
+    for key in ('seg_input', 'seg_target'):
+        if key in batch:
+            details[key + '_shape'] = list(batch[key].shape)
+    return details
 
 
 def run(args):
     if os.environ.get('CUDA_VISIBLE_DEVICES') not in ('-1', ''):
         raise ValueError('Run with CUDA_VISIBLE_DEVICES=-1')
+    if args.reference_only:
+        print(json.dumps(cache_digests(args.layout_cache)))
+        return
     import torch
     import mmcv
     import mmdet
@@ -113,8 +180,14 @@ def run(args):
     infos, sensors = build_infos(args.root)
     report = dict(dataset=name, fold=5, mmcv=mmcv.__version__, mmdet=mmdet.__version__,
                   mmdet3d=mmdet3d.__version__, torch=str(torch.__version__), device='cpu',
+                  prior_usage=args.prior_usage, use_prior_layout=args.use_prior_layout,
                   source='BEVDet-style infos rebuilt from raw mini metadata',
                   collate='torch.utils.data.DataLoader default, two distinct scenes, workers=0')
+    reference = None
+    if args.use_prior_layout:
+        if args.prior_usage not in ('prior', 'both'):
+            raise ValueError('Layout requires direct prior input')
+        reference, report['layout'] = check_all_priors(args, infos, sensors)
     with tempfile.TemporaryDirectory(prefix='priorocc_dataset_') as tmp:
         for test, split in ((False, 'train'), (True, 'test')):
             rows = make_split(infos, args.root, test)
@@ -127,7 +200,8 @@ def run(args):
             with ann_file.open('xb') as f:
                 pickle.dump(dict(infos=rows, metadata=dict(version='v1.0-mini')), f)
             cfg = dict(type=name, ann_file=str(ann_file), data_root=str(args.root),
-                       test_mode=test, pipeline=[], prior_usage=args.prior_usage)
+                       test_mode=test, pipeline=[], prior_usage=args.prior_usage,
+                       use_prior_layout=args.use_prior_layout)
             ds = build_dataset(cfg)
             selection = list(range(len(rows))) if test else anchors
             if (len(ds) != len(selection) or list(ds.anchor_indices) != selection
@@ -139,9 +213,14 @@ def run(args):
             else:
                 # Both previous images belong to rows filtered out for training.
                 indices = [anchors.index(i + 2) for i in first[:2]]
-            details = check_batch(ds, rows, indices, sensors, args.root, not test)
+            details = check_batch(ds, rows, indices, sensors, args.root, not test, reference)
             report[split] = dict(frames=len(rows), anchors=len(anchors), dataset_size=len(ds),
                                  scenes=len(first), batch=details)
+            if args.use_prior_layout and args.prior_usage == 'both' and not test:
+                # Prior-only has the identical live channels and no classifier target.
+                control = build_dataset(dict(cfg, prior_usage='prior'))
+                report['prior_only_train'] = check_batch(control, rows, indices, sensors,
+                                                         args.root, True, reference)
     if torch.cuda.is_initialized():
         raise RuntimeError('Unexpected CUDA initialization')
     report.update(train_gt_and_masks_exact=10, test_label_reads=0,
@@ -159,6 +238,13 @@ if __name__ == '__main__':
     sys.dont_write_bytecode = True
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('/mnt/d/数据/nuscenes_upload/nuscenes'))
-    parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--out', type=Path)
     parser.add_argument('--prior-usage', choices=['none','supervise','prior','both'], default='none')
-    run(parser.parse_args())
+    parser.add_argument('--use-prior-layout', action='store_true')
+    parser.add_argument('--layout-cache', type=Path, default=Path('work_dirs/v98_inputs.json'))
+    parser.add_argument('--reference-python', type=Path, help='Optional CPU Python for mmap cache checks')
+    parser.add_argument('--reference-only', action='store_true', help=argparse.SUPPRESS)
+    args = parser.parse_args()
+    if not args.reference_only and args.out is None:
+        parser.error('Dataset verification requires --out')
+    run(args)
