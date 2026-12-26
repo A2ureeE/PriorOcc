@@ -1,0 +1,93 @@
+{
+  "page": "doc/priorocc_overnight_compare.html",
+  "page_sha256": "3ff9d01ca8b27123573857de9a117d85ed8d8cfbd543a592591f9a760a5ceab9",
+  "comparisons": 20,
+  "browser": [
+    {
+      "width": 1280,
+      "count": 20,
+      "checked": 360,
+      "errors": []
+    },
+    {
+      "width": 768,
+      "count": 20,
+      "checked": 360,
+      "errors": []
+    },
+    {
+      "width": 375,
+      "count": 20,
+      "checked": 360,
+      "errors": []
+    }
+  ],
+  "tests": {
+    "cpu": 1247,
+    "cuda": 39,
+    "merged": 1258,
+    "skipped_cpu_passed_cuda": [
+      "tests.test_consensus_kernel.test_four_path_vote_on_non_aligned_grid_and_outside_cells[False]",
+      "tests.test_consensus_kernel.test_four_path_vote_on_non_aligned_grid_and_outside_cells[True]",
+      "tests.test_lift_inference_v152.test_random_cuda_lift_is_equivalent_with_boundaries_and_collisions",
+      "tests.test_priorocc_arrival.test_fixed_mask_and_change_removal_are_literal_interventions",
+      "tests.test_priorocc_arrival.test_fused_pillar_scores_and_invalid_sites",
+      "tests.test_priorocc_ego_motion.test_fused_acceleration_uses_same_origins_as_training",
+      "tests.test_priorocc_paths.test_fused_path_votes_are_consistent_with_reference",
+      "tests.test_priorocc_visibility.test_dense_visibility_matches_audit_for_10000_voxels_with_overlapping_cameras",
+      "tests.test_priorocc_visibility.test_depth_and_pixel_edges_and_clipped_center_ray",
+      "tests.test_priorocc_visibility.test_no_view_is_neutral_even_for_large_tail_probability"
+    ],
+    "cuda_only": [
+      "tests.test_protocol_v156.test_sample_indices_and_inverse_probabilities[cuda]"
+    ]
+  },
+  "local_weight_checks": {
+    "work_dirs/v131_finetune/open/student_0.pt": "42688e283d2c5925ed2d782c9817075be9b5dbf216e5ce43db4db5dcfb6c14fa",
+    "work_dirs/v131_finetune/open/student_1.pt": "58da7e064672a0b1156e06fd28027a62f4764c9cb6b6a934427b55a945ca9724",
+    "work_dirs/v131_finetune/locked/student_0.pt": "b4ab18ecfa0d01ce41235f4cdccf7508d7c067c986cf845140f86fd507ed9536",
+    "work_dirs/v131_finetune/locked/student_1.pt": "c63d31bfccc44674a4711c48d9bd1f8f3e3c7da9c70f148a0a48b86058c6bb1c",
+    "work_dirs/v143_finetune/winner/student_0.pt": "539701b387e478375ceb4e7c0b4a6497ebbaaba61f3d8a6ed1f4609cfc022df3",
+    "work_dirs/v143_finetune/winner/student_1.pt": "f1dba0be2d5d36e3ed7a7f5931fe169e043ab6a146e5ceccca0481b98202bd2e",
+    "work_dirs/v143_finetune/now/student_0.pt": "2095a6ccc9896a13b6e454d8834cfaaf4d45153521515b9ba8462bf6f5f7ca8a",
+    "work_dirs/v143_finetune/now/student_1.pt": "cbb819c35b174abb3e5eae450bf5d172afcaa8bd1db4cead5c0169fb2a90a42a",
+    "work_dirs/v131_finetune/teacher/student_0.pt": "baccdc8e659d81586fea83cfd1c9f106117ee985e902489b76650f1d4fb36102",
+    "work_dirs/v131_finetune/teacher/student_1.pt": "30a3ff89c1ee20eb8855e606daedfedace8e8c2ee708a8378172d4cd0dfb2364",
+    "work_dirs/v141_finetune/group/student_0.pt": "5aac5002b18ba24012ad59e7e8a9016e32c2050ada60b817b74653766867a0a3",
+    "work_dirs/v141_finetune/group/student_1.pt": "0f58e8c6af3bc8cd995bf30a19dccb3d8ad48d93590193c2d3283b9f06dcec56",
+    "work_dirs/v146_finetune/stop/student_0.pt": "1bde6775fcec14897e3231bf0c8d9783c6b4116fde2ded3ecbf76f154546386c",
+    "work_dirs/v146_finetune/stop/student_1.pt": "0537a18095be069d7afc73c4c215236f8a0ace915806b92a3fc6212d31427b4e",
+    "work_dirs/v148_finetune/local/student_0.pt": "3bc6727e14798a6e055b06135ff18bbf5be5ffa80e9e6ba798ff6a0f4e8c524d",
+    "work_dirs/v148_finetune/local/student_1.pt": "45e9e1c61ed5dfa84b4edcaa45b1dc780fa1d30d5e5a3b6da920cfd8d6a43753",
+    "work_dirs/v148_finetune/shift/student_0.pt": "85fdd347596d2fca1bb24b969a70110c65e6ba96b44530a5a32f7fec2df4d2bf",
+    "work_dirs/v148_finetune/shift/student_1.pt": "055aabe8c1832104b47304c5b735ce7b7a91ac829380d17514b618da800fa13a",
+    "work_dirs/v148_finetune/ray/student_0.pt": "ea15a8982d3b96d8dd4dc8669cfdc37848dfbec0782c7fc6b997178f521e916c",
+    "work_dirs/v148_finetune/ray/student_1.pt": "82dc10153de1c1a0d5752bb3def1ed6c5b839b1967217ba5a4b5e4eece6067f9",
+    "work_dirs/v150_finetune/longer/student_0.pt": "76227a94349e006f87ace64cec58f6cb7cadb3e9f80bd067b4ced30dc38c04ec",
+    "work_dirs/v150_finetune/longer/student_1.pt": "7efede1f5640ea6e1f61c9d3a66b2126cdece31405dcb1e5735feb61fea63c2e",
+    "work_dirs/v150_finetune/reflect/student_0.pt": "c5a693f8c74d913d7d5670e0397cf504aba81e62fdc99f5f7cf6abc637f1adc6",
+    "work_dirs/v150_finetune/reflect/student_1.pt": "0248bb9d197e1c0d3b1fa278ce3cc3a1bdf8dcaf765e8bdd451ed910397bc820",
+    "work_dirs/v156_finetune/cover/student_0.pt": "cc87b84db1b0204e4f9c5d554025de9a201d437edba8e71d23e060f52c63e9f9",
+    "work_dirs/v156_finetune/cover/student_1.pt": "2b7d10948fe669909b7df4aafb1aaae0d27e783100384dcd773d48d85691b701",
+    "work_dirs/v160_finetune/protect/student_0.pt": "afa7af8d26d9dad29d71e8c5af9e5c5fa7e412fe8a4276902641e2d693ad17b9",
+    "work_dirs/v160_finetune/protect/student_1.pt": "285e85f7f678dbbd95cb9302c0f8202cbc0dab392d1776c161a9e525f1a66ff2"
+  },
+  "counts": {
+    "experiment_reports/v131/open/counts.csv.gz": "2d5a4f9f0a30ff41bf13387bff87a4ab0a98307c4487cd2cb81d1f4390175d76",
+    "experiment_reports/v131/locked/counts.csv.gz": "12bd4f62f877d596392a9910a9037dfe3dd98cf89c2d8f810ebbf9cdcd2d5c19",
+    "experiment_reports/v143/winner/counts.csv.gz": "6d9463e6da49622d74bf90402afd3474aa029d64f5861694685e04160ba04a4e",
+    "experiment_reports/v143/now/counts.csv.gz": "2dee66cb7c5dfae9c8537abd49e997eed87060ac0cc2aa5bcccaf59002523b75",
+    "experiment_reports/v131/teacher/counts.csv.gz": "1ad31267cad9f75dcecf6405780689e37051a757623688c6a9494b299fd9b9dd",
+    "experiment_reports/v141/group/counts.csv.gz": "7ff235b9fd6e310d70f1b7214f7490e2a68919d16cd163f882662d6a78597811",
+    "experiment_reports/v146/stop/counts.csv.gz": "191a1e78a070f2cae7bf5fd3010fa204a1ea1a213669ac4daddf7970923eb0a9",
+    "experiment_reports/v148/local/counts.csv.gz": "0ceb6892a2d32da0affe7a7ecc4e9d683702d38143aa0bbd2d11f85b91964575",
+    "experiment_reports/v148/shift/counts.csv.gz": "1f3f782dc9a025b47c5622c21322be49c6c00334dee9f129ee5e45b38e9730c6",
+    "experiment_reports/v148/ray/counts.csv.gz": "7a76057687f2b1ec14c6ccbad363452bdc1ce67f3db72aff3aebdac8596eeca2",
+    "experiment_reports/v150/longer/counts.csv.gz": "99d42ad47d1516eff0d29532b5c2cf41bf4e78f7edf3718db3b9d42752adde14",
+    "experiment_reports/v150/reflect/counts.csv.gz": "577e2a8a39426a8b9210469e2d5870f30562b9ebe5fb8c5e2fffa6db62e04e6a",
+    "experiment_reports/v156/cover/counts.csv.gz": "7d3e7d647a290346e994e7560b9e07f67da80ea447822225808febdfb8b1132d",
+    "experiment_reports/v160/protect/counts.csv.gz": "16de1e1c34b085ba06ac2984f7b6df3a3460815062175709d23078580cbf1e58",
+    "experiment_reports/v159/reflect_reuse_fused/counts.csv.gz": "a7e05796a41fb45efbd7b04338ada11e9ad6447f4c056f81e7065618f1d9f711",
+    "experiment_reports/v159_plain/reflect_reuse/counts.csv.gz": "00763ec69c503636b2a01d271775906341902d70f46af7605754a802bc1fd01f"
+  }
+}
