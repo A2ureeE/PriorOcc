@@ -266,6 +266,8 @@ def step(args, batch, data, modules, pending=None):
     loss.backward()
     if any(p.grad is None for p in params):
         raise RuntimeError('Disconnected parameters')
+    camera_grad = (net.camera_head.weight.grad.norm() if hasattr(net,'camera_head')
+                   else future.new_zeros(()))
     if head is not None:
         temporal_grad = head.routes.grad[1:].norm()
     update_grad = (head.update.head[-1].weight.grad[ah.WIDTH:].norm()
@@ -276,10 +278,12 @@ def step(args, batch, data, modules, pending=None):
     torch.cuda.synchronize()
     end = time.perf_counter()
     if not (0 < float(loss.detach()) < float('inf') and float(stem)>0 and
+            (not hasattr(net,'camera_head') or float(camera_grad)>0) and
             (head is None or float(temporal_grad)>0) and
             (not hasattr(head,'update') or float(update_grad)>0)):
         raise RuntimeError('Invalid loss or gradients')
     return dict(anchors=' '.join(map(str,batch)), batch_windows=size, rgb_views=len(rgb)+history_views,
+                camera_grad_before_clip=float(camera_grad),
                 current_semantic_bytes=current_bytes, history_semantic_bytes=history_bytes,
                 prior_augmentations=' '.join(augmentations), data_ms=(loaded-start)*1000,
                 train_ms=(end-loaded)*1000, total_ms=(end-start)*1000, loss=float(loss.detach()),
@@ -412,6 +416,7 @@ def run(args):
                  has_offline_cache=has_offline_cache, **semantic_protocol(variant),
                  optimizer_steps_measured=len(active), gradient_accumulation=1,
                  windows_per_optimizer_step=active[0]['batch_windows'],
+                 min_camera_grad_before_clip=min(r['camera_grad_before_clip'] for r in active),
                  rgb_views_per_optimizer_step=active[0]['rgb_views'],
                  semantic_h2d_bytes_per_step=active[0]['current_semantic_bytes']+active[0]['history_semantic_bytes'],
                  temporal_queries_per_step=args.batch*5*args.samples if head else 0,
