@@ -94,12 +94,18 @@ def run(args):
             probes = ('clean','sem_off','view_shift','global_sem_wrong')
             if name!='Real_v101_pooled':
                 probes += ('zero_match','reverse_match','mean_match','centered_match')
+        landing = getattr(args,'landing',False)
+        if landing:
+            if name not in bench.SCALE_STUDENTS:
+                raise ValueError('Landing needs predicted quadrant ownership')
+            probes = ('clean','landing','reverse_landing','mean_landing','winner_landing')
         for probe in probes:
             model.prior_probe = probe
             if name in bench.CAMERA_STUDENTS:
                 camera_intervention(bench, model, probe)
             if name in bench.SCALE_STUDENTS:
-                model.subcell_probe = probe
+                model.subcell_probe = 'clean' if landing else probe
+                model.landing_probe = probe if landing else 'clean'
             cms = np.zeros((5, 3, 18, 18), dtype=np.int64)
             for j, obs, delta in fp.observations(model, pack, ids, data['ego']):
                 pred = predict(obs, delta, head, not j or scenes[j]!=scenes[j-1]).cpu().numpy()
@@ -129,5 +135,6 @@ if __name__ == '__main__':
     ap.add_argument('checkpoints', type=Path, nargs='+')
     ap.add_argument('--cache', type=Path, required=True)
     ap.add_argument('--paths', type=Path, required=True)
+    ap.add_argument('--landing', action='store_true', help='Frozen subcell landing controls only')
     ap.add_argument('--out', type=Path, required=True)
     run(ap.parse_args())

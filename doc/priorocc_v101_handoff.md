@@ -68,6 +68,10 @@ CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 "$avnl" tools/eval/audit_camera_transf
 - **配对增量集中**。assign 对 pooled 的未来差值 +0.054606 点，锥桶贡献 +0.050461，占 92.4%。仅 scene-0103 有锥桶真值，仅 assign 种子 1 在四步中分别命中 16、10、1、0 个。剔除这一场景后差值为 −0.009239。相对 v96_both，assign 未来道路 +2.157，但行人 −1.661，卡车 −3.478。剔除 scene-0916，当前与未来对 v96_both 的差值从 −0.091、−0.137 翻为 +0.210、+0.099。四个反复使用的开发场景不足以判优。
 - **内部配对不足以证明泛化**。[种子 0](../experiment_reports/v101_pairing_0.csv)和[种子 1](../experiment_reports/v101_pairing_1.csv)中，在共同保留两个深度的样本上，assign 相对自己关闭配对分别提高正确率 0.348 和 0.636 点。与重训的 pooled 比，正确率仅多 0.095 和 0.250 点，负对数似然都变差。先查 work_dirs/v101_run.log 是否完成同权重空间干预。已有 --verify-content 审查结果，不重复写同名输出。
 
+## 最终同权重干预
+
+21:26:42 全部阶段结束，698 项测试通过。[距离与类别干预](../experiment_reports/v101_ranges_summary.csv)覆盖两种子完整预测。assign 关闭新增先验图使当前和未来分别下降 1.699 和 1.253 点，交换相机下降 2.822 和 1.952，错置类别下降 6.283 和 4.904。说明模型确实使用前置图像语义，且错误先验可能有很大破坏性。关闭整个配对项下降 0.411 和 0.191，但替换为同一射线上所有深度的概率加权均值，仅下降 0.026 和 0.009。保留随深度变化的部分、去掉均值，下降 0.376 和 0.180。主要作用可由同一射线上的类别偏置解释。不能把关闭整项的跌幅归功于准确分开了前后景。进一步研究见 [v10.4](priorocc_v104_handoff.md)。
+
 ## 正式接口
 
 [配置](../projects/configs/priorocc/priorocc-camera-student.py)为单轮接入检查，尚未选作正式训练配方。[注册检测器](../projects/mmdet3d_plugin/models/detectors/priorocc_camera_student.py)和[共享计算](../projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py)训练时当前帧有梯度，上一帧停止梯度。历史无效时不读额外图像。[输入审计](../experiment_reports/student_inputs_cpu.json)与[注册链路](../experiment_reports/camera_detector_cpu.json)在 flash 环境完成，单线程 CPU 真实 MMCV 拼批、反向传播和冷热混合推理。238 个参数张量梯度非零，12 个首步为零，无缺失。每个时间点 200×200×16，冷启动不计未来。训练的 LiDAR 和先验标签在推理入口均被拒绝。

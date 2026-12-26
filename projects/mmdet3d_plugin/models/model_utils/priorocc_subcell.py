@@ -54,6 +54,46 @@ def shift_views(classes,batch_size):
     return classes.reshape(batch_size,6,*classes.shape[1:]).roll(1,1).reshape_as(classes)
 
 
+@torch.no_grad()
+def landing_offset(points, probability, ownership, live, mode):
+    """Shift each retained depth sample within its image cell, before voxelization.
+
+    Evaluate on identical frozen weights. The four quadrant centres are
+    ±1/4 stride along each calibrated image axis. Each retained sample
+    still casts exactly one vote. No extra allocation over all D×C pairs.
+    """
+    if mode not in ('landing', 'reverse_landing', 'mean_landing', 'winner_landing'):
+        raise ValueError('Unknown landing intervention')
+    n,d,h,w = probability.shape
+    if (points.shape != (n,d,h,w,3) or ownership.shape != (n,4,d,h,w)
+            or min(h,w)<2 or live.ndim != 1 or live.dtype != torch.long):
+        raise ValueError('Expected aligned depths, quadrant ownership and live indices')
+    image, site = live // (h*w), live % (h*w)
+    camera, depth = image // d, image % d
+    row, col = site // w, site % w
+    if mode == 'mean_landing':
+        # A single spatial displacement for the entire ray, still projected
+        # with the camera Jacobian of each particular depth.
+        mass = (ownership.float().softmax(1)*probability.float()[:,None]).sum(2)
+        weights = mass[camera,:,row,col]
+    else:
+        logits = ownership[camera,:,depth,row,col].float()
+        if mode == 'winner_landing':
+            # Ties have no preferred orientation.
+            best = logits == logits.amax(1,keepdim=True)
+            weights = best.float()/best.sum(1,keepdim=True)
+        else:
+            weights = logits.softmax(1)
+    tl,bl,tr,br = weights.unbind(1)
+    x = (tr+br)-(tl+bl)
+    y = (bl+br)-(tl+tr)
+    origin = points[:,:,0,0]
+    ax = (points[:,:,0,1]-origin)[camera,depth]
+    ay = (points[:,:,1,0]-origin)[camera,depth]
+    sign = -.25 if mode == 'reverse_landing' else .25
+    return sign*(x[:,None]*ax+y[:,None]*ay)
+
+
 class SubcellPrior(nn.Module):
     """Read existing R50 features immediately before the last two downsamplings."""
     def __init__(self, classes=17, bins=88, width=32):

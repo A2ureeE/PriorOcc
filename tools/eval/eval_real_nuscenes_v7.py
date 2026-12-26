@@ -295,6 +295,7 @@ class RealV7BenchModel(nn.Module):
                 return logits, d_prob, aux, state.detach()
             return self.net(bev_vis, state, hist_layered=hist_w, return_aux=False), d_prob, None, state.detach()
 
+        landing = None
         if self.variant in LAYOUT_STUDENTS:
             external, centres = unpack_prior(external)
             du, dv = pv7.layout_factors(d_prob, centres)
@@ -303,6 +304,12 @@ class RealV7BenchModel(nn.Module):
         if self.variant in SCALE_STUDENTS:
             classes,ownership = self.subcell(fine,coarse)
             probe = getattr(self,'subcell_probe','clean')
+            intervention = getattr(self, 'landing_probe', 'clean')
+            if intervention != 'clean':
+                if self.training or probe != 'clean':
+                    raise ValueError('Isolate the frozen-weight landing probe')
+                def landing(live):
+                    return subcell.landing_offset(pts_ego,d_prob,ownership,live,intervention)
             prior_logits = classes
             if probe=='view_shift':
                 prior_logits = subcell.shift_views(classes,batch_size)
@@ -334,7 +341,7 @@ class RealV7BenchModel(nn.Module):
         bev_vis, state = pv7.lift_compact_v7(
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
             lifter_pack=(anchor, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
-            height_mode=self.height_mode, live_transform=getattr(self,'live_transform',None),
+            height_mode=self.height_mode, live_transform=getattr(self,'live_transform',None), landing=landing,
         )
         if state_only:
             return state.detach()
