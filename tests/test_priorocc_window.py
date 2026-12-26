@@ -78,3 +78,30 @@ def test_batched_reprojection_matches_per_scene_losses():
     torch.testing.assert_close(actual,torch.stack(separate).mean())
     actual.backward()
     assert seg.grad[0,3].sum()<0 and seg.grad[3,7].sum()<0
+
+
+def test_joint_pillar_training_matches_per_scene_inference_and_recompute():
+    torch.manual_seed(17)
+    head = w.fp.PathHead('dual')
+    head.update = w.ah.Update('pillar_time').eval()
+    torch.nn.init.normal_(head.update.head[-1].weight,std=.3)
+    old = torch.randn(4,6,7,16,18)
+    now = torch.randn_like(old,requires_grad=True)
+    maps = torch.randint(-3,42,(4,5,3,42),dtype=torch.int32)
+    indices = torch.randint(0,42*16,(4,5,43))
+    expected = []
+    for h,y,table,ix in zip(old,now,maps,indices):
+        x = w.ah.features((h.softmax(-1).half(),y.softmax(-1).half()),table[0,1])
+        delta = head.update(x[None])
+        source = table[:,0].gather(1,ix//16)
+        expected.append(w.ah.select(delta,source[None],ix[None]%16))
+    actual = w.pillar_values(head,now,old,maps,indices,True)
+    torch.testing.assert_close(actual,torch.cat(expected).transpose(0,1).reshape(5,-1,18))
+    direct = w.pillar_values(head,now,old,maps,indices,False)
+    grad = torch.autograd.grad(actual[:,3*43:].sum(),now,retain_graph=True)[0]
+    torch.testing.assert_close(grad,torch.autograd.grad(direct[:,3*43:].sum(),now)[0])
+    assert not grad[:3].any() and grad[3].abs().sum()>0
+    votes = w.selected_votes(now,old,maps,indices)
+    w.temporal_loss(head,votes,torch.randint(0,18,indices.shape),actual).backward()
+    assert all(v.grad is not None and v.grad.isfinite().all() for v in head.parameters())
+    assert head.update.head[-1].weight.grad[w.ah.WIDTH:].abs().sum()>0

@@ -27,8 +27,15 @@ def features(obs, previous_index, first=False):
     if first:
         difference = torch.zeros_like(current)
     else:
-        index = previous_index.reshape(current.shape[:2]).long()
-        before = summary(old).reshape(-1,CHANNELS)[index.clamp_min(0)]
+        index = previous_index.reshape(current.shape[:-1]).long()
+        if current.ndim == 3:
+            before = summary(old).reshape(-1,CHANNELS)[index.clamp_min(0)]
+        elif current.ndim == 4:
+            b = len(current)
+            row = torch.arange(b,device=index.device)[:,None,None]
+            before = summary(old).reshape(b,-1,CHANNELS)[row,index.clamp_min(0)]
+        else:
+            raise ValueError('Expected XYZC or BXYZC inputs')
         difference = torch.where((index>=0)[...,None],before-current,0.)
     return torch.cat((current,difference),-1)
 

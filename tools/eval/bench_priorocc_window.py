@@ -21,10 +21,11 @@ from torch.utils.checkpoint import checkpoint
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_paths as fp
+from tools.eval import arrival_head as ah
 from tools.eval import check_priorocc_v7_images as images
 
 bench = fp.tr.bench
-MODES = ('offline_3d', 'offline_4d', 'surface_4d')
+MODES = ('offline_3d', 'offline_4d', 'surface_4d', 'pillar_4d')
 
 
 def selected_votes(current, previous, maps, selected):
@@ -49,14 +50,27 @@ def selected_votes(current, previous, maps, selected):
     return torch.stack([a,b0,c0,d], 3).transpose(0,1).reshape(selected.size(1), -1, 4, c)
 
 
-def temporal_loss(head, votes, target):
-    if head.mode != 'flux':
-        raise ValueError('These sampled four paths implement the flux head')
+def pillar_values(head,current,previous,maps,selected,recompute):
+    """Register history at t=0. Move only the selected readouts to future sites."""
+    def features(y,h):
+        return ah.features((h.float().softmax(-1).half(),y.float().softmax(-1).half()),maps[:,0,1])
+    x = (checkpoint(features,current,previous,use_reentrant=False) if recompute
+         else features(current,previous))
+    with torch.autocast('cuda',dtype=torch.bfloat16,enabled=x.is_cuda):
+        delta = head.update(x)
+    source = maps[:,:,0].gather(2,selected//16)
+    values = ah.select(delta,source,selected%16)
+    return values.transpose(0,1).reshape(selected.size(1),-1,18)
+
+
+def temporal_loss(head, votes, target, pillar=None):
+    if head.mode not in ('flux','dual') or hasattr(head,'update')!=(pillar is not None):
+        raise ValueError('Expected flux or dual and compatible updates')
     labels = target.transpose(0,1).reshape(len(votes), -1)
     losses = []
     for k, x in enumerate(votes):
-        # E/F are exclusive to contrast. They have zero weight in flux.
-        pred = head(torch.cat([x, x[:,:2]],1), k)
+        # E/F are exclusive to contrast. Neither sampled head uses them.
+        pred = head(torch.cat([x, x[:,:2]],1), k,pillar=None if pillar is None else pillar[k])
         losses.append(fp.tr.objective(pred, labels[k]))
     return torch.stack(losses).mean()
 
@@ -144,7 +158,9 @@ def step(args, batch, data, modules, pending=None):
     temporal_grad = future
     if head is not None:
         votes = selected_votes(y, history, table, indices)
-        future = temporal_loss(head, votes, targets)
+        updates = (pillar_values(head,y,history,table,indices,args.recompute)
+                   if hasattr(head,'update') else None)
+        future = temporal_loss(head, votes, targets,updates)
         loss = loss + future
         del history, table, votes
     loss.backward()
@@ -152,18 +168,22 @@ def step(args, batch, data, modules, pending=None):
         raise RuntimeError('Disconnected parameters')
     if head is not None:
         temporal_grad = head.routes.grad[1:].norm()
+    update_grad = (head.update.head[-1].weight.grad[ah.WIDTH:].norm()
+                   if hasattr(head,'update') else future.new_zeros(()))
     norm = torch.nn.utils.clip_grad_norm_(params,5.,error_if_nonfinite=True)
     stem = encoder.stem[0].weight.grad.norm()
     opt.step()
     torch.cuda.synchronize()
     end = time.perf_counter()
     if not (0 < float(loss.detach()) < float('inf') and float(stem)>0 and
-            (head is None or float(temporal_grad)>0)):
+            (head is None or float(temporal_grad)>0) and
+            (not hasattr(head,'update') or float(update_grad)>0)):
         raise RuntimeError('Invalid loss or gradients')
     return dict(anchors=' '.join(map(str,batch)), data_ms=(loaded-start)*1000,
                 train_ms=(end-loaded)*1000, total_ms=(end-start)*1000, loss=float(loss.detach()),
                 temporal_0_to_4=float(future.detach()), norm=float(norm), stem_grad=float(stem),
-                future_grad=float(temporal_grad), allocated_mib=torch.cuda.max_memory_allocated()/2**20,
+                future_grad=float(temporal_grad), update_grad=float(update_grad),
+                allocated_mib=torch.cuda.max_memory_allocated()/2**20,
                 reserved_mib=torch.cuda.max_memory_reserved()/2**20)
 
 
@@ -225,7 +245,7 @@ def run(args):
     # offline 2D labels after reading the shared calibration cache.
     has_offline_cache = 'segs' in pack
     pack.pop('feats',None)
-    if args.mode == 'surface_4d':
+    if args.mode in ('surface_4d','pillar_4d'):
         pack.pop('segs',None)
     elif not has_offline_cache:
         raise ValueError('Offline supervision requires precomputed semantic targets')
@@ -237,8 +257,14 @@ def run(args):
     # Keep running statistics fixed during history and checkpoint recomputation.
     # All affine parameters and convolution weights remain trainable.
     encoder = images.source.FrozenFlashOccBackbone(args.backbone).cuda().eval()
-    net = bench.RealV7BenchModel('Real_v8_pair',encoder.depth_w,encoder.depth_b).cuda()
-    head = None if args.mode=='offline_3d' else fp.PathHead('flux').cuda()
+    variant = 'Real_v8_pair' if args.mode.startswith('offline') else args.student
+    net = bench.RealV7BenchModel(variant,encoder.depth_w,encoder.depth_b).cuda()
+    if args.mode=='pillar_4d':
+        head = fp.PathHead('dual')
+        head.update = ah.Update('pillar_time')
+        head.cuda()
+    else:
+        head = None if args.mode=='offline_3d' else fp.PathHead('flux').cuda()
     params = list(encoder.parameters())+list(net.parameters())+([] if head is None else list(head.parameters()))
     opt = torch.optim.AdamW(params,lr=1e-5,weight_decay=1e-4,fused=True)
     modules = encoder,net,head,opt,params
@@ -269,7 +295,7 @@ def run(args):
         writer.writeheader()
         writer.writerows(rows)
     active = [r for r in rows if not r['warmup']]
-    stats = dict(mode=args.mode,batch=args.batch,windows=args.windows,warmup=args.warmup,
+    stats = dict(mode=args.mode,variant=variant,batch=args.batch,windows=args.windows,warmup=args.warmup,
                  has_offline_cache=has_offline_cache,
                  prefetch_workers=args.prefetch,loop_windows_s=args.windows/wall_s,
                  samples_per_step=args.samples if head else 0,fold=5,recompute=args.recompute,
@@ -293,6 +319,7 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--batch',type=int,choices=(1,2,4),required=True)
     parser.add_argument('--mode',choices=MODES,required=True)
+    parser.add_argument('--student',choices=bench.SURFACE_STUDENTS,default='Real_v86_surface')
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--backbone',type=Path,default=images.source.CKPT_PATH)
     parser.add_argument('--cache',type=Path,default=Path('work_dirs/mini_aligned.pt'))
