@@ -21,7 +21,8 @@ from torch import nn
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_semantic_transport as tr
 
-METHODS = ('chain','dual','contrast')
+DEFAULT_METHODS = ('chain','dual','contrast')
+METHODS = DEFAULT_METHODS + ('unsigned','flux')
 
 
 def indices(delta, k, nx, ny, device):
@@ -58,7 +59,12 @@ class PathHead(nn.Module):
         self.register_buffer('groups',torch.tensor(tr.GROUPS))
         self.routes = nn.Parameter(torch.zeros(5,3 if mode=='chain' else 4))
         self.bias = nn.Parameter(torch.zeros(18))
-        self.agreement = nn.Parameter(torch.zeros(5,2,4),requires_grad=mode=='contrast')
+        for key, learn in [('agreement',mode not in ('chain','dual')),('direction',mode=='flux')]:
+            values = torch.zeros(5,2,4)
+            if learn:
+                self.register_parameter(key,nn.Parameter(values))
+            else:
+                self.register_buffer(key,values)
 
     def forward(self,x,k):
         x = x.float()
@@ -76,17 +82,31 @@ class PathHead(nn.Module):
             right = supported[:,3] & supported[:,5]
             world = world * (left*g*(b-e)).exp()
             local = local * (right*h*(d-f)).exp()
+        elif self.mode in ('unsigned','flux'):
+            # Signed change along the same path distinguishes new support from
+            # stale mass. A missing observation must not count as a change.
+            g,h = self.agreement[k].index_select(1,self.groups)
+            s,t = self.direction[k].index_select(1,self.groups)
+            def correction(current,previous,magnitude,sign):
+                valid = (current.amax(-1,keepdim=True)>0) & (previous.amax(-1,keepdim=True)>0)
+                change = (current-previous)*valid
+                return (magnitude*change.abs()+sign*change).exp()
+            world = world*correction(a,b,g,s)
+            local = local*correction(c,d,h,t)
         vote = (world+local)*self.bias.exp()
         return vote/vote.sum(1,keepdim=True).clamp_min(1e-10)
 
     def record(self):
-        return dict(routes=self.routes.tolist(),bias=self.bias.tolist(),agreement=self.agreement.tolist())
+        data = dict(routes=self.routes.tolist(),bias=self.bias.tolist(),agreement=self.agreement.tolist())
+        if self.mode=='flux':
+            data['direction'] = self.direction.tolist()
+        return data
 
     @classmethod
     def restore(cls,mode,data):
         head = cls(mode)
         with torch.no_grad():
-            for key in ('routes','bias','agreement'):
+            for key in ('routes','bias','agreement')+(('direction',) if mode=='flux' else ()):
                 getattr(head,key).copy_(torch.tensor(data[key]))
         return head
 
@@ -176,7 +196,7 @@ def run(args):
         model.eval().cuda()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         samples = training_samples(observations(model,pack,train),ta,train,labels,masks,args.samples,seed)
-        heads = tr.fit(samples,seed,args.epochs,{m:PathHead(m) for m in METHODS})
+        heads = tr.fit(samples,seed,args.epochs,{m:PathHead(m) for m in args.methods})
         del samples
         meta = dict(model=name,seed=seed,fold=5,sha256=digest,train_scenes=sorted(set(training)),
                     epochs=args.epochs,samples=args.samples,train_anchors=len(ta),
@@ -227,6 +247,7 @@ if __name__=='__main__':
     ap.add_argument('--out',type=Path,required=True)
     ap.add_argument('--samples',type=int,default=2048)
     ap.add_argument('--epochs',type=int,default=8)
+    ap.add_argument('--methods',nargs='+',choices=METHODS,default=DEFAULT_METHODS)
     stages = ap.add_mutually_exclusive_group()
     stages.add_argument('--fit-only',action='store_true')
     stages.add_argument('--evaluate-only',action='store_true')

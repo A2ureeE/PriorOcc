@@ -12,6 +12,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval.forecast_priorocc_mini import bench, metrics
 
 
+SMALL = dict(bicycle=2,motorcycle=6,cone=8,sidewalk=13)
+
+
+def detail(cm):
+    """Use the same zero-for-empty-union convention as fixed-17 mIoU."""
+    tp = np.diag(cm)
+    union = cm.sum(0)+cm.sum(1)-tp
+    return {name:100*tp[i]/max(1,union[i]) for name,i in SMALL.items()}
+
+
 def score_folder(root, reference):
     records = {}
     with (root/'metrics.csv').open() as f:
@@ -73,14 +83,14 @@ def score_folder(root, reference):
                     assert int(record['anchors'])==len(subset)
                     for key in ('miou17','geo','ped','dynamic8','car','truck','road'):
                         np.testing.assert_allclose(stats[key],float(record[key]),rtol=0,atol=1e-8)
-                return stats
+                return {**stats,**detail(cm)}
             for scene in ('all',*bench.FULL_VAL_MINI):
                 now = score(-1,scene)
                 seq = [score(k,scene) for k in range(5)]
                 data = dict(run=root.name, model=name, method=method, seed=seed, scene=scene,
                             miou3d=now['miou17'], anchors3d=seq[0]['miou17'],
                             **{f'f{k}':seq[k]['miou17'] for k in range(1,5)})
-                for key in ('miou17','geo','dynamic8','ped','car','truck','road'):
+                for key in ('miou17','geo','dynamic8','ped','car','truck','road',*SMALL):
                     if key != 'miou17':
                         data[key+'_3d'] = now[key]
                     data['miou4d' if key=='miou17' else key+'_4d'] = np.mean([v[key] for v in seq[1:]])

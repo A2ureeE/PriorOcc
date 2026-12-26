@@ -4,6 +4,14 @@ import torch
 from tools.eval import forecast_paths as fp
 
 
+def test_joint_small_classes_use_complete_union_with_free_space():
+    from tools.eval.report_priorocc_joint import detail
+    cm = np.zeros((18,18),dtype=int)
+    cm[2,2],cm[2,17],cm[17,2],cm[2,6] = 2,3,2,1
+    cm[6,6],cm[8,8],cm[8,11] = 1,1,3
+    assert detail(cm)==dict(bicycle=25.,motorcycle=50.,cone=25.,sidewalk=0.)
+
+
 def test_registered_and_local_hypotheses_are_paired_at_the_same_source():
     # Ego moved forward by two cells. At future coordinate 3 the static
     # hypothesis consults current 5 and past 7; co-motion uses 3 and 3.
@@ -54,6 +62,31 @@ def test_contrast_disambiguates_world_and_camera_relative_motion():
         assert torch.isfinite(p.grad).all() and p.grad.abs().sum() > 0
 
 
+def test_time_reversal_changes_directional_evidence_but_not_absolute_difference():
+    x = torch.zeros(1,6,18)
+    x[:,[0,2],4] = 1
+    x[:,[1,3],17] = 1
+    reverse = x[:,[1,0,3,2,4,5]]
+    for mode in ('unsigned','flux'):
+        head = fp.PathHead(mode)
+        with torch.no_grad():
+            head.agreement.fill_(.25)
+            if mode=='flux':
+                head.direction.fill_(1.)
+        a,b = head(x,3),head(reverse,3)
+        if mode=='unsigned':
+            torch.testing.assert_close(a,b)
+        else:
+            assert a[0,4] > b[0,4] and a[0,17] < b[0,17]
+            fp.tr.objective(a,torch.tensor([4])).backward()
+            assert head.direction.grad.abs().sum()>0
+        torch.testing.assert_close(a,fp.PathHead.restore(mode,head.record())(x,3))
+        # Isolated current evidence is not evidence of arrival.
+        x0 = x.clone()
+        x0[:,[1,3]]=0
+        torch.testing.assert_close(head(x0,3),x0[:,0])
+
+
 @torch.no_grad()
 def test_fused_path_votes_are_consistent_with_reference():
     import pytest
@@ -71,8 +104,10 @@ def test_fused_path_votes_are_consistent_with_reference():
         head = fp.PathHead(mode).cuda()
         head.routes.normal_()
         head.bias.normal_()
-        if mode=='contrast':
+        if head.agreement.requires_grad:
             head.agreement.normal_()
+        if mode=='flux':
+            head.direction.normal_()
         for first in (True,False):
             frames = (torch.zeros_like(obs[0]),obs[1]) if first else obs
             actual = fast.predict(obs,pose,fast.prepare(head),first=first)
