@@ -435,6 +435,29 @@ class PriorOccV7DecoupledNet(nn.Module):
     early_semantics = False
     detach_early_input = False
     linear_height = False
+    split_route = None
+
+    def split_semantics(self, route):
+        """Route pooled height evidence and local peaks using the same 1x1 weights."""
+        if (route not in ('rows', 'peak', 'both') or not self.early_semantics
+                or self.detach_early_input or self.use_bayesian_rev
+                or self.sem_embed[0].in_channels != 3 * self.c_sem):
+            raise ValueError('Expected rows, peak or both on a plain early student')
+        self.split_route = route
+        norm = self.sem_embed[1]
+        self.peak_norm = nn.BatchNorm2d(norm.num_features, momentum=norm.momentum, affine=False)
+
+    def _split_projection(self, evidence):
+        # Hold both normalizers fixed across the three routing experiments.
+        w = self.sem_embed[0].weight
+        n = 2 * self.c_sem
+        rows = self.sem_embed[1](F.conv2d(evidence[:, :n], w[:, :n]))
+        peak = self.peak_norm(F.conv2d(evidence[:, n:], w[:, n:]))
+        if self.split_route == 'rows':
+            return rows, peak
+        if self.split_route == 'peak':
+            return peak, rows
+        return rows + peak, None
 
     def _encode_bev(self, bev_vis, compact_71, hist_compact, extra_sem, return_aux):
         b, _, ny, nx = compact_71.shape
@@ -446,6 +469,7 @@ class PriorOccV7DecoupledNet(nn.Module):
 
         # Single-pass shared visual-geometric-visibility FPN
         inputs = torch.cat((bev_vis.float(), phys, polar), dim=1)
+        late = None
         if self.early_semantics:
             if not self.use_sem_prior or self.use_bayesian_rev or extra_sem is not None or hist_compact is not None:
                 raise ValueError('Early semantic evidence requires a single-frame student')
@@ -453,7 +477,11 @@ class PriorOccV7DecoupledNet(nn.Module):
             # Cut only this feedback path in the control. The embedding
             # and all original supervision terms still receive gradients.
             evidence = sem_51.detach() if self.detach_early_input else sem_51
-            s0 = self.stem_vg[2](raw+self.sem_embed(evidence))
+            if self.split_route is None:
+                early = self.sem_embed(evidence)
+            else:
+                early, late = self._split_projection(evidence)
+            s0 = self.stem_vg[2](raw + early)
         else:
             s0 = self.stem_vg(inputs)
         p1 = self.b1(s0)
@@ -523,7 +551,9 @@ class PriorOccV7DecoupledNet(nn.Module):
                 sem_in = torch.cat((sem_rev, r_eff * extra_sem.float()), dim=1)
             else:
                 sem_in = sem_rev
-            u1_sem = F.silu(u1 if self.early_semantics else u1 + self.sem_embed(sem_in))
+            if not self.early_semantics:
+                late = self.sem_embed(sem_in)
+            u1_sem = F.silu(u1 if late is None else u1 + late)
             mean = sem_rev[:, self.c_sem:2 * self.c_sem]
             if self.linear_height:
                 mean = mean + sem_rev[:,:self.c_sem]

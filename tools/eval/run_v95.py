@@ -11,14 +11,18 @@ import sys
 import time
 
 
-def stages():
+GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
+          'v96': ['Real_v96_rows', 'Real_v96_peak', 'Real_v96_both']}
+
+
+def stages(experiment='v95'):
     root = Path('experiment_reports')
     cache = Path('work_dirs/v86_rgb.pt')
-    weights = Path('work_dirs/v95_geometry')
-    variants = ['Real_v95_binary','Real_v95_credit']
+    weights = Path('work_dirs') / (experiment + '_geometry')
+    variants = GROUPS[experiment]
     yield 'train', ['eval_real_nuscenes_v7.py','--fold',5,'--first-seed',0,'--n-seeds',2,
                     '--variants',*variants,'--cache',cache,'--save-dir',weights,
-                    '--csv',root/'v95_geometry_train.csv']
+                    '--csv',root/(experiment + '_geometry_train.csv')]
     cases = []
     for variant in variants:
         key = variant[5:]
@@ -32,16 +36,16 @@ def stages():
         yield key+'_motion', ['audit_path_motion.py',*w,'--cache',cache,'--paths',folder,
                               '--out',root/(key+'_motion')]
     yield 'report', ['report_priorocc_joint.py',root/'v85_teacher_acc',root/'v86_surface',
-                     root/'v90_early',*cases,'--out',root/'v95_joint','--leave-one-out']
+                     root/'v90_early',*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
     yield 'classes', ['decompose_priorocc_iou.py',root/'v90_early/fixed_flux',
-                      *(x/'fixed_flux' for x in cases),'--out',root/'v95_iou.csv']
+                      *(x/'fixed_flux' for x in cases),'--out',root/(experiment + '_iou.csv')]
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
-                       '--cache',cache,'--out',root/'v95_manifest.json']
+                       '--cache',cache,'--out',root/(experiment + '_manifest.json')]
 
 
 def run(args):
-    jobs = list(stages())
+    jobs = list(stages(args.experiment))
     first = [k for k,_ in jobs].index(args.start)
     if Path.cwd()!=Path(__file__).resolve().parents[2]:
         raise ValueError('Run from repository root')
@@ -50,7 +54,8 @@ def run(args):
             print(key,*cmd)
         return
     env = dict(os.environ,PYTHONHASHSEED='0',PYTHONPATH=str(Path.cwd()))
-    with args.log.open('x') as log:
+    log_path = args.log or Path('work_dirs') / (args.experiment + '_run.log')
+    with log_path.open('x') as log:
         for key,cmd in jobs[first:]:
             tick = time.monotonic()
             print(time.strftime('%Y-%m-%d %H:%M:%S'),key,'begin',flush=True)
@@ -64,7 +69,8 @@ def run(args):
 
 if __name__=='__main__':
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--start',choices=[k for k,_ in stages()],default='train')
-    cli.add_argument('--log',type=Path,default=Path('work_dirs/v95_run.log'))
+    cli.add_argument('--experiment',choices=GROUPS,default='v95')
+    cli.add_argument('--start',default='train')
+    cli.add_argument('--log',type=Path)
     cli.add_argument('--list',action='store_true')
     run(cli.parse_args())

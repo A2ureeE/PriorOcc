@@ -54,7 +54,8 @@ C_SEM, C_OCC = 17, 18
 DENSITY_STUDENTS = ('Real_v87_density', 'Real_v87_locked')
 GEOMETRY_STUDENTS = ('Real_v95_binary','Real_v95_credit')
 EARLY_STUDENTS = ('Real_v90_early', 'Real_v90_height', 'Real_v90_independent', 'Real_v93_detach') + GEOMETRY_STUDENTS
-SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS
+SPLIT_STUDENTS = ('Real_v96_rows', 'Real_v96_peak', 'Real_v96_both')
+SURFACE_STUDENTS = ('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
 STUDENT_VARIANTS = ('Real_v8_student', 'Real_v8_pair') + SURFACE_STUDENTS
 PAIR_VARIANTS = ('Real_v8_pair', 'Real_v82_order') + SURFACE_STUDENTS
 CONDITIONAL_VARIANTS = ('Real_v73_conditional', 'Real_v74_independent', 'Real_v74_loss_only', 'Real_v82_order') + STUDENT_VARIANTS
@@ -170,7 +171,9 @@ class RealV7BenchModel(nn.Module):
             )
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
-            self.net.early_semantics = variant in EARLY_STUDENTS
+            self.net.early_semantics = variant in EARLY_STUDENTS + SPLIT_STUDENTS
+            if variant in SPLIT_STUDENTS:
+                self.net.split_semantics(variant.rsplit('_', 1)[1])
             self.net.detach_early_input = variant=='Real_v93_detach'
             self.net.linear_height = self.height_mode!='layers'
         else:
