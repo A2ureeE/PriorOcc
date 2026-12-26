@@ -15,7 +15,8 @@ class CameraStudentCore(nn.Module):
         super().__init__()
         from tools.eval import bench_priorocc_window as w
         allowed = (('Real_v90_early','Real_v96_both') + w.bench.SCALE_STUDENTS
-                   + w.bench.V9_TEACHER + w.bench.FIRST_STUDENTS + w.bench.HEIGHT_STUDENTS)
+                   + w.bench.V9_TEACHER + w.bench.FIRST_STUDENTS + w.bench.HEIGHT_STUDENTS
+                   + w.bench.PROXY_STUDENTS)
         if variant not in allowed or samples < 1:
             raise ValueError('Expected a supported RGB student and positive sample count')
         self.samples = samples
@@ -84,10 +85,19 @@ class CameraStudentCore(nn.Module):
         q, pairs, hits = b.surface.surface_targets(pts, gt, mask, b.GRID_CFG, return_hits=True)
         logits, classes = y[mask].float(), gt[mask].long()
         mode = net.variant.rsplit('_',1)[1]
+        joint_q, joint_gt, joint_mask = q, gt, mask
+        if net.variant in b.PROXY_STUDENTS[1:]:
+            shifted, shifted_mask = b.physical_surface.proxy(gt,mask,rigid=mode=='global')
+            front, shifted_pairs = b.surface.surface_targets(pts,shifted,shifted_mask,b.GRID_CFG)
+            if mode in b.physical_surface.SURFACE:
+                q,pairs = front,shifted_pairs
+            if mode in b.physical_surface.MASS:
+                joint_q,joint_gt,joint_mask = front,shifted,shifted_mask
         if net.variant in b.FIRST_STUDENTS:
             joint = b.first_surface_joint.loss(dp, aux['joint'], hits, self.weights, mode)
         else:
-            joint = b.joint_support_loss(dp, pts, aux['joint'], None, q, gt, mask, self.weights)
+            joint = b.joint_support_loss(dp, pts, aux['joint'], None, joint_q,
+                                         joint_gt,joint_mask,self.weights)
         sv = aux['s_vis_log']
         losses = dict(
             loss_occ=F.cross_entropy(logits, classes, weight=self.weights) +

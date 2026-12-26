@@ -46,7 +46,12 @@ def run(args):
     if args.out.exists():
         raise FileExistsError(args.out)
     data, projector = load(args.batches)
-    model = core.CameraStudentCore('Real_v101_assign', args.backbone).cuda().train()
+    variant = getattr(args,'variant','Real_v101_assign')
+    if variant not in window.bench.SCALE_TEACHER:
+        # The recorded batch was produced for v10.1. Remove all offline
+        # teacher labels before constructing inputs for the RGB controls.
+        data['train'].pop('subcell_target',None)
+    model = core.CameraStudentCore(variant, args.backbone).cuda().train()
     model.weights.copy_(data['weights'])
     model.projector = projector
     opt = torch.optim.AdamW(model.parameters(), lr=1.e-5, weight_decay=1.e-4, fused=True)
@@ -63,9 +68,16 @@ def run(args):
         result['loss'].backward()
         if any(p.grad is None for p in model.parameters()):
             raise ValueError('Disconnected parameters')
-        grads = [model.encoder.stem[0].weight.grad, model.spatial.subcell.labels.weight.grad,
-                 model.spatial.subcell.depth.weight.grad, model.head.routes.grad[1:],
+        if hasattr(model.spatial,'subcell'):
+            spatial = [model.spatial.subcell.labels.weight.grad,
+                       model.spatial.subcell.depth.weight.grad]
+        else:
+            spatial = [model.spatial.lifter.s_vis.weight.grad,
+                       model.spatial.lifter.u_head.weight.grad]
+        grads = [model.encoder.stem[0].weight.grad,*spatial,model.head.routes.grad[1:],
                  model.head.occupancy.routes.grad[1:]]
+        if hasattr(model.spatial,'calibration'):
+            grads.append(model.spatial.calibration.table.grad)
         norms = [float(g.norm()) for g in grads]
         if min(norms) <= 0.:
             raise ValueError(f'No update for a primary pathway {norms}')
@@ -111,11 +123,16 @@ def run(args):
                 or a['occ_future'].shape != (4,200,200,16)
                 or any(a[k].dtype!='uint8' or a[k].max()>17 for k in ['occ_current','occ_future'])):
             raise ValueError('Invalid cold or warm prediction')
+    order = ['encoder','camera','assignment','future_class','future_geometry']
+    if not hasattr(model.spatial,'subcell'):
+        order[1:3] = ['prelift_class','joint_depth_factor']
+    if hasattr(model.spatial,'calibration'):
+        order.append('height_table')
     result = dict(torch=str(torch.__version__), device=torch.cuda.get_device_name(),
                   input_sha256=hashlib.sha256(args.batches.read_bytes()).hexdigest(),
                   model=model.spatial.variant, checkpoint_bytes=size, train=[first,direct,replay],
                   relative_l2=relative, optimizer_steps=steps, inference=data['test']['token'],
-                  gradient_order=['encoder','camera','assignment','future_class','future_geometry'],
+                  gradient_order=order,
                   scope='Single-process replay of recorded MMCV batches. No I/O timing, runner or accuracy.')
     with args.out.open('x') as f:
         json.dump(result, f, indent=2, allow_nan=False)
@@ -124,6 +141,9 @@ def run(args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--variant',default='Real_v101_assign',
+                        choices=('Real_v101_assign','Real_v96_both')+
+                                window.bench.HEIGHT_STUDENTS+window.bench.PROXY_STUDENTS)
     parser.add_argument('--batch', type=int, choices=[1,2,4], default=4)
     parser.add_argument('--backbone', type=Path, default=Path('work_dirs/student_backbone.npz'))
     parser.add_argument('--batches', type=Path, default=Path('work_dirs/student_batches.pt'))

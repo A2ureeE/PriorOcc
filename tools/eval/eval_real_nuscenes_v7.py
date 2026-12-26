@@ -37,6 +37,7 @@ from tools.eval import first_surface_joint
 from tools.eval import city_supervision
 from tools.eval import foreground_transfer
 from tools.eval import edge_transport
+from tools.eval import physical_surface
 
 _pkg = types.ModuleType('_v7_real')
 _pkg.__path__ = [str(ROOT / 'projects/mmdet3d_plugin/models/model_utils')]
@@ -70,11 +71,12 @@ CITY_STUDENTS = tuple('Real_v106_' + tag for tag in city_supervision.MODES)
 TRANSFER_STUDENTS = tuple('Real_v109_' + tag for tag in foreground_transfer.MODES)
 EDGE_STUDENTS = tuple('Real_v110_' + tag for tag in edge_transport.MODES)
 HEIGHT_STUDENTS = tuple('Real_v111_' + tag for tag in calibrated.MODES)
+PROXY_STUDENTS = tuple('Real_v112_' + tag for tag in physical_surface.MODES)
 CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:]
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1]
+NORMALIZED_STUDENTS = FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS + PROXY_STUDENTS
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
-                    + CAMERA_STUDENTS[:1] + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX
-                    + HEIGHT_STUDENTS)
+                    + CAMERA_STUDENTS[:1] + NORMALIZED_STUDENTS)
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
 NORMALIZED_PRIORS = ('Real_v98_norm', 'Real_v98_combined')
 PNG_STUDENTS = ('Real_v97_supervise', 'Real_v97_prior', 'Real_v97_both', 'Real_v98_norm') + LAYOUT_STUDENTS + CAMERA_STUDENTS[1:]
@@ -229,11 +231,10 @@ class RealV7BenchModel(nn.Module):
             self.height_mode = {'Real_v90_height':'paired','Real_v90_independent':'independent'}.get(
                 variant,'layers')
             self.net.early_semantics = variant in (EARLY_STUDENTS + SPLIT_STUDENTS + PNG_STUDENTS
-                                                   + V9_TEACHER + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX
-                                                   + HEIGHT_STUDENTS)
+                                                   + V9_TEACHER + NORMALIZED_STUDENTS)
             if variant in SPLIT_STUDENTS:
                 self.net.split_semantics(variant.rsplit('_', 1)[1])
-            elif variant in NORMALIZED_PRIORS + FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS:
+            elif variant in NORMALIZED_PRIORS + NORMALIZED_STUDENTS:
                 self.net.split_semantics('both')
             if variant in HEIGHT_STUDENTS:
                 self.calibration = calibrated.CalibratedPrior(variant.rsplit('_',1)[1], C_SEM)
@@ -727,6 +728,8 @@ def run(args):
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
         if set(variants).intersection(HEIGHT_STUDENTS):
             sources.append(calibrated.__file__)
+        if set(variants).intersection(PROXY_STUDENTS):
+            sources.append(physical_surface.__file__)
         if scales:
             sources.append(subcell.__file__)
         if first_surfaces:
@@ -757,10 +760,18 @@ def run(args):
             prev_idx_of[tr_ids[j]] = tr_ids[j - 1]
 
     train_pairs, surface_labels, quadrant_labels = {}, {}, {}
+    proxies = {mode:{} for mode in ('both','global')
+               if any(v in PROXY_STUDENTS[1:] and (v.endswith('_global')==(mode=='global'))
+                      for v in variants)}
     boundary_pairs = {}
     if any(v in PAIR_VARIANTS for v in variants):
         for i in tr_ids:
             pts = make_frustum_ego(pack['s2e'][i], pack['K'][i], device)
+            for key,items in proxies.items():
+                y,m = physical_surface.proxy(gts_sem[i].to(device),gts_msk[i].to(device),
+                                              rigid=key=='global')
+                q,pairs = surface.surface_targets(pts,y,m,GRID_CFG)
+                items[i] = (q.cpu(),pairs)
             if scales or first_surfaces or boundary:
                 target,train_pairs[i],quadrant_labels[i] = surface.surface_targets(
                     pts,gts_sem[i].to(device),gts_msk[i].to(device),GRID_CFG,return_hits=True)
@@ -783,6 +794,8 @@ def run(args):
     seeds = tuple(range(args.first_seed, args.first_seed + args.n_seeds))
     for var in variants:
         modes = ('clean',) if var in STUDENT_VARIANTS and var not in PRIOR_INPUTS else ('clean', 'local_vru_miss', 'global_sem_wrong', 'sem_off')
+        proxy_mode = var.rsplit('_',1)[1] if var in PROXY_STUDENTS else 'plain'
+        proxy_set = proxies.get('global' if proxy_mode=='global' else 'both',{})
         agg[var] = {qm: [] for qm in modes}
         ce_weights = weights if var in WEIGHTED_VARIANTS else None
         for sd in seeds:
@@ -841,14 +854,20 @@ def run(args):
                     del visible_logits, targets
                     loss = loss + 0.5 * _depth_loss(d_prob, lid_d)
                     if var in PAIR_VARIANTS:
-                        loss = loss + .2 * surface.pair_loss(aux['joint'], train_pairs[idx], D_BINS, FH * FW)
+                        pair_target = (proxy_set[idx][1] if proxy_mode in physical_surface.SURFACE
+                                       else train_pairs[idx])
+                        loss = loss + .2 * surface.pair_loss(aux['joint'], pair_target, D_BINS, FH * FW)
                     if var in FIRST_STUDENTS:
                         loss = loss + .2 * first_surface_joint.loss(
                             d_prob, aux.pop('joint'), quadrant_labels[idx], ce_weights, var.rsplit('_',1)[1])
                     elif var in JOINT_VARIANTS:
+                        support, y, m = seg_raw, gt_s, gt_m
+                        if proxy_mode in physical_surface.MASS:
+                            support = proxy_set[idx][0]
+                            y,m = physical_surface.targets(proxy_mode,gt_s,gt_m,kind='mass')
                         loss = loss + 0.2 * joint_support_loss(
                             d_prob, pts, aux.pop('joint'), None if model.student else seg,
-                            seg_raw.to(device), gt_s, gt_m, ce_weights)
+                            support.to(device), y, m, ce_weights)
 
                     if var == 'Real_PriorOcc_v33' and aux is not None:
                         loss = loss + sum(model.uninet.compute_aux_losses(aux, gt_s, gt_m).values())
@@ -856,6 +875,8 @@ def run(args):
                         sv = aux['s_vis_log']
                         loss = loss + model.net.compute_pvg_loss(aux['p_vg_log'], gt_s, gt_m, weight=.25)
                         classification = png if var in PNG_TARGETS else seg_raw
+                        if proxy_mode in physical_surface.SURFACE:
+                            classification = proxy_set[idx][0]
                         loss = loss + model.lifter.vis_2d_ce_loss(sv, classification.to(device), weight=.25)
                         if var in V9_TEACHER:
                             loss = loss + .25 * pv7.teacher_loss(
