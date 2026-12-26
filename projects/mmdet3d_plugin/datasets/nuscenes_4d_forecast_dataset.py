@@ -62,6 +62,8 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
             ]
         if self.expected_horizons is not None:
             for info in data_infos:
+                if not self.filter_invalid_forecast and info.get('forecast') is None:
+                    continue  # retain boundary frames for the full current metric
                 fc = info.get('forecast') or {}
                 if (tuple(fc.get('horizons_sec', ())) != tuple(self.expected_horizons)
                         or len(fc.get('future_occ_paths', ())) != len(self.expected_horizons)):
@@ -119,6 +121,11 @@ class NuScenes4DOccForecastDataset(NuScenesDatasetOccpancy):
             dict: per-horizon mIoU and average. Multimodal results add
             mIoU_bestofK_{h}s / mIoU_bestofK_avg and mode_selection_acc.
         """
+        if eval_kwargs.get('metric') in ('joint_fixed17',['joint_fixed17']):
+            if self.filter_invalid_forecast or self.load_interval != 1:
+                raise ValueError('joint_fixed17 requires unfiltered contiguous validation infos')
+            from ..core.evaluation.priorocc_joint import evaluate
+            return evaluate(self.data_infos,occ_results,self.data_root)
         num_future = None
         for r in occ_results:
             if isinstance(r, dict) and 'occ_future' in r:
