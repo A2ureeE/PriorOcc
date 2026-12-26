@@ -23,6 +23,7 @@ GROUPS = {'v95': ['Real_v95_binary', 'Real_v95_credit'],
           'v111': ['Real_v111_'+tag for tag in ('shared','range','height','joint')],
           'v112': ['Real_v112_'+tag for tag in ('plain','surface','mass','both','global')],
           'v113': ['Real_v113_'+tag for tag in ('map','mean','other','rank')],
+          'v115': ['Real_v115_'+tag for tag in ('group','transport','rotated','simple')],
           'v106': ['Real_v106_'+tag for tag in
                    ('plain','binary','prob','edge','full','masked','shared')]}
 
@@ -75,16 +76,19 @@ def stages(experiment='v95'):
         refs = [root/'v98_layout',root/'v106_plain',root/'v96_both']
     if experiment=='v113':
         refs = [root/'v96_both',root/'v109_shift',root/'v106_plain',root/'v109_both']
+    if experiment=='v115':
+        refs = [root/'v96_both',root/'v109_both',root/'v112_plain']
     yield 'report', ['report_priorocc_joint.py',*refs,*cases,'--out',root/(experiment + '_joint'),'--leave-one-out']
-    base = cases[0] if experiment in ('v106','v110','v112') else refs[-1]
-    compared = cases[1:] if experiment in ('v106','v110','v112') else cases
+    own_control = experiment in ('v106','v110','v112','v115')
+    base = cases[0] if own_control else refs[-1]
+    compared = cases[1:] if own_control else cases
     yield 'classes', ['decompose_priorocc_iou.py',base/'fixed_flux',
                       *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_iou.csv')]
     yield 'manifest', ['check_student_manifest.py',
                        *(weights/f'{v}_{s}.pth' for v in variants for s in (0,1)),
                        '--cache',Path('work_dirs/v86_rgb.pt') if experiment=='v100' else replay,
                        '--out',root/(experiment + '_manifest.json')]
-    if experiment in ('v100','v101','v105','v106','v109','v110','v111','v112','v113'):
+    if experiment in ('v100','v101','v105','v106','v109','v110','v111','v112','v113','v115'):
         yield 'geometry', ['audit_geometry_change.py',base/'fixed_flux',
                            *(x/'fixed_flux' for x in compared),'--out',root/(experiment + '_geometry_change')]
         for v in (['Real_v96_both',*variants] if experiment=='v105' else variants):
@@ -95,8 +99,9 @@ def stages(experiment='v95'):
                               replay if experiment=='v101' else 'work_dirs/v86_rgb.pt',
                               '--checkpoint',model_dir/(stem+'.pth'),'--routes',root/key/(stem+'.json'),
                               '--out',root/(('v105_control' if v=='Real_v96_both' else key)+'_end_rgb.json')]
-        if experiment in ('v111','v112'):
-            cores = ('Real_v112_plain','Real_v112_both') if experiment=='v112' else ('Real_v111_joint',)
+        if experiment in ('v111','v112','v115'):
+            cores = {'v111':('Real_v111_joint',),'v112':('Real_v112_plain','Real_v112_both'),
+                     'v115':('Real_v115_transport',)}[experiment]
             for model in cores:
                 yield model[5:]+'_b4',['check_camera_core.py','--variant',model,'--batch',4,
                                        '--out',root/(model[5:]+'_b4.json')]

@@ -48,6 +48,7 @@ pv6 = importlib.import_module('_v7_real.priorocc_v6')
 pv7 = importlib.import_module('_v7_real.priorocc_v7')
 subcell = importlib.import_module('_v7_real.priorocc_subcell')
 calibrated = importlib.import_module('_v7_real.priorocc_calibrated')
+ground_ray = importlib.import_module('_v7_real.priorocc_ground_ray')
 
 CACHE_FILE = Path('/mnt/c/Users/A2ure1/.gemini/antigravity/brain/80098c9c-f1d5-4c56-b5d2-5cf46c240d80/scratch/nusc_mini_cache/index_v1.pt')
 
@@ -74,9 +75,11 @@ EDGE_STUDENTS = tuple('Real_v110_' + tag for tag in edge_transport.MODES)
 HEIGHT_STUDENTS = tuple('Real_v111_' + tag for tag in calibrated.MODES)
 PROXY_STUDENTS = tuple('Real_v112_' + tag for tag in physical_surface.MODES)
 ORDER_STUDENTS = tuple('Real_v113_' + tag for tag in foreground_order.MODES)
+GROUND_STUDENTS = tuple('Real_v115_' + tag for tag in ground_ray.MODES)
 CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:]
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1] + ORDER_STUDENTS
-NORMALIZED_STUDENTS = FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS + PROXY_STUDENTS
+NORMALIZED_STUDENTS = (FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS
+                       + PROXY_STUDENTS + GROUND_STUDENTS)
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
                     + CAMERA_STUDENTS[:1] + NORMALIZED_STUDENTS)
 LAYOUT_STUDENTS = ('Real_v98_layout', 'Real_v98_combined')
@@ -215,6 +218,8 @@ class RealV7BenchModel(nn.Module):
             cls = pv7.QuantileLifterV7 if variant in QUANTILE_VARIANTS else pv7.JointEnergyLifterV7
             if variant in DENSITY_STUDENTS:
                 cls = pv7.DensityRatioLifter
+            if variant in GROUND_STUDENTS[:-1]:
+                cls = ground_ray.GroundLifter
             self.lifter = cls(64, C_SEM, D_BINS, rank=2)
             if variant in DENSITY_STUDENTS:
                 self.lifter.locked = variant == 'Real_v87_locked'
@@ -303,6 +308,12 @@ class RealV7BenchModel(nn.Module):
         d_prob, s_vis_log, alpha, u_flat, v_flat = self.lifter.forward_marginal(d_log, ctx, seg_prob)
         if self.variant in HEIGHT_STUDENTS:
             d_prob,u_flat,v_flat = self.calibration(pts_ego,d_prob,s_vis_log,u_flat,v_flat)
+        if self.variant in GROUND_STUDENTS[:-1]:
+            d_prob,u_flat,v_flat = self.lifter.condition(
+                pts_ego,d_prob,s_vis_log,u_flat,v_flat,self.variant.rsplit('_',1)[1])
+        if self.variant=='Real_v115_simple':
+            r = ground_ray.ratio(d_prob,ground_ray.likelihood(pts_ego))
+            d_prob = ground_ray.distribute(d_prob,s_vis_log,r)
         hist_w = warp_bev_se3(prev_state.detach(), prev2cur) if (prev_state is not None and prev2cur is not None) else None
         if self.variant in ('Real_PriorOcc_v6_C', 'Real_PriorOcc_v61'):
             bev_vis, state = pv6.lift_learned_layered_k4(
@@ -730,6 +741,8 @@ def run(args):
         sources = [__file__, pv6.__file__, pv7.__file__, surface.__file__]
         if set(variants).intersection(HEIGHT_STUDENTS):
             sources.append(calibrated.__file__)
+        if set(variants).intersection(GROUND_STUDENTS):
+            sources.append(ground_ray.__file__)
         if set(variants).intersection(PROXY_STUDENTS):
             sources.append(physical_surface.__file__)
         if set(variants).intersection(ORDER_STUDENTS):

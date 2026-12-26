@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import importlib
 import json
+import math
 from pathlib import Path
 import sys
 import tempfile
@@ -40,6 +41,16 @@ def load(path):
     return data, projector
 
 
+def check_gradients(order, norms, *, initial_factor):
+    """A zero-initialized class factor blocks its partner only on update 1."""
+    if len(order)!=len(norms) or len(set(order))!=len(order):
+        raise ValueError('Gradient checks must name every pathway once')
+    for name,value in zip(order,norms):
+        dormant = initial_factor and name=='joint_depth_factor'
+        if not math.isfinite(value) or (value!=0. if dormant else value<=0.):
+            raise ValueError(f'Unexpected gradient for {name} at initialization={initial_factor}: {norms}')
+
+
 def run(args):
     torch.set_num_threads(2)
     torch.manual_seed(0)
@@ -55,6 +66,14 @@ def run(args):
     model.weights.copy_(data['weights'])
     model.projector = projector
     opt = torch.optim.AdamW(model.parameters(), lr=1.e-5, weight_decay=1.e-4, fused=True)
+    order = ['encoder','camera','assignment','future_class','future_geometry']
+    if not hasattr(model.spatial,'subcell'):
+        order[1:3] = ['prelift_class','joint_class_factor','joint_depth_factor']
+        factor = model.spatial.lifter.v_head
+        if any(bool(p.detach().count_nonzero()) for p in factor.parameters()):
+            raise ValueError('Expected a zero-initialized class factor')
+    if hasattr(model.spatial,'calibration'):
+        order.append('height_table')
 
     def step(start):
         opt.zero_grad(set_to_none=True)
@@ -73,14 +92,14 @@ def run(args):
                        model.spatial.subcell.depth.weight.grad]
         else:
             spatial = [model.spatial.lifter.s_vis.weight.grad,
+                       model.spatial.lifter.v_head.weight.grad,
                        model.spatial.lifter.u_head.weight.grad]
         grads = [model.encoder.stem[0].weight.grad,*spatial,model.head.routes.grad[1:],
                  model.head.occupancy.routes.grad[1:]]
         if hasattr(model.spatial,'calibration'):
             grads.append(model.spatial.calibration.table.grad)
         norms = [float(g.norm()) for g in grads]
-        if min(norms) <= 0.:
-            raise ValueError(f'No update for a primary pathway {norms}')
+        check_gradients(order,norms,initial_factor=start==0)
         norm = torch.nn.utils.clip_grad_norm_(model.parameters(), 5., error_if_nonfinite=True)
         opt.step()
         torch.cuda.synchronize()
@@ -123,11 +142,6 @@ def run(args):
                 or a['occ_future'].shape != (4,200,200,16)
                 or any(a[k].dtype!='uint8' or a[k].max()>17 for k in ['occ_current','occ_future'])):
             raise ValueError('Invalid cold or warm prediction')
-    order = ['encoder','camera','assignment','future_class','future_geometry']
-    if not hasattr(model.spatial,'subcell'):
-        order[1:3] = ['prelift_class','joint_depth_factor']
-    if hasattr(model.spatial,'calibration'):
-        order.append('height_table')
     result = dict(torch=str(torch.__version__), device=torch.cuda.get_device_name(),
                   input_sha256=hashlib.sha256(args.batches.read_bytes()).hexdigest(),
                   model=model.spatial.variant, checkpoint_bytes=size, train=[first,direct,replay],
@@ -143,7 +157,8 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--variant',default='Real_v101_assign',
                         choices=('Real_v101_assign','Real_v96_both')+
-                                window.bench.HEIGHT_STUDENTS+window.bench.PROXY_STUDENTS)
+                                window.bench.HEIGHT_STUDENTS+window.bench.PROXY_STUDENTS+
+                                window.bench.GROUND_STUDENTS)
     parser.add_argument('--batch', type=int, choices=[1,2,4], default=4)
     parser.add_argument('--backbone', type=Path, default=Path('work_dirs/student_backbone.npz'))
     parser.add_argument('--batches', type=Path, default=Path('work_dirs/student_batches.pt'))

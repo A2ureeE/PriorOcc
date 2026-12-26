@@ -101,6 +101,8 @@ def order_margin(v, gain, pairs):
 
 
 def pair_margin(u, v, lifter, pairs, bins, hw):
+    if getattr(lifter,'grouped',False):
+        return lifter.pairing(u,v,pairs,bins,hw)
     if getattr(lifter, 'density_ratio', False):
         # p0(d), depth-row and class-column normalizers cancel in the odds.
         pixel, da, db, ca, cb = pairs.unbind(1)
