@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>PriorOcc · 当前与未来的实验对照</title>
+<style>
+:root{--bg:#f4f6f8;--paper:#fff;--ink:#132d38;--accent:#11485d;--faint:#eef3f6;--line:#d8e1e7;--muted:#49636f;--good:#12504b;--bad:#8c3616;--light:#d9efe6;--sand:#ffedca;--edge:#417f88;--border:#69818c;--focus:#a84800}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:1080px;margin:auto;padding:28px 24px 52px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.25;margin:12px 0}
+p{margin:6px 0}h2{font-size:20px;margin:0 0 6px}
+aside,small,footer{font-size:14px;color:var(--muted)}
+header,.horizons,.controls,.key{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+nav{display:flex;align-items:center;gap:22px;height:48px;font-size:15px;border-bottom:1px solid var(--line)}
+nav a{line-height:48px}
+a{color:var(--accent);text-underline-offset:4px}
+article{background:var(--paper);border:1px solid var(--line);padding:22px;border-radius:12px;margin:20px 0}
+label{display:grid;gap:5px;color:var(--muted);font-size:14px;font-weight:600}
+.controls label:first-child{flex:1}
+select,button{background:var(--paper);color:var(--ink);font:inherit;font-size:16px;border:1px solid var(--border);border-radius:6px;padding:10px 12px;cursor:pointer;min-width:0;max-width:100%;min-height:46px}
+button[aria-pressed=true]{background:var(--accent);color:var(--paper);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.rail{display:flex;align-items:stretch;gap:5px;margin:22px 0 15px}
+.rail div{flex:1;padding:10px 5px;background:var(--faint);text-align:center;border-radius:6px;display:grid;align-content:center}
+.rail div:nth-of-type(2){background:var(--sand)}
+.rail div:nth-of-type(3){background:var(--light)}
+.rail i{align-self:center;width:10px;height:10px;border-top:2px solid var(--muted);border-right:2px solid var(--muted);transform:rotate(45deg);margin:0 6px}
+.rail b{font-size:15px}
+.note{border-left:4px solid var(--edge);padding:10px 14px;background:var(--faint);margin-top:16px}
+.key{justify-content:flex-start;margin:22px 0 12px}
+.key span{color:var(--muted)}
+.key b{color:var(--accent)}
+.strip{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;font-variant-numeric:tabular-nums}
+.strip div{background:var(--faint);padding:13px 5px 12px;border-radius:6px;text-align:center}
+.strip div:first-child{background:var(--accent);color:var(--paper)}
+.strip div:nth-child(2){background:var(--light)}
+.strip strong{font-size:clamp(18px,2.3vw,26px);line-height:1.5;display:block}
+.strip span,.strip small{display:block;font-size:14px}
+.strip div:first-child *{color:var(--paper)}
+.up{color:var(--good)}.down{color:var(--bad)}
+.horizons{justify-content:flex-start;gap:6px;margin:14px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;text-align:right}
+th,td{border-bottom:1px solid var(--line);padding:8px 7px}
+th:first-child,td:first-child{text-align:left}
+th{font-size:14px;color:var(--muted);font-weight:600}
+tr:hover td{background:var(--faint)}
+tr.headline td{font-weight:700;background:var(--faint)}
+td:nth-child(4){font-weight:650}
+.line{width:29%}
+.track{height:12px;background:linear-gradient(to right,transparent calc(50% - 1px),var(--border) calc(50% - 1px),var(--border) calc(50% + 1px),transparent calc(50% + 1px));display:block;position:relative}
+.mark{position:absolute;top:2px;height:8px;min-width:0;background:var(--good)}
+.mark.minus{background:var(--bad)}
+footer{padding-bottom:16px}
+@media(max-width:735px){
+main{padding:20px 12px}article{padding:14px 12px}.controls{display:grid;grid-template-columns:100%;gap:9px}
+.strip{grid-template-columns:repeat(2,minmax(0,1fr))}.strip div{padding:9px 3px}
+.strip strong{font-size:22px}.rail{display:grid;grid-template-columns:1fr 1fr}.rail i{display:none}
+.line{display:none}th,td{padding:8px 3px}th{font-size:12px}td{font-size:14px}select{width:100%;font-size:14px;padding-left:7px}
+}
+@media print{article{break-inside:avoid}body{background:var(--paper)}button[aria-pressed=false]{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header><b>PriorOcc 4D</b><small>2026 年 12 月 27 日　·　nuScenes mini 开发结果</small></header>
+<nav data-role="nav" data-height-px="48" data-single-line="true" aria-label="报告导航">
+<a href="#questions">成对比较</a><a href="#categories">逐类表现</a><a href="#protocol">计分方式</a>
+</nav>
+<h1>哪些改动提高了 mIoU？</h1>
+<p>每次输入六张新图，模型先判断是什么、在哪里，再根据历史预测未来两秒。部署时无需外部分割模型。</p>
+<div class="rail">
+<div><b>六路图像</b><small>共享图像编码器</small></div><i aria-hidden="true"></i>
+<div><b>前置二维语义</b><small>区分 17 个类别</small></div><i aria-hidden="true"></i>
+<div><b>按距离分配类别</b><small>共享三维空间网络</small></div><i aria-hidden="true"></i>
+<div><b>结合上一帧预测</b><small>当前与未来四步</small></div>
+</div>
+<article id="questions">
+<div class="controls">
+<label>选择实验问题<select id="pair"></select></label>
+<label>查看哪次训练<select id="seed"><option value="-1">两次训练平均</option><option value="0">随机种子 0</option><option value="1">随机种子 1</option></select></label>
+</div>
+<p class="note" id="explain"></p>
+<div id="results" aria-live="polite">
+<div class="key" id="key"></div>
+<div class="strip" id="strip"></div>
+<p><small>大数字为方案的 mIoU，越高越好。差值为方案减对照，单位为百分点。显示值独立取整。</small></p>
+<p id="cost"></p>
+</div>
+</article>
+<article id="categories">
+<h2>哪些类别改变了结果？</h2>
+<div class="horizons" role="group" aria-label="按预测时距查看"><button type="button" aria-pressed="true">当前</button><button type="button" aria-pressed="false">未来均值</button><button type="button" aria-pressed="false">0.5 秒</button><button type="button" aria-pressed="false">1 秒</button><button type="button" aria-pressed="false">1.5 秒</button><button type="button" aria-pressed="false">2 秒</button></div>
+<table aria-label="逐类 IoU 与差值">
+<thead><tr><th scope="col">指标</th><th scope="col">对照</th><th scope="col">方案</th><th scope="col">差值</th><th class="line" id="scale" scope="col"></th></tr></thead>
+<tbody id="rows"></tbody></table>
+<small>纯几何只看是否有物体。可移动八类按类别统计，含停放车辆。没有可用真值和预测的类别按 0 分处理。</small>
+</article>
+<footer id="protocol">
+<p>仅用于选择下一轮实验。六个场景用于训练，四个开发场景已反复使用。当前取 162 帧，未来每个时距取 138 个起点，只计相机可见体素。分别汇总每次训练的混淆矩阵，固定 17 类等权，空类参与错误。未来均值等权合并四个时距。</p>
+<p>所有微调均为每步四段时序，尾批两段。时间取两次微调的平均总时长，显存取两次中最高分配量。条件为本机 RTX 5060 8 GB、已解码窗口，不含预训练、教师准备与评测。切换单次训练时，成本仍按两次汇总。</p>
+<p><a href="priorocc_overnight_2026-12-27.md">实验交接与限制</a>　<a href="figures/priorocc_pairs.png">查看固定权重对照</a>　<a href="priorocc_v152_lift.md">流式速度实测</a></p>
+</footer>
+<noscript>请启用本地浏览器的 JavaScript 以切换实验。静态结果可查阅实验交接。</noscript>
+</main>
+<script>
+'use strict';
+const pack=@@MEASUREMENTS@@;
+const $=id=>document.getElementById(id);
+const times=['当前 3D','未来 4D','0.5 秒','1 秒','1.5 秒','2 秒'];
+const metrics=['总体 mIoU','纯几何','可移动八类','其他','隔离栏','自行车','公交车','汽车','工程车辆','摩托车','行人','交通锥','挂车','卡车','可行驶面','其他平面','人行道','地形','人工结构','植被'];
+const buttons=Array.from(document.querySelectorAll('.horizons button'));
+const num=x=>x.toFixed(3);
+const sign=x=>(Math.abs(x)<.0005?'0.000':(x>0?'+':'−')+num(Math.abs(x)));
+const cls=x=>Math.abs(x)<.0005?'':x>0?'up':'down';
+const table=(model,seed)=>seed<0?model.seeds[0].map((step,k)=>step.map((v,j)=>(v+model.seeds[1][k][j])/2)):model.seeds[seed];
+let k=0;
+function refresh(){
+  const [a,b,,why]=pack.questions[Number($('pair').value)];
+  const x=pack.models[a],y=pack.models[b],s=Number($('seed').value);
+  const X=table(x,s),Y=table(y,s);
+  $('explain').textContent=why;
+  $('key').innerHTML='<span>对照</span><b>'+y.title+'</b><span>→ 方案</span><b>'+x.title+'</b>';
+  $('strip').innerHTML=times.map((label,t)=>{
+    const d=X[t][0]-Y[t][0];
+    return '<div><span>'+label+'</span><strong>'+num(X[t][0])+'</strong><span class="'+cls(d)+'">'+sign(d)+'</span><small>对照 '+num(Y[t][0])+'</small></div>';
+  }).join('');
+  const cost=r=>r.epochs+' 轮 / '+r.seconds.toFixed(1)+' 秒 / '+r.peak.toFixed(1)+' MiB';
+  $('cost').innerHTML='<small>对照 '+cost(y)+'　 ·　方案 '+cost(x)+'<br>实验目录　'+b+'　→　'+a+'</small>';
+  const bound=Math.max(.1,Math.ceil(10*Math.max(...X[k].map((v,j)=>Math.abs(v-Y[k][j]))))/10);
+  $('scale').textContent='以 0 居中，范围 ±'+bound.toFixed(1);
+  $('rows').innerHTML=metrics.map((label,i)=>{
+    const p=X[k][i],q=Y[k][i],d=p-q,w=Math.abs(d)*50/bound;
+    const track='<span class="track"><span class="mark '+(d<0?'minus':'')+'" style="left:'+(d<0?50-w:50)+'%;width:'+w+'%"></span></span>';
+    return '<tr class="'+(i<3?'headline':'')+'"><td>'+label+'</td><td>'+num(q)+'</td><td>'+num(p)+'</td><td class="'+cls(d)+'">'+sign(d)+'</td><td aria-hidden="true" class="line">'+track+'</td></tr>';
+  }).join('');
+  buttons.forEach((node,i)=>node.setAttribute('aria-pressed',String(i===k)));
+}
+pack.questions.forEach((item,i)=>$('pair').add(new Option(item[2],String(i))));
+buttons.forEach((node,i)=>node.addEventListener('click',()=>{k=i;refresh()}));
+$('pair').addEventListener('change',refresh);
+$('seed').addEventListener('change',refresh);
+refresh();
+</script>
+</body>
+</html>
