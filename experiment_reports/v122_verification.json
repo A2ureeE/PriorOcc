@@ -1,0 +1,18 @@
+{
+  "primary_rows": 1848,
+  "extended_rows": 2772,
+  "retrained_matching_heads": 72,
+  "pure_rgb_matched_heads": 108,
+  "train_folds": 6,
+  "teacher_and_surface_readers": "disabled for RGB replay",
+  "primary_outputs": {
+    "scores.csv": "aad3b7272a3338c2a8dc9b92fcd8fb72a8ff760f3648be6a5c3e92d0f947553c",
+    "weights.npz": "1e9984228c4f29bbe5889349a610e693296c86fed9195eb50f8552338cd504f9"
+  },
+  "extended_outputs": {
+    "scores.csv": "b98dbc7de8a6fcdf4745347a1d0f602be21d2ce45800b0e7da8c58e022fc4b09",
+    "weights.npz": "553d21cb284a0c9959d3dd4f15771b39b19be659d58223957ba65636d9f5e13c"
+  },
+  "script_sha256": "6a4d688c0bcdf9b6d5143415a58e655f3f24d77bcf91ebadf86b7db8722f00d1",
+  "rgb_sha256": "fdfcdcfa05e9904079e2ff990d0a13bac93728e61a022f5213650b53cad82b38"
+}
