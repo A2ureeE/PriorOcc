@@ -294,7 +294,7 @@ def training_samples(it, anchors, ids, labels, masks, n, seed):
     return [(torch.cat(xs),torch.cat(ys)) for xs,ys in (zip(*ds) for ds in datasets)]
 
 
-def score(it,heads,ids,scenes,anchors,labels,masks,seed,writer):
+def score(it,heads,ids,scenes,anchors,labels,masks,seed,writer,*,observer=None):
     from tools.eval.path_kernel import prepare, predict
     valid = set(anchors)
     totals = {}
@@ -302,6 +302,8 @@ def score(it,heads,ids,scenes,anchors,labels,masks,seed,writer):
     for j,obs,delta in it:
         pred = {m:predict(obs,delta,cfg,first=(not j or scenes[j]!=scenes[j-1])).cpu().numpy()
                 for m,cfg in configs.items()}
+        if observer is not None:
+            observer(seed,j,pred)
         for k in range(5 if j in valid else 1):
             i = ids[j+k]
             gt = labels[i].numpy().ravel()
