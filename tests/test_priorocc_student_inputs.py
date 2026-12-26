@@ -64,7 +64,8 @@ def test_cold_start_has_no_previous_features_or_labels():
     x = inputs(data, 'cpu')
     assert x.previous is None
     assert list(x.observations(torch.zeros(1), None, None))[0][-1]
-    for key in ('gt', 'mask', 'seg_target', 'subcell_target', 'seg_input', 'lidar_path', 'future_poses'):
+    for key in ('gt', 'mask', 'seg_target', 'subcell_target', 'foreground_target',
+                'seg_input', 'lidar_path', 'future_poses'):
         with pytest.raises(ValueError):
             inputs(dict(data, **{key: object()}), 'cpu')
     with pytest.raises(ValueError):
@@ -88,6 +89,12 @@ def test_train_labels_do_not_enter_spatial_or_motion_data():
             return torch.full((6, 16, 44), 10.)
 
     y = targets(d, Spy(), 'cpu')
+    assert y.foreground_target is None
+    fg = dict(d,foreground_target=torch.full((1,6,2,16,44),12,dtype=torch.int16))
+    del fg['subcell_target']
+    assert targets(fg,Spy(),'cpu').foreground_target.shape==(6,2,16,44)
+    with pytest.raises(ValueError):
+        targets(dict(fg,foreground_target=fg['foreground_target'].byte()),Spy(),'cpu')
     assert y.lidar_depth.shape == (6, 16, 44)
     assert y.subcell_target.shape == (6, 17, 32, 88)
     assert y.gt.shape[1] == 5 and y.seg_target is None

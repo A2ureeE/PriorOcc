@@ -62,6 +62,12 @@ def run(args):
         # The recorded batch was produced for v10.1. Remove all offline
         # teacher labels before constructing inputs for the RGB controls.
         data['train'].pop('subcell_target',None)
+    if variant in window.bench.TRANSFER_STUDENTS:
+        from tools.eval.foreground_cache import ForegroundTable
+        table = ForegroundTable(args.foreground)
+        if set(data['test']['token']).intersection(table.index):
+            raise ValueError('Foreground cache includes held-out examples')
+        data['train']['foreground_target'] = torch.stack([table[k] for k in data['train']['token']])
     model = core.CameraStudentCore(variant, args.backbone).cuda().train()
     model.weights.copy_(data['weights'])
     model.projector = projector
@@ -158,7 +164,8 @@ if __name__ == '__main__':
     parser.add_argument('--variant',default='Real_v101_assign',
                         choices=('Real_v101_assign','Real_v96_both')+
                                 window.bench.HEIGHT_STUDENTS+window.bench.PROXY_STUDENTS+
-                                window.bench.GROUND_STUDENTS)
+                                window.bench.GROUND_STUDENTS+window.bench.TRANSFER_STUDENTS)
+    parser.add_argument('--foreground',type=Path,default=Path('work_dirs/v121_foreground.npy'))
     parser.add_argument('--batch', type=int, choices=[1,2,4], default=4)
     parser.add_argument('--backbone', type=Path, default=Path('work_dirs/student_backbone.npz'))
     parser.add_argument('--batches', type=Path, default=Path('work_dirs/student_batches.pt'))

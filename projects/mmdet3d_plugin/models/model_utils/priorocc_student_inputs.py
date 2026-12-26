@@ -16,7 +16,7 @@ import torch
 CAMERAS = ('CAM_FRONT_LEFT', 'CAM_FRONT', 'CAM_FRONT_RIGHT',
            'CAM_BACK_LEFT', 'CAM_BACK', 'CAM_BACK_RIGHT')
 INPUT_KEYS = {'token', 'rgb', 'K', 's2e', 'gaps', 'prev2cur', 'image_valid'}
-LABEL_KEYS = {'lidar_path', 'gt', 'mask', 'seg_target', 'subcell_target'}
+LABEL_KEYS = {'lidar_path', 'gt', 'mask', 'seg_target', 'subcell_target','foreground_target'}
 
 
 def _tensor(batch, name, shape, dtype):
@@ -285,6 +285,7 @@ class StudentTargets(NamedTuple):
     lidar_depth: torch.Tensor
     seg_target: Optional[torch.Tensor]
     subcell_target: Optional[torch.Tensor]
+    foreground_target: Optional[torch.Tensor] = None
 
 
 def prepare_targets(batch, projector, device):
@@ -301,11 +302,12 @@ def prepare_targets(batch, projector, device):
     depth = torch.cat([projector.frame(token, paths[i], k[i], s2e[i])
                        for i, token in enumerate(tokens)])
 
-    def optional(name, h, w, dtype):
+    def optional(name, h, w, dtype, channels=17):
         if name in batch:
-            return _tensor(batch, name, (n, 6, 17, h, w), dtype).flatten(0, 1).to(device)
+            return _tensor(batch, name, (n, 6, channels, h, w), dtype).flatten(0, 1).to(device)
         return None
 
     return StudentTargets(gt.to(device), mask.to(device), depth.to(device),
                           optional('seg_target', 16, 44, torch.float32),
-                          optional('subcell_target', 32, 88, torch.uint8))
+                          optional('subcell_target', 32, 88, torch.uint8),
+                          optional('foreground_target',16,44,torch.int16,2))

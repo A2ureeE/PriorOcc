@@ -28,6 +28,19 @@ def loss(logits, q, surface, mode):
     return paired_loss(logits, pos, neg, surface, protect=mode!='balance', balance=mode!='guard')
 
 
+def from_counts(logits,counts,surface,mode):
+    """Same supervision as the 19-way offline teacher, in two count maps."""
+    if (mode not in MODES or counts.dtype!=torch.int16 or logits.shape!=surface.shape or
+            logits.ndim!=4 or logits.size(1)!=17 or len(logits)%6 or
+            counts.shape!=(len(logits),2,*logits.shape[2:])):
+        raise ValueError('Expected the two packed teacher count maps per view')
+    # The decoder validates the triangular support before transferring to CUDA.
+    if mode=='shift':
+        counts = counts.reshape(-1,6,*counts.shape[1:]).roll(1,1).reshape_as(counts)
+    pos,neg = (counts.float()/256.).unbind(1)
+    return paired_loss(logits,pos,neg,surface,protect=mode!='balance',balance=mode!='guard')
+
+
 def paired_loss(logits, pos, neg, surface, *, protect, balance):
     """Reuse exactly the foreground rule for targets with no outside teacher."""
     margin = cs.group_margin(logits)

@@ -146,8 +146,16 @@ class PriorOccStudentDataset(NuScenes4DOccForecastDataset):
     the default for a plain torch.utils.data.DataLoader.
     """
     def __init__(self, ann_file, data_root, test_mode=False, pipeline=None,
-                 sensors=None, prior_usage='none', use_prior_layout=False, mmcv_collate=False, **kwargs):
+                 sensors=None, prior_usage='none', use_prior_layout=False, mmcv_collate=False,
+                 foreground_cache=None, **kwargs):
         _check_prior(prior_usage, use_prior_layout)
+        self.foreground = None
+        if foreground_cache is not None:
+            if test_mode or prior_usage!='none':
+                raise ValueError('Foreground cache is exclusive to RGB training')
+            from tools.eval.foreground_cache import ForegroundTable
+            from .priorocc_student_window import CAM_ORDER
+            self.foreground = ForegroundTable(foreground_cache,order=CAM_ORDER)
         self.prior_usage = prior_usage
         self.use_prior_layout = use_prior_layout
         self.mmcv_collate = mmcv_collate
@@ -167,6 +175,9 @@ class PriorOccStudentDataset(NuScenes4DOccForecastDataset):
         self.window_infos = list(self._frames.values())
         positions = {row['token']: i for i, row in enumerate(self.window_infos)}
         self.anchor_indices = tuple(positions[row['token']] for row in self.data_infos)
+        if self.foreground is not None and any(
+                row['token'] not in self.foreground.index for row in self.data_infos):
+            raise ValueError('Missing teacher target for one or more training windows')
         if (len(set(self.anchor_indices)) != len(self.data_infos)
                 or (test_mode and len(self.window_infos) != len(self.data_infos))):
             raise ValueError('Duplicate frame token in student data')
@@ -180,6 +191,8 @@ class PriorOccStudentDataset(NuScenes4DOccForecastDataset):
         item = student_sample(self.window_infos, self.anchor_indices[index],
                               self.sensors, self.data_root, training=not self.test_mode,
                               prior_usage=self.prior_usage, use_prior_layout=self.use_prior_layout)
+        if self.foreground is not None:
+            item['foreground_target'] = self.foreground[item['token']]
         if self.mmcv_collate:
             from mmcv.parallel import DataContainer
             for name in ('token', 'lidar_path'):

@@ -1,0 +1,21 @@
+{
+  "train_frames": 242,
+  "views": [
+    "CAM_FRONT_LEFT",
+    "CAM_FRONT",
+    "CAM_FRONT_RIGHT",
+    "CAM_BACK_LEFT",
+    "CAM_BACK",
+    "CAM_BACK_RIGHT"
+  ],
+  "verified_cells": 1022208,
+  "source_sha256": "97386ad25d9b5ef1e6ca8e8ae0581e1e53661545e3086e6418ace6f1dbe91004",
+  "archive_sha256": "c7c339c68d7027b650d4e881148d56fc55ee7476fdad902584775b0fd5c1a7ae",
+  "bytes": 2052352,
+  "source_bytes": 233075813,
+  "bytes_per_frame": 8480,
+  "batch4_bytes": 33920,
+  "decoded_batch4_bytes": 67584,
+  "exact_matches": true,
+  "scope": "Frozen 19-way training cache to foreground/background counts. No test observations."
+}
