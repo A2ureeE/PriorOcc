@@ -23,7 +23,7 @@ from tools.eval import forecast_semantic_transport as tr
 from tools.eval import transport_kernel as fast
 from tools.eval.check_priorocc_v7_images import rgb, source, pixels, normalized
 from tools.eval.forecast_semantic_risk import Head
-from tools.eval.forecast_paths import PathHead, METHODS, FIXED, SUPPORTED, check_inputs, frame_times, VISIBILITY_METHODS
+from tools.eval.forecast_paths import PathHead, METHODS, FIXED, SUPPORTED, check_inputs, frame_times, VISIBILITY_METHODS, PILLARS
 from tools.eval import path_kernel, ego_motion
 
 
@@ -44,7 +44,7 @@ class Stream:
         if self.current_only and not self.model.student:
             raise ValueError('Current image control requires a single-frame student')
         self.ego = meta.get('ego','inertia')
-        if method in METHODS+FIXED:
+        if method in METHODS+FIXED+PILLARS:
             if meta['model'] not in SUPPORTED:
                 raise ValueError('Paired observations require at most one internal history frame')
             self.paths = path_kernel.prepare(PathHead.restore(method,params).eval().cuda())
@@ -131,7 +131,7 @@ def validate(args):
     if [r['gt_path'] for r in records]!=pack['gt_paths']:
         raise ValueError('Unexpected frame order')
     if args.method=='all_paths':
-        if not set(meta['routes']).issubset(METHODS+FIXED):
+        if not set(meta['routes']).issubset(METHODS+FIXED+PILLARS):
             raise ValueError('Expected paired path heads')
         # CPU bytes only. One complete model and one history live at a time.
         frames = {i:pixels(records[i]) for i in ids}
@@ -201,7 +201,7 @@ if __name__=='__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--checkpoint',type=Path,required=True)
     ap.add_argument('--routes',type=Path,required=True)
-    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated','all_paths',*METHODS,*FIXED),required=True)
+    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated','all_paths',*METHODS,*FIXED,*PILLARS),required=True)
     ap.add_argument('--backbone',type=Path,default=source.CKPT_PATH)
     ap.add_argument('--cache',type=Path,default=tr.bench.CACHE_FILE)
     ap.add_argument('--out',type=Path,required=True)

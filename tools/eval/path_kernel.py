@@ -23,7 +23,7 @@ def _release(free,old,rate,c):
 
 
 @triton.jit
-def _paths(old,now,maps,coeffs,base,visibility,labels,N:tl.constexpr,Z:tl.constexpr,
+def _paths(old,now,maps,coeffs,base,visibility,update,labels,N:tl.constexpr,Z:tl.constexpr,
            BLOCK:tl.constexpr,MODE:tl.constexpr,FIRST:tl.constexpr,FIXED:tl.constexpr):
     k = tl.program_id(1)
     v = tl.program_id(0)*BLOCK + tl.arange(0,BLOCK)
@@ -45,7 +45,7 @@ def _paths(old,now,maps,coeffs,base,visibility,labels,N:tl.constexpr,Z:tl.conste
     if not FIRST and MODE!=4:
         b = _read(old,j,c,valid)
         d = _read(old,v,c,valid)
-        if MODE==3 or MODE>=5:
+        if MODE==3 or (MODE==5 or MODE==6):
             if MODE==3:
                 af = tl.sum(tl.where(c[None,:]==17,a,0.),1)
                 uf = tl.sum(tl.where(c[None,:]==17,u,0.),1)
@@ -77,6 +77,12 @@ def _paths(old,now,maps,coeffs,base,visibility,labels,N:tl.constexpr,Z:tl.conste
             local *= tl.exp(h[None,:]*tl.abs(u-d)+t[None,:]*(u-d))
     bias = tl.load(offset+40+c,c<18,0.)
     scores = (world+local)*bias[None,:]
+    if MODE==7:
+        # The free-space log multiplier is shared by all classes at this height.
+        col = tl.where(c[None,:]==17,17+(v%Z)[:,None],c[None,:])
+        src = ((i//Z)*5+k)*33
+        factor = tl.load(update+src[:,None]+col,valid & (i[:,None]>=0),0.).to(tl.float32)
+        scores *= tl.exp(factor)
     if FIXED:
         ref_bias = tl.load(ref+40+c,c<18,0.)
         joint = (ref_world+ref_local)*ref_bias[None,:]
@@ -102,6 +108,10 @@ def prepare(head):
     table = torch.cat((w,s,head.bias.exp()[None,:].expand(5,-1),direction),1)
     if table.shape!=(5,94) or not torch.isfinite(table).all():
         raise ValueError('Invalid path coefficients')
+    if hasattr(head,'update'):
+        if head.mode!='dual' or hasattr(head,'occupancy') or head.training:
+            raise ValueError('A pillar update requires a frozen dual path')
+        return table.contiguous(),7,None,head.update
     base = prepare(head.occupancy)[0] if hasattr(head,'occupancy') else None
     modes = {'contrast':1,'flux':2,'unsigned':2,'release':3,'current':4,'cdf':5,'pruned':6}
     return table.contiguous(), modes.get(head.mode,0), base
@@ -109,7 +119,7 @@ def prepare(head):
 
 def predict(obs,delta,config,first=False):
     previous,now = obs[:2]
-    params,mode,base = config
+    params,mode,base = config[:3]
     nx,ny,nz,c = now.shape
     if not now.is_cuda or c!=18 or any(x.shape!=now.shape or x.device!=now.device or
             x.dtype!=torch.float16 or not x.is_contiguous() for x in obs[:2]):
@@ -132,6 +142,16 @@ def predict(obs,delta,config,first=False):
     with torch.cuda.device(now.device):
         delta,forecast = unpack(delta)
         maps = index_maps([np.eye(4),delta],nx,ny,now.device,forecast)
+        update = None
+        if mode==7:
+            from tools.eval.arrival_head import features
+            if nz!=16:
+                raise ValueError('Expected 16 heights')
+            x = features(obs,maps[0,1],first)
+            with torch.autocast('cuda',dtype=torch.bfloat16):
+                update = config[3](x.unsqueeze(0)).contiguous()
+            if update.shape!=(1,nx,ny,5,33):
+                raise ValueError('Unexpected pillar update')
         labels = torch.empty((5,nx,ny,nz),dtype=torch.uint8,device=now.device)
-        _paths[(triton.cdiv(n,64),5)](previous,now,maps,params,base,visibility,labels,n,nz,64,mode,first,base is not None)
+        _paths[(triton.cdiv(n,64),5)](previous,now,maps,params,base,visibility,update,labels,n,nz,64,mode,first,base is not None)
         return labels
