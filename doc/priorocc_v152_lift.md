@@ -40,3 +40,20 @@ FP32 加法顺序和指数函数实现可能让极少量接近判别边界的位
 两种子流式评分，原始 15.62047452 / 13.25014210，合并 15.62047441 / 13.25014092。两秒分别为 12.16812603 与 12.16812208。两者各产生 1,036,800,000 个标签，差 86 处。纳入评分的 95,234,842 个可见位置差 8 处。重复原始相对首次原始为全部 60 处、可见 8 处。两组可见差异个数相同不能推断位置相同。禁止声明逐点一致。v14.3 使用双帧批量输入，与流式回放另有微小差异。
 
 [两条路径及重复对照](../experiment_reports/v152/speed.csv) · [逐帧与先后顺序](../experiment_reports/v152/frames.csv) · [输出差异](../experiment_reports/v152/labels.csv) · [计分](../experiment_reports/v152/summary/paired.csv) · [抬升种子 0](../experiment_reports/v152/kernel_0.json) · [种子 1](../experiment_reports/v152/kernel_1.json)。以上均为已训练学生，不需离线分割输入。
+
+## 可选的单模型接口
+
+原调用默认保持不变。要求使用与训练时一致的六相机排序、256 × 704 的 RGB 字节数组和相应的缩放内参。对应实际主机的加载入口为 [stream_trained_camera.py](../tools/eval/stream_trained_camera.py)。
+
+```python
+from tools.eval.stream_trained_camera import load_stream
+stream = load_stream("work_dirs/v143_finetune/winner/student_0.pt", fused=True)
+# 每个新场景首帧使用 None，重置所有时间状态。
+out = stream.push_pixels(views, s2e, K, None)
+# 后续帧只使用已经测得的上一帧到当前帧的变换与时间间隔。
+out = stream.push_pixels(next_views, next_s2e, next_K, prev2cur, elapsed=gap)
+```
+
+输出形状为 [5, 200, 200, 16]，顺序为当前、0.5、1、1.5、2 秒，uint8，类别 17 代表空。显式传入 fused=True 才会使用合并算子。一个进程内按场景顺序处理，避免不同场景交叉使用同一个缓存。命令行可传 `--reuse --fused`。离线回放基准还读取标注做评分，模型接口本身不需要这些文件。
+
+调用中给出的权重编号用来演示单模型加载，两种子成绩为分别推理后取平均。推理不做两模型集成。不同 GPU 上需要复核实时速度和原子加法误差。

@@ -35,10 +35,15 @@ def load_core(file,meta):
     return core.eval()
 
 
-def load_stream(file):
+def load_stream(file, *, fused=False):
+    """Load a single stream. The optional fused lift is CUDA inference only."""
     file = Path(file)
     meta = json.loads(file.with_suffix('.json').read_text())
-    return Stream.from_student(load_core(file,meta).cuda())
+    stream = Stream.from_student(load_core(file,meta).cuda())
+    if fused:
+        from tools.eval.lift_inference_v152 import FusedSpatial
+        stream.model = FusedSpatial(stream.model)
+    return stream
 
 
 def host_usage():
@@ -119,10 +124,15 @@ def run(args):
     test = train.ar.Windows(pack,'test')
     files = {i:paths(records[i]) for i in test.ids}
     labels,masks = train.score_targets(pack,test.ids)
+    fused = getattr(args,'fused',False)
+    deployment = {}
+    if fused:
+        from tools.eval import lift_inference_v152 as fast
+        deployment = dict(implementation='fused',kernel_hash=digest(Path(fast.__file__)))
     args.out.mkdir(parents=True,exist_ok=False)
     results,folders = [],[]
     for mode in args.modes:
-        root = args.out/(mode+('_reuse' if args.reuse else '_jpeg'))
+        root = args.out/(mode+('_reuse' if args.reuse else '_jpeg')+('_fused' if fused else ''))
         with CameraReader() as reader,Writer(root,pack,test.ids) as writer:
             stage = ReusableFrames() if args.reuse else None
             for seed in (0,1):
@@ -131,13 +141,14 @@ def run(args):
                 if (meta['mode']!=mode or meta['seed']!=seed or meta['fold']!=5 or
                         meta['windows']!=digest(train.ar.MANIFEST)):
                     raise ValueError('Expected matching recipe and calibration')
-                model = load_stream(file)
+                model = load_stream(file,fused=fused)
                 rows = []
                 torch.cuda.reset_peak_memory_stats()
-                writer.score(dict(meta,stream='current JPEG and one cached posterior',reuse=args.reuse),
+                writer.score(dict(meta,stream='current JPEG and one cached posterior',reuse=args.reuse,
+                                  **deployment),
                              labels,masks,predictions(model,test,files,reader,rows,stage))
                 peak = torch.cuda.max_memory_allocated()/2**20
-                result = dict(mode=mode,seed=seed,peak_mib=peak,**summary(rows))
+                result = dict(mode=mode,seed=seed,peak_mib=peak,**deployment,**summary(rows))
                 print(result,flush=True)
                 results.append(dict(result,rows=rows))
                 with (root/f'times_{seed}.json').open('x') as f:
@@ -156,7 +167,10 @@ if __name__=='__main__':
     ap.add_argument('--work',type=Path,default=Path('work_dirs/v131_finetune'))
     ap.add_argument('--reference',type=Path,default=Path('experiment_reports/v131'))
     ap.add_argument('--out',type=Path,default=Path('experiment_reports/v137'))
-    ap.add_argument('--modes',choices=train.MODES,nargs='+',default=train.MODES)
+    ap.add_argument('--modes',choices=train.MODES+('winner','now','joint','longer','reflect',
+                    'local','ray','shift','cover','mirror','mentor','group','row','soft','stop',
+                    'guard','project'),nargs='+',default=train.MODES)
     ap.add_argument('--reuse',action='store_true')
+    ap.add_argument('--fused',action='store_true',help='Opt in to the v152 CUDA inference lift')
     args = ap.parse_args()
     run(args)

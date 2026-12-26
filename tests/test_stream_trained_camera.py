@@ -11,6 +11,27 @@ def test_reject_wrong_weights_before_deserialization(tmp_path):
     p.with_suffix('.json').write_text(json.dumps({'sha256':'mismatch'}))
     with pytest.raises(ValueError,match='checkpoint'):
         replay.load_stream(p)
+    with pytest.raises(ValueError,match='checkpoint'):
+        replay.load_stream(p,fused=True)
+
+
+def test_fused_loader_preserves_stream_and_state(monkeypatch,tmp_path):
+    pytest.importorskip('triton')
+    from tools.eval import lift_inference_v152 as fast
+    m = SimpleNamespace(training=False,variant='Real_v96_both',height_mode='layers',
+                        student=True,requires_prior=False)
+    checkpoint = tmp_path/'student.pt'
+    checkpoint.with_suffix('.json').write_text('{}')
+    monkeypatch.setattr(replay,'load_core',lambda f,a:SimpleNamespace(cuda=lambda:m))
+    monkeypatch.setattr(replay.Stream,'from_student',
+                        lambda model: SimpleNamespace(model=model,previous=None,encoder=object()))
+    x = replay.load_stream(checkpoint)
+    y = replay.load_stream(checkpoint,fused=True)
+    assert x.model is m and y.model.base is m and y.previous is None
+    assert isinstance(y.model,fast.FusedSpatial) and not y.model.requires_prior
+    m.requires_prior=True
+    with pytest.raises(ValueError):
+        replay.load_stream(checkpoint,fused=True)
 
 
 def test_reject_partial_benchmark_and_use_mean_for_throughput():
