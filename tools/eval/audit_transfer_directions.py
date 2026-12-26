@@ -15,27 +15,31 @@ import torch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import audit_pedestrian_teacher as ref
-from tools.eval import city_supervision as cs, foreground_transfer as ft
+from tools.eval import city_supervision as cs, foreground_transfer as ft, foreground_order as order
 
 b = ref.b
 
 
-def measure(logits,q,s):
+def measure(logits,q,s,surface_controls=False):
     x = logits.detach().requires_grad_(True)
     known = s.sum(1)>0
     fg = s[:,cs.DYNAMIC].sum(1)>0
     masks = dict(all=torch.ones_like(known),foreground=fg,pedestrian=s[:,7]>0,car=s[:,4]>0,
                  mixed=fg & (s[:,[i for i in range(17) if i not in cs.DYNAMIC]].sum(1)>0),
                  background=known & ~fg,unknown=~known)
-    for mode in ('binary',*ft.MODES):
-        loss = cs.binary_loss(x,q) if mode=='binary' else ft.loss(x,q,s,mode)
+    extra = order.MODES if surface_controls else ()
+    for mode in ('binary',*ft.MODES,*extra):
+        if mode in extra:
+            loss = order.loss(x,s,mode)
+        else:
+            loss = cs.binary_loss(x,q) if mode=='binary' else ft.loss(x,q,s,mode)
         grad, = torch.autograd.grad(.25*loss,x)
         if not torch.isfinite(grad).all() or not torch.equal(grad[:,7],grad[:,4]):
             raise ValueError('Bad group gradient')
         step = -grad[:,7].double()*1.e6
-        if mode in ('guard','both','shift') and (step[fg]<-1.e-5).any():
+        if mode in ('guard','both','shift',*extra) and (step[fg]<-1.e-5).any():
             raise ValueError('Protected cell under downward pressure')
-        if mode in ('balance','both','shift'):
+        if mode in ('balance','both','shift',*extra):
             error = step.sum((1,2)).abs()
             if (error>1.e-5+step.abs().sum((1,2))*1.e-5).any():
                 raise ValueError('Unbalanced view')
@@ -45,7 +49,7 @@ def measure(logits,q,s):
                                      g.sum().item(),g.abs().sum().item()])
 
 
-def run(out):
+def run(out,surface_controls=False):
     if out.exists():
         raise FileExistsError(out)
     torch.set_num_threads(1)
@@ -63,7 +67,7 @@ def run(out):
         feat = b.frame_features(p,i,'cpu','Real_v106_plain').float()
         for seed,net in enumerate(nets):
             raw = net.lifter.s_vis(net.depth_conv(feat)[:,b.D_BINS:])
-            for m,group,v in measure(raw,q,s):
+            for m,group,v in measure(raw,q,s,surface_controls):
                 for scene in (p['scenes'][i],'all'):
                     totals[seed,m,scene,group] += v
     rows = []
@@ -83,4 +87,6 @@ def run(out):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out',type=Path,default=Path('experiment_reports/v109_directions.csv'))
-    run(parser.parse_args().out)
+    parser.add_argument('--surface-controls',action='store_true')
+    args = parser.parse_args()
+    run(args.out,args.surface_controls)

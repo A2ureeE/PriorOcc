@@ -25,17 +25,22 @@ def loss(logits, q, surface, mode):
             raise ValueError('Expected six camera views per scene')
         q = q.reshape(-1,6,*q.shape[1:]).roll(1,1).reshape_as(q)
     pos,neg = q[:,cs.CITY_MOVABLE].sum(1),q[:,cs.CITY_STATIC].sum(1)
+    return paired_loss(logits, pos, neg, surface, protect=mode!='balance', balance=mode!='guard')
+
+
+def paired_loss(logits, pos, neg, surface, *, protect, balance):
+    """Reuse exactly the foreground rule for targets with no outside teacher."""
     margin = cs.group_margin(logits)
     with torch.no_grad():
         grad = (pos+neg)*torch.sigmoid(margin.float())-pos
         # Downward foreground updates have positive dL/dmargin.
-        if mode in ('guard','both','shift'):
+        if protect:
             protected = surface[:,cs.DYNAMIC].sum(1)>0
             keep = ~(protected & (grad>0))
         else:
             keep = torch.ones_like(grad,dtype=torch.bool)
         scale = keep.float()
-        if mode!='guard':
+        if balance:
             g = grad*scale
             more = g.clamp_min(0).sum((1,2),keepdim=True)
             less = (-g).clamp_min(0).sum((1,2),keepdim=True)

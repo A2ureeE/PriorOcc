@@ -88,7 +88,9 @@ def run(experiment, operation):
     else:
         cases = {m[5:]:m for m in run_v95.GROUPS[experiment]}
     base = {'v103':'v103_early','v105':'v96_both','v106':'v106_plain','v109':'v106_binary',
-            'v110':'v110_uniform','v111':'v96_both','v112':'v112_plain'}[experiment]
+            'v110':'v110_uniform','v111':'v96_both','v112':'v112_plain','v113':'v109_both'}[experiment]
+    if experiment=='v113':
+        cases.update(v106_plain='Real_v106_plain',v109_both='Real_v109_both',v109_shift='Real_v109_shift')
     if experiment=='v110':
         cases.update(v106_plain='Real_v106_plain',v106_edge='Real_v106_edge')
     if experiment=='v109':
@@ -111,7 +113,7 @@ def run(experiment, operation):
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('experiment',choices=('v103','v105','v106','v109','v110','v111','v112'))
+    parser.add_argument('experiment',choices=('v103','v105','v106','v109','v110','v111','v112','v113'))
     parser.add_argument('operation',choices=('curve','compare','stability'))
     args = parser.parse_args()
     run(args.experiment,args.operation)

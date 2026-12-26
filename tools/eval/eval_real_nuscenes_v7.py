@@ -36,6 +36,7 @@ from tools.eval import priorocc_surface_pairs as surface
 from tools.eval import first_surface_joint
 from tools.eval import city_supervision
 from tools.eval import foreground_transfer
+from tools.eval import foreground_order
 from tools.eval import edge_transport
 from tools.eval import physical_surface
 
@@ -72,8 +73,9 @@ TRANSFER_STUDENTS = tuple('Real_v109_' + tag for tag in foreground_transfer.MODE
 EDGE_STUDENTS = tuple('Real_v110_' + tag for tag in edge_transport.MODES)
 HEIGHT_STUDENTS = tuple('Real_v111_' + tag for tag in calibrated.MODES)
 PROXY_STUDENTS = tuple('Real_v112_' + tag for tag in physical_surface.MODES)
+ORDER_STUDENTS = tuple('Real_v113_' + tag for tag in foreground_order.MODES)
 CITY_TRAIN = CITY_STUDENTS[1:] + TRANSFER_STUDENTS + EDGE_STUDENTS[1:]
-TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1]
+TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1] + ORDER_STUDENTS
 NORMALIZED_STUDENTS = FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS + PROXY_STUDENTS
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
                     + CAMERA_STUDENTS[:1] + NORMALIZED_STUDENTS)
@@ -730,6 +732,8 @@ def run(args):
             sources.append(calibrated.__file__)
         if set(variants).intersection(PROXY_STUDENTS):
             sources.append(physical_surface.__file__)
+        if set(variants).intersection(ORDER_STUDENTS):
+            sources.extend([city_supervision.__file__,foreground_transfer.__file__,foreground_order.__file__])
         if scales:
             sources.append(subcell.__file__)
         if first_surfaces:
@@ -891,6 +895,9 @@ def run(args):
                         if var in EDGE_STUDENTS:
                             loss = loss + .2 * edge_transport.loss(
                                 d_prob, boundary_pairs[idx], var.rsplit('_',1)[1],aux.pop('visual_depth'))
+                        if var in ORDER_STUDENTS:
+                            loss = loss + .25 * foreground_order.loss(
+                                sv,seg_raw.to(device),var.rsplit('_',1)[1])
                         if var in CAMERA_STUDENTS:
                             camera = pv7.camera_target(seg_raw,png,var.rsplit('_',1)[1])
                             loss = loss + model.lifter.vis_2d_ce_loss(aux['camera_logits'],camera.to(device),weight=.25)

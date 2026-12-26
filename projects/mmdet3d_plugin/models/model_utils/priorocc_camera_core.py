@@ -16,7 +16,7 @@ class CameraStudentCore(nn.Module):
         from tools.eval import bench_priorocc_window as w
         allowed = (('Real_v90_early','Real_v96_both') + w.bench.SCALE_STUDENTS
                    + w.bench.V9_TEACHER + w.bench.FIRST_STUDENTS + w.bench.HEIGHT_STUDENTS
-                   + w.bench.PROXY_STUDENTS)
+                   + w.bench.PROXY_STUDENTS + w.bench.ORDER_STUDENTS)
         if variant not in allowed or samples < 1:
             raise ValueError('Expected a supported RGB student and positive sample count')
         self.samples = samples
@@ -103,6 +103,8 @@ class CameraStudentCore(nn.Module):
             loss_pvg=net.net.compute_pvg_loss(aux['p_vg_log'], gt, mask, weight=.25),
             loss_visible=net.lifter.vis_2d_ce_loss(sv, q, weight=.25),
             loss_ray=b.pv6.ray_project_3d_to_2d_geo_corr_loss(sv, y, dp, pts, b.GRID_CFG, weight=.15))
+        if net.variant in b.ORDER_STUDENTS:
+            losses['loss_foreground'] = .25*b.foreground_order.loss(sv,q,mode)
         if net.variant in b.SCALE_STUDENTS:
             semantic, ownership = b.subcell.supervision(*aux['subcell'], hits, t.subcell_target)
             losses['loss_subcell'] = .25*semantic + .2*ownership
