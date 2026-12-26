@@ -136,14 +136,18 @@ class CameraStudentCore(nn.Module):
                 raise ValueError('Insufficient visible sites for temporal sampling')
             selected.append(valid[torch.randperm(len(valid), device=y.device)[:self.samples]])
         ids = torch.stack(selected).view(len(y), 5, self.samples)
-        if self.use_history:
-            votes = w.selected_votes(y, previous, maps, ids)
-        else:
-            votes = w.selected_votes(y, y.detach(), maps, ids)
-            votes = votes*votes.new_tensor([1,0,1,0]).view(1,1,4,1)
+        votes = self._training_votes(y,previous,maps,ids,t)
         labels = t.gt.flatten(2).gather(2, ids).long()
         losses['loss_temporal'] = w.temporal_loss(self.head, votes, labels,objective=self.temporal_objective)
         return losses
+
+    def _training_votes(self, current, previous, maps, ids, targets):
+        """Separate temporal sampling from any training-only gradient rules."""
+        from tools.eval import bench_priorocc_window as w
+        if self.use_history:
+            return w.selected_votes(current,previous,maps,ids)
+        votes = w.selected_votes(current,current.detach(),maps,ids)
+        return votes*votes.new_tensor([1,0,1,0]).view(1,1,4,1)
 
     def _predict(self, inputs, now, old):
         from tools.eval import forecast_paths as fp
