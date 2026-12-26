@@ -27,6 +27,9 @@ EXPERIMENTS = {
     'v127':dict(
         cases={k:('v127_'+k,()) for k in ('soft','wrong','masked','hard')},
         refs=('v96_both','v109_both','v113_rank','v117_within'),seeds=(0,1)),
+    'v128':dict(
+        cases={k:('v128_'+k,()) for k in ('center','reverse','direct','permuted')},
+        refs=('v96_both','v109_both','v111_joint'),seeds=(0,1)),
 }
 
 

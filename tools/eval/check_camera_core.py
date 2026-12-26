@@ -168,7 +168,8 @@ if __name__ == '__main__':
     parser.add_argument('--variant',default='Real_v101_assign',
                         choices=('Real_v101_assign','Real_v96_both')+
                                 window.bench.HEIGHT_STUDENTS+window.bench.PROXY_STUDENTS+
-                                window.bench.GROUND_STUDENTS+window.bench.FOREGROUND_STUDENTS)
+                                window.bench.GROUND_STUDENTS+window.bench.FOREGROUND_STUDENTS+
+                                window.bench.VISUAL_STUDENTS)
     parser.add_argument('--foreground',type=Path,default=Path('work_dirs/v121_foreground.npy'))
     parser.add_argument('--batch', type=int, choices=[1,2,4], default=4)
     parser.add_argument('--backbone', type=Path, default=Path('work_dirs/student_backbone.npz'))

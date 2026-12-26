@@ -267,7 +267,7 @@ def layout_factors(probability, offsets, reverse=False):
 
 def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
                     lifter_pack=None, use_prior=True, cap_p=None, tau=0.05, batch_size=1,
-                    height_mode='layers', live_transform=None, landing=None):
+                    height_mode='layers', live_transform=None, landing=None, context_delta=None):
     """Fused 2-op GPU nucleus lift -> (B,C,NY,NX) visual and (B,71,NY,NX) compact.
 
     Views are flattened in scene-major order. Scene offsets apply to both
@@ -329,6 +329,8 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
     z_h = z.float()
     z_norm = ((z_h - z0) / max(z1 - z0, 1e-6)).clamp(0.0, 1.0)
     ctx_l = ctx_feat.permute(0, 2, 3, 1).reshape(-1, c_ctx).float().index_select(0, pix_id)
+    if context_delta is not None:
+        ctx_l = ctx_l + context_delta(live,pix_id)
 
     if lifter_pack is not None:
         s_vis_log, alpha, u_flat, v_flat, lifter = lifter_pack

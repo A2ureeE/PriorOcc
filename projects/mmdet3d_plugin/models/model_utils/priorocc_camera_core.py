@@ -17,7 +17,7 @@ class CameraStudentCore(nn.Module):
         allowed = (('Real_v90_early','Real_v96_both') + w.bench.SCALE_STUDENTS
                    + w.bench.V9_TEACHER + w.bench.FIRST_STUDENTS + w.bench.HEIGHT_STUDENTS
                    + w.bench.PROXY_STUDENTS + w.bench.ORDER_STUDENTS + w.bench.GROUND_STUDENTS
-                   + w.bench.FOREGROUND_STUDENTS)
+                   + w.bench.FOREGROUND_STUDENTS + w.bench.VISUAL_STUDENTS)
         if variant not in allowed or samples < 1:
             raise ValueError('Expected a supported RGB student and positive sample count')
         self.samples = samples

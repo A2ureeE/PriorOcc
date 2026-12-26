@@ -54,6 +54,7 @@ subcell = importlib.import_module('_v7_real.priorocc_subcell')
 calibrated = importlib.import_module('_v7_real.priorocc_calibrated')
 ground_ray = importlib.import_module('_v7_real.priorocc_ground_ray')
 column_semantics = importlib.import_module('_v7_real.priorocc_column_semantics')
+visual_transport = importlib.import_module('_v7_real.priorocc_visual_transport')
 
 CACHE_FILE = Path('/mnt/c/Users/A2ure1/.gemini/antigravity/brain/80098c9c-f1d5-4c56-b5d2-5cf46c240d80/scratch/nusc_mini_cache/index_v1.pt')
 
@@ -84,10 +85,11 @@ GROUND_STUDENTS = tuple('Real_v115_' + tag for tag in ground_ray.MODES)
 RESPONSE_STUDENTS = tuple('Real_v117_' + tag for tag in teacher_response.MODES)
 COLUMN_STUDENTS = tuple('Real_v125_' + tag for tag in column_semantics.MODES)
 MEMBER_STUDENTS = tuple('Real_v127_' + tag for tag in teacher_members.MODES)
+VISUAL_STUDENTS = tuple('Real_v128_' + tag for tag in visual_transport.MODES)
 FOREGROUND_STUDENTS = TRANSFER_STUDENTS + COLUMN_STUDENTS
 CITY_TRAIN = CITY_STUDENTS[1:] + FOREGROUND_STUDENTS + EDGE_STUDENTS[1:] + RESPONSE_STUDENTS + MEMBER_STUDENTS
 TRAIN_AUX = CITY_TRAIN + EDGE_STUDENTS[:1] + ORDER_STUDENTS
-NORMALIZED_STUDENTS = (FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS
+NORMALIZED_STUDENTS = (FIRST_STUDENTS + CITY_STUDENTS[:1] + TRAIN_AUX + HEIGHT_STUDENTS + VISUAL_STUDENTS
                        + PROXY_STUDENTS + GROUND_STUDENTS)
 SURFACE_STUDENTS = (('Real_v86_surface',) + DENSITY_STUDENTS + EARLY_STUDENTS + SPLIT_STUDENTS
                     + CAMERA_STUDENTS[:1] + NORMALIZED_STUDENTS)
@@ -382,11 +384,16 @@ class RealV7BenchModel(nn.Module):
             anchor = pv7.prior_anchor(s_vis_log,q,learned=True)
         else:
             anchor = s_vis_log if external is None else pv7.prior_anchor(s_vis_log, external)
+        context_delta = None
+        if self.variant in VISUAL_STUDENTS:
+            context_delta = visual_transport.make_query(
+                self.variant.rsplit('_',1)[1],d_prob,u_flat,v_flat,self.lifter)
         # Real_PriorOcc_v7_Unified (fused 2-op 71-ch lift + decoupled geo/sem single-pass!)
         bev_vis, state = pv7.lift_compact_v7(
             pts_ego, d_prob, ctx, seg_prob, self.vbasis, GRID_CFG,
             lifter_pack=(anchor, alpha, u_flat, v_flat, self.lifter), use_prior=True, batch_size=batch_size,
             height_mode=self.height_mode, live_transform=getattr(self,'live_transform',None), landing=landing,
+            context_delta=context_delta,
         )
         if state_only:
             return state.detach()
@@ -781,6 +788,8 @@ def run(args):
             sources.append(ground_ray.__file__)
         if set(variants).intersection(COLUMN_STUDENTS):
             sources.append(column_semantics.__file__)
+        if set(variants).intersection(VISUAL_STUDENTS):
+            sources.append(visual_transport.__file__)
         if set(variants).intersection(RESPONSE_STUDENTS):
             sources.append(teacher_response.__file__)
         if set(variants).intersection(MEMBER_STUDENTS):
