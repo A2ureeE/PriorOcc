@@ -78,9 +78,10 @@ def prepare(head):
     return (w/w.sum(2, keepdim=True).clamp_min(1e-10)).contiguous()
 
 
-def index_maps(poses, nx, ny, device):
+def index_maps(poses, nx, ny, device, forecast=None):
     prev, delta = map(planar,poses)
-    p = np.stack([np.linalg.matrix_power(delta,k) for k in range(5)])
+    p = (np.stack([np.linalg.matrix_power(delta,k) for k in range(5)])
+         if forecast is None else forecast)
     source = np.stack([np.eye(3),delta,delta@prev])
     inv = np.linalg.inv(p[:,None] @ source[None])[:,:,:2,:].copy()
     inv[...,2] /= STEP

@@ -7,6 +7,7 @@ The CLI compares the real RGB path with the archived feature-cache scores.
 """
 import argparse
 from collections import deque
+from copy import copy
 import csv
 import hashlib
 import json
@@ -20,10 +21,10 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_semantic_transport as tr
 from tools.eval import transport_kernel as fast
-from tools.eval.check_priorocc_v7_images import rgb, source
+from tools.eval.check_priorocc_v7_images import rgb, source, pixels, normalized
 from tools.eval.forecast_semantic_risk import Head
-from tools.eval.forecast_paths import PathHead, METHODS, FIXED
-from tools.eval import path_kernel
+from tools.eval.forecast_paths import PathHead, METHODS, FIXED, SUPPORTED, check_inputs, frame_times
+from tools.eval import path_kernel, ego_motion
 
 
 class Stream:
@@ -38,9 +39,10 @@ class Stream:
         params = meta['routes'][method]
         self.risk = None
         self.paths = None
+        self.ego = meta.get('ego','inertia')
         if method in METHODS+FIXED:
-            if meta['model'] not in ('Real_v73_conditional','Real_v82_order'):
-                raise ValueError('Paired observations require one-step internal history')
+            if meta['model'] not in SUPPORTED:
+                raise ValueError('Paired observations require at most one internal history frame')
             self.paths = path_kernel.prepare(PathHead.restore(method,params).eval().cuda())
         elif isinstance(params,dict):
             head = Head(torch.tensor(params['weights']),True)
@@ -56,12 +58,14 @@ class Stream:
     def reset(self):
         self.window = deque(maxlen=3)
         self.deltas = deque([np.eye(4),np.eye(4)],maxlen=2)
+        self.gaps = deque(maxlen=2)
         self.state = None
         self.length = 0
         self.previous = None
 
     @torch.inference_mode()
-    def push(self, images, frustum, delta, prior=None):
+    def push(self, images, frustum, delta, prior=None, *, elapsed=None):
+        """elapsed is the measured duration in seconds of the *past* increment."""
         if self.model.student != (prior is None):
             raise ValueError('Prior input does not match checkpoint')
         if delta is None:
@@ -71,6 +75,10 @@ class Stream:
         else:
             if np.shape(delta)!=(4,4) or not np.isfinite(delta).all():
                 raise ValueError('Expected a finite previous-to-current 4x4 transform')
+            if self.ego!='inertia':
+                if elapsed is None or not .1 < elapsed < 1.:
+                    raise ValueError('Expected the previous-to-current duration in seconds')
+                self.gaps.append(elapsed)
             self.deltas.append(np.array(delta,dtype=np.float32))
         with torch.autocast('cuda',dtype=torch.bfloat16):
             features = self.encoder(images)
@@ -83,7 +91,10 @@ class Stream:
             first = self.previous is None
             pair = (full if first else self.previous,full)
             self.previous = full
-            return path_kernel.predict(pair,self.deltas[-1],self.paths,first)
+            motion = self.deltas[-1]
+            if len(self.gaps)==2:
+                motion = ego_motion.extrapolate(self.deltas,self.gaps,self.ego)
+            return path_kernel.predict(pair,motion,self.paths,first)
         # Store a second readout only for models whose oldest output could
         # otherwise depend on a fourth frame. Reuse the current RGB features.
         single = full
@@ -102,23 +113,44 @@ def validate(args):
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     meta = json.loads(args.routes.read_text())
-    model = Stream(args.backbone,args.checkpoint,args.routes,args.method)
     pack,_,ids,labels,masks = tr.bench.load_mini(args.cache,meta['fold'])
+    check_inputs(meta,pack)
+    times = frame_times(pack) if meta.get('ego','inertia')!='inertia' else None
     scenes,anchors = tr.fc.chronology(pack,ids)
     records = source.build_index()
     if [r['gt_path'] for r in records]!=pack['gt_paths']:
         raise ValueError('Unexpected frame order')
+    if args.method=='all_paths':
+        if not set(meta['routes']).issubset(METHODS+FIXED):
+            raise ValueError('Expected paired path heads')
+        # CPU bytes only. One complete model and one history live at a time.
+        frames = {i:pixels(records[i]) for i in ids}
+        methods = list(meta['routes'])
+    else:
+        frames = None
+        methods = [args.method]
+    for method in methods:
+        current = copy(args)
+        current.method = method
+        if frames is not None:
+            current.out = args.out/method
+        _measure(current,meta,pack,ids,labels,masks,scenes,anchors,records,times,frames)
+
+
+def _measure(args,meta,pack,ids,labels,masks,scenes,anchors,records,times,frames):
+    model = Stream(args.backbone,args.checkpoint,args.routes,args.method)
     rows = []
     counts = {}
     for j,i in enumerate(ids):
         delta = pack['prev2cur'][i].numpy() if j and scenes[j]==scenes[j-1] else None
         q = None if model.model.student else pack['segs'][i].float().cuda()
-        images = rgb(records[i],'cuda')
+        images = rgb(records[i],'cuda') if frames is None else normalized(frames[i],'cuda')
         points = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
         torch.cuda.synchronize()
         torch.cuda.reset_peak_memory_stats()
         start = time.perf_counter_ns()
-        y = model.push(images,points,delta,q)
+        elapsed = times[i]-times[ids[j-1]] if times is not None and delta is not None else None
+        y = model.push(images,points,delta,q,elapsed=elapsed)
         torch.cuda.synchronize()
         elapsed = (time.perf_counter_ns()-start)/1e6
         peak = torch.cuda.max_memory_allocated()/2**20
@@ -151,7 +183,7 @@ def validate(args):
             w.writeheader()
             w.writerows(data)
     ready = [r for r in rows[5:] if r['length']==3]
-    print(meta['model'],len(ready),'median, p90',np.percentile([r['ms'] for r in ready],[50,90]),
+    print(meta['model'],args.method,len(ready),'median, p90',np.percentile([r['ms'] for r in ready],[50,90]),
           'peak',max(r['peak_mib'] for r in rows),'scores',[round(r['miou17'],5) for r in summary])
 
 
@@ -159,7 +191,7 @@ if __name__=='__main__':
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--checkpoint',type=Path,required=True)
     ap.add_argument('--routes',type=Path,required=True)
-    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated',*METHODS,*FIXED),required=True)
+    ap.add_argument('--method',choices=('blind','semantic','uncertainty','calibrated','all_paths',*METHODS,*FIXED),required=True)
     ap.add_argument('--backbone',type=Path,default=source.CKPT_PATH)
     ap.add_argument('--cache',type=Path,default=tr.bench.CACHE_FILE)
     ap.add_argument('--out',type=Path,required=True)

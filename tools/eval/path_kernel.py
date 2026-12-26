@@ -5,6 +5,7 @@ import triton
 import triton.language as tl
 
 from tools.eval.transport_kernel import index_maps
+from tools.eval.ego_motion import unpack
 
 
 @triton.jit
@@ -99,7 +100,8 @@ def predict(obs,delta,config,first=False):
         raise ValueError('Missing parameters')
     n = nx*ny*nz
     with torch.cuda.device(now.device):
-        maps = index_maps([np.eye(4),delta],nx,ny,now.device)
+        delta,forecast = unpack(delta)
+        maps = index_maps([np.eye(4),delta],nx,ny,now.device,forecast)
         labels = torch.empty((5,nx,ny,nz),dtype=torch.uint8,device=now.device)
         _paths[(triton.cdiv(n,64),5)](previous,now,maps,params,base,labels,n,nz,64,mode,first,base is not None)
         return labels

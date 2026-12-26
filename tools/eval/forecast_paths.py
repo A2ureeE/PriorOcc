@@ -1,7 +1,7 @@
 """Single-decode causal transport with paired motion hypotheses.
 
-Each observation already has the one-step nonrecursive history of the
-v7.3/v8.2 lifter. Two adjacent predictions thus use exactly three frames.
+v7.3/v8.2 carry one-step nonrecursive history. Two adjacent predictions
+thus use three images per camera, or two for single-frame students.
 The model compares a world-anchored path and an ego-relative path at their
 respective origins. Only past-to-present odometry is used for extrapolation.
 """
@@ -20,18 +20,41 @@ from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tools.eval import forecast_semantic_transport as tr
+from tools.eval import ego_motion
 
 DEFAULT_METHODS = ('chain','dual','contrast')
 METHODS = DEFAULT_METHODS + ('unsigned','flux')
 FIXED = ('fixed_unsigned','fixed_flux')
+SUPPORTED = ('Real_v73_conditional','Real_v82_order') + tr.bench.STUDENT_VARIANTS
+
+
+def calibration_hash(pack):
+    digest = hashlib.sha256()
+    for key in ('s2e', 'K', 'prev2cur', 'lidar_d', 'segs'):
+        a = pack[key].contiguous().numpy()
+        digest.update(str((key, a.dtype, a.shape)).encode())
+        digest.update(memoryview(a))
+    return digest.hexdigest()
+
+
+def check_inputs(meta, pack):
+    if 'calibration' in meta and meta['calibration'] != calibration_hash(pack):
+        raise ValueError('Calibration, depth targets or prior cache changed')
+
+
+def frame_times(pack):
+    from tools.eval.audit_ego_forecast import timestamps
+    clock = timestamps()
+    return [clock[Path(p).parent.name] for p in pack['gt_paths']]
 
 
 def indices(delta, k, nx, ny, device):
+    delta, prediction = ego_motion.unpack(delta)
     step = tr.fc.planar(delta)
     ids = np.arange(nx*ny,dtype=np.int32).reshape(nx,ny)
     # Static current and previous, plus previous aligned to current.
-    maps = [tr.fc.warp(ids, np.linalg.matrix_power(step, t), fill=-1)
-            for t in (k,k+1,1)]
+    dest = np.linalg.matrix_power(step,k) if prediction is None else prediction[k]
+    maps = [tr.fc.warp(ids, mat, fill=-1) for mat in (dest,dest@step,step)]
     return torch.as_tensor(np.stack(maps,-1).reshape(-1,3),device=device)
 
 
@@ -143,20 +166,28 @@ def compose_fixed(paths,base,semantic,out):
 
 
 @torch.no_grad()
-def observations(model,pack,ids):
+def observations(model,pack,ids,ego='inertia'):
     state = old = None
+    times = frame_times(pack) if ego!='inertia' else None
+    start = 0
     for j,i in enumerate(ids):
         if j==0 or pack['scenes'][i]!=pack['scenes'][ids[j-1]]:
             state = old = None
+            start = j
         feat = pack['feats'][i].cuda()
         pts = tr.bench.make_frustum_ego(pack['s2e'][i],pack['K'][i],'cuda')
-        prior = pack['segs'][i].float().cuda()
-        pose = pack['prev2cur'][i] if state is not None else None
+        prior = None if model.student else pack['segs'][i].float().cuda()
+        delta = pack['prev2cur'][i] if j > start else None
+        pose = delta if state is not None else None
         y, _, _, state = model.forward_frame(feat,prior,pts,state,pose)
         now = y[0].softmax(-1).half().contiguous()
         del y
-        yield j, (old if old is not None else torch.zeros_like(now),now), (
-            pose.numpy() if pose is not None else np.eye(4))
+        path = delta.numpy() if delta is not None else np.eye(4)
+        if times is not None and j-start >= 2:
+            recent = ids[j-2:j+1]
+            path = ego_motion.extrapolate(pack['prev2cur'][recent[1:]].numpy(),
+                                          np.diff([times[v] for v in recent]),ego)
+        yield j, (old if old is not None else torch.zeros_like(now),now), path
         old = now
 
 
@@ -219,19 +250,28 @@ def run(args):
     args.out.mkdir(parents=True,exist_ok=False)
     for path,(name,s) in zip(args.checkpoints,keys):
         bench.verify_fold(path,5)
-        if name not in ('Real_v82_order','Real_v73_conditional'):
-            raise ValueError('Needs a model with one-frame, nonrecursive internal history')
+        if name not in SUPPORTED:
+            raise ValueError('Requires at most one internal history frame')
+        trained = json.loads((path.parent/'run.json').read_text())['args']
+        if Path(trained['cache']).resolve() != args.cache.resolve():
+            raise ValueError('Fit the routes with the same cache used for the base model')
         seed = int(s)
         model = bench.RealV7BenchModel(name,pack['depth_w'],pack['depth_b'])
         model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
         model.eval().cuda()
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
-        samples = training_samples(observations(model,pack,train),ta,train,labels,masks,args.samples,seed)
+        samples = training_samples(observations(model,pack,train,args.ego),ta,train,labels,masks,args.samples,seed)
         heads = tr.fit(samples,seed,args.epochs,{m:PathHead(m) for m in args.methods})
         del samples
         meta = dict(model=name,seed=seed,fold=5,sha256=digest,train_scenes=sorted(set(training)),
+                    calibration=calibration_hash(pack),ego=args.ego,
                     epochs=args.epochs,samples=args.samples,train_anchors=len(ta),
                     routes={m:h.record() for m,h in heads.items()})
+        if args.with_fixed:
+            routes = meta['routes']
+            for key in FIXED:
+                if key[6:] in routes:
+                    routes[key] = dict(occupancy=routes['dual'],semantic=routes[key[6:]])
         with (args.out/(path.stem+'.json')).open('x') as f:
             json.dump(meta,f,indent=2,allow_nan=False)
         print('Fitted',path.stem,flush=True)
@@ -249,6 +289,7 @@ def evaluate(args,pack,val,scenes,va,labels,masks):
         writer = None
         for path in args.checkpoints:
             meta = json.loads((args.out/(path.stem+'.json')).read_text())
+            check_inputs(meta,pack)
             if (meta['sha256']!=hashlib.sha256(path.read_bytes()).hexdigest()
                     or meta['fold']!=5 or set(meta['train_scenes'])&set(scenes)):
                 raise ValueError('Checkpoint mismatch or scene overlap')
@@ -256,7 +297,8 @@ def evaluate(args,pack,val,scenes,va,labels,masks):
             model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
             model.cuda().eval()
             heads = {m:PathHead.restore(m,d).eval().cuda() for m,d in meta['routes'].items()}
-            cms = score(observations(model,pack,val),heads,val,scenes,va,labels,masks,meta['seed'],raw)
+            stream = observations(model,pack,val,meta.get('ego','inertia'))
+            cms = score(stream,heads,val,scenes,va,labels,masks,meta['seed'],raw)
             for (scene,method,k),cm in cms.items():
                 n = sum(scene in ('all',scenes[j]) for j in va)
                 if scene.startswith('full_3d'):
@@ -279,11 +321,15 @@ if __name__=='__main__':
     ap.add_argument('--samples',type=int,default=2048)
     ap.add_argument('--epochs',type=int,default=8)
     ap.add_argument('--methods',nargs='+',choices=METHODS,default=DEFAULT_METHODS)
+    ap.add_argument('--ego',choices=ego_motion.MODES,default='inertia')
+    ap.add_argument('--with-fixed',action='store_true')
     stages = ap.add_mutually_exclusive_group()
     stages.add_argument('--fit-only',action='store_true')
     stages.add_argument('--evaluate-only',action='store_true')
     stages.add_argument('--fixed-from',type=Path,nargs=2,metavar=('DUAL','SEMANTIC'))
     args = ap.parse_args()
+    if args.with_fixed and ('dual' not in args.methods or not {'unsigned','flux'} & set(args.methods)):
+        ap.error('--with-fixed requires dual and unsigned or flux')
     if args.fixed_from:
         compose_fixed(args.checkpoints,*args.fixed_from,args.out)
     if args.evaluate_only or args.fixed_from:

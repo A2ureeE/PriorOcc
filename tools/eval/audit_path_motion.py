@@ -146,18 +146,28 @@ class Strata:
 def replay(path,args,pack,ids):
     from tools.eval import transport_kernel as old_kernel
     from tools.eval import path_kernel
-    from tools.eval.forecast_paths import PathHead
+    from tools.eval.forecast_paths import PathHead, observations, check_inputs
     from tools.eval.forecast_semantic_risk import Head
-    ref,exp = [json.loads((root/(path.stem+'.json')).read_text()) for root in (args.reference,args.paths)]
+    exp = json.loads((args.paths/(path.stem+'.json')).read_text())
+    ref = json.loads((args.reference/(path.stem+'.json')).read_text()) if args.reference else None
+    check_inputs(exp,pack)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
     if any(m['sha256']!=digest or m['fold']!=5 or
-           set(m['train_scenes']) & set(tr.bench.FULL_VAL_MINI) for m in (ref,exp)):
+           set(m['train_scenes']) & set(tr.bench.FULL_VAL_MINI) for m in (ref,exp) if m is not None):
         raise ValueError('Mismatched model or split')
     model = tr.bench.RealV7BenchModel(exp['model'],pack['depth_w'],pack['depth_b'])
     model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True))
     model.eval().cuda()
     heads = {name:path_kernel.prepare(PathHead.restore(name,data).eval().cuda())
              for name,data in exp['routes'].items()}
+    if ref is None:
+        for j,obs,delta in observations(model,pack,ids,exp.get('ego','inertia')):
+            first = not j or pack['scenes'][ids[j]]!=pack['scenes'][ids[j-1]]
+            yield j, {m:path_kernel.predict(obs,delta,cfg,first).cpu().numpy()
+                      for m,cfg in heads.items()}
+        return
+    if exp.get('ego','inertia')!='inertia':
+        raise ValueError('The optional legacy reference uses constant ego increments')
     params = ref['routes']['calibrated']
     weights = old_kernel.prepare(Head(torch.tensor(params['weights']),False).cuda())
     risks = torch.tensor([params['bias'],params['conflict']],device='cuda')
@@ -204,6 +214,8 @@ def run(args):
                             w.writerow([seed,name,scenes[j],a,t,k,track,c,status,region,len(x),hit,occ])
                             totals[seed,name,k,c,status,region] += [1,len(x),hit,occ,hit/len(x)]
             for root in (args.reference,args.paths):
+                if root is None:
+                    continue
                 with (root/'metrics.csv').open() as fref:
                     for r in csv.DictReader(fref):
                         m,k = r['method'],int(2*float(r['seconds']))
@@ -227,6 +239,6 @@ if __name__=='__main__':
     ap.add_argument('checkpoints',nargs='+',type=Path)
     ap.add_argument('--cache',type=Path,default=tr.bench.CACHE_FILE)
     ap.add_argument('--paths',type=Path,required=True)
-    ap.add_argument('--reference',type=Path,required=True)
+    ap.add_argument('--reference',type=Path)
     ap.add_argument('--out',type=Path,required=True)
     run(ap.parse_args())

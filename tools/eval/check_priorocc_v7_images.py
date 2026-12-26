@@ -19,16 +19,24 @@ from tools.eval import eval_real_nuscenes_mini as source
 from tools.eval import eval_real_nuscenes_v7 as bench
 
 
-def rgb(record, device):
+def pixels(record):
     views = []
     for camera in record['cams']:
         with Image.open(camera['img_path']) as im:
             resized = im.convert('RGB').resize((source.IMG_W, source.IMG_H), Image.BILINEAR)
-            views.append(np.asarray(resized, dtype=np.float32))
-    t = torch.from_numpy(np.stack(views)).permute(0, 3, 1, 2).to(device)
+            views.append(np.asarray(resized, dtype=np.uint8))
+    return torch.from_numpy(np.stack(views))
+
+
+def normalized(views, device):
+    t = views.permute(0, 3, 1, 2).to(device=device, dtype=torch.float32)
     mean = t.new_tensor([123.675, 116.28, 103.53])[None, :, None, None]
     std = t.new_tensor([58.395, 57.12, 57.375])[None, :, None, None]
     return (t - mean) / std
+
+
+def rgb(record, device):
+    return normalized(pixels(record), device)
 
 
 def check(args):

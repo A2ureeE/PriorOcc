@@ -38,25 +38,29 @@ def audit(args):
     for path in args.checkpoints:
         bench.verify_fold(path, 5)
         meta = json.loads((args.paths / (path.stem + '.json')).read_text())
+        fp.check_inputs(meta, pack)
         if (meta['sha256'] != hashlib.sha256(path.read_bytes()).hexdigest() or
                 meta['fold'] != 5 or set(meta['train_scenes']) & set(scenes)):
             raise ValueError('Inconsistent weights or split')
         routes = meta['routes']
-        base = routes[fp.FIXED[0]]['occupancy']
-        if any(routes[m]['occupancy'] != base for m in fp.FIXED):
+        fixed = [m for m in fp.FIXED if m in routes]
+        if not fixed:
+            raise ValueError('Missing fixed occupancy controls')
+        base = routes[fixed[0]]['occupancy']
+        if any(routes[m]['occupancy'] != base for m in fixed) or routes.get('dual',base) != base:
             raise ValueError('Expected a common occupancy control')
         configs = {m: prepare(fp.PathHead.restore(m, r).eval().cuda())
                    for m, r in dict(routes, dual=base).items()}
         model = bench.RealV7BenchModel(meta['model'], pack['depth_w'], pack['depth_b'])
         model.load_state_dict(torch.load(path, map_location='cpu', weights_only=True))
         model.eval().cuda()
-        for j, obs, delta in fp.observations(model, pack, ids):
+        for j, obs, delta in fp.observations(model, pack, ids, meta.get('ego','inertia')):
             first = not j or scenes[j] != scenes[j-1]
             predictions = {m: predict(obs, delta, cfg, first).cpu().numpy()
                            for m, cfg in configs.items()}
             for k in range(5 if j in anchors else 1):
                 t = ids[j+k]
-                for m in fp.FIXED:
+                for m in fixed:
                     stats = compare(predictions['dual'][k], predictions[m][k],
                                     labels[t].numpy(), masks[t].numpy())
                     rows.append(dict(seed=meta['seed'], scene=scenes[j], anchor=ids[j],
@@ -65,7 +69,7 @@ def audit(args):
         writer = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
-    for method in fp.FIXED:
+    for method in sorted({r['method'] for r in rows}):
         for current in (True, False):
             block = [r for r in rows if r['method'] == method and (r['step'] == 0) == current]
             print(method, '3D' if current else '4D', len(block),
