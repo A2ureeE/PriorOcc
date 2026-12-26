@@ -1,0 +1,126 @@
+{
+  "config": {
+    "type": "PriorOccCameraStudent",
+    "variant": "Real_v101_assign",
+    "backbone": "work_dirs/student_backbone.npz",
+    "samples": 128,
+    "checkpointing": false
+  },
+  "dataset": "PriorOccStudentDataset",
+  "split": 5,
+  "prior_usage": "subcell",
+  "dataloader": "mmdet3d.datasets.build_dataloader",
+  "mmcv_collate": true,
+  "scatter_targets": [
+    -1
+  ],
+  "torch": "1.10.0+cu111",
+  "device": "cpu",
+  "threads": 1,
+  "seed": 0,
+  "peak_process_rss_mib": 4021.9,
+  "training": {
+    "token": "356d81f38dd9473ba590f39e266f54e5",
+    "losses": {
+      "loss_occ": 6.245326042175293,
+      "loss_depth": 4.338929653167725,
+      "loss_pair": 0.13862945139408112,
+      "loss_pvg": 0.7897778749465942,
+      "loss_visible": 0.809548556804657,
+      "loss_subcell": 0.983377993106842,
+      "loss_ray": 0.16943228244781494,
+      "loss_temporal": 6.0653862953186035
+    },
+    "nonzero_grad_tensors": {
+      "encoder": 165,
+      "spatial": 67,
+      "head": 6
+    },
+    "zero_grad_tensors": [
+      "spatial.lifter.scale_d",
+      "spatial.lifter.j_scale",
+      "spatial.lifter.u_head.weight",
+      "spatial.lifter.u_head.bias",
+      "spatial.net.k_proj_g.weight",
+      "spatial.net.k_proj_g.bias",
+      "spatial.net.k_mlp_g.0.weight",
+      "spatial.net.k_mlp_g.0.bias",
+      "spatial.net.k_proj_s.weight",
+      "spatial.net.k_proj_s.bias",
+      "spatial.net.k_mlp_s.0.weight",
+      "spatial.net.k_mlp_s.0.bias"
+    ],
+    "missing_grad_tensors": [],
+    "optimizer_step": false,
+    "teacher_shape": [
+      1,
+      6,
+      17,
+      32,
+      88
+    ]
+  },
+  "inference": {
+    "rgb_views": 18,
+    "history_lengths": [
+      0,
+      2
+    ],
+    "test_fields": [
+      "K",
+      "gaps",
+      "image_valid",
+      "prev2cur",
+      "rgb",
+      "s2e",
+      "token"
+    ],
+    "rejected_test_fields": [
+      "gt",
+      "mask",
+      "subcell_target",
+      "lidar_path",
+      "future_poses",
+      "seg_input"
+    ],
+    "xyz": [
+      200,
+      200,
+      16
+    ],
+    "horizons_sec": [
+      0,
+      0.5,
+      1,
+      1.5,
+      2
+    ],
+    "target_reads_blocked": true,
+    "future_sensor_metadata_removed": true,
+    "outputs": [
+      {
+        "token": "3e8750f331d7499e9b5123e9eb70f2e2",
+        "visible_voxels": [
+          31365,
+          37198,
+          41512,
+          45403,
+          48821
+        ],
+        "eligible_for_4d_metric": false
+      },
+      {
+        "token": "e9a1c915c0d641d0b0a3019112a1ee90",
+        "visible_voxels": [
+          9749,
+          9911,
+          9943,
+          9924,
+          9874
+        ],
+        "eligible_for_4d_metric": true
+      }
+    ]
+  },
+  "note": "Integration smoke only. No optimizer, GPU, mIoU or throughput measurement."
+}

@@ -186,6 +186,14 @@ class FrozenFlashOccBackbone(nn.Module):
         self.lat1 = nn.Conv2d(2048, 256, 1)
         self.fpn0 = nn.Conv2d(256, 256, 3, padding=1)
 
+        if Path(ckpt_path).suffix=='.npz':
+            # A tensor-only export for environments predating weights_only.
+            with np.load(ckpt_path,allow_pickle=False) as archive:
+                state = {k:torch.from_numpy(archive[k]) for k in archive.files}
+            self.depth_w = state.pop('depth_w')
+            self.depth_b = state.pop('depth_b')
+            self.load_state_dict(state,strict=True)
+            return
         sd = torch.load(ckpt_path, map_location='cpu', weights_only=True)['state_dict']
         bb_sd = {k[13:]: v for k, v in sd.items() if k.startswith('img_backbone.')}
         missing, _ = r50.load_state_dict(bb_sd, strict=False)

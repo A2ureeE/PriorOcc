@@ -139,12 +139,18 @@ class PriorOccStudentDataset(NuScenes4DOccForecastDataset):
     Pass a prebuilt index_sensors(sample_data_rows) as sensors to share the
     metadata between train and validation. With sensors=None the dataset
     reads data_root/<metadata.version>/sample_data.json once at construction.
+
+    Use mmcv_collate=True with MMDetection's loader and MMDataParallel.
+    Its recursive collator treats bare strings as sequences; DataContainer
+    preserves the token and file path as CPU strings through scatter. Keep
+    the default for a plain torch.utils.data.DataLoader.
     """
     def __init__(self, ann_file, data_root, test_mode=False, pipeline=None,
-                 sensors=None, prior_usage='none', use_prior_layout=False, **kwargs):
+                 sensors=None, prior_usage='none', use_prior_layout=False, mmcv_collate=False, **kwargs):
         _check_prior(prior_usage, use_prior_layout)
         self.prior_usage = prior_usage
         self.use_prior_layout = use_prior_layout
+        self.mmcv_collate = mmcv_collate
         if pipeline:
             raise ValueError('Student RGB calibration requires an empty external pipeline')
         kwargs.setdefault('modality', dict(use_camera=True, use_lidar=False, use_radar=False,
@@ -171,9 +177,15 @@ class PriorOccStudentDataset(NuScenes4DOccForecastDataset):
         self.sensors = sensors
 
     def __getitem__(self, index):
-        return student_sample(self.window_infos, self.anchor_indices[index],
+        item = student_sample(self.window_infos, self.anchor_indices[index],
                               self.sensors, self.data_root, training=not self.test_mode,
                               prior_usage=self.prior_usage, use_prior_layout=self.use_prior_layout)
+        if self.mmcv_collate:
+            from mmcv.parallel import DataContainer
+            for name in ('token', 'lidar_path'):
+                if name in item:
+                    item[name] = DataContainer(item[name], cpu_only=True)
+        return item
 
     def evaluate(self, occ_results, runner=None, show_dir=None, **kwargs):
         # The base evaluator's joint metric uses every frame for 3D and

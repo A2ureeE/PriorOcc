@@ -96,8 +96,10 @@ def supervision(semantics,ownership,hits,teacher=None):
         allowed = torch.arange(c,device=q.device)
         q = q*((allowed!=8)&(allowed!=9))[None,None,:,None,None]
         mass = q.sum(2,keepdim=True)
-        q = torch.where(mass>0,q/mass.clamp_min(1.),0.)
-        trust = torch.where(good.unsqueeze(2),q.gather(2,at),1.)
+        # Teacher counts are nonnegative. A zero-mass cell stays zero.
+        # PyTorch 1.10 can promote scalar where branches to double on CPU.
+        q = q/mass.clamp_min(1.)
+        trust = torch.where(good.unsqueeze(2),q.gather(2,at),torch.ones_like(mass))
         target = target + trust*q
         target = target/target.sum(2,keepdim=True).clamp_min(1.)
     ce = -(semantics.float().log_softmax(2)*target).sum()/target.sum().clamp_min(1.)

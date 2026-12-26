@@ -1,0 +1,86 @@
+{
+  "train_scans": 242,
+  "camera_views": 1452,
+  "valid_depth_cells": 737830,
+  "sha256_of_token_hashes": "cd0b3b6721fac2c352294475de2d2973c4ba6983c21c06f1089eb37444e9af65",
+  "exact_frames": 242,
+  "changed_fp32_cells": 0,
+  "max_difference_m": 0.0,
+  "valid_disagreement": 0,
+  "depth_bin_disagreement": 0,
+  "method": "Nearest LiDAR depth at 16x44, per training token and camera",
+  "cache": "work_dirs/v85_geometry.pt",
+  "host_seconds_including_window_calibration": 8.753858856000079,
+  "train_batch": {
+    "views_per_frame": 24,
+    "previous_views": 24,
+    "histories": [
+      2,
+      2,
+      2,
+      2
+    ],
+    "gt": [
+      4,
+      5,
+      200,
+      200,
+      16
+    ],
+    "mask": [
+      4,
+      5,
+      200,
+      200,
+      16
+    ],
+    "lidar": [
+      24,
+      16,
+      44
+    ],
+    "teacher": [
+      24,
+      17,
+      32,
+      88
+    ],
+    "forecast": [
+      4,
+      5,
+      3,
+      3
+    ]
+  },
+  "test_batch": {
+    "views_per_frame": 24,
+    "previous_views": 12,
+    "histories": [
+      2,
+      0,
+      1,
+      0
+    ],
+    "fields": [
+      "K",
+      "gaps",
+      "image_valid",
+      "prev2cur",
+      "rgb",
+      "s2e",
+      "token"
+    ],
+    "previous_rows": [
+      0,
+      2
+    ],
+    "label_access_blocked": true
+  },
+  "dataset": "PriorOccStudentDataset",
+  "torch": "1.10.0+cu111",
+  "device": "cpu",
+  "threads": 1,
+  "pixels_frustum_exact": true,
+  "split": 5,
+  "note": "CPU input/target adapter only. The full detector and fused CUDA paths were not executed."
+}
