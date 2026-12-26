@@ -8,6 +8,8 @@
 h1{font-size:clamp(24px,4vw,36px);line-height:1.25;margin:.25em 0}p{margin:.4em 0}
 h2{font-size:20px;margin:0 0 6px}small,footer{color:#49636f;font-size:14px}
 nav{display:flex;gap:6px;flex-wrap:wrap;margin:20px 0 8px}
+nav button[data-main]{order:-1}.note{background:#f4f7fa;padding:12px 16px;border-left:4px solid #417f88;margin-top:16px}
+#compare{color:#12504b;font-weight:600}#results span{padding:10px 0;color:#684614}
 button{border:1px solid #b4c7d0;background:white;color:inherit;font:inherit;padding:8px 14px;border-radius:6px;cursor:pointer}
 button[aria-pressed=true]{background:#11485d;color:#fff;border-color:#11485d}
 #description{min-height:54px;color:#234b61}
@@ -27,9 +29,10 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:
 <main>
 <small>PRIOROCC　/　结构与对照　/　2026-12-26</small>
 <h1>二维语义如何走到未来两秒</h1>
-<p>从六路相机到三维占用和未来预测。切换下方方案，查看谁来教模型识别物体、推理时由谁提供先验图。</p>
+<p>六路相机先判断物体类别，再估计每类物体离车多远。模型把这些线索放进三维空间，结合上一帧预测接下来两秒的变化。</p>
+<p><small>当前纯 RGB 参照是 v9.6。切换版本可以看到训练时由谁提供标签、实际运行时需要什么，以及对应的预测结果。</small></p>
 <nav aria-label="选择对照">
-<button aria-pressed="true">v9.0　内部先验</button>
+<button aria-pressed="false">v9.0　内部先验</button>
 <button aria-pressed="false">v9.7　仅训练监督</button>
 <button aria-pressed="false">v9.7　仅前向融合</button>
 <button aria-pressed="false">v9.7　监督与融合</button>
@@ -37,6 +40,10 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:
 <button aria-pressed="false">v10　自预测 · 只学表面</button>
 <button aria-pressed="false">v10　自预测 · 只学教师</button>
 <button aria-pressed="false">v10　自预测 · 教师纠错</button>
+<button data-main aria-pressed="true">v9.6　纯 RGB 参照</button>
+<button data-main aria-pressed="false">v10.1　格内配对</button>
+<button data-main aria-pressed="false">v10.3　教师仅辅助训练</button>
+<button data-main aria-pressed="false">v10.5　首表面配对</button>
 </nav>
 <p id="description" aria-live="polite"></p>
 <article>
@@ -54,7 +61,7 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:
 <section class="shared"><b>联合分配 P(d) × P(c | d)</b><small>同一图像格在不同距离可支持不同类别</small></section>
 </div>
 <div class="route">↓　根据相机标定投进三维空间，压缩到鸟瞰图</div>
-<section class="shared"><b>四层高度信息、视觉特征、低处与高处类别均值、高处类别峰值</b><small>51 通道类别证据从共享空间网络入口参与计算，同时影响空占和分类</small></section>
+<section class="shared"><b>四层高度信息、视觉特征、低处与高处类别均值、高处类别峰值</b><small id="spatial"></small></section>
 <div class="route">↓　共享空间网络输出当前帧 200 × 200 × 16 个体素的 18 类概率，含空类</div>
 <div class="label"><span>03</span> 空间如何组织和变化？</div>
 <div class="grid">
@@ -65,15 +72,17 @@ aside{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin:20px 0}a{color:
 <div class="route">↓　分别沿世界坐标和自车坐标取当前与历史证据</div>
 <section class="shared"><b>fixed_flux 时序读出</b><small>dual 决定有没有物体，flux 用前后帧类别概率的变化判断是什么。当前和未来共用两帧证据。</small></section>
 <div class="strip" id="results"></div>
+<p id="compare"></p>
 <p><small id="legend"></small></p>
+<div class="note" id="finding"></div>
 </article>
 <aside>
 <div><h2>如何读这张图</h2><p>橙色是各版本都保留的前置语义。紫色表示接入外部分割。灰色虚线表示此版本不使用外部标签。绿色表示共享的三维处理与时序读出。</p>
 <p>训练时，三维可见表面还提供类别与距离的配对监督。外部 PNG 只存离散标签，聚合后是各类别占图像格的比例，不能还原分割网络原始置信度。</p></div>
-<div><h2>教师怎样退出推理</h2><p>训练前生成六路分割图。训练时用它教一个小分类头预测二维先验，同时保留三维可见表面监督的原分类头。部署时两个头都读同一份图像特征。在线运行 SegFormer 的对照在本机需 183.3 ms，纯 RGB 基线为 67.0 ms，均含六幅 JPEG 解码和五个时刻的输出。</p>
+<div><h2>是否需要运行 SegFormer？</h2><p>v9.6 和 v10.5 自己学会分类。v10.3 训练时有一位额外的老师，只需提前保存它分割的图，部署时学生独立判断。v9.8 运行时仍需要外部分割图，若由系统现场生成，就要计入额外时间和显存。</p>
 <p>已测精度来自冻结图像特征后分阶段训练。单优化器联合训练已做资源短测，尚未得到同协议的正式训练精度。</p></div>
 </aside>
-<footer>来源　<a href="../experiment_reports/v100_joint/paired.csv">同协议两种子结果</a>　<a href="priorocc_v100_handoff.md">教师对照</a>　<a href="priorocc_v97_handoff.md">距离、几何与延时</a>　<a href="../tools/eval/eval_real_nuscenes_v7.py">空间模型</a>　<a href="../tools/eval/forecast_paths.py">时序读出</a></footer>
+<footer>来源　<a href="../experiment_reports/v101_joint/paired.csv">同协议两种子结果</a>　<a href="priorocc_v101_handoff.md">先验干预</a>　<a href="priorocc_v103_plan.md">教师对照</a>　<a href="priorocc_v104_handoff.md">落点与显存</a>　<a href="priorocc_v105_plan.md">首表面实验</a>　<a href="../tools/eval/eval_real_nuscenes_v7.py">空间模型</a>　<a href="../tools/eval/forecast_paths.py">时序读出</a></footer>
 </main>
 <script>
 const buttons=[...document.querySelectorAll('button')],get=id=>document.getElementById(id);
@@ -85,7 +94,11 @@ const descriptions=[
 '在外部分割图里保留每类物体在小格内偏左、偏右、偏上或偏下的信息。结合邻近射线的深度变化，帮助判断哪个类别更近。仍需要外部图。',
 '两个分类头都从可见三维表面学习，训练和推理均不需要外部语义图。',
 'SegFormer 只监督新增的先验图。原分类头依旧学习可见三维表面。部署时模型从六幅图像预测先验。',
-'可见位置用表面纠正教师标签，其余位置保留教师监督。与只学教师相比，整体精度略升、行人精度下降，仍未超过 v9.0。'];
+'可见位置用表面纠正教师标签，其余位置保留教师监督。与只学教师相比，整体精度略升、行人精度下降，仍未超过 v9.0。',
+'同一根空间柱里，平均类别证据体现大面积物体，最强的局部证据有助于保留小物体。两者各自调整尺度，再一起进入共享空间网络。',
+'把每个图像小格细分为四块，在每个距离上预测哪一块更可能对应这个物体。训练时使用提前生成的分割标签，推理时只看相机图像和已有运动。',
+'图中是纠错组。三维表面提供原有分类监督，老师补充没有表面标签的位置。两者重叠时，老师只能在确实可见的类别之间给建议。',
+'在 v9.6 上改变训练方法。比如一格中近处是车、远处是路，训练时把车和近距离、路和远距离分别配对，直接教模型这些对应关系。'];
 const scores=[
  [14.198,13.170,12.334,11.672,11.194,12.092,53.092,52.316,16.124,10.446],
  [13.791,12.948,12.142,11.444,11.033,11.892,53.160,52.418,15.940,10.756],
@@ -94,13 +107,17 @@ const scores=[
  [14.970,13.856,12.893,12.090,11.570,12.602,52.795,51.960,17.121,11.052],
  [13.912,12.917,12.060,11.386,10.966,11.832,53.356,52.547,14.885,9.770],
  [13.920,12.870,12.077,11.420,11.015,11.846,53.063,52.154,15.881,10.347],
- [13.991,12.941,12.105,11.446,11.052,11.886,53.324,52.396,14.723,9.595]
+ [13.991,12.941,12.105,11.446,11.052,11.886,53.324,52.396,14.723,9.595],
+ [14.287,13.321,12.470,11.815,11.360,12.241,53.280,52.622,16.341,11.058],
+ [14.196,13.130,12.337,11.696,11.255,12.105,53.128,52.486,15.553,9.397],
+ null,null
 ];
 function draw(i){
- const train=i===1||i===3, live=i>=2&&i<=4, student=i>=5;
+ const train=i===1||i===3, live=i>=2&&i<=4, student=i>=5&&i<=7;
  buttons.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
  get('description').textContent=descriptions[i];
- get('png').className=i&&i!==5?'ext':'off';
+ get('png').className=[0,5,8,11].includes(i)?'off':'ext';
+ get('spatial').textContent=[8,11].includes(i)?'把平均值和峰值分开归一化，再一起送进共享网络，影响空占和类别判断。':'51 通道类别证据从共享空间网络入口参与计算，同时影响空占和分类';
  get('classifier').textContent=student?'共享特征上的两个分类头':'前置二维语义分类头';
  get('head').textContent=student?'新头从 256 通道预测先验，原头读 64 通道上下文。各输出 17 类。':'每路 16 × 44 个位置，各分 17 类';
  get('mode').textContent=['此版本未接入','只作为训练标签','训练和推理时参与前向','同时提供训练标签和前向输入','图中类别比例和各自的格内位置','同结构对照，没有外部图','只在训练前生成标签，推理不加载','只供训练，可见区域由几何纠错'][i];
@@ -113,10 +130,36 @@ function draw(i){
   get('anchor').textContent='自预测先验 + 原分类结果';
   get('adapt').textContent='两者越一致，先验占比越高。训练时三维误差也会回传到先验图。';
  }
+ if(i>=8)get('mode').textContent=['训练和推理均不需要','提前准备，只在训练时教模型','仅辅助训练，沿用原分类头','训练和推理均不需要'][i-8];
+ if(i===9){
+  get('classifier').textContent='原分类头 + 精细先验图';
+  get('head').textContent='共享编码器提取两个尺度，每路输出 32 × 88 个位置的 17 类分布。';
+  get('teach').textContent='训练时使用可见表面和离线分割图，原分类头仍然保留。';
+  get('anchor').textContent='同一格里四块区域的分配';
+  get('adapt').textContent='按每个距离预测四块区域的权重，影响这个距离上的类别判断。';
+ }
+ if(i===10)get('teach').textContent='三维可见表面教分类，额外的分割标签只在有可靠信息时补充。';
+ if(i===11)get('adapt').textContent='训练时每个子格只用最先看到的物体，保留其类别和距离的对应关系。';
+ get('finding').textContent=({
+  8:'历史帧有用。在同一空间模型上，只看当前图像的未来均值为 11.990，加上历史图像和时序读出后为 12.241。两组都能使用自车运动。',
+  9:'关闭额外的先验图，当前和未来分别下降 1.699 和 1.253 点。但把配对作用平均到各个距离，只下降 0.026 和 0.009 点。类别线索有效，精确距离配对的作用仍然很小。',
+  10:'对照沿用 v9.0 的网络和参数量，分别试验不加教师、直接加标签、只补空缺、按可见类别限制教师。最终需要同时看收敛速度、当前与未来精度和提前制作标签的成本。',
+  11:'三组模型推理结构与 v9.6 相同。比较只学习类别和距离各自的比例、学习真实配对、额外关注容易被丢弃的距离。'
+ })[i]||'这些指标用于小规模方案筛选。比较带外部图的方案时，还要计算分割图的来源和成本。';
+ get('compare').textContent='';
+ if(!scores[i]){
+  get('results').innerHTML='<span>尚无完整的双种子 3D 和 4D 对照结果</span>';
+  get('legend').textContent='对照版本为 '+(i===10?'v9.0 内部先验':'v9.6 纯 RGB')+'。只有当前帧的训练数字不能代表预测未来的能力。';
+  return;
+ }
  const s=scores[i].map(v=>v.toFixed(3));
+ if(i!==8){
+  const delta=k=>{const d=scores[i][k]-scores[8][k];return (d>0?'+':'')+d.toFixed(2)};
+  get('compare').textContent='相对 v9.6，当前 '+delta(0)+' 点，未来平均 '+delta(5)+' 点。';
+ }
  get('results').innerHTML=['当前 3D','+0.5 秒','+1 秒','+1.5 秒','+2 秒','未来均值'].map((t,j)=>'<div>'+t+'<strong>'+s[j]+'</strong></div>').join('');
  get('legend').textContent='几何 IoU 当前 / 未来 '+s[6]+' / '+s[7]+'，行人 IoU '+s[8]+' / '+s[9]+'。nuScenes mini 开发集，同种子 0、1 均值，固定 17 类 mIoU（%）。当前 162 帧，未来每步 138 个锚点。外部图使用预生成 PNG。';
 }
-buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(7);
+buttons.forEach((b,i)=>b.onclick=()=>draw(i));draw(8);
 </script>
 </html>
