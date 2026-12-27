@@ -1,0 +1,17 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/audit_v287.py": "f805d9668e2c9098d992020213605c42ae38f226106cca5c0b61c2efc53a93bb",
+    "experiment_reports/v287/test/record.json": "dfbfc3c20ce79f6814a36b17cbfb2fff0567a3832e06be9783d1b8d5644959e4",
+    "/mnt/d/PriorOcc/tools/eval/audit_v280.py": "5f7abe0a82aa20e22061e24048bee18171b7ea409355875b1b69e5f4e6bb67b1",
+    "/mnt/d/PriorOcc/tools/eval/flash_v275.py": "3db34377be2bad76ba046a8fb736536286d289098bef47e158b7422a3d335ad5",
+    "/mnt/d/PriorOcc/tools/eval/classes_v257.py": "8625f92795ef0ad14cd2d61195fb892e836a8ce1f1ede7d52bc08878c0573b90",
+    "/mnt/d/PriorOcc/tools/eval/audit_v223.py": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+    "/mnt/d/PriorOcc/tools/eval/audit_v211.py": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e"
+  },
+  "tables": {
+    "borders.csv": "4dcbc7bbc2c4aa8e41c193dd3fc79bc65b549b956396dc468019019f1bf1060f",
+    "classes.csv": "87eb67b54777f9421ada154c176f5838040bfa5a1c16a7c77fbfba0aac3c2d52",
+    "scores.csv": "ee3d7a5137d14598aeb014546d7ae8c8fadcc4d0c5caa7110c0bda6c1de667bc",
+    "seeds.csv": "37029a26bf63fc1f4697eb48be9ddb03202f2bb248ec4c65de37117b52b68051"
+  }
+}
