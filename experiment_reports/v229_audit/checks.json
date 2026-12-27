@@ -1,0 +1,34 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "all_restore": {
+      "folder": "experiment_reports/v229/all_restore",
+      "source": "5bc4afe236cc4f64f2f790ed0a1728ae765151e19ef07459bbc41b3a18d974e8",
+      "modes": 7,
+      "count": "9a1d703a296d74d18628fe9e4d038d89841b196246ab3a9be3e78e223e42b44f"
+    },
+    "row_other": {
+      "folder": "experiment_reports/v229/row_other",
+      "source": "ad39f5725f19d98c96b3eb1d1a6774e2d777017e2e921a3c434e370ee1c837c9",
+      "modes": 7,
+      "count": "54db4f461b71d1be9dfc0989838fe0e8d329363e3899f83546f4a6bad5795097"
+    },
+    "row_trim": {
+      "folder": "experiment_reports/v229/row_trim",
+      "source": "bd0636b32e06b89b296ef7c5bda7ef87c7a852b2ff277fd8b2648295ccba6921",
+      "modes": 7,
+      "count": "e32307b320e72033bdf7e965c789e94721611dd32f3f0084e68fb35bc9a0a077"
+    }
+  },
+  "paired": "72c0970df6c8a19fed5b91a21d15a3d914a76a18f188620924e02101f932ba66",
+  "seeds": "29fb7a2f7e26c5cf52c2e1beb32d984c65ad3458d021a6e096dfc5509f05f4af",
+  "confusion_matrices": 19992,
+  "visible": 47617421
+}
