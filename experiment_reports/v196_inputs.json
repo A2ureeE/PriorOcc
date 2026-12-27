@@ -1,0 +1,69 @@
+{
+  "format": "v196.1",
+  "archive": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "grids": {
+    "stretch": [
+      256,
+      0,
+      "linear"
+    ],
+    "center": [
+      396,
+      70,
+      "linear"
+    ],
+    "bottom": [
+      396,
+      140,
+      "linear"
+    ],
+    "cubic": [
+      396,
+      140,
+      "cubic"
+    ]
+  },
+  "pillow": "11.3.0",
+  "camera": "3770bf030c0c00935e6151f2403c542c41b9124d0b5399d0f924ae865c4352fe",
+  "builder": "e79f213f78bad54833d0ecbda5ec443fda63f5c46e8f70296fe4a68a9343ffe0",
+  "train": {
+    "anchors": 206,
+    "frames": 242,
+    "scenes": [
+      "scene-0061",
+      "scene-0655",
+      "scene-0757",
+      "scene-1077",
+      "scene-1094",
+      "scene-1100"
+    ],
+    "hashes": {
+      "image_center": "7a310df3d7c9514cc1416f965cfbf2e1f7ca8cb4b755d66a4c1287589e9f4a59",
+      "image_bottom": "6ebfcc8498fe523248d930a53587d329270c5141134b6219f9ecec59fb38c532",
+      "image_cubic": "916d6bb8de8325765cdc76cbab5975e899a49fcf2e484e374fcabc218bfd0825",
+      "range_center": "3fbc5c590185b86676b43f4b9b214bfe7eeeb3a386966adecb708fae44c18ae3",
+      "range_bottom": "0804ac16a73ff2c0729766f33c350291a2ad421b2ed3817d772de9c95d93b3d1",
+      "range_cubic": "0804ac16a73ff2c0729766f33c350291a2ad421b2ed3817d772de9c95d93b3d1"
+    },
+    "raw_identity": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "full_rgb_sha256": "c19757ecf3ecacfcb14d8b01d854e667bdd7c2d03ddc627bbed65dd01252a252"
+  },
+  "test": {
+    "anchors": 162,
+    "frames": 162,
+    "scenes": [
+      "scene-0103",
+      "scene-0553",
+      "scene-0796",
+      "scene-0916"
+    ],
+    "hashes": {
+      "image_center": "1f8967387c379ecd62f39213b7d24bc7dda10858043f7761fe0150c9a5b3ff13",
+      "image_bottom": "b7c45164bd43475ba8443f8ff35b4fd236f826ec239c01207c45b1213d04134a",
+      "image_cubic": "c1c507f5f6cbbc4b7705a5fce805ef6225d3e27f4b127ee8496e0d3c0d5ec9ec"
+    },
+    "raw_identity": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "full_rgb_sha256": "8943f363b0b53b657d4be0c6dcb18390b2b63edb2da4c64785afbc64945afb49"
+  },
+  "input_sha256": "04d4b756a3afb594f5c3e3b12c9528e1a0f922915fc86c1c51c06df1bd3c6205"
+}
