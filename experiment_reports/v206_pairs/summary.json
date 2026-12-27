@@ -1,0 +1,42 @@
+{
+  "depth_tolerance_bins": 1,
+  "lidarseg_dir": false,
+  "lidarseg_index": false,
+  "light": {
+    "scene-0061": "day",
+    "scene-0655": "day",
+    "scene-0757": "day",
+    "scene-1077": "night",
+    "scene-1094": "night",
+    "scene-1100": "night"
+  },
+  "min_dynamic_above_box_base_m": 0.2,
+  "min_range_proxy_m": 2.0,
+  "modes": [
+    "full",
+    "bottom",
+    "band"
+  ],
+  "raw_ground_epsilon_m": 0.2,
+  "reference_matches": 243,
+  "separation_bins": 3,
+  "sha256": {
+    "audit_pairs_v206.py": "c47d6672e677496e5ecb84fe29125f300dff39863d07f7c07db1598162ec643a",
+    "coverage_v199.py": "d3b9ed24748df0a6b717eb195dbf36d3f159c0aff08960db26995f0944e7df37",
+    "grid_v199.py": "109bd0c507ce2b588e3c2ae0d7f585069928e2cf927f73e9ce485120b5688596",
+    "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+    "rays.csv": "cd96e00d661404e4bc4b7856e02f27f0c532a089e0c22cf931b7e2fe624cd94d",
+    "registration_v197.py": "b015029530450b98856fb0802dba8a4be0dd0273ba7a9f0d6c0cc272a9629fc8",
+    "sensor_pairs_v206.py": "1de488170a81599afe92e45b1ef68a1434a4bdc08a828d20e4a4bc9727e3d31a",
+    "summary.json": "890057624ecedda4f3f2483908458e0a8d6821d320159d53201edfe953b799b1",
+    "temporal_grid_v203.py": "b1553f6c002866b09ae3e769e00b175181ab6d8260facdb78a1f6f428e5438e0"
+  },
+  "totals": {
+    "ambiguous": 1128,
+    "anchors": 206,
+    "boxes": 10040,
+    "points": 7152640,
+    "unknown": 4350168
+  },
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}
