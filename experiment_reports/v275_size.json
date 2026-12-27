@@ -1,0 +1,95 @@
+{
+  "m1": {
+    "checkpoint": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "items": 430,
+    "parts": {
+      "img_backbone": 23508032,
+      "img_neck": 1377024,
+      "img_view_transformer": 39064,
+      "img_bev_encoder_backbone": 12394368,
+      "img_bev_encoder_neck": 6556416,
+      "occ_head": 869408
+    },
+    "total": 44744312,
+    "bn_buffers": {
+      "img_backbone": 53173,
+      "img_bev_encoder_backbone": 7180,
+      "img_bev_encoder_neck": 2563
+    },
+    "size_bytes": 179380325
+  },
+  "m2": {
+    "checkpoint": "7f9da207d04ee4216cf894a2caa05755a2da9628feb630f58593661c7ed0e0f5",
+    "items": 562,
+    "parts": {
+      "img_backbone": 23508032,
+      "img_neck": 1377024,
+      "img_view_transformer": 5852974,
+      "img_bev_encoder_backbone": 19594080,
+      "img_bev_encoder_neck": 7293696,
+      "pre_process_net": 173200,
+      "occ_head": 869408
+    },
+    "total": 58668414,
+    "bn_buffers": {
+      "img_backbone": 53173,
+      "img_view_transformer": 5478,
+      "img_bev_encoder_backbone": 8972,
+      "img_bev_encoder_neck": 2563,
+      "pre_process_net": 322
+    },
+    "size_bytes": 235158493
+  },
+  "model": {
+    "parts": {
+      "flash_m1": 44744312,
+      "student": 35145,
+      "history": 156,
+      "evidence": 24
+    },
+    "total": 44779637,
+    "core": {
+      "encoder": 24885056,
+      "depth": 39064,
+      "stages": 12394368,
+      "combine": 5310464,
+      "upsample": 1245952,
+      "final": 590080,
+      "head": 279328
+    },
+    "head": {
+      "routes": 20,
+      "bias": 18,
+      "agreement": 40,
+      "direction": 40,
+      "occupancy.routes": 20,
+      "occupancy.bias": 18
+    },
+    "evidence_active": 6,
+    "trained_student": 35145,
+    "trained_readout": 180,
+    "allocated_delta": 35325,
+    "fp32_delta_bytes": 141300
+  },
+  "delta": {
+    "M1": {
+      "parameters": 35325,
+      "percent": 0.07894858233600731
+    },
+    "M2": {
+      "parameters": -13888777,
+      "percent": -23.673346615437737
+    }
+  },
+  "sources": {
+    "experiment_reports/v270/blind-original-center/results.json": "bb9d44deb049c149cf406303d7354b5e907c5d3cf71f8516bafe7a9869042da0",
+    "experiment_reports/v270_prior.json": "41f5e1194e6e835044301b9bee47137b4c45d276589fc1ca6c8a8c5073415fc5",
+    "/mnt/d/PriorOcc/tools/eval/size_v275.py": "3b6c9bb2398fa89f86d803fe5417ceb4563753073232cb65adffc972cbbea6c1",
+    "/mnt/d/PriorOcc/tools/eval/dev_v270.py": "d416402982cab2eca6085c4e75d2adcecaa131d743eff3b205e9480dde92ed9b",
+    "/mnt/d/PriorOcc/tools/eval/compare_v245.py": "eaea194bb9f3e472ff5e02c6dade8bf6a9bfe9a7de4056f7cc7c088b494da6d7",
+    "/mnt/d/PriorOcc/tools/eval/trace_v245.py": "4e5067d61b88c716da593709378159e9b73143b899316279a6041ce2851f0889",
+    "/mnt/d/PriorOcc/tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+    "/mnt/d/PriorOcc/tools/eval/prior_v221.py": "acfdb8f0acf6aa0ab78a8a71595f43c903088f1fb45cc91e6c6ee8efc1d46051",
+    "/mnt/d/PriorOcc/tools/eval/reference_v207.py": "f311482c04a27acfb2057aae954b1f96a1f34cbb27784aa4e649f84fd9c3d42c"
+  }
+}
