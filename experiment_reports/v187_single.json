@@ -1,0 +1,356 @@
+{
+  "initialization": {
+    "experiment": "v187",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v187.py": "a84bf0cd27533aa91447756f3bbf83a95c6937dc65281959764e3015dce66324",
+      "ray_queries_v187.py": "a94d3f127dfa11e46640c349866eeec1d8f8df4fcb8a4942551185cbfd9f70a2",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "dispatch": "ea7b5e8c1b435f793cecf6ac704c68c5776d8442a6113cdbb799e228abf05fe4",
+    "protocol": "sparse_surface_competition",
+    "baseline": "experiment_reports/v150/reflect",
+    "reference_ids": [
+      "e6271c1876810b7c93b9fdceda5d7ccda0a96d401b2c041f340acd9f8393ef24",
+      "a48ca485faf9ddfa13006076302468f0ee6e08f406f8db89e110c1f27ba8ec1e"
+    ]
+  },
+  "full_encoder": true,
+  "rows": [
+    {
+      "seed": 0,
+      "mode": "reflect",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {}
+    },
+    {
+      "seed": 0,
+      "mode": "claim",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.426567616265935,
+        2.2796842602176666,
+        1.0570115555079551,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.016415130347013474,
+          "sha": "8bbbe3c9e80ee8ba0f773f22cdc162854e8ac9b59a20834655f0fa79efe710dd",
+          "numel": 612
+        }
+      }
+    },
+    {
+      "seed": 0,
+      "mode": "claim_product",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.426567616265935,
+        2.2796842602176666,
+        1.0570115555079551,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.016461236402392387,
+          "sha": "1a3215c8c795dca30b50220bef49942afe9f49877923067b28470c44bf09e9b0",
+          "numel": 612
+        }
+      }
+    },
+    {
+      "seed": 0,
+      "mode": "claim_shared",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.426567616265935,
+        2.2796842602176666,
+        1.0570115555079551,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.016904117539525032,
+          "sha": "463cc7d011ebe8554a0d6327888c24cc5996b92c711d2a6ea28386591c42b7d5",
+          "numel": 612
+        }
+      }
+    },
+    {
+      "seed": 0,
+      "mode": "reread",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.426567616265935,
+        2.2796842602176666,
+        1.0570115555079551,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.00798146054148674,
+          "sha": "ac35e21477dd6a94cda5340f08e944d8c19fcf15122f83b00956c5dfcdcbc3e4",
+          "numel": 612
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "reflect",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {}
+    },
+    {
+      "seed": 1,
+      "mode": "claim",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411483119379858,
+        1.876126152838,
+        0.7668265155406562,
+        1.1422872580657066,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.017252223566174507,
+          "sha": "7769fe01c90361283fe4b390820831621818fa2c2a00f43d8709cbde2a2bcc7c",
+          "numel": 612
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "claim_product",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411483119379858,
+        1.876126152838,
+        0.7668265155406562,
+        1.1422872580657066,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.018362246453762054,
+          "sha": "b568f96849c7be3e1fd3eb9f5ce5d6b22cd08e443e74ab06c9297956f177d56b",
+          "numel": 612
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "claim_shared",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411483119379858,
+        1.876126152838,
+        0.7668265155406562,
+        1.1422872580657066,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.01991221308708191,
+          "sha": "fe60caf9ea8b62a31abee255fb7f8950836c55fddacbb5beb706f7186c366591",
+          "numel": 612
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "reread",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411483119379858,
+        1.876126152838,
+        0.7668265155406562,
+        1.1422872580657066,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.surface.weight": {
+          "norm": 0.010742004960775375,
+          "sha": "b92b41925e0c8801a4dd88861f62792fe23dee424d3065e28294c43045e4fc36",
+          "numel": 612
+        }
+      }
+    }
+  ]
+}
