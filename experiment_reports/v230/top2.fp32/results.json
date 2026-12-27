@@ -1,0 +1,42 @@
+{
+  "metrics": {
+    "fitted0": {
+      "now": 37.05726236374045,
+      "anchor": 37.17704716380479,
+      "future_mean": 29.315538455377677,
+      "two_seconds": 25.48933974661678
+    },
+    "fitted1": {
+      "now": 36.88386575674441,
+      "anchor": 37.00159516831756,
+      "future_mean": 29.261730096239926,
+      "two_seconds": 25.480293457330006
+    }
+  },
+  "smoke": false,
+  "counts": "05131184ffbf66a71464d1f2955bb27e03379122d9957e508684fc478e2eaed5",
+  "stream": "f506bdc874e62364435907d8c436cad8941b83481762a73409442badcaa5bad4",
+  "minimum_histogram_difference": {
+    "fitted0": 2.940100430890619e-07,
+    "fitted1": 2.940100430890619e-07
+  },
+  "timings": {
+    "variant": "top2.fp32",
+    "all": {
+      "observations": 162,
+      "median": 85.46716949967958,
+      "p90": 88.73110170061409,
+      "mean": 85.65560056181481,
+      "per_second": 11.674659840582557,
+      "extra_peak_mib": 288.7041015625
+    },
+    "steady": {
+      "observations": 158,
+      "median": 85.46716949967958,
+      "p90": 88.73945220075257,
+      "mean": 85.68594456337911,
+      "per_second": 11.670525488113544,
+      "extra_peak_mib": 288.7041015625
+    }
+  }
+}
