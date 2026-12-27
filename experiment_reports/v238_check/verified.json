@@ -1,0 +1,91 @@
+{
+  "maxima": {
+    "native": {
+      "atoms": 302618,
+      "expected": 302618,
+      "mass_error": 0.0,
+      "moment_error": 0.0,
+      "max_diff": 0.0,
+      "rel": 0.0,
+      "bev": 2.1904972413722135e-07,
+      "scale": 0.0,
+      "label_difference": 1.56249996052793e-06
+    },
+    "top2": {
+      "atoms": 204321,
+      "expected": 204321,
+      "mass_error": 0.0,
+      "moment_error": 0.0,
+      "max_diff": 0.0,
+      "rel": 0.0,
+      "bev": 2.2964222523569333e-07,
+      "scale": 0.0,
+      "label_difference": 1.56249996052793e-06
+    },
+    "all_restore": {
+      "atoms": 204321,
+      "expected": 204321,
+      "mass_error": 0.0,
+      "moment_error": 0.0,
+      "max_diff": 0.0,
+      "rel": 0.0,
+      "bev": 2.897636761645117e-07,
+      "scale": 2.384185791015625e-07,
+      "label_difference": 1.56249996052793e-06
+    },
+    "plain4": {
+      "atoms": 34798,
+      "expected": 34860,
+      "mass_error": 2.980232238769531e-07,
+      "moment_error": 2.288818359375e-05,
+      "max_diff": 2.008676528930664e-05,
+      "rel": 8.487943887303118e-06,
+      "bev": 4.267745680408552e-06,
+      "scale": 2.384185791015625e-07,
+      "label_difference": 1.56249996052793e-06
+    },
+    "inverse8": {
+      "atoms": 49648,
+      "expected": 49749,
+      "mass_error": 2.980232238769531e-07,
+      "moment_error": 3.0517578125e-05,
+      "max_diff": 2.288818359375e-05,
+      "rel": 7.008985448919702e-06,
+      "bev": 3.993543032265734e-06,
+      "scale": 2.384185791015625e-07,
+      "label_difference": 1.56249996052793e-06
+    }
+  },
+  "smoke": false,
+  "training_only": true,
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "device": "NVIDIA GeForce RTX 5060",
+  "frames": [
+    7,
+    17,
+    18,
+    29,
+    46,
+    58,
+    70,
+    87,
+    99,
+    111,
+    128,
+    140,
+    152,
+    169,
+    181,
+    192,
+    209,
+    221,
+    232
+  ],
+  "sources": {
+    "check_v238.py": "5369c62901920bb57ecf1a00be767592496419778f900b9f09cba4db7e1cac91",
+    "fast_v238.py": "cafc3e7939fb02390f07b5589d6383611c0b832034d8cd8e09c1bf9ff0d7f0fc",
+    "quadrature_v232.py": "fb22956b30f6fd8dc0406a6b593c3ecfd41bbc234c13ac2509c9a5718766a403",
+    "samples.csv": "3f559b2020e39b8f778c7b1f8a5637f476062b2465c1999c079e5dbb90b4ff51",
+    "v221_front.json": "ac4c879eac9ff2a63193ac6919ec9d6f4cdab98eb2ea14eeacee4763dea0c4fb"
+  }
+}

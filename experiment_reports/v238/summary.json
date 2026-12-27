@@ -1,0 +1,196 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "channels_last": true,
+  "tf32": false,
+  "frames": 162,
+  "persistent_mib": 182.181640625,
+  "seeds": [
+    0,
+    1
+  ],
+  "timed_seed": 0,
+  "smoke": false,
+  "chronological": true,
+  "timing": [
+    {
+      "variant": "all_restore.fast",
+      "all": {
+        "observations": 162,
+        "median": 28.60958000019309,
+        "p90": 30.60812590192654,
+        "mean": 28.808196907526888,
+        "per_second": 34.712342574231855,
+        "extra_peak_mib": 273.669921875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 28.630578999582212,
+        "p90": 30.626644301810302,
+        "mean": 28.84402591781175,
+        "per_second": 34.66922415232197,
+        "extra_peak_mib": 273.669921875
+      }
+    },
+    {
+      "variant": "plain4.fp16",
+      "all": {
+        "observations": 162,
+        "median": 31.432321999091073,
+        "p90": 33.86820529958641,
+        "mean": 31.731573536950393,
+        "per_second": 31.51435269466017,
+        "extra_peak_mib": 283.435546875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 31.432321999091073,
+        "p90": 33.919927399620065,
+        "mean": 31.739613993580218,
+        "per_second": 31.506369302483137,
+        "extra_peak_mib": 283.435546875
+      }
+    },
+    {
+      "variant": "inverse8.fp16",
+      "all": {
+        "observations": 162,
+        "median": 33.18503849914123,
+        "p90": 36.09268400068686,
+        "mean": 33.57646124068533,
+        "per_second": 29.78276932854014,
+        "extra_peak_mib": 283.435546875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 33.20862699911231,
+        "p90": 36.05871799918532,
+        "mean": 33.60698086072273,
+        "per_second": 29.755722602524038,
+        "extra_peak_mib": 283.435546875
+      }
+    },
+    {
+      "variant": "plain4.fast",
+      "all": {
+        "observations": 162,
+        "median": 28.89893900101015,
+        "p90": 30.79544079992047,
+        "mean": 29.203965968985425,
+        "per_second": 34.241924574970355,
+        "extra_peak_mib": 273.669921875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 28.908125499583548,
+        "p90": 30.85743630035722,
+        "mean": 29.254172430251234,
+        "per_second": 34.18315805665784,
+        "extra_peak_mib": 273.669921875
+      }
+    },
+    {
+      "variant": "native.fast",
+      "all": {
+        "observations": 162,
+        "median": 28.593965998879867,
+        "p90": 30.301605099157314,
+        "mean": 28.84206809872405,
+        "per_second": 34.671577522703345,
+        "extra_peak_mib": 273.669921875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 28.611362500669202,
+        "p90": 30.335166198710795,
+        "mean": 28.870973987298534,
+        "per_second": 34.63686401573909,
+        "extra_peak_mib": 273.669921875
+      }
+    },
+    {
+      "variant": "inverse8.fast",
+      "all": {
+        "observations": 162,
+        "median": 29.737142502199276,
+        "p90": 31.547765297727892,
+        "mean": 29.957921135760838,
+        "per_second": 33.38015329796358,
+        "extra_peak_mib": 274.302734375
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.779214499285445,
+        "p90": 31.561965397486347,
+        "mean": 29.99290706328436,
+        "per_second": 33.34121623789326,
+        "extra_peak_mib": 274.302734375
+      }
+    },
+    {
+      "variant": "top2.fast",
+      "all": {
+        "observations": 162,
+        "median": 28.792293000151403,
+        "p90": 30.32466609874973,
+        "mean": 28.80464451246317,
+        "per_second": 34.71662354893221,
+        "extra_peak_mib": 273.669921875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 28.814932999011944,
+        "p90": 30.334346598829143,
+        "mean": 28.835806057100807,
+        "per_second": 34.67910687219199,
+        "extra_peak_mib": 273.669921875
+      }
+    },
+    {
+      "variant": "all_restore.fp16",
+      "all": {
+        "observations": 162,
+        "median": 31.42282999942836,
+        "p90": 33.13416290038731,
+        "mean": 31.472534265543082,
+        "per_second": 31.773736158731424,
+        "extra_peak_mib": 283.435546875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 31.42282999942836,
+        "p90": 33.13579940040654,
+        "mean": 31.504015620364815,
+        "per_second": 31.74198527738097,
+        "extra_peak_mib": 283.435546875
+      }
+    },
+    {
+      "variant": "native.fp16",
+      "all": {
+        "observations": 162,
+        "median": 30.597289998695487,
+        "p90": 31.997867700192728,
+        "mean": 30.463004975315947,
+        "per_second": 32.82670244811029,
+        "extra_peak_mib": 284.068359375
+      },
+      "steady": {
+        "observations": 158,
+        "median": 30.62238399979833,
+        "p90": 32.01715199938917,
+        "mean": 30.490826018971738,
+        "per_second": 32.79675005779734,
+        "extra_peak_mib": 284.068359375
+      }
+    }
+  ],
+  "hashes": {
+    "bench_stream_v230.py": "8832b6774de5f9689efb7faae1f75fc49848f81f929c3f4b14fdf0150f68f829",
+    "stream_v230.py": "2cfa2f5d80d028296c17d3a0f1c7c583b07b9cf1fd91cd28169140be1b1838db",
+    "compare_v223.py": "57eb8f628886309890664bec85a41c764f80b3056b616e4f0b2c2f2afd9f158f",
+    "path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "tables_v211.py": "9aada1cd7dbf46e842b9001005c7fdc298d62ecc0641fab0b5d25fc13c3f0d8d",
+    "timings.csv": "a3f91499b907b941fc12c22b77e8338effbcb3c217dd7005292e7f123ae143c7"
+  }
+}

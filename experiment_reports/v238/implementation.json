@@ -1,0 +1,27 @@
+{
+  "fp16": true,
+  "comparisons": {
+    "native": {
+      "minimum_changed": 4.5214544483625014e-05
+    },
+    "all_restore": {
+      "minimum_changed": 5.334182210330123e-05
+    },
+    "plain4": {
+      "minimum_changed": 4.890017038092004e-05
+    },
+    "inverse8": {
+      "minimum_changed": 4.944618903237116e-05
+    }
+  },
+  "files": {
+    "stream_v230.py": "2cfa2f5d80d028296c17d3a0f1c7c583b07b9cf1fd91cd28169140be1b1838db",
+    "bench_stream_v230.py": "8832b6774de5f9689efb7faae1f75fc49848f81f929c3f4b14fdf0150f68f829",
+    "compare_v236.py": "4dca130f7b79f5ec05ab48dcb9d9d787c38097576b09cce023ee1a0120d020c4",
+    "fast_v238.py": "cafc3e7939fb02390f07b5589d6383611c0b832034d8cd8e09c1bf9ff0d7f0fc",
+    "check_v238.py": "5369c62901920bb57ecf1a00be767592496419778f900b9f09cba4db7e1cac91",
+    "bench_v238.py": "786676bc94dba28c9df76cfe65c4303de98b345df1aea38e977b3a84a1f49a0c",
+    "summary.json": "daf481769ad547db6c5427dca58648eee7cf13d93dd4bc065ed4552b3cbe3e71",
+    "verified.json": "eb93ee2504dbc9663e488a8684518fade08d197cc307a0851236456c32318e5f"
+  }
+}
