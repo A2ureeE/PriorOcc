@@ -1,0 +1,141 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "smoke": false,
+  "seed": 0,
+  "frames": 162,
+  "timing": [
+    {
+      "variant": "clock",
+      "all": {
+        "observations": 162,
+        "median": 27.774102499961373,
+        "p90": 30.13291890001142,
+        "mean": 28.309217104938018,
+        "per_second": 35.32418421509681,
+        "extra_peak_mib": 278.357421875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 27.800478499983683,
+        "p90": 30.14756500000999,
+        "mean": 28.336143981012057,
+        "per_second": 35.2906168415186,
+        "extra_peak_mib": 278.357421875
+      }
+    },
+    {
+      "variant": "move",
+      "all": {
+        "observations": 162,
+        "median": 34.474228499959736,
+        "p90": 36.80648639997912,
+        "mean": 34.539126500001316,
+        "per_second": 28.95267197912379,
+        "extra_peak_mib": 287.67041015625
+      },
+      "steady": {
+        "observations": 158,
+        "median": 34.54374099999313,
+        "p90": 36.813966099975914,
+        "mean": 34.625840746836666,
+        "per_second": 28.880165172346253,
+        "extra_peak_mib": 287.67041015625
+      }
+    },
+    {
+      "variant": "prior",
+      "all": {
+        "observations": 162,
+        "median": 28.39619599998855,
+        "p90": 30.244322799990186,
+        "mean": 28.42303677160182,
+        "per_second": 35.18272899675257,
+        "extra_peak_mib": 287.67041015625
+      },
+      "steady": {
+        "observations": 158,
+        "median": 28.437595999974974,
+        "p90": 30.252829299990935,
+        "mean": 28.45255649366745,
+        "per_second": 35.14622667465981,
+        "extra_peak_mib": 287.67041015625
+      }
+    },
+    {
+      "variant": "double",
+      "all": {
+        "observations": 162,
+        "median": 36.31325200001356,
+        "p90": 39.6861344000115,
+        "mean": 36.48561098765272,
+        "per_second": 27.408065068128227,
+        "extra_peak_mib": 287.67041015625
+      },
+      "steady": {
+        "observations": 158,
+        "median": 36.40157949999434,
+        "p90": 39.726211000009926,
+        "mean": 36.627666373415785,
+        "per_second": 27.301766642872888,
+        "extra_peak_mib": 287.67041015625
+      }
+    }
+  ],
+  "packed_check": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  "memory": {
+    "clock": {
+      "model_mib": 181.841796875,
+      "peak_mib": 481.2421875,
+      "retained_mib": 203.822265625
+    },
+    "prior": {
+      "model_mib": 181.841796875,
+      "peak_mib": 490.69482421875,
+      "retained_mib": 203.9619140625
+    },
+    "move": {
+      "model_mib": 181.841796875,
+      "peak_mib": 490.69482421875,
+      "retained_mib": 203.9619140625
+    },
+    "double": {
+      "model_mib": 181.841796875,
+      "peak_mib": 490.69482421875,
+      "retained_mib": 203.9619140625
+    }
+  },
+  "inputs": {
+    "stream_v289.py": "0ed2efa8f74c2e2edeb1f7e835f0b696b64147f18edf7b830c8b00ced9ab34f7",
+    "columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "link_v284.py": "a353cbf5e01044c626f5452e5463548667e66aebe1a9699ab1a7f2fbddd1e470",
+    "route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "exchange_v280.py": "7598821ca1ff21f0453867938a089d4addf7c0dd88d01b5a4e187e28c873de7a",
+    "pair_v279.py": "f7f0dd64d7e38a66aa09f6b6c2a9e04239e3ffb45ef63d5ea1eee8e31f4aaefe",
+    "history_v285.py": "8aa276570926396f6f3af697981e7664f4af64924162f1cd7d22d7c8a6ab0a19",
+    "allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "stream_v284.py": "1d3f81a7505b3a4462577c6ce596a9e83e8e0d1c62e8a537bef21c461c90adcc",
+    "route_v280.py": "cb9491c1fd07e2e8f5cf0a88ef0b858f3132be04ebf2aab775527ee461d6ac77",
+    "bench_v278.py": "79b1579c2149a5b40e5093d3492806c7183cf9c6c7b8a70aa72c620def0f12e0",
+    "stream_v278.py": "e2418c58bde3576c372428094b0a55a7b1f47d843e5f3b050391129fe41a2fdb",
+    "fast_v278.py": "b254ed1b6b39c9d621fc2ca67537183b7c06e6d637233fca24b0c2f0aca81122",
+    "fast_v250.py": "d2afbd98d99cf7a5628b32ff88021d20e432a1ad4e8632c7854fa9afe51ae51a",
+    "path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "bench_stream_v230.py": "8832b6774de5f9689efb7faae1f75fc49848f81f929c3f4b14fdf0150f68f829",
+    "audit_v285.py": "43b878f4616456024b23ce9f0d59fec43e1f53c744becccf7f455fac2aa65bfe",
+    "bench_v289.py": "e2c6642d6e0a88d1ce70cc5d05dfc0913abd7825600b30dd1764852762a13264",
+    "timings.csv": "5a4128a077e68948fc0fcd31a8972ae82c541d73ca5277cf9548b81b210eafb9",
+    "current.csv": "f8c8cba390dd6fd1db6c7c12470e747a95d18271b0a6aaa2c97643f90984e5ef"
+  }
+}

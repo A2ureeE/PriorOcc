@@ -1,0 +1,40 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "clock": {
+      "folder": "experiment_reports/v289/clock",
+      "source": "3c984851b926a78c7d8073e5f7f14822820b318168e09bed96f3d4034a3709cc",
+      "modes": 2,
+      "count": "88ea0a3cf6c6fac7490f9e8cf67b2237f65f82e9f4ca0661a2f7be07797f5389"
+    },
+    "double": {
+      "folder": "experiment_reports/v289/double",
+      "source": "142f69e60b1a5b845e0589741f81f888e46b56b7406af57896fb6f40bce05862",
+      "modes": 2,
+      "count": "b4dbb52ddfa1a31c9d41cfa6bee2df61dc83f58a58c5930a7d12fcae65ef19b3"
+    },
+    "move": {
+      "folder": "experiment_reports/v289/move",
+      "source": "8e39e4ac3565997d9ec5477318c7a0d4ac75015599ff44e965453850d904545a",
+      "modes": 2,
+      "count": "63c8c6f37f9b5174afaee497d1f0d18601420c71ad1032261db5079eeece3200"
+    },
+    "prior": {
+      "folder": "experiment_reports/v289/prior",
+      "source": "f177a330c6f6582bdb4d22eb3f9a5a64890bc93ec3783361d1c91fd158de65ca",
+      "modes": 2,
+      "count": "ffbf3144572b212d59767489b7b2bd6158d524e609cb9c24841f8974600b6091"
+    }
+  },
+  "paired": "52436351aa43d59c3dd5772e7c1ff47eab2373b560ed4c1bdffbd6d5a5245a5f",
+  "seeds": "c3e11f6038c3a4a054f2cd06f0cdb44d9ee3fbccb86c1438911251d923382c6e",
+  "confusion_matrices": 10710,
+  "visible": 47617421
+}
