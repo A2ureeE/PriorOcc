@@ -1,0 +1,622 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/sites_v266.py": "148494b8508926db188d7211a0b40368415a44d006e08c369fe08cbaa79ca448",
+    "/mnt/d/PriorOcc/tools/eval/audit_path_motion.py": "857a1dacb5d780e411d6332c50399096ce2e54f55de57da3a198d2b524bf0568",
+    "experiment_reports/v266_observations.json": "7c6a7c5575e7914dd13bae9fac9fc222070945fc954147bb200057bf91524c85",
+    "/mnt/d/PriorOcc/tools/eval/temporal_v211.py": "f59f62dd74d12143ff925e7f9ac52e50b9a5efa48ac69fa2b9e5fd05ffc9aedb"
+  },
+  "train": {
+    "table": "20df6f5dee9fe01fa12af4f728fcd2d59181ef0b7eba5ae6b7f62f4ee5a8b75d",
+    "points": "c4a03e51657ffb28f90a69ce5c32e2b8908e5462fe035d052950b7bf51e916a1",
+    "groups": {
+      "1_4_moving": {
+        "windows": 712,
+        "tracks": 82,
+        "joint": 396,
+        "pairs": 64,
+        "witnesses": 55,
+        "positions": {
+          "source": 73186,
+          "target": 70195,
+          "entered": 57254,
+          "vacated": 9560,
+          "below": 3000,
+          "above": 3000
+        }
+      },
+      "1_4_parked": {
+        "windows": 846,
+        "tracks": 85,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 40440,
+          "target": 40163,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "1_4_stopped": {
+        "windows": 429,
+        "tracks": 25,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 22040,
+          "target": 21912,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "1_7_moving": {
+        "windows": 1202,
+        "tracks": 95,
+        "joint": 289,
+        "pairs": 45,
+        "witnesses": 36,
+        "positions": {
+          "source": 9776,
+          "target": 9627,
+          "entered": 7805,
+          "vacated": 910,
+          "below": 297,
+          "above": 297
+        }
+      },
+      "1_7_standing": {
+        "windows": 439,
+        "tracks": 31,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 3091,
+          "target": 3123,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "2_4_moving": {
+        "windows": 658,
+        "tracks": 82,
+        "joint": 370,
+        "pairs": 59,
+        "witnesses": 53,
+        "positions": {
+          "source": 67192,
+          "target": 63037,
+          "entered": 58292,
+          "vacated": 9458,
+          "below": 3295,
+          "above": 3295
+        }
+      },
+      "2_4_parked": {
+        "windows": 767,
+        "tracks": 83,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 37762,
+          "target": 37241,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "2_4_stopped": {
+        "windows": 410,
+        "tracks": 26,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 21388,
+          "target": 21048,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "2_7_moving": {
+        "windows": 1127,
+        "tracks": 91,
+        "joint": 350,
+        "pairs": 50,
+        "witnesses": 40,
+        "positions": {
+          "source": 9088,
+          "target": 8895,
+          "entered": 8410,
+          "vacated": 1400,
+          "below": 498,
+          "above": 498
+        }
+      },
+      "2_7_standing": {
+        "windows": 429,
+        "tracks": 31,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 3038,
+          "target": 3020,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "3_4_moving": {
+        "windows": 604,
+        "tracks": 80,
+        "joint": 334,
+        "pairs": 57,
+        "witnesses": 49,
+        "positions": {
+          "source": 61554,
+          "target": 55801,
+          "entered": 53301,
+          "vacated": 8301,
+          "below": 3170,
+          "above": 3170
+        }
+      },
+      "3_4_parked": {
+        "windows": 703,
+        "tracks": 82,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 35263,
+          "target": 34507,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "3_4_stopped": {
+        "windows": 395,
+        "tracks": 26,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 20990,
+          "target": 20829,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "3_7_moving": {
+        "windows": 1073,
+        "tracks": 93,
+        "joint": 328,
+        "pairs": 47,
+        "witnesses": 39,
+        "positions": {
+          "source": 8710,
+          "target": 8530,
+          "entered": 8161,
+          "vacated": 1279,
+          "below": 470,
+          "above": 470
+        }
+      },
+      "3_7_standing": {
+        "windows": 421,
+        "tracks": 31,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 3000,
+          "target": 2961,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "4_4_moving": {
+        "windows": 541,
+        "tracks": 76,
+        "joint": 303,
+        "pairs": 55,
+        "witnesses": 48,
+        "positions": {
+          "source": 54208,
+          "target": 48473,
+          "entered": 46793,
+          "vacated": 7816,
+          "below": 3058,
+          "above": 3058
+        }
+      },
+      "4_4_parked": {
+        "windows": 646,
+        "tracks": 80,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 33009,
+          "target": 31870,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "4_4_stopped": {
+        "windows": 380,
+        "tracks": 24,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 20865,
+          "target": 20272,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "4_7_moving": {
+        "windows": 1019,
+        "tracks": 94,
+        "joint": 289,
+        "pairs": 44,
+        "witnesses": 38,
+        "positions": {
+          "source": 8184,
+          "target": 8112,
+          "entered": 7801,
+          "vacated": 1211,
+          "below": 484,
+          "above": 484
+        }
+      },
+      "4_7_standing": {
+        "windows": 417,
+        "tracks": 32,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 3000,
+          "target": 2917,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      }
+    },
+    "windows": 206
+  },
+  "test": {
+    "table": "0313e2467e2b1125acab80577fb644f3b2600fc6c740ec462208c0584c0f5b2e",
+    "points": "fe35774e5674d1268436b4172bc8148b81bc0a0b7bb15457b5d0a192e5e1678f",
+    "groups": {
+      "1_4_moving": {
+        "windows": 384,
+        "tracks": 30,
+        "joint": 167,
+        "pairs": 21,
+        "witnesses": 19,
+        "positions": {
+          "source": 36307,
+          "target": 35482,
+          "entered": 24102,
+          "vacated": 5104,
+          "below": 1885,
+          "above": 1885
+        }
+      },
+      "1_4_parked": {
+        "windows": 1325,
+        "tracks": 91,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 64063,
+          "target": 64945,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "1_4_stopped": {
+        "windows": 152,
+        "tracks": 9,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 10465,
+          "target": 10408,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "1_7_moving": {
+        "windows": 920,
+        "tracks": 61,
+        "joint": 451,
+        "pairs": 39,
+        "witnesses": 36,
+        "positions": {
+          "source": 7906,
+          "target": 7661,
+          "entered": 6034,
+          "vacated": 1988,
+          "below": 628,
+          "above": 628
+        }
+      },
+      "1_7_standing": {
+        "windows": 181,
+        "tracks": 17,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 1222,
+          "target": 1175,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "2_4_moving": {
+        "windows": 365,
+        "tracks": 29,
+        "joint": 151,
+        "pairs": 20,
+        "witnesses": 18,
+        "positions": {
+          "source": 34495,
+          "target": 33145,
+          "entered": 25680,
+          "vacated": 4625,
+          "below": 1686,
+          "above": 1686
+        }
+      },
+      "2_4_parked": {
+        "windows": 1285,
+        "tracks": 90,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 63051,
+          "target": 64181,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "2_4_stopped": {
+        "windows": 147,
+        "tracks": 9,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 10302,
+          "target": 10167,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "2_7_moving": {
+        "windows": 876,
+        "tracks": 58,
+        "joint": 489,
+        "pairs": 39,
+        "witnesses": 36,
+        "positions": {
+          "source": 7607,
+          "target": 7229,
+          "entered": 6804,
+          "vacated": 2618,
+          "below": 851,
+          "above": 851
+        }
+      },
+      "2_7_standing": {
+        "windows": 167,
+        "tracks": 16,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 1121,
+          "target": 1092,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "3_4_moving": {
+        "windows": 348,
+        "tracks": 29,
+        "joint": 135,
+        "pairs": 21,
+        "witnesses": 18,
+        "positions": {
+          "source": 32458,
+          "target": 31078,
+          "entered": 25128,
+          "vacated": 4257,
+          "below": 1693,
+          "above": 1693
+        }
+      },
+      "3_4_parked": {
+        "windows": 1257,
+        "tracks": 90,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 62060,
+          "target": 63035,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "3_4_stopped": {
+        "windows": 142,
+        "tracks": 8,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 10128,
+          "target": 9907,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "3_7_moving": {
+        "windows": 829,
+        "tracks": 56,
+        "joint": 462,
+        "pairs": 38,
+        "witnesses": 36,
+        "positions": {
+          "source": 7219,
+          "target": 6924,
+          "entered": 6625,
+          "vacated": 2559,
+          "below": 849,
+          "above": 849
+        }
+      },
+      "3_7_standing": {
+        "windows": 152,
+        "tracks": 15,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 1043,
+          "target": 980,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "4_4_moving": {
+        "windows": 327,
+        "tracks": 28,
+        "joint": 116,
+        "pairs": 18,
+        "witnesses": 14,
+        "positions": {
+          "source": 30280,
+          "target": 29010,
+          "entered": 24075,
+          "vacated": 3521,
+          "below": 1378,
+          "above": 1378
+        }
+      },
+      "4_4_parked": {
+        "windows": 1219,
+        "tracks": 89,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 60913,
+          "target": 61661,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "4_4_stopped": {
+        "windows": 138,
+        "tracks": 9,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 9877,
+          "target": 9617,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      },
+      "4_7_moving": {
+        "windows": 792,
+        "tracks": 57,
+        "joint": 446,
+        "pairs": 39,
+        "witnesses": 37,
+        "positions": {
+          "source": 6936,
+          "target": 6610,
+          "entered": 6409,
+          "vacated": 2460,
+          "below": 812,
+          "above": 812
+        }
+      },
+      "4_7_standing": {
+        "windows": 144,
+        "tracks": 15,
+        "joint": 0,
+        "pairs": 0,
+        "witnesses": 0,
+        "positions": {
+          "source": 994,
+          "target": 911,
+          "entered": 0,
+          "vacated": 0,
+          "below": 0,
+          "above": 0
+        }
+      }
+    },
+    "windows": 138
+  }
+}

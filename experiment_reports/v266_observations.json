@@ -1,0 +1,2454 @@
+{
+  "files": {
+    "/mnt/d/PriorOcc/tools/eval/cross_v255.py": "035abf71134c1b6418ec094b777cc68d4f4e02ceea3d6aeebe58d025ead423b9",
+    "/mnt/d/PriorOcc/tools/eval/space_v211.py": "4190b7c375ae968eb186ace4ab153d3b091767e478a9bedb3a112e388ee9f581",
+    "/mnt/d/PriorOcc/tools/eval/prior_v221.py": "acfdb8f0acf6aa0ab78a8a71595f43c903088f1fb45cc91e6c6ee8efc1d46051",
+    "/mnt/d/PriorOcc/tools/eval/trace_v245.py": "4e5067d61b88c716da593709378159e9b73143b899316279a6041ce2851f0889",
+    "/mnt/d/PriorOcc/tools/eval/ownership_v221.py": "6b4541985aeeda7bb3e11574c825d3be56108d369a3e146889dd239f4ff98a95",
+    "/mnt/d/PriorOcc/tools/eval/mass_v229.py": "05c89543a8ad319e866029975486045fb5402cd2bbdcbd0e1c0c542eacd988be",
+    "/mnt/d/PriorOcc/tools/eval/project_v259.py": "a6b2ea4cd52e8dcec39d85ebff5acea91cd66312a27af8bdf655ba33499b39f1",
+    "/mnt/d/PriorOcc/tools/eval/folds_v255.py": "fc12f9210dcf9717f2bf162fbba8016f0dbd8f4313e63fc1158eeb00af3e9702",
+    "/mnt/d/PriorOcc/tools/eval/observations_v266.py": "6a0984a280acdebd187d2f0441982eab0f9a209bcd38eb29b08eb600f7bd8c86",
+    "experiment_reports/v211_trunk.json": "3c25c607e60623ed47a221898b94b4fdfb5de5b4fb951e6c9f74cae341bf00c8",
+    "experiment_reports/v255_front.json": "92c46d9d7231d26390e369affb46df966c4a9ff09a5438c9e840e298dc5397fc",
+    "experiment_reports/v221_front.json": "ac4c879eac9ff2a63193ac6919ec9d6f4cdab98eb2ea14eeacee4763dea0c4fb"
+  },
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "subsets": {
+    "train": {
+      "frames": [
+        {
+          "token": "ca9a282c9e77460f8360f564131a8af5",
+          "scene": "scene-0061",
+          "sha": "64bd89676b0c6b44f9fe23bc2e68eceebe8790be7f680415d3742309ab085ad4",
+          "held_out": 2
+        },
+        {
+          "token": "39586f9d59004284a7114a68825e8eec",
+          "scene": "scene-0061",
+          "sha": "aa81e300c1e52d30fce9fd82392367cc5f05893a8484edd9616001596f4cdaa7",
+          "held_out": 2
+        },
+        {
+          "token": "356d81f38dd9473ba590f39e266f54e5",
+          "scene": "scene-0061",
+          "sha": "c99daf0eb9bc3c0aba93e5c2234cdec451f3f369d18a72cd2391d2682e8d353f",
+          "held_out": 2
+        },
+        {
+          "token": "e0845f5322254dafadbbed75aaa07969",
+          "scene": "scene-0061",
+          "sha": "5521a33e8f1cc05eb690553e407cf3f6ed83a14c72ec04c4c8e235d850be3294",
+          "held_out": 2
+        },
+        {
+          "token": "c923fe08b2ff4e27975d2bf30934383b",
+          "scene": "scene-0061",
+          "sha": "44ac64d4f42197412333556d387b603a86e8a52803f795cd054c5b6131b77649",
+          "held_out": 2
+        },
+        {
+          "token": "f1e3d9d08f044c439ce86a2d6fcca57b",
+          "scene": "scene-0061",
+          "sha": "8053ba2632ed5782b47b2b7baa35527caaf2dcccb326aa490c617c9130db2839",
+          "held_out": 2
+        },
+        {
+          "token": "4f545737bf3347fbbc9af60b0be9a963",
+          "scene": "scene-0061",
+          "sha": "38913ae43331307602fa9e9b13979a2e20dd87d4603894333d907ddc3f0fe5a5",
+          "held_out": 2
+        },
+        {
+          "token": "7626dde27d604ac28a0240bdd54eba7a",
+          "scene": "scene-0061",
+          "sha": "cd2d51589e03f06555043d9c2a1f62727357346ac2167a6aec2dbcfc576c7091",
+          "held_out": 2
+        },
+        {
+          "token": "be99ffc878b24aca8956bbb4e0f97d0c",
+          "scene": "scene-0061",
+          "sha": "087e438707444dbd02d21d45d14bf310079782b6c5e820c7e8a0c2464d57a1b3",
+          "held_out": 2
+        },
+        {
+          "token": "9813c23a5f1448b09bb7910fea9baf20",
+          "scene": "scene-0061",
+          "sha": "e242f96a12d049aa2809c74bdb42dcee84772e7b48054a43366a51efbd134229",
+          "held_out": 2
+        },
+        {
+          "token": "023c4df2d451409881d8e6ea82f14704",
+          "scene": "scene-0061",
+          "sha": "aa019c115dc299eb4a18a2fe6f91178b223a8a543533c37222f970d593905c5a",
+          "held_out": 2
+        },
+        {
+          "token": "c235638ed66145988d17f9d0601923f2",
+          "scene": "scene-0061",
+          "sha": "4336b76340ab1f24b8d3ebb7d352395f983560f3921f877a58832cc500783686",
+          "held_out": 2
+        },
+        {
+          "token": "bc3c8a953f6b4dcdb77b521d89f3d9d5",
+          "scene": "scene-0061",
+          "sha": "69f7b49e11412e78f9f09a017085e958cd5334b44151dd4481d9937e0a54c57b",
+          "held_out": 2
+        },
+        {
+          "token": "1e3d79dae62742a0ad64c91679863358",
+          "scene": "scene-0061",
+          "sha": "9862919f6cdacaef22c9cbf276c7667efa5adba6b0191ad375e5f5c062196709",
+          "held_out": 2
+        },
+        {
+          "token": "2afb9d32310e4546a71cbe432911eca2",
+          "scene": "scene-0061",
+          "sha": "6d72f07a6a1fc1e5d6c113ff879405f7dca0bc7c1d4b3a7fe698704db64d5da9",
+          "held_out": 2
+        },
+        {
+          "token": "cd21dbfc3bd749c7b10a5c42562e0c42",
+          "scene": "scene-0061",
+          "sha": "8e48ebb2d9ac91d3ea94ede01dec06576c8de2eb5096f1c8e5a210875eb0c206",
+          "held_out": 2
+        },
+        {
+          "token": "88449a5cb1644a199c1c11f6ac034867",
+          "scene": "scene-0061",
+          "sha": "09382866d4e1b68a9acb18a83acc2392a83cc9274cc4b27229627145cfbff30a",
+          "held_out": 2
+        },
+        {
+          "token": "2ff86dc19c4644a1a88ce5ba848f56e5",
+          "scene": "scene-0061",
+          "sha": "e3d6d092771dd9c0aa83308b9478f2815a6d4860641582e330a6ffd5e9894d68",
+          "held_out": 2
+        },
+        {
+          "token": "bf2938e43c6f487497cda76b51bfc406",
+          "scene": "scene-0061",
+          "sha": "eed485e1794ccb41c95631e29559706b1e9539ff02cdfe32420fa6dd381661e6",
+          "held_out": 2
+        },
+        {
+          "token": "b26e791522294bec90f86fd72226e35c",
+          "scene": "scene-0061",
+          "sha": "76f26da5a8c18f6ab10d5fbb16843e0d07e341284d3089d7373feb57aa8b765d",
+          "held_out": 2
+        },
+        {
+          "token": "c844bf5a9f2243ff8f4bf2c85fe218ff",
+          "scene": "scene-0061",
+          "sha": "5356ef6946852fed56cefc43e48d2bb19c9d3210b919348a7ce0541096c70116",
+          "held_out": 2
+        },
+        {
+          "token": "fedfb3a6cb804635a0f47143f9ca8d6f",
+          "scene": "scene-0061",
+          "sha": "5decf799da404076376743dd6539c1277c58bc27a8738b1d0d3bd651a3032375",
+          "held_out": 2
+        },
+        {
+          "token": "965f6af5a92449348409029a5f048a38",
+          "scene": "scene-0061",
+          "sha": "5cb945ecac0ccdef1596ce90acf16205801196604c476f165b5bb726f63f3282",
+          "held_out": 2
+        },
+        {
+          "token": "4711bcd34644420da8bc77163431888e",
+          "scene": "scene-0061",
+          "sha": "9ea51b7213085748e78d4c98777abd7ff862ed87c2969aec79c626f91cdf7e95",
+          "held_out": 2
+        },
+        {
+          "token": "a34fabc7aa674713b71f98ec541eb2d4",
+          "scene": "scene-0061",
+          "sha": "653d35f146bf1f25ca46ec1ab342c7c3ac4bcdcef66868545cb1765edde18b5d",
+          "held_out": 2
+        },
+        {
+          "token": "c78067571d104caba7c568a847d56971",
+          "scene": "scene-0061",
+          "sha": "6798fb2b10a4b842c0da642cbf26b521a9e66804f7080a82de2d3d92af0e1d49",
+          "held_out": 2
+        },
+        {
+          "token": "4246e57f018745c9b2bc68feb3d71b58",
+          "scene": "scene-0061",
+          "sha": "27fd896256bac400150f86e54f8091e9a1430b0a45669527617ee17eebdb478b",
+          "held_out": 2
+        },
+        {
+          "token": "a7acb150914b40bdad9a2dc4e657cbf9",
+          "scene": "scene-0061",
+          "sha": "e6dd440b21cc27c5abce97335fe3531525025554efc38f835f01709d738a8e72",
+          "held_out": 2
+        },
+        {
+          "token": "0cd661df01aa40c3bb3a773ba86f753a",
+          "scene": "scene-0061",
+          "sha": "579a7c285d2084d3417dbb076b75cee7778cbfed37dc50ae6e9ff1c88a4b4db8",
+          "held_out": 2
+        },
+        {
+          "token": "378a3a3e9af346308ab9dff8ced46d9c",
+          "scene": "scene-0061",
+          "sha": "50c9c1578d55c2aa4f4d3c6abbdbff8a91b36ddfda918cfd66a3acffc8d5339f",
+          "held_out": 2
+        },
+        {
+          "token": "eef55c3b48f34d949959b45130ee293a",
+          "scene": "scene-0061",
+          "sha": "97bda2a0cbc50fff33e3bbb6ed0a447f28e54f4322604cba10db9c1d76c4860c",
+          "held_out": 2
+        },
+        {
+          "token": "5fda58ee3ae44ab9b4bbac7a2de66c27",
+          "scene": "scene-0061",
+          "sha": "148d159c0e3988ac773ac9acfa877f2f3cd17e0aa7c0a02dcd55fdf55f0e72eb",
+          "held_out": 2
+        },
+        {
+          "token": "919e3c4cec934168a3152077a9adcbea",
+          "scene": "scene-0061",
+          "sha": "3c48eb5fdf58563b2d4e80c6d20fac632e34f07898d54949a0a4e713588c3866",
+          "held_out": 2
+        },
+        {
+          "token": "b73152cab88f49d9ba195da81fde1809",
+          "scene": "scene-0061",
+          "sha": "b757654c1f3738c845b42177e8621b28cb1ccb7ebd490b34af0e682a8ada5750",
+          "held_out": 2
+        },
+        {
+          "token": "6aa6fa91e0d1492e812eb7e57c47df6e",
+          "scene": "scene-0061",
+          "sha": "78085f168cde51306a2cda9285c41a42fc1004561f4ef624199c6205d7a4433f",
+          "held_out": 2
+        },
+        {
+          "token": "aa581aac963a4fad848ac11fe66e8637",
+          "scene": "scene-0061",
+          "sha": "e5be86f36c98272ea8f0c173fed4acf393a0a6a32b2deac0c847d474499e9aa3",
+          "held_out": 2
+        },
+        {
+          "token": "67e5f88901214f3aa03d68e028185e22",
+          "scene": "scene-0061",
+          "sha": "4c3c42042c58a52481921eb218758361d6f37154737f5508009097348a033c60",
+          "held_out": 2
+        },
+        {
+          "token": "29e056fc277543c9bc42310b122c640e",
+          "scene": "scene-0061",
+          "sha": "e6dbf8ab8d64dc89a7221ac000b2481da6283b7e1210456bcadc735a8ebf129e",
+          "held_out": 2
+        },
+        {
+          "token": "ed5fc18c31904f96a8f0dbb99ff069c0",
+          "scene": "scene-0061",
+          "sha": "bd973a598dee54cb944a100508f8afefa2cdfdf392100970e4ac624cda9bb27c",
+          "held_out": 2
+        },
+        {
+          "token": "5991fad3280c4f84b331536c32001a04",
+          "scene": "scene-0655",
+          "sha": "12c194e5d9cd889b765de3a9b6d48e0376203374259a9fad3a71c09ca5d4f049",
+          "held_out": 1
+        },
+        {
+          "token": "2578329fc3ae484bb23ef766808f4be5",
+          "scene": "scene-0655",
+          "sha": "fe3091f667a1b59ed4f6a6f55066b995a467f6b83ae2a32138284fcc535997a3",
+          "held_out": 1
+        },
+        {
+          "token": "8057958576034e51bac9bdc5740128d5",
+          "scene": "scene-0655",
+          "sha": "eb37de921e4147a3f670b0eba5ee53ef4498e1467762979f0616a0722ed2d68f",
+          "held_out": 1
+        },
+        {
+          "token": "23799328f65843fc9e0c71f2bfbe90ef",
+          "scene": "scene-0655",
+          "sha": "f575b8311846b7c28c76dacd77cd18658371eb78e83d5753013af0fcce4e6675",
+          "held_out": 1
+        },
+        {
+          "token": "6af01b48aec7475eac1f8e9add0276ff",
+          "scene": "scene-0655",
+          "sha": "2a6958cd8bda5fd2574a7681263e58d5e8757cac61046bd50816d27675f5c217",
+          "held_out": 1
+        },
+        {
+          "token": "df7066fa5f0d4b708982747cc3feed14",
+          "scene": "scene-0655",
+          "sha": "22d666464101e9b0a2a13a338a9acfd7b32ed837a0dca0a2783302cb82d0e5b3",
+          "held_out": 1
+        },
+        {
+          "token": "5f6cc6483988439a824cec99e28bb5b9",
+          "scene": "scene-0655",
+          "sha": "6352dbee3d6f7aa8f3917969d09183b1736f3fe4023b39d09e45e482e9644617",
+          "held_out": 1
+        },
+        {
+          "token": "c9304cf98aad4ff0bb5b0cff0aab65d2",
+          "scene": "scene-0655",
+          "sha": "8a972d7e5cf0e9e690cb3d7e595439a3be55869291e6b5b368cda97d4ace2c22",
+          "held_out": 1
+        },
+        {
+          "token": "79937d5eae1d450499677a0dcffa210c",
+          "scene": "scene-0655",
+          "sha": "c1f941737b5523baa5fc63a7d0dc077e5d4b6004ebd6288c81d35a40b613c289",
+          "held_out": 1
+        },
+        {
+          "token": "5c85640c10d9485c86bf6eb44778c002",
+          "scene": "scene-0655",
+          "sha": "451d0eaf604492948de7fd3abdc9b44cdfa69baec74e4da128ee856b55615568",
+          "held_out": 1
+        },
+        {
+          "token": "91d9058720eb4c25a172236e14e11085",
+          "scene": "scene-0655",
+          "sha": "a6341a405b2bde804b7ad3300ba289bfc739b83972c6a784422de21e9cdff249",
+          "held_out": 1
+        },
+        {
+          "token": "9768a199e4884a0db50d015703efe969",
+          "scene": "scene-0655",
+          "sha": "412d93d19c14d0f56377dde08e4aa52d473ecc76822ff6afc4c89f052d9725b3",
+          "held_out": 1
+        },
+        {
+          "token": "39bc0a6b3692446d8ba3bde3d6a0774e",
+          "scene": "scene-0655",
+          "sha": "ef94b9a675e138b806fdf7733bc3c171c8fa744eb2a2a332971b356c859b76ae",
+          "held_out": 1
+        },
+        {
+          "token": "f6ef25ab02c0483b9df411ed84873f41",
+          "scene": "scene-0655",
+          "sha": "3f1662e988411926eb053788f9bef1ba13a4e477e06ecf2336c375fec04282d3",
+          "held_out": 1
+        },
+        {
+          "token": "576f17c305324ed7bf460f0110617355",
+          "scene": "scene-0655",
+          "sha": "d1221fde3558e1dd8ba3984fd6244d3e659b66083f6de303b9621dc769dbb796",
+          "held_out": 1
+        },
+        {
+          "token": "0fa505e5dd804d3b9f9f076d23b28d6d",
+          "scene": "scene-0655",
+          "sha": "fe64114605883537b80fae0004cc3cdf5a1b8a60e37f3232ce5382e2f8a234dd",
+          "held_out": 1
+        },
+        {
+          "token": "447c96d132e9494e8b03050e8dcae124",
+          "scene": "scene-0655",
+          "sha": "6c3502c3bbc4716e1e78db1c99b208ffb8caed9100813cd5a634ea137950d6ac",
+          "held_out": 1
+        },
+        {
+          "token": "baaa60749cd04db7952fd8f4ef8ac837",
+          "scene": "scene-0655",
+          "sha": "d1a391b75c54225fee2192e6ceb1faddfe9454791124235e5d19d4674cb0e103",
+          "held_out": 1
+        },
+        {
+          "token": "d7387fb5a21d40a990a5842cca61af1c",
+          "scene": "scene-0655",
+          "sha": "a86ffb5a1be7c9cf46ec8d175fc9ba5febf21e96fefea0f8f672d1cd8552b621",
+          "held_out": 1
+        },
+        {
+          "token": "252b65dd79ce4712af1b898b64ea3b98",
+          "scene": "scene-0655",
+          "sha": "d804bdb80cdaeb90c75f798840bda1c76ef360c28f1ebf2e73f280f15856f5ea",
+          "held_out": 1
+        },
+        {
+          "token": "0d7263a5b8264cad996582d6219ef1f2",
+          "scene": "scene-0655",
+          "sha": "be09ab910869a36a1bd55f5707de60c93c85a82326483bbe1de9c6b7072f6cde",
+          "held_out": 1
+        },
+        {
+          "token": "8017a35b9b5e476289a89bd098a4a1d1",
+          "scene": "scene-0655",
+          "sha": "044c2b68a6bca78981e0e320833ac0209cfd51d766d344af5344ba3f058346d9",
+          "held_out": 1
+        },
+        {
+          "token": "8580e9a249b64b59bead9d80c0e13e8b",
+          "scene": "scene-0655",
+          "sha": "f3fb78a30669410d83180b1abbe289e1dbc250f5a3c1b135779e5c7e9f2e1890",
+          "held_out": 1
+        },
+        {
+          "token": "5f3fc3c1d08b47cabc1bbca600abbfa8",
+          "scene": "scene-0655",
+          "sha": "1f654f2129c871775c72996e8d93ea9b94aaf01fccd6172ca6284d82d3fdb2c8",
+          "held_out": 1
+        },
+        {
+          "token": "7ff999a1242e4573a81dd3a6f0c158a2",
+          "scene": "scene-0655",
+          "sha": "e558780d1a98440fb5a286e55401d51ccc2baaa8c4a192d5839cd3a0d35358c6",
+          "held_out": 1
+        },
+        {
+          "token": "0402e40724984f3b833496067d46c771",
+          "scene": "scene-0655",
+          "sha": "2ae6c785936fb962efbc7168f255a25be753181071cb78aba004a6566acbad78",
+          "held_out": 1
+        },
+        {
+          "token": "6e004695af1549c398a52b5c95e22060",
+          "scene": "scene-0655",
+          "sha": "942824110e4a10d17b875460ad48eff236b8236fa4b47ca2a5dbdf9f31ed27e6",
+          "held_out": 1
+        },
+        {
+          "token": "ba2491f55619445e9d2e472f39f3b01b",
+          "scene": "scene-0655",
+          "sha": "959f9cbc21347cb7074482cd3391e844fca04f371cc565540282365ea459585d",
+          "held_out": 1
+        },
+        {
+          "token": "2e024439286d469f8f743fe9266c0e56",
+          "scene": "scene-0655",
+          "sha": "a4543868d59529aebb4a81e0509ca124112b5d62836ee7ffa8cf712201f2e68e",
+          "held_out": 1
+        },
+        {
+          "token": "ff007cb7b78443e6887401d694f0d369",
+          "scene": "scene-0655",
+          "sha": "ec08d2595395afe97416bc6a0ad5a6a90edb94bcf2e7ec38c3fa994c423d5b06",
+          "held_out": 1
+        },
+        {
+          "token": "b2e2ffeabf91451cb31a79649bfd95df",
+          "scene": "scene-0655",
+          "sha": "3d363927a6c518dbcd6526cc25bf5053a66b26f27d7e8bbc4f0f2fbc8863f15f",
+          "held_out": 1
+        },
+        {
+          "token": "21342b260f964064855aa8ad1e741a22",
+          "scene": "scene-0655",
+          "sha": "ef4f02a7ae1dfe0ea50d3e5a681761bf2a8d33a372ab6fa35d81179c076f5104",
+          "held_out": 1
+        },
+        {
+          "token": "9a0a16d628ae41d1ab25c9cdfc66d6a1",
+          "scene": "scene-0655",
+          "sha": "a6830f949db8133aefcc2b88008709511f8e3e91182fe0726f9c4d07ccabc39a",
+          "held_out": 1
+        },
+        {
+          "token": "521cde13efcc4f7cb5f93db99cce30f4",
+          "scene": "scene-0655",
+          "sha": "151ee2d8d449c5bed3b6b38a2cf3c9d28ccacfc97d47ce5761a4c5f079043d43",
+          "held_out": 1
+        },
+        {
+          "token": "96d915e8b7e44bacba3c78e76a924e5c",
+          "scene": "scene-0655",
+          "sha": "96656c8c1035a82145550558f6df1886cfce63590e841325c5ab94e053dc742a",
+          "held_out": 1
+        },
+        {
+          "token": "e426ccb3e7874894b16e06774ae5ec42",
+          "scene": "scene-0655",
+          "sha": "6b4aff9d9e35f7078cbe3a7fd59101fab170c762aad8bdb86d20be19f5700619",
+          "held_out": 1
+        },
+        {
+          "token": "c5a8f6d7a0fe4858b318aeac2524098f",
+          "scene": "scene-0655",
+          "sha": "3a5f6303e26ef2dbf7b37da5fb0619a44d37064d7a7152762de1cd439704bb4c",
+          "held_out": 1
+        },
+        {
+          "token": "ed1eee39e3dd4c30a3d932e3ceaa92c2",
+          "scene": "scene-0655",
+          "sha": "77e0d6db2febd30e738dc369be6b25bfa563abdaced3340cc7bf8f33807abcc9",
+          "held_out": 1
+        },
+        {
+          "token": "728e3e32df3c413389cb7e233de96ac4",
+          "scene": "scene-0655",
+          "sha": "3015f6b013a93874470c4b0aaff9342cddbe7c27d1dc0030c102633fd177da1c",
+          "held_out": 1
+        },
+        {
+          "token": "9c56003504024697a5c8d1cb9355a335",
+          "scene": "scene-0655",
+          "sha": "255fa47565e6aa0008025c4624278ff0446bf796398d2e5b8621cd412960ea84",
+          "held_out": 1
+        },
+        {
+          "token": "35833ae5808e4ef186d1fdebac3d9cf6",
+          "scene": "scene-0655",
+          "sha": "1cad69df6dd674b6b71d4fd928a274c560af746efa45d67255df906975bb247c",
+          "held_out": 1
+        },
+        {
+          "token": "cd9964f8c3d34383b16e9c2997de1ed0",
+          "scene": "scene-0757",
+          "sha": "b6014411572b1c1d8c6eeb81761d053349eab37825e72909acabf2ad8872561e",
+          "held_out": 0
+        },
+        {
+          "token": "9ab95de13c2d432ebb678ebb5da1ac5e",
+          "scene": "scene-0757",
+          "sha": "ea19ab2b45d6617c7ecdf1944f6181db4d8a1431418cffd6dd3b8916ccb82a9f",
+          "held_out": 0
+        },
+        {
+          "token": "4a61e56dd1ee4c159cc595b52aa2a254",
+          "scene": "scene-0757",
+          "sha": "7fe711abfabb3b8a5b6f043cbf70d8515308ecb37fd2f1a9c012d71985112d07",
+          "held_out": 0
+        },
+        {
+          "token": "8c0372d87281421aba897bec0084d0da",
+          "scene": "scene-0757",
+          "sha": "0e30011cf1bc3919574b347951ea4121b3a08b769d2809f35c48416815968b0a",
+          "held_out": 0
+        },
+        {
+          "token": "ebce5a3b3484446580028d6538e69a81",
+          "scene": "scene-0757",
+          "sha": "2bf2a36e6caecc6bc8e7d8a964551f6bed0a6f3cdf8d5b83b93c3e63ab7a6485",
+          "held_out": 0
+        },
+        {
+          "token": "12e1aa58e9d04068a33f37b896b901a3",
+          "scene": "scene-0757",
+          "sha": "02da8249fb175b82208e6fa48bbbbbecae01b583a3efc83da7fa93f2478f9998",
+          "held_out": 0
+        },
+        {
+          "token": "407969e29bf741f184bf8405af03588e",
+          "scene": "scene-0757",
+          "sha": "78dad01eac3547a28b64b9c80526168944c35f9a07960d14c448b8421bea9724",
+          "held_out": 0
+        },
+        {
+          "token": "f4163d8adea94bcf892e005d5d2937a8",
+          "scene": "scene-0757",
+          "sha": "ab728747f49ca29cee4ff2b26fc4d5385cc9ed8ffc2da7331b83aeee733006d6",
+          "held_out": 0
+        },
+        {
+          "token": "e122a34ec57c4edf8311b40c3f85f863",
+          "scene": "scene-0757",
+          "sha": "38e2e37eca0ba2c5d7c0406c3de4514a80ebba1b1e7979885fabc4e0979c2b78",
+          "held_out": 0
+        },
+        {
+          "token": "8366b5125ac945f3b93153cfa39f1677",
+          "scene": "scene-0757",
+          "sha": "fd8d0ce6027e9c1a248fb0cc1f4688245784c9b3ddfa57e1dc7a29f31ee2512c",
+          "held_out": 0
+        },
+        {
+          "token": "6b7487db4612438db7d446e2832a9e2e",
+          "scene": "scene-0757",
+          "sha": "3b8c3731b9df0dbaff02ca75553e1f7a0b6bee2a3eeb8e9d016b27ff9ecfa4b1",
+          "held_out": 0
+        },
+        {
+          "token": "0307afa1ec7e48ce90295acabf8cb6dd",
+          "scene": "scene-0757",
+          "sha": "e377a0edf67242d43eaee8a85c34048989e565a3fe6c544add31f425e7e480a6",
+          "held_out": 0
+        },
+        {
+          "token": "3d9b4a27209e4624b491f48144be21d6",
+          "scene": "scene-0757",
+          "sha": "b442af83557d4d9e066553ef6e5c2fe8f9ceeeccd442ef6a8e8e8d371bd8631a",
+          "held_out": 0
+        },
+        {
+          "token": "73eb876167f4419a9a6ec1a601abdcaf",
+          "scene": "scene-0757",
+          "sha": "bc5dd029445c6aa280be43e45b55cd46b0c8f0f5ca9991231ead07b969e75af7",
+          "held_out": 0
+        },
+        {
+          "token": "348c8122f47349429a6cd694dcac86e6",
+          "scene": "scene-0757",
+          "sha": "dae5319e7064932ab6429075eb30d1da962e7681e4df8b5f0f74878d16725da2",
+          "held_out": 0
+        },
+        {
+          "token": "7ae00681137b40f5bd7bef3823a82ee2",
+          "scene": "scene-0757",
+          "sha": "9d8e728dd9a9ccb52bd13837c63b26f23f516b264bdf96ee83967017eecad600",
+          "held_out": 0
+        },
+        {
+          "token": "8b6d496ed9d84469b75836ca1c56959f",
+          "scene": "scene-0757",
+          "sha": "d9afcbefcc5d56fd6cad9789c12dc946cf7ee2de5865f0a258e00e0a15811c95",
+          "held_out": 0
+        },
+        {
+          "token": "a9def8f915cf4bfe9c74b864384ec6c7",
+          "scene": "scene-0757",
+          "sha": "a1a3fef848eeef6619d18a83ff79194663320c2425aa72e0dc6addd55736162d",
+          "held_out": 0
+        },
+        {
+          "token": "3d22d2c87c5b483a914c7e8125326013",
+          "scene": "scene-0757",
+          "sha": "02f5d7b40bc5b719c6d07820a5a5d1f44cfa49a8ea7990886fdbf6b2ecf98216",
+          "held_out": 0
+        },
+        {
+          "token": "286532245ff646a9915070c8b402e487",
+          "scene": "scene-0757",
+          "sha": "e16b7d9eb6a18a052b2880a21462c4a085b9168af8bc7dace61a95b099eeab80",
+          "held_out": 0
+        },
+        {
+          "token": "73e2b7fb98ef41aface277a968d65941",
+          "scene": "scene-0757",
+          "sha": "49491b746a5157ac49ea5a5a504a4e490878b9c2bb77b91ba717278a30a5c6ae",
+          "held_out": 0
+        },
+        {
+          "token": "c537fef0b4b241df92f44daa976fe5b3",
+          "scene": "scene-0757",
+          "sha": "9fcc699e1927c4dc4ba30231b7bf6b4d9c214bf848c245d9640861fc8f54ed1d",
+          "held_out": 0
+        },
+        {
+          "token": "d68668cb98fe4be5a00f58b5ac8a0a7d",
+          "scene": "scene-0757",
+          "sha": "3fecaa34d48ff7604fa40a5466f220b5a6fd851c9808fd9295d97d6dfabbb2ec",
+          "held_out": 0
+        },
+        {
+          "token": "00889f8a9549450aa2f32cf310a3e305",
+          "scene": "scene-0757",
+          "sha": "3ec3f1a2db0bb7758e50bbd4eb1218bdec8834d8585624eb759d098abe9d7cae",
+          "held_out": 0
+        },
+        {
+          "token": "dd8d85a47000418e849e4cb2f2a3f45f",
+          "scene": "scene-0757",
+          "sha": "067f448ffe965438c2e1b51be9447e7af64b58475bbc66fdb1b9889017a8448e",
+          "held_out": 0
+        },
+        {
+          "token": "c15f8261acfd4013a735798770fad71a",
+          "scene": "scene-0757",
+          "sha": "e55f6fa2e1c43751e236dc9b04051681520595f886984432adc68342a017f0c3",
+          "held_out": 0
+        },
+        {
+          "token": "0373e9d8886648779c8a73304919ab5f",
+          "scene": "scene-0757",
+          "sha": "cded134968b0bf058a9dafdc204e0f6f53d6fe1df9056d28cc8a69f8c3784bab",
+          "held_out": 0
+        },
+        {
+          "token": "a5addc41b07842768a2183abdd01cff8",
+          "scene": "scene-0757",
+          "sha": "34a39871842a8750c4ec0607e964ce292b31203a4cf1ddc5875fc4949f6a5dcc",
+          "held_out": 0
+        },
+        {
+          "token": "46292fc546f048f29520299220f22798",
+          "scene": "scene-0757",
+          "sha": "7ce900606aa969064891b2088b532f7242f1ddcfabd2063faf35b9d36d7167ab",
+          "held_out": 0
+        },
+        {
+          "token": "9ecb1b79dbe140ca860efc4adebe854b",
+          "scene": "scene-0757",
+          "sha": "87548dd0ffc958c5a1130fcb131f1a169596ceeea4cc500104459ab337f30109",
+          "held_out": 0
+        },
+        {
+          "token": "bad8a002637046178fe0f8216e5bc355",
+          "scene": "scene-0757",
+          "sha": "cfeddcac3e3e1f34a6d40e41af076253585632fc2802819c208fe92261573ba0",
+          "held_out": 0
+        },
+        {
+          "token": "4d8ff5b287bb4e1ba6d0a0f79fc74457",
+          "scene": "scene-0757",
+          "sha": "b1514e589a2990f77425b32ef25a46808c6237bfefcde6e6e5015aec81c73bc8",
+          "held_out": 0
+        },
+        {
+          "token": "af8c2d8187aa463eab3cccbd6abc1573",
+          "scene": "scene-0757",
+          "sha": "0b17a23ad91303b711ec426f20d7e41828380ca9e2f4d46a7011cccb7fed393c",
+          "held_out": 0
+        },
+        {
+          "token": "73ccc9c10a3547849b8ff130d50bac98",
+          "scene": "scene-0757",
+          "sha": "3a098082656c9851d1469f0e3bf619207a1f4cec7a02eb8ca45fe249080dc388",
+          "held_out": 0
+        },
+        {
+          "token": "e3bcde4a06124931a097ef2a211aaaef",
+          "scene": "scene-0757",
+          "sha": "a8dbd144eae0b2e5663490d1f90575dbd18c270fde8bd8dbbe879366d122701f",
+          "held_out": 0
+        },
+        {
+          "token": "9e6ce5a26025462fbd9bdac2d18c07eb",
+          "scene": "scene-0757",
+          "sha": "89bb7796ab112f9f6aa1218bd5c15723094271b738577b073ff5873ef927373d",
+          "held_out": 0
+        },
+        {
+          "token": "1b90013f0287408f9371729424c93892",
+          "scene": "scene-0757",
+          "sha": "3b84201838487231a51c504ec8d1bde4c7ef35bc92ed91bfaf4782be83e6c398",
+          "held_out": 0
+        },
+        {
+          "token": "ca0a3858c31e4281866e2b2a7f7c0db0",
+          "scene": "scene-0757",
+          "sha": "ca072a6eab4dd465a64983bd293dface09ee128cee331c36e1e628fac6f9b78a",
+          "held_out": 0
+        },
+        {
+          "token": "2c3e2cfc699f4ca78cc77dc3161d1763",
+          "scene": "scene-0757",
+          "sha": "c39c9c4d4b0f5a0a535a7f7be156bca3ec7cc98376adaad8c70720996f27976c",
+          "held_out": 0
+        },
+        {
+          "token": "f3e7e088082d4aabb9a3bf504d4ac904",
+          "scene": "scene-0757",
+          "sha": "a22c189680a70eff96c171b8e375fb7abf6dae56347e6a544e73c5f377220bdc",
+          "held_out": 0
+        },
+        {
+          "token": "8fe9664cec514a58b1184c4fcefda6b5",
+          "scene": "scene-0757",
+          "sha": "405702d637662fdf012af82e1341e8e8c93ba7945a660e510aad3281ac4bf723",
+          "held_out": 0
+        },
+        {
+          "token": "5998b71b64c146769bde1d5430741381",
+          "scene": "scene-1077",
+          "sha": "e0fd6e3cd3dc3d6ad117ce25032f071c707ad629756c68978cd137a9a83301a8",
+          "held_out": 3
+        },
+        {
+          "token": "30aaef2c5ab44dc4afea271fe829b459",
+          "scene": "scene-1077",
+          "sha": "3eacae80d33c2b552d59d33da3f88631bda010203e67f03959600033fa9810a1",
+          "held_out": 3
+        },
+        {
+          "token": "e8b1863300964b2481fee312496d06d8",
+          "scene": "scene-1077",
+          "sha": "64b527efdd10e712bcf9b2a2f34d5b7b169f7cbae2fa99b36d85d207d563da74",
+          "held_out": 3
+        },
+        {
+          "token": "f0c059b6d7b8438ea9f08de0a3c1fc1a",
+          "scene": "scene-1077",
+          "sha": "316c0ba9af12724f59ed3afe5945180d55b7167fadf7e27735b6b89e8117b739",
+          "held_out": 3
+        },
+        {
+          "token": "a63038dfb41843eb8a14485d90c2fa35",
+          "scene": "scene-1077",
+          "sha": "1e6d043ba756edc869718993926b0318d29876cef4f7b5a3b0b1f9e9245295fb",
+          "held_out": 3
+        },
+        {
+          "token": "7220a2aaebf347cda4efedc88dcae96e",
+          "scene": "scene-1077",
+          "sha": "c0b27b38dfc021c81dbdfc4db0d6ee8b11f110b6ca3ce1eff4831d7519f17a6f",
+          "held_out": 3
+        },
+        {
+          "token": "4cd162f9083b47d0acd83129a6539c01",
+          "scene": "scene-1077",
+          "sha": "a980df066adbd2c3f6e23ba218017cae5e23c9a4354ed28fbbe5092ac968e7a9",
+          "held_out": 3
+        },
+        {
+          "token": "c0f7a7d51fbe46f9be8ca098da06b7fb",
+          "scene": "scene-1077",
+          "sha": "6f458f06def408254e2b0fb502c3abd540dcde725fd646ae0018b48743d09739",
+          "held_out": 3
+        },
+        {
+          "token": "1ddf7a48af3d43be8763f154974f09ce",
+          "scene": "scene-1077",
+          "sha": "e673a43f3a8f3d6ce0fcb2ea965ccdb5a88314dc574d30076550758baaede59f",
+          "held_out": 3
+        },
+        {
+          "token": "3be9d2705879419f8f3afc08949dca57",
+          "scene": "scene-1077",
+          "sha": "60cc72e13f80a4d8bc551c9749cf723f0e7b760ed120f6cb5a8e1247c8ba1cf4",
+          "held_out": 3
+        },
+        {
+          "token": "ed2e7d24f2ad41abb3d37cd9a0ca8e89",
+          "scene": "scene-1077",
+          "sha": "fd722dc540c723f31e60ad6dc0896e4d8433aea14a2a784cc7bf4224ca3d5e7b",
+          "held_out": 3
+        },
+        {
+          "token": "ca6000b81f2b4b598502b1e93e334a1d",
+          "scene": "scene-1077",
+          "sha": "e85ee87b6e69d4fcb0f0e77c1640387e20529e871b64150e40229013da5e3e3e",
+          "held_out": 3
+        },
+        {
+          "token": "385d542a35384181bc1e69cfd2df0664",
+          "scene": "scene-1077",
+          "sha": "a6c021f1b96beb595f5a882db81e91f15fb68bc73bde9e9ee9a17534f1fccc9f",
+          "held_out": 3
+        },
+        {
+          "token": "8c8755ebb0bf4c519416323acad6cea1",
+          "scene": "scene-1077",
+          "sha": "ae413a302a14ec7a8b467d5eacb296b8883080d8a860eb85e6d9391eea4019fa",
+          "held_out": 3
+        },
+        {
+          "token": "384e26fb47f94faea344766bb26f987a",
+          "scene": "scene-1077",
+          "sha": "0622e5f67e15dd2617658262a2ac021530fbdef8f844e887f46c07664bbda0ce",
+          "held_out": 3
+        },
+        {
+          "token": "7f49d07afdf64212a4eea699cb5ab17c",
+          "scene": "scene-1077",
+          "sha": "3d2c2102e69f20276062fe037d2dbc5d88d08494cadb777691a02ca386078134",
+          "held_out": 3
+        },
+        {
+          "token": "2e96e4ef43624c3d9ae8fd5526444fa8",
+          "scene": "scene-1077",
+          "sha": "245cd7b0c7294ef90c3a22bfbc4a5e890ff6d91fff63af45efb21334b5f83bb4",
+          "held_out": 3
+        },
+        {
+          "token": "7f87e737dad642d9aff78a7fe12ce194",
+          "scene": "scene-1077",
+          "sha": "da2d31a6fac748ff00261ec9fdceb88807a48d2477b8df1261a680936e4ecec9",
+          "held_out": 3
+        },
+        {
+          "token": "37bed8d646cd4f0f8eac519794dd8bd7",
+          "scene": "scene-1077",
+          "sha": "155dc6001ade25053ab256381bdf02da8bb5dabd66853ce9264a3362a3de6ad3",
+          "held_out": 3
+        },
+        {
+          "token": "6d1d793b68b24165be5755a54054c82a",
+          "scene": "scene-1077",
+          "sha": "5de5c31a56d335679fcbf6b0ed0ef848e55dce3139d396af499a552fc51c84cf",
+          "held_out": 3
+        },
+        {
+          "token": "083240c8c70b44e4ac6fc7f267b1518f",
+          "scene": "scene-1077",
+          "sha": "0c4608ce0bfe91d04c6d0fb4fc0c2e854f84a67ef6a46c2468d18232fae22f20",
+          "held_out": 3
+        },
+        {
+          "token": "db0173c29e1e43d1b5535f48e541efdf",
+          "scene": "scene-1077",
+          "sha": "06f843a1cb75b94bab2c8c9119a6d6a2e8d3555de4fd00a5667154540bee9c48",
+          "held_out": 3
+        },
+        {
+          "token": "d148d50ba9be44bcb2105d8da47425b4",
+          "scene": "scene-1077",
+          "sha": "cd0da3529815800021c535f163bb184acccf714f51bfbff87f704fc49e5f1ef5",
+          "held_out": 3
+        },
+        {
+          "token": "f2d48fe35d5646659dc339e1d36886f9",
+          "scene": "scene-1077",
+          "sha": "ad9810d8b191d43a008e5af0cd62435005061e1d35f307a1a7a20c6953934393",
+          "held_out": 3
+        },
+        {
+          "token": "a32166aff42946d39455fcbe502a321a",
+          "scene": "scene-1077",
+          "sha": "19bce8c22c5cc51dbcb7cc6fdb24518bd2058f67e8c3e4f623537c784277cc9d",
+          "held_out": 3
+        },
+        {
+          "token": "7ca3502caf394d6d9c0a80b822b3ff48",
+          "scene": "scene-1077",
+          "sha": "556a8b96484e18b0546b75ec6992d4d4c68c847a586fd88a8af194fecfb9723d",
+          "held_out": 3
+        },
+        {
+          "token": "5b77f438091b4d00a74d333ef2fe9033",
+          "scene": "scene-1077",
+          "sha": "d05dac61ec4e06e95cb895a0ccf575a41f2c9a3ef344aa3775a585c496391f2a",
+          "held_out": 3
+        },
+        {
+          "token": "29796060110c4163b07f06eff4af0753",
+          "scene": "scene-1077",
+          "sha": "4aa37851c55fd30c8905013f5af9e0db8bff99d809736c1cbd7eec9004418be0",
+          "held_out": 3
+        },
+        {
+          "token": "7bf1cef0e253474e847ee4c2eb955901",
+          "scene": "scene-1077",
+          "sha": "d728c8803f8947044569eaf5301c32014c5f43e64af127f4139cfbf9f2688341",
+          "held_out": 3
+        },
+        {
+          "token": "e10f8dcb73e646af840d9955a70a63d5",
+          "scene": "scene-1077",
+          "sha": "efba9f383ecf1df23ba8798fd73dec2d912bdb4b86f8b787110b222ca296770c",
+          "held_out": 3
+        },
+        {
+          "token": "17a9388ec4b04e028b4d07af2cc3a45c",
+          "scene": "scene-1077",
+          "sha": "ad6130475ff5b5949fd0a06b5d1c64e8271e0220227c832f7cdeeac461770789",
+          "held_out": 3
+        },
+        {
+          "token": "1fc26189c2524ef396e5ce6cc210c1cd",
+          "scene": "scene-1077",
+          "sha": "b93eeaea8339083a5c0faeaba598c5602a5214f57795050beed6614f42579048",
+          "held_out": 3
+        },
+        {
+          "token": "92594549844e4f7da7a0e73e92945b2b",
+          "scene": "scene-1077",
+          "sha": "a47dc7aea9622b1f1644da60e6a5a70c6a1fc942559846adb17bedb33e094ea5",
+          "held_out": 3
+        },
+        {
+          "token": "1923316323b44b86b3389178fb026db6",
+          "scene": "scene-1077",
+          "sha": "27aa2fd9e15b02ac15f174920da27b7600bcf68728e354d2c6093b05f1f5f442",
+          "held_out": 3
+        },
+        {
+          "token": "05e993bd780241aabaa30dd2a0473286",
+          "scene": "scene-1077",
+          "sha": "8040f1726fd35c809ad42e8b8599ffeb204293a6d6f5260612bd14aa14388183",
+          "held_out": 3
+        },
+        {
+          "token": "64134c75d5f547fdb4a6862b192f06cd",
+          "scene": "scene-1077",
+          "sha": "88c026feebe7d52e9d95925ce87478b50d629e187a14565abe6a796fc694277a",
+          "held_out": 3
+        },
+        {
+          "token": "c69f16f8568a4479ab2f200c802309d9",
+          "scene": "scene-1077",
+          "sha": "2ddc0211eefffbfe6d9bc0524137ea15a7630dc8790ac32d69b3472d2cc40d1a",
+          "held_out": 3
+        },
+        {
+          "token": "a401b5ee030547ab8678a563f13b4731",
+          "scene": "scene-1077",
+          "sha": "7e0deac7449123ea6d982b03d733329fcfb92cba7103b6ab90c129f6e6cc74a9",
+          "held_out": 3
+        },
+        {
+          "token": "cc0342fe162348dc9445493aab4b463e",
+          "scene": "scene-1077",
+          "sha": "00856380816ee039283db95dc131f22d589bfea7457527d56ab55bcf0f71a7f8",
+          "held_out": 3
+        },
+        {
+          "token": "6a9eb66eaac44de69c19d24b9d76e598",
+          "scene": "scene-1077",
+          "sha": "4cd1779b292e6e4098d56ea4e61e80543a982c454f59f5950ce9ecf29beeba6a",
+          "held_out": 3
+        },
+        {
+          "token": "ee9b3f38dadd40588f43ba590c4751b9",
+          "scene": "scene-1077",
+          "sha": "3f86e22a724956eed0e2fab953ce12d2bc6d971aa0f437ccc4241c2237b7e859",
+          "held_out": 3
+        },
+        {
+          "token": "e6b0b282aa174a978272dc2d0a89d560",
+          "scene": "scene-1094",
+          "sha": "8af8d1449b7086ce43b665f2859cf1c7000b4164b4ef12006c58c17d048f66ea",
+          "held_out": 3
+        },
+        {
+          "token": "f77ef1c17cbf432587d705c88ce76b3b",
+          "scene": "scene-1094",
+          "sha": "f6ebfdf2f0914a686f9ecf1d06f848b94d4f64dd9e68aa01ffd8001ac7500535",
+          "held_out": 3
+        },
+        {
+          "token": "77fc24547ab34182a945eecb825b6576",
+          "scene": "scene-1094",
+          "sha": "646dd1a82978928d389514096299163fe3d64dc0e4ca8316c17c275bdd244803",
+          "held_out": 3
+        },
+        {
+          "token": "648fe1aeca944fb793b334cb6ee01854",
+          "scene": "scene-1094",
+          "sha": "c16d3868afed8902ead9dcc05d2edf88ba42bc14a300620c93cef4cea9f0e772",
+          "held_out": 3
+        },
+        {
+          "token": "1e0d1b76ea134c7db0592c4510f5e737",
+          "scene": "scene-1094",
+          "sha": "b06eb9da0c67ea4085ca2229a29e030b5bf6fa46b7368dcf6b055b1cdf2de294",
+          "held_out": 3
+        },
+        {
+          "token": "fb61d590dd1143ccb12ea56fbe9d9d07",
+          "scene": "scene-1094",
+          "sha": "e3e1c009c08a8624f7c0a04a9299f240402e2fc9cec79d537643617439da7148",
+          "held_out": 3
+        },
+        {
+          "token": "3b594831ff7f4e27a9889c7b7d0d8e92",
+          "scene": "scene-1094",
+          "sha": "e1a5a477ed5205115fd3b4e63f12820ca5bd11bd22f3c9c0b171c4d3b07c5f6b",
+          "held_out": 3
+        },
+        {
+          "token": "8178cfbc864e4cb0b6e35746b32bed9f",
+          "scene": "scene-1094",
+          "sha": "8f4b1f8bc47ab8f2670ea3f167565b285fc1167eb69df952d015bec1c2d1f33f",
+          "held_out": 3
+        },
+        {
+          "token": "07c29094cb6144aa889c16c52f762d79",
+          "scene": "scene-1094",
+          "sha": "fc860941bb3b94d20385b3d26a25ec11feb39e31ac34682605d494d898417742",
+          "held_out": 3
+        },
+        {
+          "token": "a43568a562a043f38af0ec0b71520af7",
+          "scene": "scene-1094",
+          "sha": "56784fc0286a8733a154203a5aba8ea739ce6c91088a848b778f3aeecede5145",
+          "held_out": 3
+        },
+        {
+          "token": "d1136fce62f14400a069613e274f46f7",
+          "scene": "scene-1094",
+          "sha": "05a3f46f54e207c29da6ec17e30ce72cf82ad5804769ca4bef5e9366c8efe357",
+          "held_out": 3
+        },
+        {
+          "token": "f65ffdc408fb4a0c8ef0d1614b47dce8",
+          "scene": "scene-1094",
+          "sha": "de47920c59d22963ae559bfae0974e61c813c1e86ea287f7c7c7719349441eab",
+          "held_out": 3
+        },
+        {
+          "token": "0915646e387b484785ae2b847ffdee2f",
+          "scene": "scene-1094",
+          "sha": "b77ea9f2861e65695f2382d4abb227c9c2070d183b641c97325ea02c2279d352",
+          "held_out": 3
+        },
+        {
+          "token": "95c0a92d52584756832ec795d346e296",
+          "scene": "scene-1094",
+          "sha": "ffc27489b36fe2ce0baef3cc97373dba802aa690f8c3e430eade184bbd7f0e16",
+          "held_out": 3
+        },
+        {
+          "token": "9c7c7d5d109c40fcaecd3c422d37b4f6",
+          "scene": "scene-1094",
+          "sha": "f41e6d431e2911305645dd667c7a3ce5a15a12f803b0bfd5c45cd121ba736dfe",
+          "held_out": 3
+        },
+        {
+          "token": "7d82aa0c679141d1a71733b85fdcd3ed",
+          "scene": "scene-1094",
+          "sha": "e12a035fde040a65eac83cc5d2f23997fa39a0718f6faf18bc13d1ae42579c53",
+          "held_out": 3
+        },
+        {
+          "token": "07175443e8444b8c8c4802fd004e33c1",
+          "scene": "scene-1094",
+          "sha": "3c2eae4c03465866cad63263380af42ddf31c4ea9403fb065f43d7f0c1cb2dad",
+          "held_out": 3
+        },
+        {
+          "token": "056becbc0d5a46da8d59eebddedb47bb",
+          "scene": "scene-1094",
+          "sha": "6a66971e9ad6d1876e8872348389f3a623589336942e12a4bf255279024598dc",
+          "held_out": 3
+        },
+        {
+          "token": "3b594af1b130490989536590345c9dc9",
+          "scene": "scene-1094",
+          "sha": "d56aa9082d86df1c672277fdcfb3315f5141d8da46ed1924e6df6305663aa5f4",
+          "held_out": 3
+        },
+        {
+          "token": "acf9fcbeb1e346b98640f694f15460e8",
+          "scene": "scene-1094",
+          "sha": "ebd4d635908c5201143d55d7838d807f21364c154e706c9af106f92c54a8f9ca",
+          "held_out": 3
+        },
+        {
+          "token": "0e837c21890a4515874247ceb3dbf5c3",
+          "scene": "scene-1094",
+          "sha": "e1e851798cf874ce6e7a6718aa6fcaf0ea233ea1a780fce887603bef8c650d7d",
+          "held_out": 3
+        },
+        {
+          "token": "f5f955d2d7594fb4b18ef615b421c98e",
+          "scene": "scene-1094",
+          "sha": "6718610d59e8ab4a78ac0454e3b0d2b2146e40837bb999639b9d458ec0ddcd7c",
+          "held_out": 3
+        },
+        {
+          "token": "6cb024831cce4b6e8acf85afb7cece6e",
+          "scene": "scene-1094",
+          "sha": "f882ace1f2835c36bdb0bd5b629a8a3aac20998f2165e3e29129f9683a8c96e6",
+          "held_out": 3
+        },
+        {
+          "token": "273c930b3f384bd58b2bbae02fe81d1e",
+          "scene": "scene-1094",
+          "sha": "16b3ae757afedd939a98f316dc936c98b1bfe9812f4c705420227e3df418f602",
+          "held_out": 3
+        },
+        {
+          "token": "a84f43c4ef52461d940a6c7d0768b86f",
+          "scene": "scene-1094",
+          "sha": "67bda609c6bc976ae330074665351f47976d704060bdbd1f5b5e7d09421554a8",
+          "held_out": 3
+        },
+        {
+          "token": "8d7dcd1533704f5882a5afcb65509ed5",
+          "scene": "scene-1094",
+          "sha": "b668a56316ba5f0a7c281c6c790df6798cddbb8f49e690370f60940d24472ba3",
+          "held_out": 3
+        },
+        {
+          "token": "f90292e4cdf647e1a8842baabdaafcec",
+          "scene": "scene-1094",
+          "sha": "9ce3b9d2fde3a6f7a1c55e3cf7c2df3e37ebac3614b87a0d6ba81501ce2e7aec",
+          "held_out": 3
+        },
+        {
+          "token": "98fa81992fb04e799c329eca220e7164",
+          "scene": "scene-1094",
+          "sha": "5e2b0df0413c899f50b9273c99fc54cddbf7550b3b5398d25bde615e3b2944c8",
+          "held_out": 3
+        },
+        {
+          "token": "49dfd2f2fef447cc9b8dec3e17c1c919",
+          "scene": "scene-1094",
+          "sha": "b9f7b688144b8d6b7c88d5f03a7809570500d09f2212056a29f9f3a14ad54149",
+          "held_out": 3
+        },
+        {
+          "token": "c18d3bcc9297454ba52112c079cb756e",
+          "scene": "scene-1094",
+          "sha": "fe8f4c12d764dc2000363800f12987c82850b9244cadf3cb06d1e7c85594e927",
+          "held_out": 3
+        },
+        {
+          "token": "9cc9718713c14974b5e3094e1c4eae1c",
+          "scene": "scene-1094",
+          "sha": "5ff530264f7e8289dc04d9b0df5d54088f258984d3ed6e4abc4559e0430bdec0",
+          "held_out": 3
+        },
+        {
+          "token": "a5c0ec90615e42818962e4e002de0cef",
+          "scene": "scene-1094",
+          "sha": "46ff8ea01f5a190576ae3428eeea05e7894d228c5e715370a1449c7106536c8e",
+          "held_out": 3
+        },
+        {
+          "token": "3f2ddc9476eb475b8c46f777f508cedb",
+          "scene": "scene-1094",
+          "sha": "64231035244869995bd41b372b37c38961ca897590ca6271fa5c8c915478e8ec",
+          "held_out": 3
+        },
+        {
+          "token": "27749aa3de2545219186c61d4d415e1c",
+          "scene": "scene-1094",
+          "sha": "967b77ece6d52ad351e8f34de278fc64ec66598d87d6ae16dbd755e3a94a5470",
+          "held_out": 3
+        },
+        {
+          "token": "daae21dc94b74898a7362922e8792415",
+          "scene": "scene-1094",
+          "sha": "3dc92ca0cf9dc7583dd96a0a672a3dfc579fc9a7c5d460e743b8b8028ce22a4c",
+          "held_out": 3
+        },
+        {
+          "token": "042f582eb2bb4231910918ba85f390d3",
+          "scene": "scene-1094",
+          "sha": "4a16ca8011c2169cb9ff65ee34f5b2c360610544ed4785abc7573419167168ac",
+          "held_out": 3
+        },
+        {
+          "token": "fe40762a54e1414da73de751877ad576",
+          "scene": "scene-1094",
+          "sha": "9d697719c404a5b9bcb3b095c76347f45c0d8510a598a0e3b2f20f9de4eb241b",
+          "held_out": 3
+        },
+        {
+          "token": "0ee7e7691e3e4bd88d43150073906a4f",
+          "scene": "scene-1094",
+          "sha": "a94553c6262ca61617dd517f5a13f5e5e4bf187f50499c28daa7f7c5effa874a",
+          "held_out": 3
+        },
+        {
+          "token": "b085cc54b9c6437db176033620d00529",
+          "scene": "scene-1094",
+          "sha": "cf35dd3cc33995a72fbe1d8dda9ebeb51870c0da61161a5bf40f56492873c36e",
+          "held_out": 3
+        },
+        {
+          "token": "4e1d1031fe9f45f981a2f598365fc645",
+          "scene": "scene-1094",
+          "sha": "d6c24996e1f3abc30525077285ece720bd05b256d77e450fc95c87fcc1a6b985",
+          "held_out": 3
+        },
+        {
+          "token": "a480496a5988410fbe3d8ed6c84da996",
+          "scene": "scene-1100",
+          "sha": "be19dcda6cab484dcf785f110d12334674b1a9cdd641aabb85fe8186511c9412",
+          "held_out": 3
+        },
+        {
+          "token": "b993550e60054741983f8052ba97b0b0",
+          "scene": "scene-1100",
+          "sha": "d1db1b35fb339ada43cdbe59e1bd1fb14d4f161dbdcf27bbd0e8def19c42dac8",
+          "held_out": 3
+        },
+        {
+          "token": "61cfc5554a724824b0d34bddc147d890",
+          "scene": "scene-1100",
+          "sha": "d99e320a8a647d2eee112df655eb02fd0f24b5c7441d4580a32439157850a40f",
+          "held_out": 3
+        },
+        {
+          "token": "dc4c80e8a1534ff8a3eb80307341161c",
+          "scene": "scene-1100",
+          "sha": "ee7bd92075b6a018e4076ffbceff624c234686b4a3264fc068ebc30ea64dd857",
+          "held_out": 3
+        },
+        {
+          "token": "c36e8482feb041de9f081e76396cf4fe",
+          "scene": "scene-1100",
+          "sha": "38918b0247fbdf31d4b45f1b58ff8219a9260e5ef0580d26da95b3015e9a1742",
+          "held_out": 3
+        },
+        {
+          "token": "c9e812f2705b4b198f4675dfaa33812d",
+          "scene": "scene-1100",
+          "sha": "226393e11334eabbfea531aecfc5d5c9e1ad9c86b2671f00543e0889d76340fb",
+          "held_out": 3
+        },
+        {
+          "token": "eff61ec3657c4d1c9327e3fe6ca639d3",
+          "scene": "scene-1100",
+          "sha": "38aa6067747599f5816c539c602baf3151ed50bd558919b708a7ae1eb5353184",
+          "held_out": 3
+        },
+        {
+          "token": "0a3abc33048d46f9bd78151d1df4b004",
+          "scene": "scene-1100",
+          "sha": "80883e508ee267dceb8aff3718e693827138b1103214a95b258214dc52308a11",
+          "held_out": 3
+        },
+        {
+          "token": "2c77ee386aa0444aaf27140fe6cc8364",
+          "scene": "scene-1100",
+          "sha": "94caa49b40205c23ee112dc91814a9a8b903d69208d405e73061cf4ad5abacff",
+          "held_out": 3
+        },
+        {
+          "token": "4e169e93acb346d59de1af7f2b4882e1",
+          "scene": "scene-1100",
+          "sha": "d977e58a05fc1d066fe7b618aec25aeba08dc68f1035b55b5cd4fc9ecf3db8a2",
+          "held_out": 3
+        },
+        {
+          "token": "b902d29df24c4efda414a9a88ed57031",
+          "scene": "scene-1100",
+          "sha": "f9dc25b7424840795ef73c78e56ae420ecd08f73a3be1bcaeb4cfb1b59734774",
+          "held_out": 3
+        },
+        {
+          "token": "3ff58ee0fc4748d9895300f02114aa56",
+          "scene": "scene-1100",
+          "sha": "34c4d25923018fb55ffcd84f3de18747d49ca41b856502cdfb160961a5765f3a",
+          "held_out": 3
+        },
+        {
+          "token": "7147d8d1b51b428fb408f34799325111",
+          "scene": "scene-1100",
+          "sha": "45440e2ca9d49007f32cdd93967b425fd1635ff8fab19409f834bfc25c26d0c0",
+          "held_out": 3
+        },
+        {
+          "token": "050b2d9c4bb647b7ab4ee94bdb538e1d",
+          "scene": "scene-1100",
+          "sha": "c2bd399bb7cc98ee3088cd07bfa6f896b067c0f8a126e4835561e8a71caba3d2",
+          "held_out": 3
+        },
+        {
+          "token": "2690c36281244c06b709e9f4eeb1317a",
+          "scene": "scene-1100",
+          "sha": "ca274ce242261436bedf7231b88f55bfe9838d661398d984b6e5b1f6b1e643c0",
+          "held_out": 3
+        },
+        {
+          "token": "99f903d3f74a4f76a05a4f1e10e49329",
+          "scene": "scene-1100",
+          "sha": "1d9f12f49d2a08504432b7d322b61463c3d4e3dd1be537b775da6558a6aa17df",
+          "held_out": 3
+        },
+        {
+          "token": "25a4a6aa9096458285cba35c950f2717",
+          "scene": "scene-1100",
+          "sha": "338d9e94983b9b0cf8d38b44df64ae9fd308f55daebfb7e361bdb20fb64330bb",
+          "held_out": 3
+        },
+        {
+          "token": "c631b61375a642b6b110f5bd5543ef7a",
+          "scene": "scene-1100",
+          "sha": "8ae8b0ac4b24b8b816a05c43cc6c1371d3ca80e5f1733edd641d9b066a4e2972",
+          "held_out": 3
+        },
+        {
+          "token": "614c6962e44240b1b0ebb3eb351fe0eb",
+          "scene": "scene-1100",
+          "sha": "4994f23a986b1837a0f90a07eb2b9dea9460936ecfc0f01e1c35877d8b9ffa28",
+          "held_out": 3
+        },
+        {
+          "token": "ace4b20b94cf47d0b68addac79fe68de",
+          "scene": "scene-1100",
+          "sha": "6978e23fc794035f97a58cfc6e154401f4e6e4973d333f018072110dafb9491e",
+          "held_out": 3
+        },
+        {
+          "token": "134ae8a8f5c340f9894a414fc0966af4",
+          "scene": "scene-1100",
+          "sha": "5424ce15f39036c2626b7bd831e5b1629db11cab41921a48459f780b9bff1d79",
+          "held_out": 3
+        },
+        {
+          "token": "41550a1f0b0548e5823b14d95e807c7d",
+          "scene": "scene-1100",
+          "sha": "bb02c438bccd1f5e3d670065ad107944d6224e802320c0b5c269f59d210c0271",
+          "held_out": 3
+        },
+        {
+          "token": "36aa1c0eeb50457b97911c3bd742a730",
+          "scene": "scene-1100",
+          "sha": "726e2f64ac9abc01a208038601d6ad7dd80ea916a3c716bcebc54a7ec519826f",
+          "held_out": 3
+        },
+        {
+          "token": "26f99f91a8e14038bd52aee4d00df394",
+          "scene": "scene-1100",
+          "sha": "3db50351eb301da5a4bae90f897b28c881a7b15e80f7971963a5939655918396",
+          "held_out": 3
+        },
+        {
+          "token": "8e5512a630dc44c08d3e3f692b34f808",
+          "scene": "scene-1100",
+          "sha": "a8f16aca2d97b153afeac5da0c0222d18fca6bcc86eb25755da2cbb11c7762d4",
+          "held_out": 3
+        },
+        {
+          "token": "b4c279e61abf49bd871ff2ec4b13e115",
+          "scene": "scene-1100",
+          "sha": "90a9bd1a1323f0b43d17b1752b19593ca9c57f814f01643a8d45242daec47748",
+          "held_out": 3
+        },
+        {
+          "token": "9c93690fc9e24ebc90906ed922159d75",
+          "scene": "scene-1100",
+          "sha": "57b90ec5b2bc897af1ccfb01d6a5a8d637f38a8e2812ab944ee99cafb2ae1344",
+          "held_out": 3
+        },
+        {
+          "token": "f2a6d0e38153467ba0d02706024e258d",
+          "scene": "scene-1100",
+          "sha": "e1324cfa1a45b2b697a42b4b177955a10ae52fb35b3367b9fc5ec1b97af7e218",
+          "held_out": 3
+        },
+        {
+          "token": "93f4f8ac1145418cadcf14dfd2a9cf78",
+          "scene": "scene-1100",
+          "sha": "4464ceec2e24893e629c2ad56d4c1aada613410e9c4676c334a2ebb0920a14bf",
+          "held_out": 3
+        },
+        {
+          "token": "d61ef2ae3bd54793b8beec55061940f0",
+          "scene": "scene-1100",
+          "sha": "5d4f1bb2c57e410e222eff1f4027a265b393fe68863e1037c86b53e09916a639",
+          "held_out": 3
+        },
+        {
+          "token": "fc8ed14d78fa4879898315f5dee21d38",
+          "scene": "scene-1100",
+          "sha": "7d8e519f5e99b9a9557003312bc3cbe315c4b71aad81239dc25088043e14a974",
+          "held_out": 3
+        },
+        {
+          "token": "dc53cf076d114df7bb59c2a0b3bc3154",
+          "scene": "scene-1100",
+          "sha": "74327f490b312bb4dc947e787ccbb5f184aefd42208844bf32bfedd94dd4e170",
+          "held_out": 3
+        },
+        {
+          "token": "9bd27a83e6ee47f9aa372bbe8a8573c8",
+          "scene": "scene-1100",
+          "sha": "53614f3f5e3ef0e440ba3186bc57ff58f65c950a4a690163e357fa9bf4453555",
+          "held_out": 3
+        },
+        {
+          "token": "236f1ecb6ee7459d918cd011831674d6",
+          "scene": "scene-1100",
+          "sha": "002f9b5b2875b0f32618441f233eea5335ff3323bd4b95b583bf401e04486627",
+          "held_out": 3
+        },
+        {
+          "token": "8336b62c3f6f4bb988c3865cc5df4446",
+          "scene": "scene-1100",
+          "sha": "5bf4f859f46549c91be22760266787f87df16d5a0cbc6641983e5140fedc5bd7",
+          "held_out": 3
+        },
+        {
+          "token": "8cc06390249d4895b5b9b860f0952f24",
+          "scene": "scene-1100",
+          "sha": "a16e42b9f445ab2ea1a9dbd8004091f90a34e832a9f137a4d7ddd4a008b01c31",
+          "held_out": 3
+        },
+        {
+          "token": "d7cb9aa06de1442d8e2a22d562045cb4",
+          "scene": "scene-1100",
+          "sha": "bb9e6983fb0cc5df249366e12f4eabfed37e307c8789e2265a54e9f6e62f7d5c",
+          "held_out": 3
+        },
+        {
+          "token": "4d4e4c0fd8ec49bdb12788e0a9ecbce3",
+          "scene": "scene-1100",
+          "sha": "6e912678d725b71bc17d2f7ef3ccbd1beec132e07e6e5f98657f305aa1d9335e",
+          "held_out": 3
+        },
+        {
+          "token": "0d6668bcb0644bbaaee81c17cc308845",
+          "scene": "scene-1100",
+          "sha": "8ce0ab5e6707fa354051594863a7e6e1837a3e3b38d7d45bf0cd1e7d49ded603",
+          "held_out": 3
+        },
+        {
+          "token": "abf3d91d3c28407e80e3334fe89c03cb",
+          "scene": "scene-1100",
+          "sha": "e413682abea3501164551ddccca64358b8d2182e81447c87faee917c51a736ad",
+          "held_out": 3
+        }
+      ],
+      "bytes": 2115553836
+    },
+    "test": {
+      "frames": [
+        {
+          "token": "3e8750f331d7499e9b5123e9eb70f2e2",
+          "scene": "scene-0103",
+          "sha": "cdf85f4df0c5caefd40d6aea39892c35c7223dcde82cf2b518e26fd8e3f9172e",
+          "held_out": -1
+        },
+        {
+          "token": "3950bd41f74548429c0f7700ff3d8269",
+          "scene": "scene-0103",
+          "sha": "8c441b8332e90de64ae0054266c7171fdfd1a1874037237f8376e72eee20f498",
+          "held_out": -1
+        },
+        {
+          "token": "c5f58c19249d4137ae063b0e9ecd8b8e",
+          "scene": "scene-0103",
+          "sha": "332631fc491d70a06eff0b68df71206baabc0cc2624b31b83d73201a7508ff68",
+          "held_out": -1
+        },
+        {
+          "token": "700c1a25559b4433be532de3475e58a9",
+          "scene": "scene-0103",
+          "sha": "caa2b887a017ff20dd0d3dc1f81f541e53455ce5f0e5d2068a40c448050c986e",
+          "held_out": -1
+        },
+        {
+          "token": "747aa46b9a4641fe90db05d97db2acea",
+          "scene": "scene-0103",
+          "sha": "7f519f6f9eb2e4554a6c28c01bc0490ddca59d1c6b424921a8c2293e3202f99d",
+          "held_out": -1
+        },
+        {
+          "token": "f4f86af4da3b49e79497deda5c5f223a",
+          "scene": "scene-0103",
+          "sha": "8f564121e78252bc3911c89cb73dec7b947c90a33f5ac548972495b46290a189",
+          "held_out": -1
+        },
+        {
+          "token": "6832e717621341568c759151b5974512",
+          "scene": "scene-0103",
+          "sha": "6b891d4305b513fea9447ab5a11e1fec533d631309215c5932fdea8f6cdfc2c5",
+          "held_out": -1
+        },
+        {
+          "token": "c59e60042a8643e899008da2e446acca",
+          "scene": "scene-0103",
+          "sha": "c74f3122984abc6fe9e54ff2fc93d51023fbc156493a3aa297be583a2970b1ea",
+          "held_out": -1
+        },
+        {
+          "token": "fa65a298c01f44e7a182bbf9e5fe3697",
+          "scene": "scene-0103",
+          "sha": "7a3a021e5c28a3235aec24ebf4143379244497da9e29215bc0e142724aa95c5e",
+          "held_out": -1
+        },
+        {
+          "token": "a98fba72bde9433fb882032d18aedb2e",
+          "scene": "scene-0103",
+          "sha": "c71af4b73b42144ebbf1effd2177e30e92e036d2dd5954b561fe836ccfe8c16d",
+          "held_out": -1
+        },
+        {
+          "token": "b6b0d9f2f2e14a3aaa2c8aedeb1edb69",
+          "scene": "scene-0103",
+          "sha": "b3070e2fd2d34f038c72f34c64fae6bc6fee8a10472d99084b58af8d38bb3f80",
+          "held_out": -1
+        },
+        {
+          "token": "796b1988dd254f74bf2fb19ba9c5b8c6",
+          "scene": "scene-0103",
+          "sha": "b38f4cc26b1c4f90d8bca3b314443b4f1485d1bd1419bc5ce23a7846a8ddff86",
+          "held_out": -1
+        },
+        {
+          "token": "0d0700a2284e477db876c3ee1d864668",
+          "scene": "scene-0103",
+          "sha": "f08c9489d76e3ed54deca1bb74935f30962d05f84d0bc2f3bfbedbed2512650f",
+          "held_out": -1
+        },
+        {
+          "token": "de7593d76648450e947ba0c203dee1b0",
+          "scene": "scene-0103",
+          "sha": "de5cf4c13f77d6abf142b2452b7a27646192561ed2f065c9ad4c63549212db0d",
+          "held_out": -1
+        },
+        {
+          "token": "f753d3f87e5b40af87ff2cbf7c8e7082",
+          "scene": "scene-0103",
+          "sha": "013a437bf4cbc24b24317db2665220c7833b5fa93b5951fad4d9b81f5f15f310",
+          "held_out": -1
+        },
+        {
+          "token": "b22fa0b3c34f47b6a360b60f35d5d567",
+          "scene": "scene-0103",
+          "sha": "2a564ee3a969792b879eb429ac19f5a3314aea4711595888d3324ba18e44ce46",
+          "held_out": -1
+        },
+        {
+          "token": "0a0d6b8c2e884134a3b48df43d54c36a",
+          "scene": "scene-0103",
+          "sha": "5b702a3cc24def303b80ca6c9bd8c954c9b45c45c7ec8a32bbb1cb6fc93fa0a0",
+          "held_out": -1
+        },
+        {
+          "token": "8e9c2cba0ee74056aa3746e8391d54a9",
+          "scene": "scene-0103",
+          "sha": "01acd2bdd1613f7e51a40c31c23eb9fb0d09f933d67dfa071cf75beb70b70580",
+          "held_out": -1
+        },
+        {
+          "token": "fdc39b23ab4242eda6ec5e1e6574fe33",
+          "scene": "scene-0103",
+          "sha": "2c33f87804f493bae4721e425d99bb5de2736711e86bb3bf1f96f32b54aefbce",
+          "held_out": -1
+        },
+        {
+          "token": "9ee4020153674b9e9943d395ff8cfdf3",
+          "scene": "scene-0103",
+          "sha": "766d84a11acab5f9ec5f2c8e58b64f7c0795b5842dff76f86b1575012ffe581d",
+          "held_out": -1
+        },
+        {
+          "token": "5b03af7a953245b5a3b23191ed4da62a",
+          "scene": "scene-0103",
+          "sha": "4165fd96ec05b5e26350dfc13696dd65a2bac58da8e2de5cd0cb0d7495520042",
+          "held_out": -1
+        },
+        {
+          "token": "d0ecf474e0e64950aa265cd44b9c9d75",
+          "scene": "scene-0103",
+          "sha": "4f58fc3533b94ced60ef0d15480a437e97e4f2c03acdb9afbcad5c93398e5f4d",
+          "held_out": -1
+        },
+        {
+          "token": "456ec36cb4a44ca78f36fbd90c0c34fa",
+          "scene": "scene-0103",
+          "sha": "19ac193676b82030f977d7612b572406a5a584689a9b5a56fa3b6270ea41f5af",
+          "held_out": -1
+        },
+        {
+          "token": "6bfd42cf0aba4f1a94ec11fa43e2dd92",
+          "scene": "scene-0103",
+          "sha": "66667b6950938aca74015c7ac9e9142c3236184f1eeb57f92a2054de768cc269",
+          "held_out": -1
+        },
+        {
+          "token": "0af0feb5b1394b928dd13d648de898f5",
+          "scene": "scene-0103",
+          "sha": "d71e65832bd570e869842f73f9f84504dd769a7dbb55e477850e3aeef11a5331",
+          "held_out": -1
+        },
+        {
+          "token": "61d9340c5ad8418dafe7a4af1b96e6b9",
+          "scene": "scene-0103",
+          "sha": "f88697a084e8392f06929d9781ec4c7d86b0ec25b7243cb016399f639944804c",
+          "held_out": -1
+        },
+        {
+          "token": "9e7683e8586542a1b6032980c45f15ce",
+          "scene": "scene-0103",
+          "sha": "2259886ac81bc329eae9c3cb6501af7464cbce5132ab6a319d445a5cae4caf2f",
+          "held_out": -1
+        },
+        {
+          "token": "cc57c1ea80fe46a7abddfdb15654c872",
+          "scene": "scene-0103",
+          "sha": "94b2f87ec7716116da302f1580f2b931b173f0182e1960a57766999091341143",
+          "held_out": -1
+        },
+        {
+          "token": "4cf5d6c3f6ab42aab23f67b5a9782d1a",
+          "scene": "scene-0103",
+          "sha": "3950b78daba0a9b4f564f41621adf6f2eb536ce860d8036c394e1a85818a1a7f",
+          "held_out": -1
+        },
+        {
+          "token": "6d9984d09d52479e837da2fd09e192cc",
+          "scene": "scene-0103",
+          "sha": "d96767ff1552370eb25f3ad4ddc39dc8990cc3937216103d58f3f5299ec8fd3c",
+          "held_out": -1
+        },
+        {
+          "token": "38a28a3aaf2647f2a8c0e90e31267bf8",
+          "scene": "scene-0103",
+          "sha": "2b8b30a0539e0cb6cbe2af612bba825051989c62c0a8633eb65c1094e66c9c71",
+          "held_out": -1
+        },
+        {
+          "token": "6402fd1ffaf041d0b9162bd92a7ba0a2",
+          "scene": "scene-0103",
+          "sha": "e6e64d229ad70d2acf85fc7ed93bfea5115ef880fe5a35a4e01cd2abca2b9234",
+          "held_out": -1
+        },
+        {
+          "token": "ce94ef7a0522468e81c0e2b3a2f1e12d",
+          "scene": "scene-0103",
+          "sha": "8ba2baaf759d000b3211cd0c6143c9838ec3aa043bc9f50c3968863b17ddd473",
+          "held_out": -1
+        },
+        {
+          "token": "9fcdc52b791045e99c623c5fc643331f",
+          "scene": "scene-0103",
+          "sha": "b9fc7081276d288ffc97ddc8756993e3c534179f3557ff583402da51790fcb51",
+          "held_out": -1
+        },
+        {
+          "token": "1c9a906c40f6417bbe1cea06d6e55501",
+          "scene": "scene-0103",
+          "sha": "ce32018f9e101d88ab49aee6c4a63bd38a8371900362da4f235eacdcddc4f7a5",
+          "held_out": -1
+        },
+        {
+          "token": "a771effa2a2648d78096c3e92b95b129",
+          "scene": "scene-0103",
+          "sha": "98ea0c9c723af2e5e8872aeb91d84a7c424c705e8219686e1e00a78b5b7ddd9c",
+          "held_out": -1
+        },
+        {
+          "token": "b9ea04a6121d4a8bb00199b885aa5ef0",
+          "scene": "scene-0103",
+          "sha": "c6b2fe809642f88965a3d7b150dd3ad5064a02dcfb039bb4b9773018cd5d4373",
+          "held_out": -1
+        },
+        {
+          "token": "87e772078a494d42bd34cd16172808bc",
+          "scene": "scene-0103",
+          "sha": "476fd227a7e88f4af4a1008e1a041d25f206db3eb2513332fd8d7860cab60f86",
+          "held_out": -1
+        },
+        {
+          "token": "f40544fd4f5d42abbcfa948eeaf86850",
+          "scene": "scene-0103",
+          "sha": "86d2d5456ddc131b796798fae842aacaab28df6ff88b33ae7d39791c4083620c",
+          "held_out": -1
+        },
+        {
+          "token": "281b92269fd648d4b52d06ac06ca6d65",
+          "scene": "scene-0103",
+          "sha": "680cf59ce232cf12c5f3ab248fc3ac4f021a4079444d2e985d7cba026ba77fab",
+          "held_out": -1
+        },
+        {
+          "token": "8687ba92abd3406aa797115b874ebeba",
+          "scene": "scene-0553",
+          "sha": "a69e2f7aa4f956b2929694f31cd942d44dc3b415e5d3616c21ff04824306c0ee",
+          "held_out": -1
+        },
+        {
+          "token": "5bbeb4e68d51413f81a370cb33ef27fb",
+          "scene": "scene-0553",
+          "sha": "3e57bebc99af681301fe2c995a1445b976a5237469b7e1b7e3129d756a9597b3",
+          "held_out": -1
+        },
+        {
+          "token": "e9a1c915c0d641d0b0a3019112a1ee90",
+          "scene": "scene-0553",
+          "sha": "049b1befcaa343423ed48eba3b7b5c8b1684537c5c9a5ba37f558284469d146f",
+          "held_out": -1
+        },
+        {
+          "token": "f5b8088835f247b8a5434a9f0daadc20",
+          "scene": "scene-0553",
+          "sha": "b788598e2f9d5a6b48c896d0a350c893cc7ba4f61948e01e61f73220b9ab7e1e",
+          "held_out": -1
+        },
+        {
+          "token": "2021b6b367984ad7b18464a550d0ae8d",
+          "scene": "scene-0553",
+          "sha": "f0a5d93bc456e20b4afad1600337087bdb694db150081011a6982cad8554309e",
+          "held_out": -1
+        },
+        {
+          "token": "7315022fc89147a6afc7f978601f8f38",
+          "scene": "scene-0553",
+          "sha": "07a911930f9a1b43dd1344390b7a8ee2d8cb45d9bad88f5e5162e0fc327cd4d6",
+          "held_out": -1
+        },
+        {
+          "token": "dc03fe4e0a374592af7701c66d5276c4",
+          "scene": "scene-0553",
+          "sha": "416b0b2fb8e200c496c2eb216c9fd682159b3818bdd3251263cab7a01958c230",
+          "held_out": -1
+        },
+        {
+          "token": "b7f64f73e8a548488e6d85d9b0e13242",
+          "scene": "scene-0553",
+          "sha": "637d6de9864bb97de6979b12eb967c6aaeb45cefde1a142ee22c660b5d397d5d",
+          "held_out": -1
+        },
+        {
+          "token": "6dabc0fb1df045558f802246dd186b3f",
+          "scene": "scene-0553",
+          "sha": "8d267d776e7336f8b8c47e6fad2c4d060d9188f7141ee68543fecd2414992f79",
+          "held_out": -1
+        },
+        {
+          "token": "82597244941b4e79aa3e1e9cc6386f8b",
+          "scene": "scene-0553",
+          "sha": "a4dd6b6d1ae160bf8446d1ad0664f9f4432fe2b243d10c554d5379d91aec7cff",
+          "held_out": -1
+        },
+        {
+          "token": "8bf071b1b92c4ff1bd5016bfb30de3f7",
+          "scene": "scene-0553",
+          "sha": "160c5a89efef567fc57947094a63cb789be2348f6737734acc522f31d9e4b91d",
+          "held_out": -1
+        },
+        {
+          "token": "b8766f4291d5449d95bab459ca724ad8",
+          "scene": "scene-0553",
+          "sha": "238a016893ebf139c147a1326a3b81abda35e07aa5e1cab6e903c78061c18d7c",
+          "held_out": -1
+        },
+        {
+          "token": "dde297c8e12f44c4bc2f2c80e49d2b5a",
+          "scene": "scene-0553",
+          "sha": "5d984995ce668f036f8fe68220a87c60d26d3e210003fe52da6eba428a4c5ce8",
+          "held_out": -1
+        },
+        {
+          "token": "a0462df7186d4ca99ef58f455d53a42c",
+          "scene": "scene-0553",
+          "sha": "ceb053f26e78b4b85b08f21865b08c411eb19c898cc5a034050143264c5f70e2",
+          "held_out": -1
+        },
+        {
+          "token": "d7bea9a3552b40e29d42324108dff575",
+          "scene": "scene-0553",
+          "sha": "b2660ce3c31b08113d582138e9d8acc6c0b2a8306d8d826ad25cf1c1e558d7e5",
+          "held_out": -1
+        },
+        {
+          "token": "3ffc4360d1084e6eae5067e87d79503f",
+          "scene": "scene-0553",
+          "sha": "c4ce25ce7d8fac2c5652e81c98b6d7c4fcc58ab3e0b1f39815c430c6352c41eb",
+          "held_out": -1
+        },
+        {
+          "token": "05bc09f952ab4cf8b754405f20d503c5",
+          "scene": "scene-0553",
+          "sha": "bb3a2b2854741afb69db9fb9fa23d477d39204f88d700791b48036be0255c819",
+          "held_out": -1
+        },
+        {
+          "token": "a860c02c06e54d9dbe83ce7b694f6c17",
+          "scene": "scene-0553",
+          "sha": "2f4692127444ed7d550ac61d8e404d930a4a3d02d5886117304ea58c6846891e",
+          "held_out": -1
+        },
+        {
+          "token": "6873840fc1df4796a7b959e13e9fb78a",
+          "scene": "scene-0553",
+          "sha": "ed361d5fa4cc6a1ea9c761dff1da1a2398cb8bc30c797c193334a91c303b453a",
+          "held_out": -1
+        },
+        {
+          "token": "4ae9c033164e4e01a0392672686d095c",
+          "scene": "scene-0553",
+          "sha": "f1b1f64ab37fe9385cbba3d2ab9945390bf33f40779132851a3cca2de20cfe87",
+          "held_out": -1
+        },
+        {
+          "token": "ecd49e3c38624c77b8aac8df445d49ba",
+          "scene": "scene-0553",
+          "sha": "9d61615fbe5c8f678bb7e2bddaf223729999b7e0131671cbb83e086c3bc539fc",
+          "held_out": -1
+        },
+        {
+          "token": "ac452a60e8b34a7080c938c904b23057",
+          "scene": "scene-0553",
+          "sha": "ab54a46783e3d55054de250289bf394e0d199c191b2a502f847ef297dc4e9540",
+          "held_out": -1
+        },
+        {
+          "token": "27900b9c3cfb48ed8b49087098d4a15a",
+          "scene": "scene-0553",
+          "sha": "210779b0f8ce7e2967927ea8010a731971bbbb2ad3c0579a487547dbe8d68745",
+          "held_out": -1
+        },
+        {
+          "token": "c4f9b75136384ec4a76c4adfc28b4259",
+          "scene": "scene-0553",
+          "sha": "ce4b3e5bbcb991fea17200ee0db53143998a552b1c08455ea85c3911e16135ce",
+          "held_out": -1
+        },
+        {
+          "token": "a572dd2e95e94e4db66bb5dbfaf870b5",
+          "scene": "scene-0553",
+          "sha": "7b7b63bd23a4387b26a965a15f6193fc6911d1d7959b1e21b77719b67291bcae",
+          "held_out": -1
+        },
+        {
+          "token": "313a60afcab5481a94a4815e0d1a6496",
+          "scene": "scene-0553",
+          "sha": "7b5c17fa25417bfb310c9c9c6db295a032e5c9127862b13f72a0b36b8be2aa0d",
+          "held_out": -1
+        },
+        {
+          "token": "d2ae3c5bbb5343a393882b44d56f8da3",
+          "scene": "scene-0553",
+          "sha": "daf27572fd074e62e3c6d023ebe73ef4bb7fb1fbf6ec3609c9c3c040dbfcb627",
+          "held_out": -1
+        },
+        {
+          "token": "59bd7a9fae8a45bcb76f1847cf09e000",
+          "scene": "scene-0553",
+          "sha": "68c263172ffddc4840549c41a62b961ce71a6e839e34c148d73c702503433873",
+          "held_out": -1
+        },
+        {
+          "token": "37535cd306954669a2b21578573b93e3",
+          "scene": "scene-0553",
+          "sha": "ea6bb103ddf9e4de368e53667808f615740aba90031c590a13a774f8869d0a2e",
+          "held_out": -1
+        },
+        {
+          "token": "3a064c48e47b489a8b442b8081f877b6",
+          "scene": "scene-0553",
+          "sha": "d0798129d5b22f9cf49b3086053704e6fe48175d7f69a9604a437c21583f7da9",
+          "held_out": -1
+        },
+        {
+          "token": "d3c0bbf933594f7184e20d761b6416f4",
+          "scene": "scene-0553",
+          "sha": "be26e9f3d1bd02ac58b72de4591ed4639e40d388c5994fd4a712d6e9ef4a68c7",
+          "held_out": -1
+        },
+        {
+          "token": "31812a5e8d514b5f8d2fbc50fc007475",
+          "scene": "scene-0553",
+          "sha": "0d7512c94e4865474ed9598f3acd4a77b4329640bd35d82061da5a05a8428668",
+          "held_out": -1
+        },
+        {
+          "token": "32e2619879854a83953c08ec8557f3bb",
+          "scene": "scene-0553",
+          "sha": "36d61bde93feec777d7a91700882411875ee456c15584cc993453fff69f488dd",
+          "held_out": -1
+        },
+        {
+          "token": "4d7cf1ad5f9c4842bb6f135e058deed4",
+          "scene": "scene-0553",
+          "sha": "08e0a6b413e7daf66e6711398367e40bf823e55d9cc5c734ad47112c1d629d12",
+          "held_out": -1
+        },
+        {
+          "token": "c143943fd6e246448eab88ce1a0aeda9",
+          "scene": "scene-0553",
+          "sha": "83b815c130b9b3b79cdf68239167a3fe5b6f7fa1edc5a8caa86e77bfd50805ff",
+          "held_out": -1
+        },
+        {
+          "token": "47188ae2bc8c4faf83c909b135701176",
+          "scene": "scene-0553",
+          "sha": "26873673eabff5fe1434c10cbce3a69bb13c4ab2c1b4901c59e29e46c3b1c8e3",
+          "held_out": -1
+        },
+        {
+          "token": "a5f101af325144bd8b8f67694766e255",
+          "scene": "scene-0553",
+          "sha": "38bdf6f8b5c82a5a3db9f5d41849494f7925b300be7cfdcba108f720b669c87b",
+          "held_out": -1
+        },
+        {
+          "token": "6f114ec641f8426399b69e844c0dfd62",
+          "scene": "scene-0553",
+          "sha": "2eb72a2d006572be9044be27cd9c3b08d786abc2aae6dc0e0229f34706053083",
+          "held_out": -1
+        },
+        {
+          "token": "ed5b84e7ea6f434e99d7816b37d15f2f",
+          "scene": "scene-0553",
+          "sha": "484b6a186b3daa0b52ccacb9cefe06de7a53d54a62bfaf8e1b08f6555364a12b",
+          "held_out": -1
+        },
+        {
+          "token": "739b12938d0e410d9b8fc832dfad5510",
+          "scene": "scene-0553",
+          "sha": "de9761a4f655fcb2d034a4917931b564e5d8a6d15c780c2988b1523bf618686c",
+          "held_out": -1
+        },
+        {
+          "token": "dcbe451d383e450786aaad04ab9d3790",
+          "scene": "scene-0553",
+          "sha": "f352b9d83de9407607e9026562443abf5a98080511a807e2806866e59d5f4d7e",
+          "held_out": -1
+        },
+        {
+          "token": "c1676a2feac74eee8aa38ca3901787d6",
+          "scene": "scene-0796",
+          "sha": "f4674fc916c8d9a449aa82a73337b610a8ae1e27f94c31a69227bdfa3a0055f0",
+          "held_out": -1
+        },
+        {
+          "token": "d6b0de49811b4d1b86a0933719c0c44a",
+          "scene": "scene-0796",
+          "sha": "1cd3c170719edea5d3d6aecb3ca066e570907814349a8cede344302d45467ece",
+          "held_out": -1
+        },
+        {
+          "token": "6d5d0e60cbf4429d8b6cfa055924e5ca",
+          "scene": "scene-0796",
+          "sha": "410874f44d8467415fea06aa3e81d66480edc40f6de69288a49583b37418e730",
+          "held_out": -1
+        },
+        {
+          "token": "a51146d2b181450292623ec03ade9f03",
+          "scene": "scene-0796",
+          "sha": "0a32e1d6e63762ee0e3fc9dcd2e2eb317d7348d90efa6534398de20ee104e886",
+          "held_out": -1
+        },
+        {
+          "token": "092051710b7b4d9294e98dcb3f0f7be1",
+          "scene": "scene-0796",
+          "sha": "70bac524f6dccc075cd70f1678492c660544cf4f14f6265f162d17e771816632",
+          "held_out": -1
+        },
+        {
+          "token": "feaef544d11646ed806b53d9e1f39cd9",
+          "scene": "scene-0796",
+          "sha": "516643aa9d52c0ba88a7f88420bf5dbdaa8819263e15efcd1a1c132ba23130e9",
+          "held_out": -1
+        },
+        {
+          "token": "dca2cc206bb34bc197ae8ebdaed22f35",
+          "scene": "scene-0796",
+          "sha": "fbbfe36ffd36dd5fb1c8ab2fa08cc0d0a13673e1bdff94aca223565ddfd57869",
+          "held_out": -1
+        },
+        {
+          "token": "fe42b85d7f7a4107b650ffa993a4fbff",
+          "scene": "scene-0796",
+          "sha": "c41780d6a89fed9326096f58ef3bb9ae7b4af80a23fb0c91e5a59d3cfada9f2d",
+          "held_out": -1
+        },
+        {
+          "token": "fe2a163b8948451b95fa48e21e1988ce",
+          "scene": "scene-0796",
+          "sha": "e788bce27e5283b921f12222e63695e78d0fbc16dce86a92893ea2013096a11a",
+          "held_out": -1
+        },
+        {
+          "token": "3a7aa284dd9d485d8effc20db8cda140",
+          "scene": "scene-0796",
+          "sha": "001d3e2ac7322e483b918a5e39dd2774966c9c392d4d5c4405396038f61ba438",
+          "held_out": -1
+        },
+        {
+          "token": "f218a2b4fa6941f7ac3798adc72126e8",
+          "scene": "scene-0796",
+          "sha": "8b2f9a29f9ca2e4688f52596456e6636c645e971c229bb058d3f48ef78ccf1a2",
+          "held_out": -1
+        },
+        {
+          "token": "17723c0411434e48875a93de4db0ecba",
+          "scene": "scene-0796",
+          "sha": "43ffc54277c2cd70803fdf60254ca58d056d156d20c3bf3360d2242d6c2dbb22",
+          "held_out": -1
+        },
+        {
+          "token": "7fd597745c26471ab336b3dd41a5f6dc",
+          "scene": "scene-0796",
+          "sha": "b6c7e0be4eed90c98f707935212df7514ffbd1a6b40152f760bd88a8dbc3f597",
+          "held_out": -1
+        },
+        {
+          "token": "19f02e3faab4412988f28d419e1727fa",
+          "scene": "scene-0796",
+          "sha": "0849f237948918526312835214da7730d9ef323dd13b95d68aa3b4567f401ec7",
+          "held_out": -1
+        },
+        {
+          "token": "312cd4d3bef1476a9211d3dab50dd0b7",
+          "scene": "scene-0796",
+          "sha": "626366d1709245d49762699e28eabc21ec6432bdb33ffb3e66ec6fda599a5f1a",
+          "held_out": -1
+        },
+        {
+          "token": "4aaaf68b9f9f45968a4e862eb03e17ea",
+          "scene": "scene-0796",
+          "sha": "92d6697754fa1edbba3c8170b72eb0313b59fee97e7892449c9a69a95488e384",
+          "held_out": -1
+        },
+        {
+          "token": "639a4120779f44bb9cf41be3e8612e36",
+          "scene": "scene-0796",
+          "sha": "32dd3916a39b0c86557d92a2377bb69ebc1b0bcf7878923e8906cf9250492016",
+          "held_out": -1
+        },
+        {
+          "token": "b2f333255d574bebb6f170beaab6a824",
+          "scene": "scene-0796",
+          "sha": "39b6d8ced869f6c7721ec9c2bf94d8dcf80ad6a5faeb75e21f233302b0f687d5",
+          "held_out": -1
+        },
+        {
+          "token": "0106a9b8e65f4ad1867b44591aeed8b0",
+          "scene": "scene-0796",
+          "sha": "a45689306f53f248c08900547df33a4dfd5efaaa8a51b1737a06e12923df1416",
+          "held_out": -1
+        },
+        {
+          "token": "4786b3c0d0a24c8b86b0676d32dd5919",
+          "scene": "scene-0796",
+          "sha": "2f41962bbff3e50eed195c5102fc101baf18356bab8b3cac918fd207ca916786",
+          "held_out": -1
+        },
+        {
+          "token": "4ee219c4638949de9d994bc792fd0a69",
+          "scene": "scene-0796",
+          "sha": "1625ebfd9e21304d44bee23bf805eb319d0ae7c2d8deb5000102d07f94432953",
+          "held_out": -1
+        },
+        {
+          "token": "ac9af15d1aba4f5786877dde9f0b1c93",
+          "scene": "scene-0796",
+          "sha": "65aaf02078fda93e4adbca5e0bcfe4be4f0c109822b6f963cfac2ecb384fdf52",
+          "held_out": -1
+        },
+        {
+          "token": "61d47d1198184bfdaa6777e9448d825d",
+          "scene": "scene-0796",
+          "sha": "6b39c0d7c661658710ed234cd07b7adb13c18589666791f3dd31e7db048036f4",
+          "held_out": -1
+        },
+        {
+          "token": "f1fd429830e3437db4ba03ba851f0015",
+          "scene": "scene-0796",
+          "sha": "b072b3510a748519ac9d60bd93128f0dea75151a4cfe86ea604cc7ec2b489f16",
+          "held_out": -1
+        },
+        {
+          "token": "7df1288fed8a403b8e7a35112b392d7c",
+          "scene": "scene-0796",
+          "sha": "d3fa0dfaae68893c5ef4de87a167530a79afc692d50e39cc48d547363bd1fa95",
+          "held_out": -1
+        },
+        {
+          "token": "264c5f3a04744d53a72fd07c1bb6a724",
+          "scene": "scene-0796",
+          "sha": "873c7ca5d2585fc943a7ccb067fcc870f6f2d1583a9546a7e7b11103104b52e0",
+          "held_out": -1
+        },
+        {
+          "token": "bc0040070bcc4233a057bb293f5f6444",
+          "scene": "scene-0796",
+          "sha": "89d916758debbd19564d3a2393dd82831a0a8497ef05b7d0fdbc52a44cba97f2",
+          "held_out": -1
+        },
+        {
+          "token": "269ccf1fe399403c914e1f649d2a8ca2",
+          "scene": "scene-0796",
+          "sha": "3635bea22634ae97e0809952f42e0ac672d9b6d0dd4899666136d4ffe8cc68e3",
+          "held_out": -1
+        },
+        {
+          "token": "59b32981037042eda1fed3c1026fbaba",
+          "scene": "scene-0796",
+          "sha": "16243cbf7cc4da8f8f0a6b79c08c4063b79928776758b78d318b5987cecc1c62",
+          "held_out": -1
+        },
+        {
+          "token": "1dba6570f0774b5cb87de6694bb338c0",
+          "scene": "scene-0796",
+          "sha": "46151e16b7fde79bd3e77471a58f5d6f498464d5a5c82cc2351c5825790207fd",
+          "held_out": -1
+        },
+        {
+          "token": "3e7ed5cf0b4541e4a0e1b109dfea89cf",
+          "scene": "scene-0796",
+          "sha": "aafb5ac0454da60cc76746941737456648b7690a28b0cb85f019a02f577b556d",
+          "held_out": -1
+        },
+        {
+          "token": "be1494c7762c43ca88010f366997a586",
+          "scene": "scene-0796",
+          "sha": "30b6acb79ad8b5c2252c6a052718cbde82e1fe098dbcda2c7f26ad67e9ff5975",
+          "held_out": -1
+        },
+        {
+          "token": "b422bd971acf483592e367c2c5057a60",
+          "scene": "scene-0796",
+          "sha": "7c7ade33396bec0ee7d8dbf5ad4b7bc4e4eb72c9141cbf6cfc830474078863ca",
+          "held_out": -1
+        },
+        {
+          "token": "fa51f1910942494cbe396640010fea64",
+          "scene": "scene-0796",
+          "sha": "55ab09e7bebbe782c941614eff3afcdfa7f027a33696d0948eb0ca7fa6d92936",
+          "held_out": -1
+        },
+        {
+          "token": "26e594c412e84bdda76e344933fe305a",
+          "scene": "scene-0796",
+          "sha": "14fe54ed4cbdbf32f4703a90b08d7e4f915c6d89acd5ddfb97ecbd5ecf2cb063",
+          "held_out": -1
+        },
+        {
+          "token": "78e778e7e6c84dc59c0436a4d6ff5032",
+          "scene": "scene-0796",
+          "sha": "806a6637adcfeb03746d06a253f03ee95582482097591164ffaaa414c31d2249",
+          "held_out": -1
+        },
+        {
+          "token": "9966278ad296494598a9e5fba07926e0",
+          "scene": "scene-0796",
+          "sha": "54fe4dbf4b6606b28d3faad77ffad2bf2bb453a5561f9514f5b3aa9f54800f1e",
+          "held_out": -1
+        },
+        {
+          "token": "225aa2795d63442ebc496cd0c49d3bdb",
+          "scene": "scene-0796",
+          "sha": "6628a97215700f49c952d7fd0729402865dfc313f2d8d5c9209127f0cbe928d2",
+          "held_out": -1
+        },
+        {
+          "token": "de9432d4fc7a4e5a985e2bc628eb614c",
+          "scene": "scene-0796",
+          "sha": "a495547b9ede31761253b765c1b19bbbe6784a72ca7f398c6b7e7a8eaf4f42f9",
+          "held_out": -1
+        },
+        {
+          "token": "63c24b51feb94f14bec29022dae4975d",
+          "scene": "scene-0796",
+          "sha": "5b003b42d4330908d99f92f1d8e87f64158d9c20b50c4e32f2e473d1acc5a179",
+          "held_out": -1
+        },
+        {
+          "token": "b5989651183643369174912bc5641d3b",
+          "scene": "scene-0916",
+          "sha": "c8e67ef420eb8cc04c9fa20d21a53396a066fdb7bf3941fbb1a20111c001c03e",
+          "held_out": -1
+        },
+        {
+          "token": "0bb62a68055249e381b039bf54b0ccf8",
+          "scene": "scene-0916",
+          "sha": "ef191dfba3d6b1435ec0225905f133fac98e782c2600c2b679fdcad68e54cedc",
+          "held_out": -1
+        },
+        {
+          "token": "07fad91090c746ccaa1b2bdb55329e20",
+          "scene": "scene-0916",
+          "sha": "fdfd9a182bb7b24b9e1a61db1e07eb535d6ec2d859499c85bdf25791a916bca5",
+          "held_out": -1
+        },
+        {
+          "token": "ae5004bf4ebb4db0a84cb3c27bd398d1",
+          "scene": "scene-0916",
+          "sha": "3f30d00f07dc5bb10034a09de25f64ccc5dd27deaac4063e5dfc601f401a8134",
+          "held_out": -1
+        },
+        {
+          "token": "ac8b4d49731d43289579f014cb7c97ef",
+          "scene": "scene-0916",
+          "sha": "975ee1b9c022d998ee498dccb622a00acf5e3a68acc0a04a0d0e922c692bdf24",
+          "held_out": -1
+        },
+        {
+          "token": "c1eed31234b94e9f8e22fbf3428b0ac2",
+          "scene": "scene-0916",
+          "sha": "751a71e4ab25b63bc7bed6b4f8d034fb25561b6353cc1ca7bc719d1e8686d518",
+          "held_out": -1
+        },
+        {
+          "token": "edba7d0cf1c64d2a9c8a5ebddab507a9",
+          "scene": "scene-0916",
+          "sha": "7914e3d66f374ae8eee9454a24685b6e0f7b8ab0ec912eca50bf59d26c14bc90",
+          "held_out": -1
+        },
+        {
+          "token": "a5afebb0aa5e4d7c95665788ce51ec58",
+          "scene": "scene-0916",
+          "sha": "7adc5bd1f8d16ff0cecb613890623b1c7c95a6c2bb6c10e20d9617a5008c966a",
+          "held_out": -1
+        },
+        {
+          "token": "5b7cb170eee6468aa1fdbd3abcf63c5a",
+          "scene": "scene-0916",
+          "sha": "98cbd9776e4aa29e9e7ab86353389abd3d5c214e29617de3c793ae46029a6d50",
+          "held_out": -1
+        },
+        {
+          "token": "d8251bbc2105497ab8ec80827d4429aa",
+          "scene": "scene-0916",
+          "sha": "05f9018facfe3676312765f6c3b89190a008eab63a4409355bb42f437cf041a3",
+          "held_out": -1
+        },
+        {
+          "token": "048a45dd2cf54aa5808d8ccc85731d44",
+          "scene": "scene-0916",
+          "sha": "293c33a16ff1df3838361844991d01b3e63e4c0f574d77717e644dbeb39f655b",
+          "held_out": -1
+        },
+        {
+          "token": "858a1ece22cf45d9bc71e42336604b78",
+          "scene": "scene-0916",
+          "sha": "657c9a793086a3d4df552e88f25ec2c4d236a7a03077d59e1d919a6602eb5e33",
+          "held_out": -1
+        },
+        {
+          "token": "372725a4b00e49c78d6d0b1c4a38b6e0",
+          "scene": "scene-0916",
+          "sha": "78a520847f7a5722984a5e23e5d9a3c8b59737218c54a92ba5cc8786156da353",
+          "held_out": -1
+        },
+        {
+          "token": "61a7bd24f88a46c2963280d8b13ac675",
+          "scene": "scene-0916",
+          "sha": "6ed24ae026b283d11d7e7d444a51d43f7adac58608156bbb649177a0bbc1c8b8",
+          "held_out": -1
+        },
+        {
+          "token": "609d5177362340458a3bfd4949cd1e64",
+          "scene": "scene-0916",
+          "sha": "57f1dc65ecfcc1be0ab7ea61242927c909961fa1d21aac3588559bfc278a881c",
+          "held_out": -1
+        },
+        {
+          "token": "b1303058fa624645b753d7283d70de45",
+          "scene": "scene-0916",
+          "sha": "2e8ec860e15e6d7b9c4df8776ff57f70ab1a37460e94f3b3a262b49f18aee230",
+          "held_out": -1
+        },
+        {
+          "token": "a19a80c905674faab7203a3a4e0f5246",
+          "scene": "scene-0916",
+          "sha": "f7943a576d6b8c4558527670ecf959c6fd13e529e6decc0c852d87bf6b732b89",
+          "held_out": -1
+        },
+        {
+          "token": "b6c420c3a5bd4a219b1cb82ee5ea0aa7",
+          "scene": "scene-0916",
+          "sha": "5fbcc0452c623af4fd94a6ea1b7389a7fc3c8b7ed47a7326d3cd40e4a0c25fb5",
+          "held_out": -1
+        },
+        {
+          "token": "8092909473464f80b9f791a4d31ddcb8",
+          "scene": "scene-0916",
+          "sha": "abe27630d52a49a94a171801af198063a632d95f5644880d53d274404fae75c6",
+          "held_out": -1
+        },
+        {
+          "token": "e174cb43655f49dab7ffa27b973670e3",
+          "scene": "scene-0916",
+          "sha": "10bc2e433f26e22123c7110664d70352f04407e56c0f731fa72e6681bad43419",
+          "held_out": -1
+        },
+        {
+          "token": "6ff9723a60bf4e14b328b3b19f04dc32",
+          "scene": "scene-0916",
+          "sha": "fc9cdfc4a6002b8737b8c19109310ae31f0edf77bbb8479931d918bd886438a7",
+          "held_out": -1
+        },
+        {
+          "token": "06be0e3b665c44fa8d17d9f4770bdf9c",
+          "scene": "scene-0916",
+          "sha": "5af20254d0db064d582c3aac32b835a17b6ef79216aac9c6fd54aaf5ac37df8b",
+          "held_out": -1
+        },
+        {
+          "token": "9150678870764c1b87a649a25939c61b",
+          "scene": "scene-0916",
+          "sha": "af1aa185d1bb9b87d5ee524a625dc553632184033793f81e22783fb11e57b9fc",
+          "held_out": -1
+        },
+        {
+          "token": "8573a885a7cb41d185c05029eeb9a54e",
+          "scene": "scene-0916",
+          "sha": "694b68abbc4e98a0f3235443a0ebef890343f2f082634f90fbffc7af9b8bd431",
+          "held_out": -1
+        },
+        {
+          "token": "55c258972acb4300a3a6077a531ab050",
+          "scene": "scene-0916",
+          "sha": "b6b150f8914fce8f4b63fa77a7e46f4f4085f75fa36967c42b10297b3b3cde59",
+          "held_out": -1
+        },
+        {
+          "token": "44237858a539457da65822bfcf58c414",
+          "scene": "scene-0916",
+          "sha": "2d4d852d6eead526c970bf2f84220841571bcfafec1e49867d443eb835b98e4b",
+          "held_out": -1
+        },
+        {
+          "token": "8cd36e9531fb4eba8e6ac1d666c4641c",
+          "scene": "scene-0916",
+          "sha": "490c5d1e3579d98a3be12a5b6056ad867e5122c7650d45eeae63a62cf91e6e5d",
+          "held_out": -1
+        },
+        {
+          "token": "7bebe3c9be714f02837f8617c56df122",
+          "scene": "scene-0916",
+          "sha": "914881e9022843c89132927fe488714dedb8d3fdcf4975f3361d947c18bd88e7",
+          "held_out": -1
+        },
+        {
+          "token": "4b894442c95141f9affd731d9da7b43c",
+          "scene": "scene-0916",
+          "sha": "b021387b4cf553b7bbaed8bf49e68f58cbed2b2de7c03fb049031877554f63dc",
+          "held_out": -1
+        },
+        {
+          "token": "e00dc15130dc44e796687baadd076ae4",
+          "scene": "scene-0916",
+          "sha": "cd1887ea2a72bee5392059cbdd7c8dd0e5cabfb463648a12d80739f7ca8c41ab",
+          "held_out": -1
+        },
+        {
+          "token": "e63b83b436a0479db7362338cdfab118",
+          "scene": "scene-0916",
+          "sha": "ccc3254091a376b22d0c62bd59c4f592166e468bc697127fd6b0b08eedc307bc",
+          "held_out": -1
+        },
+        {
+          "token": "c567f9b8e9f34817acdc9c49d791c557",
+          "scene": "scene-0916",
+          "sha": "aa458093bb999dbfa9222e58e28f0ce029ae17e603e1cdd9ef0d2008d873e790",
+          "held_out": -1
+        },
+        {
+          "token": "8e352d4a6c6f40c8ad4f10a3d2c3f158",
+          "scene": "scene-0916",
+          "sha": "6b663d36465fe0290a182836c9ca2b0ba69ea3dc1dffb2a5aa58025127b401ac",
+          "held_out": -1
+        },
+        {
+          "token": "841dd6709e9b4d7c9d6bf888f1fe6d7e",
+          "scene": "scene-0916",
+          "sha": "447be154b9cdb0cc32cfe8bad2be38cdf2c32903c07e845c04ea08a586475253",
+          "held_out": -1
+        },
+        {
+          "token": "e54b784a608644a2804fcf800c7499f7",
+          "scene": "scene-0916",
+          "sha": "52b3d6b945c0cb46c5ae7bd684364757337a8dac25a928695c55c53e46ed6702",
+          "held_out": -1
+        },
+        {
+          "token": "a1289b27ca1d41deb6fc982be9a3d03c",
+          "scene": "scene-0916",
+          "sha": "67cc25fcc851e98c491bdce7c05939a5bf3442f1699ff6566bb75065bd57e8ca",
+          "held_out": -1
+        },
+        {
+          "token": "e6e877f31dd447199b56cae07f86daad",
+          "scene": "scene-0916",
+          "sha": "12988f44493dcb03b6b8c13ec0f16644535632f65269f1e9a33e3c449b7e6998",
+          "held_out": -1
+        },
+        {
+          "token": "cb4e6195faad467094fbd4d0a9e960e9",
+          "scene": "scene-0916",
+          "sha": "4adb37765b6eb96c6a9b80650da5ea303fa8ed939e9f6b50d32f733e79369cad",
+          "held_out": -1
+        },
+        {
+          "token": "7f594234e8034228b1a7d727f1981e09",
+          "scene": "scene-0916",
+          "sha": "9a8ddfb625bfe05816c7e5c8fce90c57a7c25d1583de7ba4aa28cc850a0fa2cd",
+          "held_out": -1
+        },
+        {
+          "token": "9cdbf5ff7f294549aea0a4307e5d104a",
+          "scene": "scene-0916",
+          "sha": "24637b4ff7463e15f82f261a82f4bcf79acd8c9141d71d107fc688100c521ff7",
+          "held_out": -1
+        },
+        {
+          "token": "b4ff30109dd14c89b24789dc5713cf8c",
+          "scene": "scene-0916",
+          "sha": "4661f4d1cfc401e55d73f5e018ad7262806c2c031191a6e0df31cff84034b568",
+          "held_out": -1
+        }
+      ],
+      "bytes": 1416197196
+    }
+  },
+  "projection": "all_restore"
+}
