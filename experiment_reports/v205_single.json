@@ -1,0 +1,660 @@
+{
+  "start": "2026-12-27T05:03:10.560260+00:00",
+  "end": "2026-12-27T05:05:19.179994+00:00",
+  "argv": [
+    "tools/eval/probe_v205.py",
+    "--out",
+    "experiment_reports/v205_single.json"
+  ],
+  "protocol": {
+    "experiment": "v205",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v205.py": "861d3abce360bfec319d9ec4f57684681079dc61f226e411250e40ac4af10e0e",
+      "region_v205.py": "cefec441fc2bd5e2e5af39f0eebb491820cda443e65c7361af5623c9b48bf700",
+      "city_supervision.py": "c4cc0ef9ab06fe4ee5bb251df75e00c8adfa13b7cd771c68943b3f0819bfb707",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "bench_priorocc_window.py": "54d4ec1e162645d02cf5d3696ff9be92106d2b4dc45ca7ac01073eec01d82850",
+      "eval_real_nuscenes_mini.py": "ee61491c1e515a3897e57802c0d09caeaf25e3ce9975693366c8ee735e521c6c",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "dispatch": "ea7b5e8c1b435f793cecf6ac704c68c5776d8442a6113cdbb799e228abf05fe4",
+    "protocol": "training_only_regional_city_distribution",
+    "baseline": "experiment_reports/v150/reflect",
+    "reference_ids": [
+      "e6271c1876810b7c93b9fdceda5d7ccda0a96d401b2c041f340acd9f8393ef24",
+      "a48ca485faf9ddfa13006076302468f0ee6e08f406f8db89e110c1f27ba8ec1e"
+    ],
+    "teacher_sha256": "97386ad25d9b5ef1e6ca8e8ae0581e1e53661545e3086e6418ace6f1dbe91004"
+  },
+  "probe": "c98bd00fe0e175438ddc92ad018ce40fb62451045b7f84bf1fdf4e15f68d225b",
+  "torch": "2.7.0+cu128",
+  "device": "cpu",
+  "threads": 1,
+  "rss_kib": 3645520,
+  "rows": [
+    {
+      "arm": "reflect",
+      "seed": 0,
+      "ids": [
+        330
+      ],
+      "encoder_backward": true,
+      "initial": "9f7b3e881b4532ff9bde021ad92beb1119c4898e4621abe6be0dcf92a04946c3",
+      "rng_config": "61709ab39773689c9dc7f3d281bd2dae10f5783e3578529b8977dfadb2502be1",
+      "aux_initial": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "aux_parameters": 0,
+      "frames": [
+        {
+          "current": false,
+          "logits": "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "depth": "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        },
+        {
+          "current": true,
+          "logits": "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "depth": "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pair": 0.11765895038843155,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss": 7.826639652252197
+      },
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "rng_final": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "teacher_lookups": [],
+      "encoder": "0f00d59232cf966e7a7d4ea12aba49dfa68c2ac1736d5188e2e6afd3b1785504",
+      "existing_heads": "122d62c364aec941be87b79e47f89f69be4e20cc105966a2c56bbbdc072fe1f5",
+      "auxiliary": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "aux_norm": 0.0,
+      "total_norm": 30.297950744628906,
+      "clip_scale": 0.165027657385664
+    },
+    {
+      "arm": "blank",
+      "seed": 0,
+      "ids": [
+        330
+      ],
+      "encoder_backward": true,
+      "initial": "9f7b3e881b4532ff9bde021ad92beb1119c4898e4621abe6be0dcf92a04946c3",
+      "rng_config": "61709ab39773689c9dc7f3d281bd2dae10f5783e3578529b8977dfadb2502be1",
+      "aux_initial": "e7e0245cbd921ba8172409a4d754c3c8019ce4bb7cf43446561f66199ae72d0d",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "depth": "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        },
+        {
+          "current": true,
+          "logits": "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "depth": "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pair": 0.11765895038843155,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss_region_group": -0.0,
+        "loss_region_member": -0.0,
+        "loss": 7.826639652252197,
+        "region205_blank": 1.0
+      },
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "rng_final": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "teacher_lookups": [],
+      "encoder": "0f00d59232cf966e7a7d4ea12aba49dfa68c2ac1736d5188e2e6afd3b1785504",
+      "existing_heads": "122d62c364aec941be87b79e47f89f69be4e20cc105966a2c56bbbdc072fe1f5",
+      "auxiliary": "06778a6c363bb5e1d48430d175e742a98dfa58962bad13ab2db69ed30e9e0059",
+      "aux_norm": 0.0,
+      "read_gradients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total_norm": 30.29795265197754,
+      "clip_scale": 0.1650276469966694
+    },
+    {
+      "arm": "region",
+      "seed": 0,
+      "ids": [
+        330
+      ],
+      "encoder_backward": true,
+      "initial": "9f7b3e881b4532ff9bde021ad92beb1119c4898e4621abe6be0dcf92a04946c3",
+      "rng_config": "61709ab39773689c9dc7f3d281bd2dae10f5783e3578529b8977dfadb2502be1",
+      "aux_initial": "e7e0245cbd921ba8172409a4d754c3c8019ce4bb7cf43446561f66199ae72d0d",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "depth": "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        },
+        {
+          "current": true,
+          "logits": "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "depth": "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pair": 0.11765895038843155,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss_region_group": 0.5671427249908447,
+        "loss_region_member": 0.14626725018024445,
+        "loss": 8.54004955291748,
+        "region205_region": 1.0
+      },
+      "norms": [
+        28.49565130149123,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "rng_final": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "teacher_lookups": [
+        "3b594831ff7f4e27a9889c7b7d0d8e92"
+      ],
+      "encoder": "51b9a1eac8c007ed7c2d284aecf9be8de7aa153272510b8f9f98d82f7c7b634b",
+      "existing_heads": "122d62c364aec941be87b79e47f89f69be4e20cc105966a2c56bbbdc072fe1f5",
+      "auxiliary": "802c9959e693b994f4320b8e011c370f0aeb0b9155632df0decd9ee914085204",
+      "aux_norm": 0.5983135363786063,
+      "read_gradients": [
+        0.282308965921402,
+        0.02404729835689068,
+        0.010918106883764267,
+        8.062679262366146e-05,
+        0.12863940000534058,
+        0.01299935020506382
+      ],
+      "total_norm": 30.368669509887695,
+      "clip_scale": 0.16464336159767207,
+      "deployment": {
+        "step": "one unfused CPU AdamW update",
+        "forecasts": [
+          "546f1fd111bc8c313b2f645c52dd2655a2557c3a444317fd886dbab72c32d232",
+          "38cfc738451950bfebe91f01384c9f77ab886af6e00d8dc80c15fdb94ef5158f",
+          "4d51441943c0c5d3e4aed228a21568755a922ba12f9f16ce7a1f841b363a88e0",
+          "6a191a1f1dfb603ef0e5d7887af06c25f533425a1223d4a023d68ec3f1c4e6e7",
+          "3dc6fc87c440ffda565b4a1602ff51bbb2b4d741943569990bcee4963350af59"
+        ],
+        "compared": [
+          "configured",
+          "fresh v205",
+          "fresh v150"
+        ],
+        "entries": 445
+      }
+    },
+    {
+      "arm": "group",
+      "seed": 0,
+      "ids": [
+        330
+      ],
+      "encoder_backward": true,
+      "initial": "9f7b3e881b4532ff9bde021ad92beb1119c4898e4621abe6be0dcf92a04946c3",
+      "rng_config": "61709ab39773689c9dc7f3d281bd2dae10f5783e3578529b8977dfadb2502be1",
+      "aux_initial": "e7e0245cbd921ba8172409a4d754c3c8019ce4bb7cf43446561f66199ae72d0d",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "depth": "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        },
+        {
+          "current": true,
+          "logits": "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "depth": "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pair": 0.11765895038843155,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss_region_group": 0.5671427249908447,
+        "loss_region_member": 0.0,
+        "loss": 8.393782615661621,
+        "region205_group": 1.0
+      },
+      "norms": [
+        28.454495869943262,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "rng_final": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "teacher_lookups": [
+        "3b594831ff7f4e27a9889c7b7d0d8e92"
+      ],
+      "encoder": "5f08b024797ce90ebc3c501813ca68c14aeb1be8a1a1969de70497c28e6923ec",
+      "existing_heads": "122d62c364aec941be87b79e47f89f69be4e20cc105966a2c56bbbdc072fe1f5",
+      "auxiliary": "5f5179c64f52e2c0c81a21b5ed220e943a0070e938353b26b6309b7fcefce011",
+      "aux_norm": 0.5269515023317425,
+      "read_gradients": [
+        0.282308965921402,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total_norm": 30.328733444213867,
+      "clip_scale": 0.16486015956903546
+    },
+    {
+      "arm": "shift",
+      "seed": 0,
+      "ids": [
+        330
+      ],
+      "encoder_backward": true,
+      "initial": "9f7b3e881b4532ff9bde021ad92beb1119c4898e4621abe6be0dcf92a04946c3",
+      "rng_config": "61709ab39773689c9dc7f3d281bd2dae10f5783e3578529b8977dfadb2502be1",
+      "aux_initial": "e7e0245cbd921ba8172409a4d754c3c8019ce4bb7cf43446561f66199ae72d0d",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "depth": "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        },
+        {
+          "current": true,
+          "logits": "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "depth": "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pair": 0.11765895038843155,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss_region_group": 0.5483348965644836,
+        "loss_region_member": 0.14078620076179504,
+        "loss": 8.51576042175293,
+        "region205_shift": 1.0
+      },
+      "norms": [
+        28.610022030953548,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "rng_final": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "teacher_lookups": [
+        "3b594831ff7f4e27a9889c7b7d0d8e92"
+      ],
+      "encoder": "8fca1f09a170b749249b30eab184dca2121cd9136b72abb5782654d94184c3a0",
+      "existing_heads": "122d62c364aec941be87b79e47f89f69be4e20cc105966a2c56bbbdc072fe1f5",
+      "auxiliary": "774cf9539f26acef0379c0254ab240cd79afa75acb590670eb5f26e253a4c956",
+      "aux_norm": 0.5729160153359762,
+      "read_gradients": [
+        0.2769160270690918,
+        0.021699989214539528,
+        0.007510783150792122,
+        5.0318107241764665e-05,
+        0.14231330156326294,
+        0.01272079348564148
+      ],
+      "total_norm": 30.47552490234375,
+      "clip_scale": 0.1640660776789243
+    },
+    {
+      "arm": "reflect",
+      "seed": 1,
+      "ids": [
+        367
+      ],
+      "encoder_backward": true,
+      "initial": "6e8e12ed86267fa403cf23bb2f29e9bff950e6c65f3b306329b74839636ebf14",
+      "rng_config": "832ddf8b5e9c3cf7194ab5cdd9c850c8ec17416f8653a6c3a4c3f119617630c0",
+      "aux_initial": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "aux_parameters": 0,
+      "frames": [
+        {
+          "current": false,
+          "logits": "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "depth": "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        },
+        {
+          "current": true,
+          "logits": "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "depth": "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pair": 0.08421158790588379,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss": 5.683374404907227
+      },
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "rng_final": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "teacher_lookups": [],
+      "encoder": "a23f023e00ccd120be52910502f22eee19debd94ba4c5be77c8c28e6a40b1d0c",
+      "existing_heads": "7d26cb0c1f76fed0b87bf63b4232cd0179f6d6ba230ccff820ea9a4795bbff68",
+      "auxiliary": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "aux_norm": 0.0,
+      "total_norm": 16.069780349731445,
+      "clip_scale": 0.31114300133794653
+    },
+    {
+      "arm": "blank",
+      "seed": 1,
+      "ids": [
+        367
+      ],
+      "encoder_backward": true,
+      "initial": "6e8e12ed86267fa403cf23bb2f29e9bff950e6c65f3b306329b74839636ebf14",
+      "rng_config": "832ddf8b5e9c3cf7194ab5cdd9c850c8ec17416f8653a6c3a4c3f119617630c0",
+      "aux_initial": "329889a26a4f8a51b83a65829e218af5d867862b682329867c478b9dc115c2d7",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "depth": "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        },
+        {
+          "current": true,
+          "logits": "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "depth": "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pair": 0.08421158790588379,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss_region_group": -0.0,
+        "loss_region_member": -0.0,
+        "loss": 5.683374404907227,
+        "region205_blank": 1.0
+      },
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "rng_final": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "teacher_lookups": [],
+      "encoder": "a23f023e00ccd120be52910502f22eee19debd94ba4c5be77c8c28e6a40b1d0c",
+      "existing_heads": "7d26cb0c1f76fed0b87bf63b4232cd0179f6d6ba230ccff820ea9a4795bbff68",
+      "auxiliary": "06778a6c363bb5e1d48430d175e742a98dfa58962bad13ab2db69ed30e9e0059",
+      "aux_norm": 0.0,
+      "read_gradients": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total_norm": 16.069780349731445,
+      "clip_scale": 0.31114300133794653
+    },
+    {
+      "arm": "region",
+      "seed": 1,
+      "ids": [
+        367
+      ],
+      "encoder_backward": true,
+      "initial": "6e8e12ed86267fa403cf23bb2f29e9bff950e6c65f3b306329b74839636ebf14",
+      "rng_config": "832ddf8b5e9c3cf7194ab5cdd9c850c8ec17416f8653a6c3a4c3f119617630c0",
+      "aux_initial": "329889a26a4f8a51b83a65829e218af5d867862b682329867c478b9dc115c2d7",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "depth": "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        },
+        {
+          "current": true,
+          "logits": "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "depth": "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pair": 0.08421158790588379,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss_region_group": 0.5778493881225586,
+        "loss_region_member": 0.08698982000350952,
+        "loss": 6.3482136726379395,
+        "region205_region": 1.0
+      },
+      "norms": [
+        15.385180499219734,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "rng_final": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "teacher_lookups": [
+        "dc4c80e8a1534ff8a3eb80307341161c"
+      ],
+      "encoder": "d1f8048c8fbba5e52e3947266472a28d6e99aa40e3e5436ddd8120c5fa31bd40",
+      "existing_heads": "7d26cb0c1f76fed0b87bf63b4232cd0179f6d6ba230ccff820ea9a4795bbff68",
+      "auxiliary": "0bc22b4cbe9b36c8d3582e7c52e55065b89ddefcd04d8255df0e67154e6b7a5b",
+      "aux_norm": 0.5624414452194355,
+      "read_gradients": [
+        0.3385748267173767,
+        0.025330429896712303,
+        0.003575622569769621,
+        0.00046979691251181066,
+        0.06317871063947678,
+        0.012572899460792542
+      ],
+      "total_norm": 16.05440902709961,
+      "clip_scale": 0.31144090574241423
+    },
+    {
+      "arm": "group",
+      "seed": 1,
+      "ids": [
+        367
+      ],
+      "encoder_backward": true,
+      "initial": "6e8e12ed86267fa403cf23bb2f29e9bff950e6c65f3b306329b74839636ebf14",
+      "rng_config": "832ddf8b5e9c3cf7194ab5cdd9c850c8ec17416f8653a6c3a4c3f119617630c0",
+      "aux_initial": "329889a26a4f8a51b83a65829e218af5d867862b682329867c478b9dc115c2d7",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "depth": "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        },
+        {
+          "current": true,
+          "logits": "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "depth": "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pair": 0.08421158790588379,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss_region_group": 0.5778493881225586,
+        "loss_region_member": 0.0,
+        "loss": 6.261223793029785,
+        "region205_group": 1.0
+      },
+      "norms": [
+        15.41836323614283,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "rng_final": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "teacher_lookups": [
+        "dc4c80e8a1534ff8a3eb80307341161c"
+      ],
+      "encoder": "c71dccee1fc820b4b913813072bf4f4a1106d582c025d69e282b5c53d602b5e7",
+      "existing_heads": "7d26cb0c1f76fed0b87bf63b4232cd0179f6d6ba230ccff820ea9a4795bbff68",
+      "auxiliary": "4275bb5725f5e9d3d1ca74a2e15fe0a8715b33ba498e6a783145a175a1b57076",
+      "aux_norm": 0.5645860787579848,
+      "read_gradients": [
+        0.3385748267173767,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "total_norm": 16.086288452148438,
+      "clip_scale": 0.31082369957804123
+    },
+    {
+      "arm": "shift",
+      "seed": 1,
+      "ids": [
+        367
+      ],
+      "encoder_backward": true,
+      "initial": "6e8e12ed86267fa403cf23bb2f29e9bff950e6c65f3b306329b74839636ebf14",
+      "rng_config": "832ddf8b5e9c3cf7194ab5cdd9c850c8ec17416f8653a6c3a4c3f119617630c0",
+      "aux_initial": "329889a26a4f8a51b83a65829e218af5d867862b682329867c478b9dc115c2d7",
+      "aux_parameters": 35288,
+      "frames": [
+        {
+          "current": false,
+          "logits": "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "depth": "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        },
+        {
+          "current": true,
+          "logits": "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "depth": "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        }
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pair": 0.08421158790588379,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss_region_group": 0.5569336414337158,
+        "loss_region_member": 0.08195322751998901,
+        "loss": 6.322260856628418,
+        "region205_shift": 1.0
+      },
+      "norms": [
+        15.432033043865244,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "rng_final": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "teacher_lookups": [
+        "dc4c80e8a1534ff8a3eb80307341161c"
+      ],
+      "encoder": "585b630f8117d07f18e77d46a076f9cdfaa15149069ab60e7be9b0567290af4e",
+      "existing_heads": "7d26cb0c1f76fed0b87bf63b4232cd0179f6d6ba230ccff820ea9a4795bbff68",
+      "auxiliary": "aedbca0c43d5cc5a815831ac6d0e8bd24ec7c3e8cd351f761c83b97af9be500d",
+      "aux_norm": 0.4999127260755887,
+      "read_gradients": [
+        0.30356958508491516,
+        0.02025645226240158,
+        0.0024123822804540396,
+        0.0003282724355813116,
+        0.08430355787277222,
+        0.013829604722559452
+      ],
+      "total_norm": 16.097251892089844,
+      "clip_scale": 0.3106120052606609
+    }
+  ]
+}
