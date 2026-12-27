@@ -1,5 +1,7 @@
 # PriorOcc 续作研究记录 · 2026 年 12 月 27 日
 
+**当前强主干的结构图、对照、局限和待验证问题见 [v24 交接](priorocc_v24_handoff.md)。** 以下记录保留轻量学生的演进过程。
+
 **轻量学生主对照已更新为 [v19.6 cubic_bgr](priorocc_v196_results.md)。** [交互式结构图](priorocc_current.html)可切换 v15.0 与 v19.6 同一时序样本的前置类别和五张预测。旧分数按日期保留。最近的系统复查见 [v18 整体复查](priorocc_v18_system_review.md)。
 
 ## 下午的阶段决定
