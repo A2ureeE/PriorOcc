@@ -353,7 +353,13 @@ def lift_compact_v7(pts_ego, depth_prob, ctx_feat, q_2d, vbasis, grid_config,
         ctx_l = ctx_l + context_delta(live,pix_id)
     peak_q = q_l
     if live_transform is not None:
-        changed = live_transform(q_l, p_l, pix_id, n*hw, bev_idx, n_bev)
+        if hasattr(live_transform, 'at_sites'):
+            if beam is not None or landing is not None:
+                raise ValueError('History projection requires original camera sites')
+            changed = live_transform.at_sites(q_l, p_l, pix_id, n*hw, d_id,
+                                              pts_ego.reshape(-1, 3).index_select(0, live))
+        else:
+            changed = live_transform(q_l, p_l, pix_id, n*hw, bev_idx, n_bev)
         # A diagnostic may hold either the pooled or peak channels fixed.
         q_l,peak_q = changed if isinstance(changed,tuple) else (changed,changed)
     basis_h = vbasis.assign_points(z_h)  # [S, K]
