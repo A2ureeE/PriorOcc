@@ -62,7 +62,7 @@ footer a{display:inline-block;margin:7px 15px 0 0}
 @media print{main{padding:0}section{break-inside:avoid}body{print-color-adjust:exact}.layout{display:grid;grid-template-columns:1fr 1fr}}
 </style>
 <main>
-<header><div class="br"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 6l11-5 11 5-11 5Z" fill="#dc843d"/><path d="M1 8l10 5v10L1 18Z" fill="#0f7a70"/><path d="M23 8l-10 5v10l10-5Z" fill="#203e43"/></svg>PriorOcc　/　架构实录</div><small>主对照　v15.0 reflect　·　2026 年 12 月 27 日</small></header>
+<header><div class="br"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 6l11-5 11 5-11 5Z" fill="#dc843d"/><path d="M1 8l10 5v10L1 18Z" fill="#0f7a70"/><path d="M23 8l-10 5v10l10-5Z" fill="#203e43"/></svg>PriorOcc　/　架构实录</div><small>轻量主对照　v19.6　·　2026 年 12 月 27 日</small></header>
 <h1>六路图像如何变成未来两秒的预测</h1>
 <p class="lead">先在图像中判断物体类别和距离，再把证据放到三维空间。当前和未来共用同一套空间网络和两帧观测。</p>
 <div class="layout">
@@ -86,6 +86,7 @@ footer a{display:inline-block;margin:7px 15px 0 0}
 </section>
 <section>
 <div class="line"><h2>同一个起点的五张预测</h2><small id="scene"></small></div>
+<nav id="version" aria-label="选择已训练的输入配置" style="margin-top:10px"><button aria-pressed="true">v19.6　等比底裁</button><button aria-pressed="false">v15.0　全幅拉伸</button></nav>
 <div class="viewer"><div class="frame">
 <canvas id="bev" width="200" height="200" aria-label="模型实际输出的俯视类别图，车头朝上"></canvas><div class="north">↑ 车头</div><div class="scale">10 m</div>
 </div>
@@ -94,29 +95,33 @@ footer a{display:inline-block;margin:7px 15px 0 0}
 <div class="choices" id="time" aria-label="选择预测时刻"></div>
 </div>
 <p class="notes">图中取每根柱子最高的非空类别，覆盖 80 × 80 米。自车在中央，视角跟随预测的自车位置。切换时间时无需读取未来图像。</p>
-<p class="notes">按钮数字是四个开发场景、两种子平均 mIoU。当前用 162 帧，未来用 138 个完整起点，四步均值 <b>13.375</b>。图例来自一个窗口，不能代表全量精度。</p>
+<p class="notes">按钮数字是四个开发场景、两种子平均 mIoU。当前用 162 帧，未来用 138 个完整起点，四步均值 <b id="avg">15.455</b>。图例来自一个窗口，不能代表全量精度。</p>
 </section>
 </div>
 <section class="more">
 <div class="line"><h2>真正放进三维之前，模型看见了什么</h2><small>当前帧的六张前置分类图　·　每格取概率最高的类别</small></div>
+<p id="crop" class="notes"></p>
 <div class="cams" id="views"></div>
 <p class="notes">这里显示学生自己预测的类别。每格都在 17 类中选一个，图像中没有可见表面的地方也会显示颜色。天空没有单独的类别，不能据此认定每一处都存在物体。点击任一图像格查看类别。</p>
 <p id="priorDetail" class="notes" aria-live="polite"></p>
 </section>
 <footer>图像来自 nuScenes mini 第一个满足时序条件的开发窗口，使用种子 0 的 CPU 浮点推理，仅展示模型输出。图中没有原始相机画面或标注。不同版本的试验未替换这里的模型。
-<div><a href="priorocc_v150_views.md">训练基准</a><a href="priorocc_v166_results.md">语义距离消融</a><a href="priorocc_v143_history.md">历史验证</a><a href="priorocc_v18_system_review.md">结构瓶颈</a><a href="priorocc_architecture.html">早期版本</a><a href="../experiment_reports/v150/summary/paired.csv">完整分数</a></div></footer>
+<div><a href="priorocc_v196_results.md">输入对照与变化原因</a><a href="priorocc_v150_views.md">原训练基准</a><a href="priorocc_v166_results.md">语义距离消融</a><a href="priorocc_v143_history.md">历史验证</a><a href="priorocc_v18_system_review.md">结构瓶颈</a><a href="priorocc_architecture.html">早期版本</a><a href="../experiment_reports/v196/summary/paired.csv">完整分数</a></div></footer>
 </main>
 <script src="figures/current_scene.js"></script>
+<script src="figures/cubic_scene.js"></script>
 <script>
 'use strict';
-const $=id=>document.getElementById(id),data=window.prioroccSnapshot;
+const $=id=>document.getElementById(id),sources=[window.prioroccCubic,window.prioroccSnapshot];
+if(sources[0].token!==sources[1].token||sources[0].seed!==sources[1].seed)throw Error('窗口不一致');
+let data=sources[0],active=0;
 const colors=['#869097','#b9938d','#d78eda','#f3823c','#f79957','#b16b3c','#cc76b6','#ee496a','#d9b04d','#ed9867','#c86738','#8bafb9','#9eafb3','#dfcaae','#b8be97','#526881','#4b9b78','#13232b'];
 const labels=['其他','护栏','自行车','公交车','汽车','工程车','摩托车','行人','交通锥','挂车','卡车','可行驶路面','其他平面','人行道','自然地表','人工结构','植被','空'];
 const cameras=['左前','正前','右前','左后','正后','右后'];
-const times=['当前','0.5 秒','1 秒','1.5 秒','2 秒'],metrics=[15.874,14.777,13.706,12.793,12.224];
+const times=['当前','0.5 秒','1 秒','1.5 秒','2 秒'],metrics=[[18.606,17.289,15.986,14.721,13.822,15.455],[15.874,14.777,13.706,12.793,12.224,13.375]];
 const stages=[['每次读取六张新图。部署时复用上一次的空间概率。每路图像得到 16 × 44 个特征格。','分类和距离来自同一份图像特征。相机提供原始外观，语义帮助判断哪些物体应当出现在什么距离。','推理只用一套网络。','不需要在线运行 SegFormer。六路图像之外还需要相机标定和过去的自车运动。'],
 ['训练输入是当前和上一帧各六张图，共享图像编码器。两次访问同一图像时轮换镜像与原图，恢复特征朝向后再做投影。','训练时从相机能看见的三维表面取类别，投影雷达点提供距离。可见表面的类别和距离还要互相配对。','监督在训练时提供。','当前和未来标注指导预测，未来图像和真实未来自车位置不会作为模型输入。历史图像编码保留观测，停止反向传播。'],
-['以同一套 RGB 学生为基础，训练时增加已离线保存的 SegFormer 分割标签。两种模型无需同时装进显存。','原有可见表面分类监督继续保留。教师试验让一个辅助分类头学习区域语义，并用合并类别、位置错开的教师核对收益。','候选实验 v20.5。','辅助训练分支在部署时移除。其增益需要实测，右图与下方的六张分类图始终显示 v15.0 学生自身的输出。']];
+['以同一套 RGB 学生为基础，训练时增加已离线保存的教师标签。两种模型无需同时装进显存。','原有可见表面分类监督继续保留。SegFormer 用于区域分类实验。三维占用教师用来检查能否只学习类别与距离的对应关系。','训练候选。','部署时移除教师。右侧和下方的图只展示已训练的学生本身。切换上方训练说明不会修改预测。']];
 function select(id,n){Array.from($(id).children).forEach((b,i)=>b.setAttribute('aria-pressed',String(n===i)))}
 function unpack(value,size){const s=atob(value),a=new Uint8Array(size);let j=0;for(let i=0;i<s.length;i+=2){const n=s.charCodeAt(i),v=s.charCodeAt(i+1);if(!n||v>=18||j+n>size)throw Error('类别图错误');a.fill(v,j,j+n);j+=n}if(j!==size)throw Error('图片尺寸错误');return a}
 function draw(c,v,fn){const a=unpack(v,c.width*c.height),p=c.getContext('2d'),im=p.createImageData(c.width,c.height);
@@ -124,10 +129,17 @@ for(let i=0;i<a.length;i++){const k=parseInt(colors[a[i]].slice(1),16);im.data.s
 c.onclick=e=>{const box=c.getBoundingClientRect(),x=Math.max(0,Math.min(c.width-1,Math.floor((e.clientX-box.left)*c.width/box.width))),y=Math.max(0,Math.min(c.height-1,Math.floor((e.clientY-box.top)*c.height/box.height)));fn(labels[a[y*c.width+x]],x,y)}}
 function show(n){select('time',n);$('detail').textContent=times[n]+'　·　点选位置查看预测类别';draw($('bev'),data.top[n],(s,x,y)=>{$('detail').textContent=times[n]+'　'+s+'　'+(y<100?'前':'后')+Math.abs((99.5-y)*.4).toFixed(1)+' 米　'+(x<100?'左':'右')+Math.abs((99.5-x)*.4).toFixed(1)+' 米'})}
 $('scene').textContent=data.scene+'　/　种子 '+data.seed;
-times.forEach((name,i)=>{const b=document.createElement('button');b.innerHTML=name+'<strong>'+metrics[i].toFixed(3)+'</strong>';b.onclick=()=>show(i);$('time').appendChild(b)});
+times.forEach((name,i)=>{const b=document.createElement('button');b.innerHTML=name+'<strong></strong>';b.onclick=()=>{active=i;show(i)};$('time').appendChild(b)});
 [[4,'车辆'],[7,'行人'],[11,'路面'],[13,'人行道'],[15,'建筑等'],[16,'植被'],[17,'空']].forEach(([k,label])=>{const item=document.createElement('span');item.innerHTML='<i style="background:'+colors[k]+'"></i>'+label;$('legend').appendChild(item)});
 Array.from($('phase').children).forEach((b,i)=>b.onclick=()=>{select('phase',i);const s=stages[i];$('start').textContent=s[0];$('semantic').textContent=s[1];$('why').innerHTML='<b>'+s[2]+'</b> '+s[3]});
-cameras.forEach((name,i)=>{const fig=document.createElement('figure'),c=document.createElement('canvas'),cap=document.createElement('figcaption');c.width=44;c.height=16;cap.textContent=name;c.setAttribute('aria-label',name+'相机逐格语义先验');draw(c,data.prior[i],(s,x,y)=>{$('priorDetail').textContent=name+'　·　第 '+(y+1)+' 行，第 '+(x+1)+' 列　·　'+s});fig.append(cap,c);$('views').appendChild(fig)});
-show(0);
+function version(k){
+ data=sources[k];select('version',k);$('avg').textContent=metrics[k][5].toFixed(3);
+ Array.from($('time').querySelectorAll('strong')).forEach((el,i)=>el.textContent=metrics[k][i].toFixed(3));
+ $('views').replaceChildren();$('priorDetail').textContent='';
+ $('crop').textContent=k?'v15.0　整幅图直接缩放至 704 × 256，使用原始 RGB 顺序。':'v19.6　原始 RGB 按宽度等比缩放，保留下方 256 行，送入网络前调换红蓝通道以贴近预训练输入。';
+ cameras.forEach((name,i)=>{const fig=document.createElement('figure'),c=document.createElement('canvas'),cap=document.createElement('figcaption');c.width=44;c.height=16;cap.textContent=name;c.setAttribute('aria-label',name+'相机逐格语义先验');draw(c,data.prior[i],(s,x,y)=>{$('priorDetail').textContent=name+'　·　第 '+(y+1)+' 行，第 '+(x+1)+' 列　·　'+s});fig.append(cap,c);$('views').appendChild(fig)});
+ show(active)
+}
+Array.from($('version').children).forEach((b,i)=>b.onclick=()=>version(i));version(0);
 </script>
 </html>

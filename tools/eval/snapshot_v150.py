@@ -40,14 +40,21 @@ def pack(array):
 
 
 @torch.inference_mode()
-def capture(out):
+def capture(out,cubic=False):
     torch.set_num_threads(1)
-    file = Path('work_dirs/v150_finetune/reflect/student_0.pt')
+    file = Path('work_dirs/v196_finetune/cubic_bgr/student_0.pt' if cubic else
+                'work_dirs/v150_finetune/reflect/student_0.pt')
     meta = json.loads(file.with_suffix('.json').read_text())
-    model = live.load_core(file,meta)
-    if not model.use_history or meta['mode']!='reflect' or model.projector is not None:
+    pack0 = ar.b.input_cache(ar.BASE,mmap=True)
+    if cubic:
+        from tools.eval import train_causal_camera as driver, camera_v196 as cam
+        model = driver.restore(file,meta)
+        split = cam.Windows(pack0,'test','cubic_bgr')
+    else:
+        model = live.load_core(file,meta)
+        split = ar.Windows(pack0,'test')
+    if not model.use_history or meta['mode']!=('cubic_bgr' if cubic else 'reflect') or model.projector is not None:
         raise ValueError('Expected the deployed two-frame RGB model')
-    split = ar.Windows(ar.b.input_cache(ar.BASE,mmap=True),'test')
     position = min(split.anchors)
     data = split.batch([split.ids[position]])
     if set(data)!=ar.adapter.INPUT_KEYS or not data['image_valid'].all():
@@ -72,11 +79,14 @@ def capture(out):
         raise ValueError('Incomplete or constant demonstration')
     data = json.dumps(result,allow_nan=False,separators=(',',':'))
     with out.open('x') as f:
-        f.write('window.prioroccSnapshot = '+data+';\n')
+        target = 'prioroccCubic' if cubic else 'prioroccSnapshot'
+        f.write('window.'+target+' = '+data+';\n')
     print(result['scene'],position,result['labels_sha256'],len(data))
 
 
 if __name__=='__main__':
     p = ArgumentParser()
     p.add_argument('--out',type=Path,required=True)
-    capture(p.parse_args().out)
+    p.add_argument('--cubic',action='store_true')
+    args = p.parse_args()
+    capture(args.out,args.cubic)
