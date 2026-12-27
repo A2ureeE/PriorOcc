@@ -1,0 +1,24 @@
+{
+  "seed": 327,
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+  "anchors": 206,
+  "draw": [
+    2048,
+    512,
+    512,
+    512,
+    512
+  ],
+  "max_errors": {
+    "uniform": 6350.998046875,
+    "category": 1.964508555829525e-09,
+    "conflict": 1.4988472685217857e-09
+  },
+  "inputs": {
+    "tools/eval/probe_v330.py": "bf2476471900775ebfd71dffa7647959f25131a16c1750ef29a1e9c2d64c4028",
+    "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+    "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+    "tools/eval/classes_v257.py": "8625f92795ef0ad14cd2d61195fb892e836a8ce1f1ede7d52bc08878c0573b90"
+  },
+  "table": "cf34c4cd9e25fb01e2ce6c2eb1745af2f41f2b6fbfae50a8c9924d7eb74f0956"
+}
