@@ -1,0 +1,16 @@
+{
+  "smoke": false,
+  "device": "cuda",
+  "torch": "2.7.0+cu128",
+  "models": [
+    "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d",
+    "8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957"
+  ],
+  "targets": "23214da926621990b93cffec52214fa4449ca09c0bd18ffb93af74bf2fda3e08",
+  "count": 206,
+  "archive": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "camera": "3770bf030c0c00935e6151f2403c542c41b9124d0b5399d0f924ae865c4352fe",
+  "inputs": "04d4b756a3afb594f5c3e3b12c9528e1a0f922915fc86c1c51c06df1bd3c6205",
+  "source": "c3ccad84db00cd09f056b9144bf5ca3a3261776547aecd0549bed1264face4b5",
+  "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b"
+}
