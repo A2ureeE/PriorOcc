@@ -1,0 +1,39 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "/mnt/d/PriorOcc/tools/eval/history_v285.py": "8aa276570926396f6f3af697981e7664f4af64924162f1cd7d22d7c8a6ab0a19",
+    "/mnt/d/PriorOcc/tools/eval/link_v284.py": "a353cbf5e01044c626f5452e5463548667e66aebe1a9699ab1a7f2fbddd1e470",
+    "/mnt/d/PriorOcc/tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "/mnt/d/PriorOcc/tools/eval/pair_v279.py": "f7f0dd64d7e38a66aa09f6b6c2a9e04239e3ffb45ef63d5ea1eee8e31f4aaefe",
+    "/mnt/d/PriorOcc/tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+    "/mnt/d/PriorOcc/tools/eval/verify_v293.py": "d9faeb254071e79c586ead3abda42d22a1f6ac4740169440235866eb4529ae16",
+    "experiment_reports/v285_routes/train.json": "f5095b9eb93cb2372b1fec996d86a24aea4448a8113fbba26f462237c83b58fc",
+    "experiment_reports/v285_routes/test.json": "7969c8abd5994cef2645bd3735d8b74876ddd17a1fa778762335ee9401bf95a7"
+  },
+  "frames": 404,
+  "history": 384,
+  "totals": {
+    "sources": 381788,
+    "writes": 2976502,
+    "arrivals": 6230485,
+    "active": 790982,
+    "actors": 5277,
+    "new_bytes": 147311792,
+    "old_bytes": 719732508
+  },
+  "median": {
+    "ref_ms": 4.404161500133341,
+    "new_ms": 1.6488550000985924,
+    "ref_routes": 1.164955999911399,
+    "new_routes": 0.1382894998869233
+  },
+  "compiler": [
+    "-O3",
+    "-std=c++17",
+    "-fPIC",
+    "-shared",
+    "-march=native",
+    "-ffp-contract=off"
+  ],
+  "table": "5b532961cd0c03fbef42d346afca6c8737b06442c81959a92200214f097b7193"
+}
