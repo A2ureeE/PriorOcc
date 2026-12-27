@@ -1,0 +1,94 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "camera": {
+      "folder": "experiment_reports/v248/camera",
+      "source": "da38e136dcbd35511d66cedeebbf3110f1929613ac2664b6f7d5caa56f1000d2",
+      "modes": 9,
+      "count": "ac3754465c74bd3d189b30652bb2cd3fa9ea17b2b596271aa501d2dca6f0cb74"
+    },
+    "depth": {
+      "folder": "experiment_reports/v248/depth",
+      "source": "489723e70da4aa15851f6362d646bcc5bc9ab834ee31f04e54727e52b294d2ea",
+      "modes": 9,
+      "count": "63cb914433dbbd6b7d518fe007722c35570b963289200c781bf9d3f252c40a48"
+    },
+    "direction": {
+      "folder": "experiment_reports/v248/direction",
+      "source": "6d4860d26680605e537be1d0bfbebe32973ab1fc81372c5e6c2553c67d499f3c",
+      "modes": 9,
+      "count": "cd0dbd1ac9a0beaa7dfd58589e6580f2475a83bc7963e3f35094ae35c4831751"
+    },
+    "independent": {
+      "folder": "experiment_reports/v248/independent",
+      "source": "bbff06472bea45427899fea5a07aa3cd2eeb99d6075790c50727de9822222046",
+      "modes": 9,
+      "count": "50a9acb661643972cfcfe68c910efdcd68fe6bf2a945ebaff9151aeb8b41d820"
+    },
+    "paired": {
+      "folder": "experiment_reports/v248/paired",
+      "source": "4a6b4eae6327d9d6307ce3f24bc3fd185115e969b2f8660ade4937bb70dbfc6f",
+      "modes": 9,
+      "count": "11fff74a33cd884b1cb32cfb1b8d63b0333a4f8ea521b2239a8812fb67ee9b45"
+    },
+    "position": {
+      "folder": "experiment_reports/v248/position",
+      "source": "8c6b5a3192ddac852b86f0946abb50688542c6efcdf88494da72060adca66f84",
+      "modes": 9,
+      "count": "08541cfaa919ebb77f4c7dec0211b9d161efff4df2065952502ca15afe040261"
+    },
+    "reverse": {
+      "folder": "experiment_reports/v248/reverse",
+      "source": "3c1ff905c8ac949711665c491ae45c3117e00a4765dba756b14f378cc1ea58ed",
+      "modes": 9,
+      "count": "c128fbe97ceb325a8b77c884393e1d289fc9002883f16698071a6d5b381a0d8f"
+    },
+    "roll": {
+      "folder": "experiment_reports/v248/roll",
+      "source": "90d980ddf0eb9239d1adcab7f6f187b131a98949be75de165d5bc629f4ae0ad7",
+      "modes": 9,
+      "count": "a7fb0b8540b9a60e53b63918eea0c20fd6fb2c01ad82a5d9572d594d2a877683"
+    },
+    "seed1": {
+      "folder": "experiment_reports/v248/seed1",
+      "source": "5732d45790925b6765d966437c0b345e02154549586a6c11aa2ea3aa7b299ff7",
+      "modes": 9,
+      "count": "7dc388e9117ec02b761650d8ed84a9adcd618e43a4d01927e74718ac2ebf4f3f"
+    },
+    "uniform": {
+      "folder": "experiment_reports/v248/uniform",
+      "source": "cb10db91d56f6b4dafe202244364f5f66ef87ae715ed49414ac62dba112301fb",
+      "modes": 9,
+      "count": "1649706f97b08ff80191c94277c7bf7da77da35b725b0d4b48e48197512a205a"
+    },
+    "uniform_image": {
+      "folder": "experiment_reports/v248/uniform_image",
+      "source": "1aa9cb27b4911b6d2bf85d1329b5c9a5beef03a046d4839d0f960f2bde0cb366",
+      "modes": 9,
+      "count": "e21a616c4339dbe4db34aae82c0750791f904ec7284a1b79415b9ea1748f4640"
+    },
+    "unweighted": {
+      "folder": "experiment_reports/v248/unweighted",
+      "source": "bda5793d56241d6341074a58086ed4f6f598dbf29131e783c6fafe6993482a1c",
+      "modes": 9,
+      "count": "b3c88c18eec6646387a72b6dcf53610058053cb7d6ff96711c5019813d9f8d29"
+    },
+    "within": {
+      "folder": "experiment_reports/v248/within",
+      "source": "aa83924a7e6ba756ca57b79ca484a6055812a3f39713b89867251aae3c33f113",
+      "modes": 9,
+      "count": "277a28d3e112225b557c1bc0f4d4647aabb5c075554789e541be9cd76bcfb766"
+    }
+  },
+  "paired": "db40c1023634095990a41b7054f9342ff5a319c6ab6c4048953a0420c8539887",
+  "seeds": "a99748e35e4c13949a2fc1126cc2a8305d582f6736b2eee6ae056fa644289b7e",
+  "confusion_matrices": 88536,
+  "visible": 47617421
+}
