@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "version": "v1.0-mini",
+  "samples": 4096,
+  "index_wall_seconds": 11.56259824200015,
+  "pillow": "11.3.0",
+  "numpy": "2.0.2",
+  "torch": "2.7.0+cu128",
+  "train": {
+    "identity": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "source_sha256": "c494868b66b1ec2544a1cd7f08a07049074690bc4c6d9f8322c1a084a8c59339",
+    "decoded_sha256": "f4cd9cecb0df6709c0c1cdd17dcf62681311946a08a579b004368e01bc194478",
+    "files": {
+      "rgb": 1452,
+      "labels": 242,
+      "lidar": 206
+    },
+    "bytes": {
+      "rgb": 287661936,
+      "labels": 16687165,
+      "lidar": 143052800
+    },
+    "frames": 242,
+    "training_target_frames": 230,
+    "temporal_masks": 1030,
+    "minimum_visible": 33537,
+    "minimum_training_visible": 33537,
+    "minimum_projected": 2770,
+    "empty_depth": 0,
+    "train_visible": [
+      6715,
+      27848,
+      2116,
+      59349,
+      279420,
+      16591,
+      5481,
+      37579,
+      5333,
+      732,
+      54471,
+      1417629,
+      49432,
+      396567,
+      286506,
+      1325110,
+      1321650,
+      9283818
+    ],
+    "weights": [
+      3.994795799255371,
+      2.9774656295776367,
+      3.994795799255371,
+      2.31369948387146,
+      1.3804656267166138,
+      3.538511276245117,
+      3.994795799255371,
+      2.694406032562256,
+      3.994795799255371,
+      3.994795799255371,
+      2.380800485610962,
+      0.8033853769302368,
+      2.4590954780578613,
+      1.2283984422683716,
+      1.3689897060394287,
+      0.8216637372970581,
+      0.8223801255226135,
+      1.0
+    ],
+    "wall_seconds": 33.34558008099975
+  },
+  "val": {
+    "identity": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "source_sha256": "0ab1402d120de3d01538a91354a93e14f880cf223e3249306308c03f161a3e1f",
+    "decoded_sha256": "1a93b26947b29cd07e0ac08fcaf5da2272daf8602d4c0dab9af974c7566faed3",
+    "files": {
+      "rgb": 972,
+      "labels": 162
+    },
+    "bytes": {
+      "rgb": 144403846,
+      "labels": 9967340
+    },
+    "frames": 162,
+    "training_target_frames": 0,
+    "temporal_masks": 0,
+    "minimum_visible": 7783,
+    "wall_seconds": 18.706191579000006
+  },
+  "repetitions": {},
+  "examples": {},
+  "common_logs": 0,
+  "cross_split_exact_match": false,
+  "seconds": 63.61463561000028,
+  "peak_mib": 487.03125
+}
