@@ -1,0 +1,24 @@
+{
+  "files": {
+    "events.csv": "1f8b260ac1e41604915db00d9c57caaa25fd98fa89fea5b2caad949a4c2d0820",
+    "changes_v227.py": "7c1f5bf83f3b407a2a8a79eef19439d0fefacf80cfdb1ad5d4194bc067c2e662",
+    "prior_v221.py": "acfdb8f0acf6aa0ab78a8a71595f43c903088f1fb45cc91e6c6ee8efc1d46051",
+    "ownership_v221.py": "6b4541985aeeda7bb3e11574c825d3be56108d369a3e146889dd239f4ff98a95",
+    "targets_v221.py": "5f88e027abd21c130f7086afefb4e195215288e56e95ffbf9bc983c6d045e122",
+    "v221_front.json": "ac4c879eac9ff2a63193ac6919ec9d6f4cdab98eb2ea14eeacee4763dea0c4fb"
+  },
+  "frames": 242,
+  "pairs": 236,
+  "roles": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    9,
+    10
+  ],
+  "training_only": true,
+  "identity": "113e845c5ff5f77c451a0cf3b0c7fbf0ec3a062c8fcde08f79ba71d0998c2cb2"
+}
