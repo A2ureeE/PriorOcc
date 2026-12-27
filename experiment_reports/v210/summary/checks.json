@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/report_v210.py": "45e83eb321307c4d2fd9da2997d081607e084e27801e9d1e2f33581a8537ca7b",
+    "/mnt/d/PriorOcc/tools/eval/report_v190.py": "e286aba3ad3113fb9527ca2f61ef5e464995c4e8b626e15395a574059edac986",
+    "/mnt/d/PriorOcc/tools/eval/report_v174.py": "1d8e230c0b6785c002d7687b23b5862ea1ede40296d95052786bc081e674cc31",
+    "experiment_reports/v210/held/A_0/run.json": "bd0e1623546347be2a69fc5fb99264639e4a6649ab042981ba17fddb592a3407",
+    "experiment_reports/v210/held/B_0/run.json": "a22d20596848ab16b2606b6790ffa658f7bc45545e61c4363c69541c3fe26e9e",
+    "experiment_reports/v210/held/C_0/run.json": "28b0504536486f021c84ea94d1bfa24df82c85d73e2bad0965d82da23a95f376",
+    "experiment_reports/v210/held/A_1/run.json": "f6e9caade02dabd46e8a2103e4b7a7358ef49fca248916572f624a6a1823246d",
+    "experiment_reports/v210/held/B_1/run.json": "7731e2d3ba260703ff8cd287ddf9769d238a5d4aa459359c3de2c0d1265d0796",
+    "experiment_reports/v210/held/C_1/run.json": "8b927cdf644abb8f64ca3d7cfc3f0b2f1059c686a14cb7fc8c4b224a2eaf63d9"
+  },
+  "outputs": {
+    "effects.csv.gz": "2eeed42bb30ccceb622cf7e167ae87638426cb228fbdefc83f4e3339e6b88638",
+    "ground.csv": "7131ef2d167191b7df1546de04853608200c8b8f3c36455e3c6ef952f99788a8",
+    "joint.csv": "29f1c34707600f0892fce3be26739de78e5c2e70bcb22b9bbf9643c09995dcf8",
+    "metrics.csv.gz": "1af9990476d408bea04b70c5edaec3a7daa26a25996cb45eb50972ae88009cb9",
+    "motion.csv": "22199a4d7157b17a07d7a989d81270cd3e1a4f7fd9e3563fee3249e38b776f05",
+    "overall.csv": "53d35b5650e801db99e750c5f817de89d7c9a1f75f83bc51f28c42c77b7181e8",
+    "regions.csv.gz": "5abcacd0a0fe5ee82a00013377344e448ac195a2666d29a72d21b7f0b8f06814",
+    "triple.csv.gz": "9eaaf3cc6126557ce3678e47e3e82f4fff525798d9b36a882e49f38f22e35602"
+  },
+  "matched_confusions": 2472,
+  "trajectory_observations_per_seed": 4398,
+  "ground_observations_per_seed": 3091
+}

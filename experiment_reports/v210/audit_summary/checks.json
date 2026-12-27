@@ -1,0 +1,25 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/audit_report_v210.py": "a6c4f571245df9ae4bec3cfd961b02d1baf61799c1317bbbd583dc73b8b48465",
+    "/mnt/d/PriorOcc/tools/eval/report_v210.py": "45e83eb321307c4d2fd9da2997d081607e084e27801e9d1e2f33581a8537ca7b",
+    "/mnt/d/PriorOcc/tools/eval/inspect_v210.py": "831bb92d06d9e2368151da3662b17731dd6a0e2398408a09275c5dc0c4b05b49",
+    "experiment_reports/v210/summary/checks.json": "db94c92918df05e38216d10316d9869ba66c330879f87c07548a9ea2021a2b20",
+    "experiment_reports/v210/audit/A_0/run.json": "e5d5f6f880e6c8b4a9be7f679522b9abc05927e92136f301688f1f5fe64abe52",
+    "experiment_reports/v210/audit/B_0/run.json": "6f66489b782853b3eded1c4e61081c5f9fbb44d6144911ca5224f74a00a073fe",
+    "experiment_reports/v210/audit/C_0/run.json": "803c0bc86d81ff123a70a0db486233693645eca8694104f1398a8ab12b07ba3e",
+    "experiment_reports/v210/audit/A_1/run.json": "7b54c97e00b6e0cf3201c48c8254c4b1ce33b183834e2bffeedff912cbdaf5b4",
+    "experiment_reports/v210/audit/B_1/run.json": "4caf9f0bc63bb51a643a20f7dad35d9133fbde11dd52a64d0f23ddf4061ec5e4",
+    "experiment_reports/v210/audit/C_1/run.json": "b20f63127e87245d64f3e9ed8ca8e99f68a1e5323453ef695c11aea0c6f430c1"
+  },
+  "outputs": {
+    "layers.csv.gz": "a96e63b61083e28dd6bd8368789823bfadd3a9e842f754123ccc13b8eae7f86d",
+    "metrics.csv.gz": "6b75a8c38e2c37a06543aecbacd6d4e05ed195e06543052917a42bef844ef512",
+    "motion.csv": "8bb9e6e29fb6bc3a2112dd262203e1109bcdba4f9324b56a30d65881b9fae317",
+    "overall.csv": "d783ba3cec4560dd540802373ddd299167cbc8e272a4fb7c94c85561b759132b",
+    "regions.csv.gz": "bd3295ad2336b9f892972543cfaa41fbfc86faaed44b6adf5d26572077dffdc4",
+    "transition.csv": "ea643fde56c79c74fa8edff10edb739cebffc9aba1caab9e8b1b65d8f0a37237"
+  },
+  "verified_patches": 1236,
+  "verified_controls": 1648,
+  "car_observations_per_seed": 3001
+}
