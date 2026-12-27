@@ -1,0 +1,116 @@
+{
+  "smoke": false,
+  "teacher": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "extra_teacher_at_inference": true,
+  "counts": "87a6722e0b6fa98d8c7fe8edeae87dbfd3d6f1e0f6c0ab6bf46c817e981c51a3",
+  "weights": {
+    "cubic_bgr0": "bc82c13fabc95ad8788e0040d1569595ce4218b7e6170b49096108cd8e7bf6e8",
+    "paired0": "cb3df5bb01c4e283d31cf5b0c6e9a22ccc8f129a8db40ac98a9aa22dcd77a5c1",
+    "flat0": "5df880513a2b609782264abe86cf3575c6b469aa0daad6fc5df341d93933ed39",
+    "cubic_bgr1": "3651ce9492a5a1e04069a6acf8478f2ae5db2dbae5bdd640298bf693e27c9aa1",
+    "paired1": "b80aacc6c0796ca425a735077e50cdfad00b060a323a3096e0bf120cb9604c07",
+    "flat1": "2b112d1a60e977023a6e26547f76a9891405de5af41dcf21a40031d52f72a8fe"
+  },
+  "metrics": {
+    "cubic_bgr_clean0": {
+      "now": 18.553206349131436,
+      "anchor": 18.60027435044574,
+      "future_mean": 15.3428477530936,
+      "two_seconds": 13.589589503723321
+    },
+    "cubic_bgr_clean1": {
+      "now": 18.627272174805253,
+      "anchor": 18.607503801477986,
+      "future_mean": 15.545426005172363,
+      "two_seconds": 14.05014900409827
+    },
+    "cubic_bgr_association0": {
+      "now": 19.00257550084632,
+      "anchor": 19.02268523527485,
+      "future_mean": 15.558929709186536,
+      "two_seconds": 13.716773072160624
+    },
+    "cubic_bgr_association1": {
+      "now": 19.750633815556313,
+      "anchor": 19.712846450978823,
+      "future_mean": 16.102115873437576,
+      "two_seconds": 14.48084597368883
+    },
+    "cubic_bgr_scrambled0": {
+      "now": 18.67195672540344,
+      "anchor": 18.72692137819219,
+      "future_mean": 15.367519343735346,
+      "two_seconds": 13.587940613427687
+    },
+    "cubic_bgr_scrambled1": {
+      "now": 18.93698957494515,
+      "anchor": 18.925515374465466,
+      "future_mean": 15.60686192055667,
+      "two_seconds": 14.062583740615898
+    },
+    "cubic_bgr_joint0": {
+      "now": 18.666664167137245,
+      "anchor": 18.657005914996937,
+      "future_mean": 15.199829317764852,
+      "two_seconds": 13.337478533156377
+    },
+    "cubic_bgr_joint1": {
+      "now": 19.242113322222142,
+      "anchor": 19.156550442937668,
+      "future_mean": 15.882277344225027,
+      "two_seconds": 14.148442180371289
+    },
+    "paired_clean0": {
+      "now": 18.562371816879825,
+      "anchor": 18.608397738415754,
+      "future_mean": 15.352105971487713,
+      "two_seconds": 13.598336540317526
+    },
+    "paired_clean1": {
+      "now": 18.62606989141391,
+      "anchor": 18.604205286947387,
+      "future_mean": 15.535371211755045,
+      "two_seconds": 14.033976058143562
+    },
+    "paired_association0": {
+      "now": 19.011564498233117,
+      "anchor": 19.026707556290173,
+      "future_mean": 15.562835060570313,
+      "two_seconds": 13.719276335390262
+    },
+    "paired_association1": {
+      "now": 19.73234467613053,
+      "anchor": 19.698253169238146,
+      "future_mean": 16.09314753801462,
+      "two_seconds": 14.467521829416437
+    },
+    "flat_clean0": {
+      "now": 18.569971814533783,
+      "anchor": 18.61618832442317,
+      "future_mean": 15.356802696486746,
+      "two_seconds": 13.60863370658282
+    },
+    "flat_clean1": {
+      "now": 18.68295009239954,
+      "anchor": 18.667738768200625,
+      "future_mean": 15.599061439085165,
+      "two_seconds": 14.099567911257761
+    }
+  },
+  "minimum_mismatch": {
+    "cubic_bgr_clean0": 0.0012484926472603377,
+    "cubic_bgr_clean1": 0.0013023384865803631,
+    "paired_clean0": 0.0014548456960741321,
+    "paired_clean1": 0.001233519135780159,
+    "flat_clean0": 0.0013412948172896637,
+    "flat_clean1": 0.0012930981709404212
+  },
+  "sources": {
+    "ceiling_v228.py": "b0e94c019cd841ba7709ac820f0c4c527115fcc027c96db885531f83fc0cf9d8",
+    "camera_v216.py": "202d15b16f2cd9cf561f4b661db9df87e4ebb82cabadadb845b9be8f9ebb2953",
+    "assignment_v214.py": "e4c9df8f066216e3859c76bf572e7839598626d56e0476908bd3aa1c1bff339c",
+    "probe_v181.py": "9ca69ab51f2ddf89c5e20ad6bd1b9ae6bf91c5120360ce4231f39d048e738f1b",
+    "sites.csv": "c4ddfec344ea7be529db2719426740144864487b901fe10aa12f0b995aa07fad",
+    "v211_trunk.json": "3c25c607e60623ed47a221898b94b4fdfb5de5b4fb951e6c9f74cae341bf00c8"
+  }
+}
