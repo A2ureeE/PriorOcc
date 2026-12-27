@@ -1,0 +1,58 @@
+{
+  "version": "v1.0-mini",
+  "replica": 0,
+  "frames": 162,
+  "anchors": 138,
+  "validation": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+  "training": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+  "states": {
+    "update4": {
+      "update": 4,
+      "state": "aa62f2299f2640eaf287a75be9be79db7a3173356893718ce8d68190f5c39288",
+      "checkpoint": "1391cf1b70f1682232c1447cd1474f49aced163e1114ba0560cb9117bc2a3bca"
+    },
+    "update52": {
+      "update": 52,
+      "state": "264c31733c7d915b5f0c2eca85b587ae35bffec2f403da09a1689bda6f6fc8d4",
+      "checkpoint": "a345637ad678b64914c8917ff77bf5e94d71c98ebf812053ffbba97da332c9e3"
+    }
+  },
+  "seconds": 32.76093658299942,
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "package": "aea016cf7dffe5b48d6c741dbd05137ea26cff9e51301fdba25e6909a293f238",
+  "inputs": {
+    "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+    "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+    "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+    "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+    "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+    "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+    "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+    "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+    "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+    "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+    "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+    "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+    "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+    "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+    "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+    "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+    "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+    "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+    "tools/eval/stream_v308.py": "14901a4c7a4efd23985535050dd602ee74ea5c989ae9222cd45b2844f9b8ae5e",
+    "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+    "tools/eval/mini_scores.py": "fe01d8e764736b471f111768a4db6b41ada5a6379753e2a2a4be816c0464d628",
+    "tools/eval/audit_v280.py": "5f7abe0a82aa20e22061e24048bee18171b7ea409355875b1b69e5f4e6bb67b1",
+    "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19"
+  },
+  "outputs": {
+    "classes.csv": "e60eb1fe6e54663aabd11a8e103617268061cf79a0571a39e67272de23d665a1",
+    "counts.npz": "2503e1b30eaa875e1547f14ac2afc82ae7a1bc4a98aee708230cd2b5e2b7461e",
+    "scores.csv": "b5adab6588826ad0491569bc5302fdb023030f3e9312065991e2005adc831a4f"
+  }
+}

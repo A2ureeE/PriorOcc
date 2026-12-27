@@ -1,0 +1,318 @@
+{
+  "config": {
+    "format": "priorocc31-train-1",
+    "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "validation": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "version": "v1.0-mini",
+    "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "package": "aea016cf7dffe5b48d6c741dbd05137ea26cff9e51301fdba25e6909a293f238",
+    "weights": "1c82f890a95a5ef4055479d346b78c4d909f872a22d567a239b56ac7c1533698",
+    "replica": 0,
+    "seed": 327,
+    "batch": 4,
+    "epochs": 1,
+    "base_lr": 1e-05,
+    "weight_decay": 0.0001,
+    "policy": "joint",
+    "draw": [
+      2048,
+      512,
+      512,
+      512,
+      512
+    ],
+    "precision": "bf16",
+    "torch": "2.7.0+cu128",
+    "code": {
+      "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+      "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+      "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+      "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+      "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+      "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+      "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+      "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+      "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+      "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+      "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+      "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+      "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+      "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+      "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+      "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+      "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+      "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+      "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+      "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+      "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247"
+    }
+  },
+  "device": "NVIDIA GeForce RTX 5060",
+  "workers": 2,
+  "total_steps": 52,
+  "start": 0,
+  "end": 4,
+  "training_clips": 206,
+  "resumed": null,
+  "checkpoints": [
+    {
+      "file": "update-0000004.pt",
+      "bytes": 537971021,
+      "sha256": "1391cf1b70f1682232c1447cd1474f49aced163e1114ba0560cb9117bc2a3bca",
+      "state": "aa62f2299f2640eaf287a75be9be79db7a3173356893718ce8d68190f5c39288",
+      "step": 4,
+      "next_batch": [
+        [
+          0,
+          42
+        ],
+        [
+          0,
+          224
+        ],
+        [
+          0,
+          226
+        ],
+        [
+          0,
+          152
+        ]
+      ],
+      "seconds": 4.9007498769997255
+    }
+  ],
+  "elapsed": 11.785825816999932,
+  "steps": [
+    {
+      "step": 1,
+      "order": [
+        [
+          0,
+          204
+        ],
+        [
+          0,
+          32
+        ],
+        [
+          0,
+          104
+        ],
+        [
+          0,
+          114
+        ]
+      ],
+      "occupancy": 0.13755002617835999,
+      "semantic": 0.5385988354682922,
+      "gradient": 4.118777751922607,
+      "checked": [
+        {
+          "index": 204,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            641,
+            857
+          ]
+        },
+        {
+          "index": 32,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            117,
+            94
+          ]
+        },
+        {
+          "index": 104,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            402,
+            683
+          ]
+        },
+        {
+          "index": 114,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            259,
+            302
+          ]
+        }
+      ],
+      "groups": {
+        "body.encoder": 3.6972851753234863,
+        "body.depth": 0.4811338484287262,
+        "body.projection.channel": 0.0017657404532656074,
+        "body.projection.net": 0.033613648265600204,
+        "body.stages": 1.0751359462738037,
+        "body.combine": 0.6094842553138733,
+        "body.upsample": 0.6336020827293396,
+        "body.final": 0.1773723065853119,
+        "body.head": 1.0481905937194824,
+        "observation.weight": 0.0032527302391827106,
+        "clock.routes": 0.004047955386340618,
+        "clock.bias": 0.05019829422235489,
+        "clock.agreement": 0.0022751104552298784,
+        "clock.direction": 0.0019095931202173233,
+        "clock.occupancy": 0.015200977213680744
+      },
+      "wait": 1.243076120999831,
+      "update": 2.9759967959998903,
+      "allocated": 2579.3125,
+      "reserved": 2912.0
+    },
+    {
+      "step": 2,
+      "order": [
+        [
+          0,
+          59
+        ],
+        [
+          0,
+          14
+        ],
+        [
+          0,
+          90
+        ],
+        [
+          0,
+          206
+        ]
+      ],
+      "occupancy": 0.16497483849525452,
+      "semantic": 0.6295621395111084,
+      "gradient": 2.678122043609619,
+      "checked": [],
+      "groups": null,
+      "wait": 0.0003661270002339734,
+      "update": 0.8525604439992094,
+      "allocated": 2925.8447265625,
+      "reserved": 3240.0
+    },
+    {
+      "step": 3,
+      "order": [
+        [
+          0,
+          23
+        ],
+        [
+          0,
+          48
+        ],
+        [
+          0,
+          140
+        ],
+        [
+          0,
+          150
+        ]
+      ],
+      "occupancy": 0.16044163703918457,
+      "semantic": 0.7173370122909546,
+      "gradient": 2.4372551441192627,
+      "checked": [],
+      "groups": null,
+      "wait": 0.00018410499978926964,
+      "update": 0.8202493090002463,
+      "allocated": 2925.8447265625,
+      "reserved": 3240.0
+    },
+    {
+      "step": 4,
+      "order": [
+        [
+          0,
+          53
+        ],
+        [
+          0,
+          237
+        ],
+        [
+          0,
+          208
+        ],
+        [
+          0,
+          181
+        ]
+      ],
+      "occupancy": 0.15314345061779022,
+      "semantic": 0.4886612296104431,
+      "gradient": 2.1116325855255127,
+      "checked": [
+        {
+          "index": 53,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            378,
+            402
+          ]
+        },
+        {
+          "index": 237,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            191,
+            226
+          ]
+        },
+        {
+          "index": 208,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            941,
+            1114
+          ]
+        },
+        {
+          "index": 181,
+          "errors": 0,
+          "sites": 4096,
+          "motion": [
+            166,
+            269
+          ]
+        }
+      ],
+      "groups": {
+        "body.encoder": 1.6969023942947388,
+        "body.depth": 0.418720006942749,
+        "body.projection.channel": 0.002403473714366555,
+        "body.projection.net": 0.021378526464104652,
+        "body.stages": 0.7003742456436157,
+        "body.combine": 0.47517165541648865,
+        "body.upsample": 0.44928061962127686,
+        "body.final": 0.1264619380235672,
+        "body.head": 0.6843149662017822,
+        "observation.weight": 0.0013141609961166978,
+        "clock.routes": 0.004804071504622698,
+        "clock.bias": 0.02777484990656376,
+        "clock.agreement": 0.0015168386744335294,
+        "clock.direction": 0.0017390289576724172,
+        "clock.occupancy": 0.02189120277762413
+      },
+      "wait": 0.0002270380000481964,
+      "update": 0.8420501540003897,
+      "allocated": 2925.8447265625,
+      "reserved": 3242.0
+    }
+  ],
+  "weights": 44779392,
+  "fixed_motion": 4,
+  "parameters": 238,
+  "optimized": 238
+}

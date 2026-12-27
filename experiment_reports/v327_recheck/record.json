@@ -1,0 +1,234 @@
+{
+  "inputs_verified": 972,
+  "weights_verified": 446,
+  "diagnostics": {
+    "staged": {
+      "inputs": 0,
+      "max_grid_shift": [
+        0.0001068115234375,
+        0.001120924949645996
+      ]
+    },
+    "repeat": {
+      "inputs": 0,
+      "max_grid_shift": [
+        0.0001068115234375,
+        0.001120924949645996
+      ]
+    },
+    "locked": {
+      "inputs": 0,
+      "max_grid_shift": [
+        0.0,
+        0.0
+      ]
+    }
+  },
+  "labels": {
+    "raw_staged": [
+      7739,
+      7623,
+      8012,
+      7925,
+      8215
+    ],
+    "raw_repeat": [
+      7804,
+      7949,
+      8423,
+      8454,
+      8717
+    ],
+    "raw_locked": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "staged_repeat": [
+      7712,
+      7883,
+      8083,
+      8043,
+      8455
+    ],
+    "staged_locked": [
+      7739,
+      7623,
+      8012,
+      7925,
+      8215
+    ],
+    "repeat_locked": [
+      7804,
+      7949,
+      8423,
+      8454,
+      8717
+    ]
+  },
+  "comparisons": {
+    "raw_staged": {
+      "minimum": 1774,
+      "delta": {
+        "now": 0.0015273206427863784,
+        "future": -0.005172009954588219,
+        "two": 0.0010830621000152973,
+        "vru_now": 0.0015381156563094578,
+        "vru_future": -0.002775132934926816
+      }
+    },
+    "raw_repeat": {
+      "minimum": 1908,
+      "delta": {
+        "now": 0.00024651566965161464,
+        "future": -0.0054455442802066045,
+        "two": 0.0008956002633766502,
+        "vru_now": -0.0011980212938240697,
+        "vru_future": -0.0010543495927368696
+      }
+    },
+    "raw_locked": {
+      "minimum": 0,
+      "delta": {
+        "now": 0.0,
+        "future": 0.0,
+        "two": 0.0,
+        "vru_now": 0.0,
+        "vru_future": 0.0
+      }
+    },
+    "raw_recorded_raw": {
+      "minimum": 2523,
+      "delta": {
+        "now": 0.0011134001421879702,
+        "future": -0.0008633963046875692,
+        "two": 0.001083085368161818,
+        "vru_now": -0.0018168420044553102,
+        "vru_future": -0.000985856937765206
+      }
+    },
+    "raw_recorded_staged": {
+      "minimum": 1757,
+      "delta": {
+        "now": 0.0007527647923666336,
+        "future": -0.004644769128269388,
+        "two": 1.8718448728805015e-05,
+        "vru_now": -0.00021244441431633732,
+        "vru_future": 0.0008124341612774089
+      }
+    },
+    "staged_repeat": {
+      "minimum": 1758,
+      "delta": {
+        "now": -0.0012808049731347637,
+        "future": -0.0002735343256183853,
+        "two": -0.00018746183663864713,
+        "vru_now": -0.0027361369501335275,
+        "vru_future": 0.0017207833421899466
+      }
+    },
+    "staged_locked": {
+      "minimum": 1774,
+      "delta": {
+        "now": -0.0015273206427863784,
+        "future": 0.005172009954588219,
+        "two": -0.0010830621000152973,
+        "vru_now": -0.0015381156563094578,
+        "vru_future": 0.002775132934926816
+      }
+    },
+    "staged_recorded_raw": {
+      "minimum": 2400,
+      "delta": {
+        "now": -0.0004139205005984081,
+        "future": 0.00430861364990065,
+        "two": 2.326814652064968e-08,
+        "vru_now": -0.003354957660764768,
+        "vru_future": 0.0017892759971616101
+      }
+    },
+    "staged_recorded_staged": {
+      "minimum": 1803,
+      "delta": {
+        "now": -0.0007745558504197447,
+        "future": 0.0005272408263188311,
+        "two": -0.0010643436512864923,
+        "vru_now": -0.001750560070625795,
+        "vru_future": 0.003587567096204225
+      }
+    },
+    "repeat_locked": {
+      "minimum": 1908,
+      "delta": {
+        "now": -0.00024651566965161464,
+        "future": 0.0054455442802066045,
+        "two": -0.0008956002633766502,
+        "vru_now": 0.0011980212938240697,
+        "vru_future": 0.0010543495927368696
+      }
+    },
+    "repeat_recorded_raw": {
+      "minimum": 2408,
+      "delta": {
+        "now": 0.0008668844725363556,
+        "future": 0.004582147975519035,
+        "two": 0.00018748510478516778,
+        "vru_now": -0.0006188207106312404,
+        "vru_future": 6.849265497166357e-05
+      }
+    },
+    "repeat_recorded_staged": {
+      "minimum": 1897,
+      "delta": {
+        "now": 0.000506249122715019,
+        "future": 0.0008007751519372164,
+        "two": -0.0008768818146478452,
+        "vru_now": 0.0009855768795077324,
+        "vru_future": 0.0018667837540142784
+      }
+    },
+    "locked_recorded_raw": {
+      "minimum": 2523,
+      "delta": {
+        "now": 0.0011134001421879702,
+        "future": -0.0008633963046875692,
+        "two": 0.001083085368161818,
+        "vru_now": -0.0018168420044553102,
+        "vru_future": -0.000985856937765206
+      }
+    },
+    "locked_recorded_staged": {
+      "minimum": 1757,
+      "delta": {
+        "now": 0.0007527647923666336,
+        "future": -0.004644769128269388,
+        "two": 1.8718448728805015e-05,
+        "vru_now": -0.00021244441431633732,
+        "vru_future": 0.0008124341612774089
+      }
+    },
+    "recorded_raw_recorded_staged": {
+      "minimum": 2505,
+      "delta": {
+        "now": -0.0003606353498213366,
+        "future": -0.003781372823581819,
+        "two": -0.001064366919433013,
+        "vru_now": 0.0016043975901389729,
+        "vru_future": 0.0017982910990426149
+      }
+    }
+  },
+  "original": "2503e1b30eaa875e1547f14ac2afc82ae7a1bc4a98aee708230cd2b5e2b7461e",
+  "staged": "dc799a712034af03ce0acd9eb6cadacb05dfd9c1a1952b7c6049ed5a00d31526",
+  "code": {
+    "tools/eval/recheck_v327.py": "fd5f3a87b1ebedec72289ca4982914be2425e3ccc3fcc56566ef942063fdf7b2",
+    "tools/eval/bench_v321.py": "d2f700da8417485c52fac321ab5b18bb44bb5e6f43c6df7e03f0cd6fc991ef7e",
+    "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+    "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+    "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+    "tools/eval/audit_v327.py": "62175c5076362e38b489ffd2cb52f1fc8c9fb86ffeedb3f5288ef80e6de4f6d1"
+  },
+  "counts": "f0de370f2c4e46195a77f074ed55cbb8cbaf04991a0282c32271f47ef6032bb9"
+}

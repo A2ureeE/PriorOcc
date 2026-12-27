@@ -1,0 +1,62 @@
+{
+  "training": {
+    "clips": 206,
+    "unique": 206,
+    "b4_steps": 51,
+    "steps": 52,
+    "tensors": 238,
+    "gradient_groups": 15,
+    "checked_sites": 57344,
+    "differences": 0,
+    "allocated_mib": 2925.8447265625,
+    "reserved_mib": 3242.0,
+    "seconds": 60.5055231639999,
+    "regular_steps": 48,
+    "wait_mean": 0.00026168360409428715,
+    "update_mean": 0.8494429319792024,
+    "total_mean": 0.8497046155832967,
+    "total_median": 0.8411872490005408,
+    "total_p90": 0.9154931481997665
+  },
+  "results": {
+    "initial": {
+      "now": 38.60246584645446,
+      "future": 31.474638384840347,
+      "two": 27.010327442761373,
+      "vru_now": 22.18147892863675,
+      "vru_future": 13.501588674696942
+    },
+    "update4": {
+      "now": 37.51509828228958,
+      "future": 30.986852037032754,
+      "two": 26.842188251580602,
+      "vru_now": 20.172939266312603,
+      "vru_future": 11.78136981961166
+    },
+    "update52": {
+      "now": 34.86606837672083,
+      "future": 29.523818264912983,
+      "two": 25.809830780933233,
+      "vru_now": 15.523925896070736,
+      "vru_future": 10.322347878140553
+    }
+  },
+  "strict_replay_pass": false,
+  "strict_tolerance": 1e-05,
+  "minimum": 2505,
+  "denominator": 47617421,
+  "repeated_reader": {
+    "raw": 2523,
+    "staged": 1803,
+    "staged_pair": 1758
+  },
+  "controlled_labels": 518400000,
+  "controlled_changes": 0,
+  "files": {
+    "tools/eval/close_v327.py": "4c21eab6cce6d2562dc13ab60554a452dde272eb9af6197aff14b778c029c49d",
+    "experiment_reports/v327/record.json": "0c29e3c8cde00d2d14c624eff69a1fdc6044dbb2c018870a861724056a137f4f",
+    "experiment_reports/v327_recheck/record.json": "282af5c55fd461ba90cf10b375b982cb1ede1bfce48e2dd5f9c25d7d4f84a8b7",
+    "experiment_reports/v327_training/open/report.json": "58a980b38a1b7bd617f6e88a3faff9d39cc3cc25edd138fc1244c72600276630",
+    "experiment_reports/v327_training/finish/report.json": "4b2cbcebbfb8dc7ba73d0f30cc53510f9743374e424589f064236bed16c9b884"
+  }
+}
