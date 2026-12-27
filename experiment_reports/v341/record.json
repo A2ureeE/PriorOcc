@@ -1,0 +1,272 @@
+{
+  "code": {
+    "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+    "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+    "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+    "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+    "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+    "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+    "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+    "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+    "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+    "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+    "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+    "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+    "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+    "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+    "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+    "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+    "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+    "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+    "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+    "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+    "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+    "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+    "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+    "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+    "tools/eval/bench_v341.py": "77f6e875c3a25099fa6a24d1cf6750aaa6c36ee010fffa12e7c12c45ad5f9096",
+    "projects/priorocc31/inference.py": "71c1554b51b616eedb7fb9bdad8b478e824ceea7b174c3659743b46898f7beb7",
+    "tools/eval/bench_v336.py": "409824bd494a4751cacdca64f6e27cdd50f5a17c9d84e2ebec424e591467875d",
+    "projects/priorocc31/stream.py": "a7e930e8f081d948ea5d53b6c1032e5c54666d71c3d7e9521e0693dbf147d9f1",
+    "tools/eval/stream_v278.py": "e2418c58bde3576c372428094b0a55a7b1f47d843e5f3b050391129fe41a2fdb"
+  },
+  "controls": {
+    "digest": "c4184c98bda50f9368cdf4ada7338713ebed3e95ed148b8f33155cc496f7de16",
+    "rates": {
+      "m1_original": [
+        4.471052726690091e-05,
+        4.351348637718116e-05
+      ],
+      "m1_fold": [
+        0.0002544656922935831,
+        0.00025475970233667213
+      ],
+      "m1_graph": [
+        0.00025427668583731153,
+        0.00025400367651158594
+      ],
+      "refit_original": [
+        3.75282819285824e-05,
+        3.9544350795478826e-05
+      ],
+      "refit_fold": [
+        0.0002645880380627922,
+        0.0002675071377763193
+      ],
+      "refit_graph": [
+        0.00026349600075989,
+        0.00027107725972811504
+      ]
+    }
+  },
+  "time": [
+    {
+      "variant": "m1_graph",
+      "all": {
+        "observations": 324,
+        "median": 25.339134000205377,
+        "p90": 26.42376360090566,
+        "mean": 25.40132479018975,
+        "per_second": 39.368025418351806,
+        "extra_peak_mib": 101.5166015625
+      },
+      "steady": {
+        "observations": 316,
+        "median": 25.380046000464063,
+        "p90": 26.426030000038736,
+        "mean": 25.428087797524622,
+        "per_second": 39.32659065686206,
+        "extra_peak_mib": 101.5166015625
+      }
+    },
+    {
+      "variant": "refit_fold",
+      "all": {
+        "observations": 324,
+        "median": 27.948653500061482,
+        "p90": 29.85274520015082,
+        "mean": 28.19578483648698,
+        "per_second": 35.466294192525616,
+        "extra_peak_mib": 291.62646484375
+      },
+      "steady": {
+        "observations": 316,
+        "median": 28.01612550047139,
+        "p90": 29.8623075004798,
+        "mean": 28.247198829169204,
+        "per_second": 35.40174040079894,
+        "extra_peak_mib": 291.62646484375
+      }
+    },
+    {
+      "variant": "refit_graph",
+      "all": {
+        "observations": 324,
+        "median": 27.521007499672123,
+        "p90": 29.418157099826203,
+        "mean": 27.66722969750777,
+        "per_second": 36.14384276753515,
+        "extra_peak_mib": 79.72412109375
+      },
+      "steady": {
+        "observations": 316,
+        "median": 27.573815999858198,
+        "p90": 29.450980499859725,
+        "mean": 27.723280094908695,
+        "per_second": 36.07076783759247,
+        "extra_peak_mib": 79.72412109375
+      }
+    },
+    {
+      "variant": "m1_original",
+      "all": {
+        "observations": 324,
+        "median": 27.017942999918887,
+        "p90": 28.272282499165158,
+        "mean": 27.150308348749896,
+        "per_second": 36.83199421365113,
+        "extra_peak_mib": 278.904296875
+      },
+      "steady": {
+        "observations": 316,
+        "median": 27.042773999710334,
+        "p90": 28.306170999712776,
+        "mean": 27.181509424039337,
+        "per_second": 36.789715552573384,
+        "extra_peak_mib": 278.904296875
+      }
+    },
+    {
+      "variant": "refit_original",
+      "all": {
+        "observations": 324,
+        "median": 29.090487500070594,
+        "p90": 31.42426410031476,
+        "mean": 29.471445657483496,
+        "per_second": 33.93114853007139,
+        "extra_peak_mib": 291.62646484375
+      },
+      "steady": {
+        "observations": 316,
+        "median": 29.147181000553246,
+        "p90": 31.461806000152137,
+        "mean": 29.52974149059317,
+        "per_second": 33.86416370487206,
+        "extra_peak_mib": 291.62646484375
+      }
+    },
+    {
+      "variant": "m1_fold",
+      "all": {
+        "observations": 324,
+        "median": 25.836012999207014,
+        "p90": 27.01398019962653,
+        "mean": 25.990380490726732,
+        "per_second": 38.47577377163817,
+        "extra_peak_mib": 278.904296875
+      },
+      "steady": {
+        "observations": 316,
+        "median": 25.872313999570906,
+        "p90": 27.021317499929864,
+        "mean": 26.020928480998986,
+        "per_second": 38.430604070497346,
+        "extra_peak_mib": 278.904296875
+      }
+    }
+  ],
+  "memory": {
+    "m1_original": {
+      "empty": 0.0,
+      "ready": 98.076171875,
+      "peak": 396.8125,
+      "reserved": 600.0,
+      "frames": 162
+    },
+    "m1_fold": {
+      "empty": 9.0,
+      "ready": 101.6220703125,
+      "peak": 402.4833984375,
+      "reserved": 600.0,
+      "frames": 162
+    },
+    "m1_graph": {
+      "empty": 9.0,
+      "ready": 155.923828125,
+      "peak": 279.7177734375,
+      "reserved": 826.0,
+      "frames": 162
+    },
+    "refit_original": {
+      "empty": 17.125,
+      "ready": 106.712890625,
+      "peak": 418.09521484375,
+      "reserved": 618.0,
+      "frames": 162
+    },
+    "refit_fold": {
+      "empty": 17.125,
+      "ready": 107.6337890625,
+      "peak": 420.9091796875,
+      "reserved": 620.0,
+      "frames": 162
+    },
+    "refit_graph": {
+      "empty": 17.125,
+      "ready": 166.466796875,
+      "peak": 269.37744140625,
+      "reserved": 808.0,
+      "frames": 162
+    }
+  },
+  "differences": [
+    {
+      "m1_graph": [
+        9483,
+        9329,
+        9238,
+        9277,
+        9614
+      ],
+      "refit_graph": [
+        7894,
+        7817,
+        8303,
+        8416,
+        8490
+      ]
+    },
+    {
+      "m1_graph": [
+        9709,
+        9510,
+        9241,
+        9271,
+        9286
+      ],
+      "refit_graph": [
+        8863,
+        10756,
+        12372,
+        14147,
+        14266
+      ]
+    }
+  ],
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "weights": "aea016cf7dffe5b48d6c741dbd05137ea26cff9e51301fdba25e6909a293f238",
+  "val": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+  "device": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "outputs": {
+    "classes.csv": "53fb6835a0764b0ce5cf292c47ef479d411411004a3550d93a086b2d5ac0a3f1",
+    "counts.npz": "387b40201e36426777ed4e8c10eebac5ca3973ddbeb247a007cda4888d42ed42",
+    "scores.csv": "53681a72fdbfa7f14c312802def6f11adf04e536e4ee976eaec11a67a8d02679",
+    "timings.csv": "cd5fcbe9338bc6674564606b755f314619b43ed27c16649df1f22dedd38744d1"
+  }
+}
