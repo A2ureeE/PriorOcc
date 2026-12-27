@@ -1,0 +1,15 @@
+{
+  "per_scene": 0,
+  "frames": 206,
+  "temporal": "5bc4afe236cc4f64f2f790ed0a1728ae765151e19ef07459bbc41b3a18d974e8",
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "training_only": true,
+  "files": {
+    "screen_v231.py": "7227fef3376fb1c6a9becbc7424b2f97ba9dfbbf44cfb1302be9919f86773c49",
+    "exchange_v231.py": "7b152084070f490c9ea332d74562ee96b5fc35be17722ba309140de5ea98e3c0",
+    "prior_v221.py": "acfdb8f0acf6aa0ab78a8a71595f43c903088f1fb45cc91e6c6ee8efc1d46051",
+    "lift_v226.py": "c95390c7a3d1357d1cb471537a8b99f9d964c15956fa2e1b67d19211c9ab58e2",
+    "train.npz": "83bdb16fd22f0152eabb91e4445a1736ed9f13c25bb3c256cac43f599a25eb22",
+    "v221_front.json": "ac4c879eac9ff2a63193ac6919ec9d6f4cdab98eb2ea14eeacee4763dea0c4fb"
+  }
+}
