@@ -1,0 +1,319 @@
+{
+  "identity": {
+    "experiment": "v204",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v204.py": "646d89eb0882ab730afb0c7837f40d71325bab631df1f18c8c5af3f09aeab39d",
+      "replay_v204.py": "963eb0a8662e0b884798c7791513c43262024efc419191d68cacc174e75c34a9",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "dispatch": "ea7b5e8c1b435f793cecf6ac704c68c5776d8442a6113cdbb799e228abf05fe4",
+    "protocol": "coupled_camera_vjp",
+    "baseline": "experiment_reports/v150/reflect",
+    "reference_ids": [
+      "e6271c1876810b7c93b9fdceda5d7ccda0a96d401b2c041f340acd9f8393ef24",
+      "a48ca485faf9ddfa13006076302468f0ee6e08f406f8db89e110c1f27ba8ec1e"
+    ]
+  },
+  "script": "62b7f4429848c7679bee63037fddaf1f1cfd75bb6c4705e931cdc3cc65519d49",
+  "torch": "2.7.0+cu128",
+  "device": "cpu",
+  "batch": 1,
+  "checks": [
+    {
+      "reflect": {
+        "loss": 7.826639652252197,
+        "rng": "3d85c395a407037062c27bcd67293150fc7bb354af177aee9fc31c64879b54fe",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            true
+          ]
+        ],
+        "state": "c2efe551740c7334e1a76fffcc6bf31ed401c3365a3f0ff689a9d3166819ad2d",
+        "downstream": "719a728fc7685a8cb48ae9b8b39865bfd3bc83b925696095df19fb87438c382e",
+        "encoder": "63e3e43e34d1ce54b7bbd71c5aebdf8bcd880ffe6b173e3d735aaaacd78946e0",
+        "norms": [
+          28.42657040716359,
+          2.2796841548165663,
+          1.0570115552876826,
+          1.6134861156193279,
+          0.09730927592462742,
+          0.004234140273183584
+        ]
+      },
+      "sample_uniform": {
+        "loss": 7.826639652252197,
+        "rng": "3d85c395a407037062c27bcd67293150fc7bb354af177aee9fc31c64879b54fe",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "c2efe551740c7334e1a76fffcc6bf31ed401c3365a3f0ff689a9d3166819ad2d",
+        "downstream": "719a728fc7685a8cb48ae9b8b39865bfd3bc83b925696095df19fb87438c382e",
+        "encoder": "5295bc393ae7bfadefb68cb586ee31b1a8e01610cbb4d574cd0bc853745d0447",
+        "norms": [
+          41.536608387178774,
+          2.2796841548165663,
+          1.0570115552876826,
+          1.6134861156193279,
+          0.09730927592462742,
+          0.004234140273183584
+        ]
+      },
+      "sample_magnitude": {
+        "loss": 7.826639652252197,
+        "rng": "3d85c395a407037062c27bcd67293150fc7bb354af177aee9fc31c64879b54fe",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "c2efe551740c7334e1a76fffcc6bf31ed401c3365a3f0ff689a9d3166819ad2d",
+        "downstream": "719a728fc7685a8cb48ae9b8b39865bfd3bc83b925696095df19fb87438c382e",
+        "encoder": "7e600c78fe534cf3a8c35def763d3e17bad18b2d80f290bdc76606220e8027bd",
+        "norms": [
+          30.01694181525988,
+          2.2796841548165663,
+          1.0570115552876826,
+          1.6134861156193279,
+          0.09730927592462742,
+          0.004234140273183584
+        ]
+      },
+      "sample_paired": {
+        "loss": 7.826639652252197,
+        "rng": "3d85c395a407037062c27bcd67293150fc7bb354af177aee9fc31c64879b54fe",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "c2efe551740c7334e1a76fffcc6bf31ed401c3365a3f0ff689a9d3166819ad2d",
+        "downstream": "719a728fc7685a8cb48ae9b8b39865bfd3bc83b925696095df19fb87438c382e",
+        "encoder": "922277ac01b68d2236d1a2db50327156fac00e640aeb6a028b5241ab8097c4e5",
+        "norms": [
+          30.434594500535287,
+          2.2796841548165663,
+          1.0570115552876826,
+          1.6134861156193279,
+          0.09730927592462742,
+          0.004234140273183584
+        ]
+      },
+      "sample_misaligned": {
+        "loss": 7.826639652252197,
+        "rng": "3d85c395a407037062c27bcd67293150fc7bb354af177aee9fc31c64879b54fe",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "c2efe551740c7334e1a76fffcc6bf31ed401c3365a3f0ff689a9d3166819ad2d",
+        "downstream": "719a728fc7685a8cb48ae9b8b39865bfd3bc83b925696095df19fb87438c382e",
+        "encoder": "9f1ed24547e2fc4b6fdedfb390b587daa555303b3b270bd9926a894b2751d7f0",
+        "norms": [
+          40.47824825727745,
+          2.2796841548165663,
+          1.0570115552876826,
+          1.6134861156193279,
+          0.09730927592462742,
+          0.004234140273183584
+        ]
+      }
+    },
+    {
+      "reflect": {
+        "loss": 5.683374404907227,
+        "rng": "9f5aa188c19064a2c490b49a575ae0c92bda10ae46e7a37cd680351ff091c9a3",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            true
+          ]
+        ],
+        "state": "ae0b9c3489d9c2de1ea59ba7e2fcfba8cdc540400381941388590010c8be72c2",
+        "downstream": "1d6ea807256538413aae122fc58bbe6fe68549257247ad28eed957ced2e88857",
+        "encoder": "d8b39b5a9f9f3e4797ac936d1bb68e342a3af1a3da8e76f8d060ab84f1121446",
+        "norms": [
+          15.411484599351269,
+          1.876126217370938,
+          0.766826515464749,
+          1.1422872584733634,
+          0.049010197582857455,
+          0.004987865220755339
+        ]
+      },
+      "sample_uniform": {
+        "loss": 5.683374404907227,
+        "rng": "9f5aa188c19064a2c490b49a575ae0c92bda10ae46e7a37cd680351ff091c9a3",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "ae0b9c3489d9c2de1ea59ba7e2fcfba8cdc540400381941388590010c8be72c2",
+        "downstream": "1d6ea807256538413aae122fc58bbe6fe68549257247ad28eed957ced2e88857",
+        "encoder": "64a7825a6f613e979422efd485b2eca3d4e29a2603a251049e9c5a1037294621",
+        "norms": [
+          22.205641447585894,
+          1.876126217370938,
+          0.766826515464749,
+          1.1422872584733634,
+          0.049010197582857455,
+          0.004987865220755339
+        ]
+      },
+      "sample_magnitude": {
+        "loss": 5.683374404907227,
+        "rng": "9f5aa188c19064a2c490b49a575ae0c92bda10ae46e7a37cd680351ff091c9a3",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "ae0b9c3489d9c2de1ea59ba7e2fcfba8cdc540400381941388590010c8be72c2",
+        "downstream": "1d6ea807256538413aae122fc58bbe6fe68549257247ad28eed957ced2e88857",
+        "encoder": "342df196545cb66b14ce2534906548333d1f636a9fda2b58626fd1f652fc2851",
+        "norms": [
+          19.222041141202947,
+          1.876126217370938,
+          0.766826515464749,
+          1.1422872584733634,
+          0.049010197582857455,
+          0.004987865220755339
+        ]
+      },
+      "sample_paired": {
+        "loss": 5.683374404907227,
+        "rng": "9f5aa188c19064a2c490b49a575ae0c92bda10ae46e7a37cd680351ff091c9a3",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "ae0b9c3489d9c2de1ea59ba7e2fcfba8cdc540400381941388590010c8be72c2",
+        "downstream": "1d6ea807256538413aae122fc58bbe6fe68549257247ad28eed957ced2e88857",
+        "encoder": "033bed0a281ded594049abf7cb9a54e4207dcb20e2364016c38bc6876beb74ee",
+        "norms": [
+          18.320549113584875,
+          1.876126217370938,
+          0.766826515464749,
+          1.1422872584733634,
+          0.049010197582857455,
+          0.004987865220755339
+        ]
+      },
+      "sample_misaligned": {
+        "loss": 5.683374404907227,
+        "rng": "9f5aa188c19064a2c490b49a575ae0c92bda10ae46e7a37cd680351ff091c9a3",
+        "calls": [
+          [
+            6,
+            false
+          ],
+          [
+            6,
+            false
+          ],
+          [
+            3,
+            true
+          ]
+        ],
+        "state": "ae0b9c3489d9c2de1ea59ba7e2fcfba8cdc540400381941388590010c8be72c2",
+        "downstream": "1d6ea807256538413aae122fc58bbe6fe68549257247ad28eed957ced2e88857",
+        "encoder": "430c7c56551bf8e23fc1340a0652ec7b0247f7786b486c1e297d01fdcfa56df4",
+        "norms": [
+          37.08994002061054,
+          1.876126217370938,
+          0.766826515464749,
+          1.1422872584733634,
+          0.049010197582857455,
+          0.004987865220755339
+        ]
+      }
+    }
+  ],
+  "timings": []
+}
