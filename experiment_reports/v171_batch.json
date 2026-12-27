@@ -1,0 +1,410 @@
+{
+  "full_encoder": false,
+  "sources": {
+    "experiment": "v171",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v171.py": "7e7302cf1e99d1f4a6987f05514557ee402d7d2bb56eb79f53407719d8dc7bcc",
+      "semantic_history_v171.py": "83091f8dad2820dfa36c6812b6d6b0e57f724d8570a1174744d45473a4e7df49",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    }
+  },
+  "rows": [
+    {
+      "arm": "erased",
+      "seed": 0,
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4982069550420658,
+        0.5713836948662425,
+        1.111078223756472,
+        0.03880514945029955,
+        0.0038857492618262768
+      ],
+      "log": {
+        "loss_occ": 1.6300652027130127,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.21204014122486115,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.08674748986959457,
+        "loss_temporal": 2.162933826446533,
+        "loss": 6.802234649658203,
+        "history_erased": 1.0
+      },
+      "final_rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "q": "3bedd6ddb205244ca5f3886b089250ebf0ab1ab40220427464de0ecad4187b79",
+      "depth": "fef1858d1c340d2a370859a686d45dfae50aaaf83d7ac3ad53c67d333a0e9631",
+      "old": "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+      "current_sites": 333447,
+      "valid": 331795,
+      "changed": 0.0,
+      "conditional_error": 0.0,
+      "distance_to_pool": 0.18032337725162506,
+      "per_pixel_class_diff_to_pool": 0.5030350067835044
+    },
+    {
+      "arm": "direct",
+      "seed": 0,
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4356285831008542,
+        0.6292186386593426,
+        1.1126916832167482,
+        0.038135191481019085,
+        0.003152897348627448
+      ],
+      "log": {
+        "loss_occ": 1.747288703918457,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.21822190284729004,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.09951350837945938,
+        "loss_temporal": 2.227891445159912,
+        "loss": 7.003363609313965,
+        "history_direct": 1.0
+      },
+      "final_rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "q": "3bedd6ddb205244ca5f3886b089250ebf0ab1ab40220427464de0ecad4187b79",
+      "depth": "fef1858d1c340d2a370859a686d45dfae50aaaf83d7ac3ad53c67d333a0e9631",
+      "old": "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+      "current_sites": 333447,
+      "valid": 331795,
+      "changed": 0.16319161653518677,
+      "conditional_error": 5.364418029785156e-07,
+      "distance_to_pool": 0.1178957000374794,
+      "per_pixel_class_diff_to_pool": 0.24408381633140375
+    },
+    {
+      "arm": "pooled",
+      "seed": 0,
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4827097589983105,
+        0.7082690796890252,
+        1.3206970085937753,
+        0.03878240463744301,
+        0.00421556830406189
+      ],
+      "log": {
+        "loss_occ": 1.768326997756958,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.2211594581604004,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.09964632242918015,
+        "loss_temporal": 2.26771879196167,
+        "loss": 7.0672993659973145,
+        "history_pooled": 1.0
+      },
+      "final_rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "q": "3bedd6ddb205244ca5f3886b089250ebf0ab1ab40220427464de0ecad4187b79",
+      "depth": "fef1858d1c340d2a370859a686d45dfae50aaaf83d7ac3ad53c67d333a0e9631",
+      "old": "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+      "current_sites": 333447,
+      "valid": 331795,
+      "changed": 0.18032337725162506,
+      "conditional_error": 4.76837158203125e-07,
+      "distance_to_pool": 0.0,
+      "per_pixel_class_diff_to_pool": 0.0
+    },
+    {
+      "arm": "trade",
+      "seed": 0,
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4763001670618607,
+        0.715385456173283,
+        1.321037794766141,
+        0.03865421337124798,
+        0.004346855450421572
+      ],
+      "log": {
+        "loss_occ": 1.7720152139663696,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.2210567593574524,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.09983853250741959,
+        "loss_temporal": 2.2666759490966797,
+        "loss": 7.070034980773926,
+        "history_trade": 1.0
+      },
+      "final_rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "q": "3bedd6ddb205244ca5f3886b089250ebf0ab1ab40220427464de0ecad4187b79",
+      "depth": "fef1858d1c340d2a370859a686d45dfae50aaaf83d7ac3ad53c67d333a0e9631",
+      "old": "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+      "current_sites": 333447,
+      "valid": 331795,
+      "changed": 0.1817544400691986,
+      "conditional_error": 5.364418029785156e-07,
+      "distance_to_pool": 0.019443802535533905,
+      "per_pixel_class_diff_to_pool": 2.6065028468913454e-08
+    },
+    {
+      "arm": "ego_local",
+      "seed": 0,
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4079664019142373,
+        0.6429537228706058,
+        1.1180041644447136,
+        0.03722079908480132,
+        0.0036135180853307247
+      ],
+      "log": {
+        "loss_occ": 1.7502427101135254,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.21884210407733917,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.0987003967165947,
+        "loss_temporal": 2.2179558277130127,
+        "loss": 6.996189117431641,
+        "history_ego_local": 1.0
+      },
+      "final_rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "q": "3bedd6ddb205244ca5f3886b089250ebf0ab1ab40220427464de0ecad4187b79",
+      "depth": "fef1858d1c340d2a370859a686d45dfae50aaaf83d7ac3ad53c67d333a0e9631",
+      "old": "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+      "current_sites": 333447,
+      "valid": 333447,
+      "changed": 0.16516637802124023,
+      "conditional_error": 4.76837158203125e-07,
+      "distance_to_pool": 0.11721128970384598,
+      "per_pixel_class_diff_to_pool": 0.24408381633140375
+    },
+    {
+      "arm": "erased",
+      "seed": 1,
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        2.0573848815917994,
+        0.7337505567368717,
+        1.300252668581332,
+        0.03614102414555818,
+        0.0030753803439438343
+      ],
+      "log": {
+        "loss_occ": 1.9050729274749756,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.22106395661830902,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.10434465855360031,
+        "loss_temporal": 2.4516239166259766,
+        "loss": 7.342685222625732,
+        "history_erased": 1.0
+      },
+      "final_rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "q": "3df852b2dd3d1bc24fef2f03c746670259703f5206d10d8fde58f4b4f570c2bc",
+      "depth": "9e73419f1e16cec9b24691a891ad6091dd4b5bf065ad9bde506cdd69454d9fcd",
+      "old": "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+      "current_sites": 334465,
+      "valid": 331304,
+      "changed": 0.0,
+      "conditional_error": 0.0,
+      "distance_to_pool": 0.20698833465576172,
+      "per_pixel_class_diff_to_pool": 0.5263087628020099
+    },
+    {
+      "arm": "direct",
+      "seed": 1,
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        1.2624345319835697,
+        0.44551078318715903,
+        1.1611534831466612,
+        0.03640663173185315,
+        0.0030363716650754213
+      ],
+      "log": {
+        "loss_occ": 2.002192258834839,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.22618426382541656,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.11284925788640976,
+        "loss_temporal": 2.4737629890441895,
+        "loss": 7.4755682945251465,
+        "history_direct": 1.0
+      },
+      "final_rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "q": "3df852b2dd3d1bc24fef2f03c746670259703f5206d10d8fde58f4b4f570c2bc",
+      "depth": "9e73419f1e16cec9b24691a891ad6091dd4b5bf065ad9bde506cdd69454d9fcd",
+      "old": "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+      "current_sites": 334465,
+      "valid": 331304,
+      "changed": 0.18356207013130188,
+      "conditional_error": 4.76837158203125e-07,
+      "distance_to_pool": 0.12229263037443161,
+      "per_pixel_class_diff_to_pool": 0.2645910776396456
+    },
+    {
+      "arm": "pooled",
+      "seed": 1,
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        1.5381848270173246,
+        0.5505007582756727,
+        1.2524162252768802,
+        0.03495413968484266,
+        0.00454667629674077
+      ],
+      "log": {
+        "loss_occ": 2.0335121154785156,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.2284831553697586,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.11097705364227295,
+        "loss_temporal": 2.510720729827881,
+        "loss": 7.544272422790527,
+        "history_pooled": 1.0
+      },
+      "final_rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "q": "3df852b2dd3d1bc24fef2f03c746670259703f5206d10d8fde58f4b4f570c2bc",
+      "depth": "9e73419f1e16cec9b24691a891ad6091dd4b5bf065ad9bde506cdd69454d9fcd",
+      "old": "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+      "current_sites": 334465,
+      "valid": 331304,
+      "changed": 0.20698833465576172,
+      "conditional_error": 4.76837158203125e-07,
+      "distance_to_pool": 0.0,
+      "per_pixel_class_diff_to_pool": 0.0
+    },
+    {
+      "arm": "trade",
+      "seed": 1,
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        1.4720456393581953,
+        0.5209216359157335,
+        1.2374659958506065,
+        0.034724739712539546,
+        0.0042164940387010574
+      ],
+      "log": {
+        "loss_occ": 2.0281901359558105,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.2284201830625534,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.1112099140882492,
+        "loss_temporal": 2.503936290740967,
+        "loss": 7.532336235046387,
+        "history_trade": 1.0
+      },
+      "final_rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "q": "3df852b2dd3d1bc24fef2f03c746670259703f5206d10d8fde58f4b4f570c2bc",
+      "depth": "9e73419f1e16cec9b24691a891ad6091dd4b5bf065ad9bde506cdd69454d9fcd",
+      "old": "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+      "current_sites": 334465,
+      "valid": 331304,
+      "changed": 0.208395317196846,
+      "conditional_error": 4.76837158203125e-07,
+      "distance_to_pool": 0.018773747608065605,
+      "per_pixel_class_diff_to_pool": 3.057189967847762e-08
+    },
+    {
+      "arm": "ego_local",
+      "seed": 1,
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        1.2364551194972595,
+        0.4566133514378601,
+        1.1430404013209954,
+        0.03569556255580203,
+        0.003370237071067095
+      ],
+      "log": {
+        "loss_occ": 2.014904499053955,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.22762054204940796,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.11422913521528244,
+        "loss_temporal": 2.4746012687683105,
+        "loss": 7.4919352531433105,
+        "history_ego_local": 1.0
+      },
+      "final_rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "q": "3df852b2dd3d1bc24fef2f03c746670259703f5206d10d8fde58f4b4f570c2bc",
+      "depth": "9e73419f1e16cec9b24691a891ad6091dd4b5bf065ad9bde506cdd69454d9fcd",
+      "old": "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+      "current_sites": 334465,
+      "valid": 334465,
+      "changed": 0.18735939264297485,
+      "conditional_error": 5.364418029785156e-07,
+      "distance_to_pool": 0.12127997726202011,
+      "per_pixel_class_diff_to_pool": 0.26427065355106844
+    }
+  ]
+}
