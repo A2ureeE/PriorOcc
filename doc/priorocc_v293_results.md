@@ -25,4 +25,8 @@
 
 两条在线路径各自运行一次图像网络，平行求和会有细小差异。相对原双来源，当前标签每帧平均相差 45.6 个，最多 112 个，四步合计平均 186.0 个，最多 467 个。热身时同输入稀疏概率最大差为 0.0004883。五项单测通过，含空画面、边界、千路冲突和 GPU 极端分布。在线指标另有 765 项分类复核。加速程序依赖 Linux、g++、CUDA 和 Triton，首次创建时编译一次本地代码，其他平台仍有原张量实现可供参考。
 
-[区域与传输计划](../tools/eval/compact_v293.py) · [GPU 写入](../tools/eval/arrival_v293.py) · [在线模型](../tools/eval/stream_v293.py) · [逐帧同场计时](../experiment_reports/v293/timings.csv) · [速度记录](../experiment_reports/v293/summary.json) · [逐类](../experiment_reports/v293_classes/classes.csv) · [计划逐项核对](../experiment_reports/v293_plans/record.json)
+## 消除独立运行两遍图像主干引入的差异
+
+再把**完全相同的输入概率**分别送入两个搬运实现。404 帧、两个时间头、当前加四步共输出 2,585,600,000 个完整网格标签。当前没有任何改判。六景的 1.5 秒预测只有 1 个标签不同，另四景五个时距完全相同。这是同输入实现一致性计数，包含掩码外位置。两套实现共对照 1,714,465,152 个改变位置的半精度概率，其中 53,743 个不完全相同，最大绝对差 0.00048828125。两组可见位置的 3D 与未来 mIoU 显示到五位小数相同。
+
+[同输入程序](../tools/eval/equal_v293.py) · [六景核对](../experiment_reports/v293equal/train/verification.json) · [四景核对](../experiment_reports/v293equal/test/verification.json) · [区域与传输计划](../tools/eval/compact_v293.py) · [GPU 写入](../tools/eval/arrival_v293.py) · [在线模型](../tools/eval/stream_v293.py) · [逐帧同场计时](../experiment_reports/v293/timings.csv) · [速度记录](../experiment_reports/v293/summary.json) · [逐类](../experiment_reports/v293_classes/classes.csv) · [计划逐项核对](../experiment_reports/v293_plans/record.json)

@@ -1,0 +1,23 @@
+{
+  "counts": "7af0fdf3b48ac54b91cb8ccf2bb8ccd72f2ed23a583bc8eb542d0c08713ba8c6",
+  "precision": "8c65f03377c0ceaec849c7c6465dad313ac0fb337811c852249ac099f79bd2a9",
+  "elements": 610443072,
+  "unequal": 22369,
+  "max_abs": 0.00048828125,
+  "max_norm": 0.0004356503486633301,
+  "changed": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "complete_sites": 207360000,
+  "largest": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}
