@@ -1,0 +1,162 @@
+{
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+  "val": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+  "version": "v1.0-mini",
+  "torch": "2.7.0+cu128",
+  "serialized_bytes": {
+    "train": 559619,
+    "val": 309476
+  },
+  "parent": {
+    "torch": 1,
+    "interop": 1,
+    "opencv": 1,
+    "blas": [
+      {
+        "api": "openblas",
+        "threads": 1
+      },
+      {
+        "api": "openblas",
+        "threads": 1
+      },
+      {
+        "api": "openblas",
+        "threads": 1
+      }
+    ],
+    "cuda": false
+  },
+  "method": "spawn, CPU, no pinning, prefetch 2, synchronous target-side reads, sample hashes",
+  "seed": 0,
+  "batch_size": 4,
+  "trial_batches": 14,
+  "train_0": {
+    "25891": {
+      "torch": 1,
+      "interop": 1,
+      "opencv": 1,
+      "blas": [
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        }
+      ],
+      "cuda": false
+    }
+  },
+  "train_2": {
+    "25908": {
+      "torch": 1,
+      "interop": 1,
+      "opencv": 1,
+      "blas": [
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        }
+      ],
+      "cuda": false
+    },
+    "25919": {
+      "torch": 1,
+      "interop": 1,
+      "opencv": 1,
+      "blas": [
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        }
+      ],
+      "cuda": false
+    }
+  },
+  "val_2": {
+    "25932": {
+      "torch": 1,
+      "interop": 1,
+      "opencv": 1,
+      "blas": [
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        }
+      ],
+      "cuda": false
+    },
+    "25946": {
+      "torch": 1,
+      "interop": 1,
+      "opencv": 1,
+      "blas": [
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        }
+      ],
+      "cuda": false
+    }
+  },
+  "val_0": {
+    "25891": {
+      "torch": 1,
+      "interop": 1,
+      "opencv": 1,
+      "blas": [
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        },
+        {
+          "api": "openblas",
+          "threads": 1
+        }
+      ],
+      "cuda": false
+    }
+  }
+}
