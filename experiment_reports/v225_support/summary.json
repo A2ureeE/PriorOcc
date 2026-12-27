@@ -1,0 +1,41 @@
+{
+  "frames": 242,
+  "identity": {
+    "archive": "3c25c607e60623ed47a221898b94b4fdfb5de5b4fb951e6c9f74cae341bf00c8",
+    "fold": {
+      "scene-0061": 2,
+      "scene-0655": 1,
+      "scene-0757": 0,
+      "scene-1077": 3,
+      "scene-1094": 3,
+      "scene-1100": 3
+    },
+    "fpn": "6f971332bc4418c62ccbef279233706044fa3906896999d1f9fdd91fb9107dcc",
+    "labels": {
+      "p": "8ab22f0c7ebb89db9ae58727adefa375dbe07dad8fc92468ff950a3036524286",
+      "valid": "49548f08b17bcc0b0ad459ddd951726cdb6ea212f1c81558a8537883a506630f",
+      "y": "73872d08844a160b606fc5c4456b316310ebe7ab44aa9ec4d051e3b15e0f8b15"
+    },
+    "origin": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "rays": "d30039e25fbef53ff903f7fde03b605068f1aec3d25394a4a2da003743d1d49e",
+    "root": "work_dirs/v211_trunk_fp32",
+    "source": "ccd9203fb3daae70d94170d1ef12574682c38c2ebfa2459767c9643caf27b172",
+    "tables": "ddeaa6df8c9ea69c95661dc1470926f4b182cec96c189bb1da78f1be3e5ec055",
+    "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+  },
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "sha256": {
+    "all.csv": "927976eeb996f089ecb9c92b71aca3fe4c8b3eb90f3be3ad993d18b879b326f8",
+    "mixed.csv": "4f272388c556c112d5006f77177b063cb88b5b613dfa9ac511ab1125746e5a55",
+    "prior_v217.py": "ccd9203fb3daae70d94170d1ef12574682c38c2ebfa2459767c9643caf27b172",
+    "support_v225.py": "aa7bae4930f275c5cea0ec633db9dc85308fe59bb429f91b0c9dd0dfb8cc4646",
+    "targets_v221.py": "5f88e027abd21c130f7086afefb4e195215288e56e95ffbf9bc983c6d045e122"
+  }
+}
