@@ -1,0 +1,34 @@
+{
+  "checks": {
+    "sites": 47900623,
+    "excluded": 211,
+    "fraction": 3.111194435542459e-06,
+    "relative": {
+      "base": 0.0,
+      "signed": 0.25823641740064956,
+      "signed_wrong": 0.2739749192175787,
+      "joint": 0.2480972785669021,
+      "mean": 0.2582730092978408,
+      "joint_wrong": 0.28165695479245667,
+      "signed_negative": 0.25823641696216776,
+      "signed_shift": 0.24115408956977089,
+      "joint_mean": 0.24934762126843776,
+      "joint_reverse": 0.2533116379535688,
+      "joint_shift": 0.24757619219771945,
+      "signed_reverse": 0.21584803642702757
+    }
+  },
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/audit_v280.py": "5f7abe0a82aa20e22061e24048bee18171b7ea409355875b1b69e5f4e6bb67b1",
+    "/mnt/d/PriorOcc/tools/eval/audit_v223.py": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+    "/mnt/d/PriorOcc/tools/eval/audit_v211.py": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+    "/mnt/d/PriorOcc/tools/eval/classes_v257.py": "8625f92795ef0ad14cd2d61195fb892e836a8ce1f1ede7d52bc08878c0573b90",
+    "/mnt/d/PriorOcc/tools/eval/audit_v292.py": "bb377993d2fd5e3a1b9acd12b49ec6265a7a649fb400ba902bde25e0ccef73f2",
+    "experiment_reports/v292/train/record.json": "e58f8f303142bd3cf878633d6afb488711f60fb52ee7b44e048adc46b7070dcb",
+    "experiment_reports/v290/train/record.json": "94785de5e4bd5e379d50cb4f2eb2cadd9d47f9883083a6b26f0837bb75a58428"
+  },
+  "tables": {
+    "classes.csv": "69251002158fd3279d7ca04bbf7a798d3ff4db2b93f9e0276f149a51d503870e",
+    "scores.csv": "fbe3d2dd702d2c4664887a5115f4817083bdb132bf53998ca5458cdcff598048"
+  }
+}
