@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "v339": "592e94550ecaeeb8aa6e5091be1e7e70053194e44b915f2e5015803adedddb5a"
+  },
+  "pairs": [
+    "v339:direct_fit:initial_fit",
+    "v339:mean_fit:initial_fit",
+    "v339:remote_fit:initial_fit",
+    "v339:prior_fit:initial_fit",
+    "v339:remote_fit:direct_fit"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "dc8bac707606b38f2708b7402fb021448aff308e49e697f2c890898efd0600fd"
+}
