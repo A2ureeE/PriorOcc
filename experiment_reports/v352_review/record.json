@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "v352/train": "fac5b64f6adc65876ea69397e64ee4194f0a13730f27a7e4a07b546d682d9f0e",
+    "v352/test": "20723eaa0ab71695796b785b7b80cbe39be16b01284ababdd5184d47877e16ef"
+  },
+  "pairs": [
+    "v352/train:prior_fit:memory_fit",
+    "v352/train:prior_fit:path_fit",
+    "v352/train:prior_fit:current_fit",
+    "v352/train:recent_fit:current_fit",
+    "v352/train:memory_fit:recent_fit",
+    "v352/train:path_fit:recent_fit",
+    "v352/train:recent_fit:m1_fit",
+    "v352/train:prior_fit:recent_fit",
+    "v352/test:prior_fit:memory_fit",
+    "v352/test:prior_fit:path_fit",
+    "v352/test:prior_fit:current_fit",
+    "v352/test:recent_fit:current_fit",
+    "v352/test:memory_fit:recent_fit",
+    "v352/test:path_fit:recent_fit",
+    "v352/test:recent_fit:m1_fit",
+    "v352/test:prior_fit:recent_fit"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "89a476d8a4dddf3ec52d86a33e52b4e11f82a96f052492cc5c9f3ea7c8dcff0e"
+}
