@@ -1,0 +1,94 @@
+{
+  "smoke": false,
+  "frames": 242,
+  "arms": [
+    "still",
+    "raw",
+    "reverse",
+    "depart",
+    "arrive",
+    "empty",
+    "hard3",
+    "bias",
+    "aligned",
+    "shift",
+    "pair",
+    "oldshape"
+  ],
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/observe_v279.py": "cc517976bc7f982d4051647642b0901bd3d31bf7a126ee6cde8b41cfd6734383",
+    "/mnt/d/PriorOcc/tools/eval/sequence_v279.py": "fc9642f965a0c35632cf1853604e0862005e4d47aeaba08aef5d4447f5495662",
+    "/mnt/d/PriorOcc/tools/eval/pair_v279.py": "f7f0dd64d7e38a66aa09f6b6c2a9e04239e3ffb45ef63d5ea1eee8e31f4aaefe",
+    "/mnt/d/PriorOcc/tools/eval/predict_v266.py": "fbfe29a70db310c0904dc6f2dc5a5ae6058bcc71a84fb9228f1a92fef82e822e",
+    "/mnt/d/PriorOcc/tools/eval/route_v280.py": "cb9491c1fd07e2e8f5cf0a88ef0b858f3132be04ebf2aab775527ee461d6ac77",
+    "/mnt/d/PriorOcc/tools/eval/exchange_v280.py": "7598821ca1ff21f0453867938a089d4addf7c0dd88d01b5a4e187e28c873de7a",
+    "/mnt/d/PriorOcc/tools/eval/cross_v264.py": "5ac5e8ca5f65729ead76a61572bb67b58cd53c6cbc50ff8c2f8171684fde9daf",
+    "/mnt/d/PriorOcc/tools/eval/train_v265.py": "dc7124e4bf7108b76c9885832ee03fea42c4825d61b2eeed7fb5e8cb29c0ba6e",
+    "/mnt/d/PriorOcc/tools/eval/cross_v255.py": "035abf71134c1b6418ec094b777cc68d4f4e02ceea3d6aeebe58d025ead423b9",
+    "/mnt/d/PriorOcc/tools/eval/path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "/mnt/d/PriorOcc/tools/eval/forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+    "/mnt/d/PriorOcc/tools/eval/move_v280.py": "5765a93073f8f68f625d8692fcd5cabf9b416032989fdcdb4c1004f4e6814bcf",
+    "experiment_reports/v279_matches/train.json": "a409c933568d4b15f706037becc0dede70f0f9889ca9ef955c679ea5ff63d2e2",
+    "experiment_reports/v266_flow/train.json": "9faa6e7409842eea5a148b8cf2655f6efa89f27261b78fc5ac94e91505bdee42",
+    "experiment_reports/v264/blind-original-pyramid/0/record.json": "8d7178bc1a65e7be7dc1e48d35ae73073cc6846a08ba68551bdb71eec5cf5a57",
+    "experiment_reports/v264/blind-original-pyramid/1/record.json": "2af034690166e3f87a0796c8b753e1114b3f30ce726d75009d3c90f8957a807d",
+    "experiment_reports/v264/blind-original-pyramid/2/record.json": "209735e6470c80d4d3f8ca1e65133fdbb752d65a245c94f55894cabb92cf86a0",
+    "experiment_reports/v264/blind-original-pyramid/3/record.json": "26839382d1f11ae6436f3e8723a5a5ad261a04b99a5a60b5cc81aa2ec25a18b5"
+  },
+  "outputs": {
+    "counts": "d452b37891189acf65d365f532bd7ec6bfbb056c2d777de08f155275e89774ce",
+    "events": "4b611542cbcebc5febe2b0655c5186071bd19e6f7ee03b5c45c1b50a264d7a58",
+    "accounting": "c9e9fd8d49f44751b11ec4ca483c1a4c4b2965d013e70da1c3e7a2903bd1d87d"
+  },
+  "reference": [
+    {
+      "fold": 0,
+      "seed": 0,
+      "minimum": 4,
+      "count": 7168347
+    },
+    {
+      "fold": 0,
+      "seed": 1,
+      "minimum": 1,
+      "count": 7168347
+    },
+    {
+      "fold": 1,
+      "seed": 0,
+      "minimum": 3,
+      "count": 12121445
+    },
+    {
+      "fold": 1,
+      "seed": 1,
+      "minimum": 5,
+      "count": 12121445
+    },
+    {
+      "fold": 2,
+      "seed": 0,
+      "minimum": 5,
+      "count": 14493955
+    },
+    {
+      "fold": 2,
+      "seed": 1,
+      "minimum": 7,
+      "count": 14493955
+    },
+    {
+      "fold": 3,
+      "seed": 0,
+      "minimum": 9,
+      "count": 31699233
+    },
+    {
+      "fold": 3,
+      "seed": 1,
+      "minimum": 13,
+      "count": 31699233
+    }
+  ],
+  "seconds": 84.22280813099496
+}
