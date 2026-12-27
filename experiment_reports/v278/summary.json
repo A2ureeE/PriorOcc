@@ -1,0 +1,173 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "smoke": false,
+  "frames": 162,
+  "timed_seed": 0,
+  "separate_replays": true,
+  "precision": "fp16_fp32",
+  "timing": [
+    {
+      "variant": "temporal",
+      "all": {
+        "observations": 162,
+        "median": 29.32779299953836,
+        "p90": 32.51806580010452,
+        "mean": 29.663856993634166,
+        "per_second": 33.71105787809721,
+        "extra_peak_mib": 277.701171875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.352409997954965,
+        "p90": 32.54460099997232,
+        "mean": 29.70547213274735,
+        "per_second": 33.66383121369745,
+        "extra_peak_mib": 277.701171875
+      }
+    },
+    {
+      "variant": "geometry",
+      "all": {
+        "observations": 162,
+        "median": 29.503749501600396,
+        "p90": 32.55810040063807,
+        "mean": 29.850845512196372,
+        "per_second": 33.49988862430791,
+        "extra_peak_mib": 277.701171875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.561809500592062,
+        "p90": 32.60193050009548,
+        "mean": 29.904251968161322,
+        "per_second": 33.44006066644594,
+        "extra_peak_mib": 277.701171875
+      }
+    },
+    {
+      "variant": "range",
+      "all": {
+        "observations": 162,
+        "median": 29.554797998571303,
+        "p90": 32.53657339591882,
+        "mean": 29.857880611090856,
+        "per_second": 33.49199539730711,
+        "extra_peak_mib": 277.701171875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.583924497273983,
+        "p90": 32.552595998276956,
+        "mean": 29.907650854442227,
+        "per_second": 33.436260335755144,
+        "extra_peak_mib": 277.701171875
+      }
+    },
+    {
+      "variant": "single",
+      "all": {
+        "observations": 162,
+        "median": 26.331566499720793,
+        "p90": 28.745654503291007,
+        "mean": 26.40774894430644,
+        "per_second": 37.86767293603803,
+        "extra_peak_mib": 277.701171875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 26.327243500418263,
+        "p90": 28.753654703177745,
+        "mean": 26.40940996193249,
+        "per_second": 37.865291251922606,
+        "extra_peak_mib": 277.701171875
+      }
+    },
+    {
+      "variant": "clock",
+      "all": {
+        "observations": 162,
+        "median": 29.49529899706249,
+        "p90": 32.34769659975427,
+        "mean": 29.72451990111343,
+        "per_second": 33.6422590954124,
+        "extra_peak_mib": 277.701171875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.49529899706249,
+        "p90": 32.39790439984063,
+        "mean": 29.753393347981486,
+        "per_second": 33.609611794677576,
+        "extra_peak_mib": 277.701171875
+      }
+    },
+    {
+      "variant": "prior",
+      "all": {
+        "observations": 162,
+        "median": 29.571430997748394,
+        "p90": 32.5518149023992,
+        "mean": 29.838685036888762,
+        "per_second": 33.51354118868599,
+        "extra_peak_mib": 287.32275390625
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.583932999230456,
+        "p90": 32.563153500814224,
+        "mean": 29.885098980898125,
+        "per_second": 33.461491984322265,
+        "extra_peak_mib": 287.32275390625
+      }
+    }
+  ],
+  "memory": {
+    "single": {
+      "model_mib": 183.3515625,
+      "peak_mib": 460.583984375,
+      "retained_mib": 183.3515625
+    },
+    "temporal": {
+      "model_mib": 183.3515625,
+      "peak_mib": 482.619140625,
+      "retained_mib": 205.33203125
+    },
+    "clock": {
+      "model_mib": 183.3515625,
+      "peak_mib": 482.619140625,
+      "retained_mib": 205.33203125
+    },
+    "geometry": {
+      "model_mib": 183.3515625,
+      "peak_mib": 482.619140625,
+      "retained_mib": 205.33203125
+    },
+    "range": {
+      "model_mib": 183.3515625,
+      "peak_mib": 482.619140625,
+      "retained_mib": 205.33203125
+    },
+    "prior": {
+      "model_mib": 183.3515625,
+      "peak_mib": 492.38037109375,
+      "retained_mib": 205.4716796875
+    }
+  },
+  "inputs": {
+    "bench_stream_v230.py": "8832b6774de5f9689efb7faae1f75fc49848f81f929c3f4b14fdf0150f68f829",
+    "stream_v278.py": "e2418c58bde3576c372428094b0a55a7b1f47d843e5f3b050391129fe41a2fdb",
+    "stream_v230.py": "2cfa2f5d80d028296c17d3a0f1c7c583b07b9cf1fd91cd28169140be1b1838db",
+    "fast_v278.py": "b254ed1b6b39c9d621fc2ca67537183b7c06e6d637233fca24b0c2f0aca81122",
+    "fast_v250.py": "d2afbd98d99cf7a5628b32ff88021d20e432a1ad4e8632c7854fa9afe51ae51a",
+    "fast_v238.py": "cafc3e7939fb02390f07b5589d6383611c0b832034d8cd8e09c1bf9ff0d7f0fc",
+    "taps_v261.py": "bd0d89b07613c6d97d5e4e3920970b6f49626355d81235900f06f6f2679e8b54",
+    "trace_v245.py": "4e5067d61b88c716da593709378159e9b73143b899316279a6041ce2851f0889",
+    "path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "cross_v273.py": "8460a3fec6691c5f0741a900d9db79664df53b55d41a41c649962014c439867d",
+    "bench_v278.py": "79b1579c2149a5b40e5093d3492806c7183cf9c6c7b8a70aa72c620def0f12e0",
+    "timings.csv": "08a7e3a401b96c2112e5859105488846962e4e52eed2307dd201c14c10993ac5",
+    "verified.csv": "11dc179cb88c3d88bc318c16d13a0776fbfdc6cf865376355560a5c96bb2fccd",
+    "v270_prior.json": "41f5e1194e6e835044301b9bee47137b4c45d276589fc1ca6c8a8c5073415fc5"
+  }
+}

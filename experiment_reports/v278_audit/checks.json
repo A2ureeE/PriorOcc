@@ -1,0 +1,54 @@
+{
+  "inputs": {
+    "experiment_reports/v278/single": {
+      "report": "b4d4dbae8dc26f9ff055ef0f2f1cf68c2aa5f4017009823081893daed152e497",
+      "counts": "1a1af780c845af98972df4bea186a81b6ea7681b76efc9bd60b845b305ab4c26"
+    },
+    "experiment_reports/v277/m1public": {
+      "report": "cddea7095135ca75a5b8624893d7b541bf3073c35dc04ba3250a67e9eef1858b",
+      "counts": "6302faa617991ceca56f9566226c745077c6e893dd27fb2b6f877f5cd71f10d7"
+    },
+    "experiment_reports/v278/temporal": {
+      "report": "6ac0080a7ad3a311d36cdf8cc1c3e275e158fa3a8b2889dda7ac1af7072d1e3b",
+      "counts": "1f966796c617ab970b5ebeaff602533e57a60c1c6296a1326fc9718f9287109c"
+    },
+    "experiment_reports/v278/clock": {
+      "report": "37e0941e540ab095324f21239ce702eabbc4b716691b94270b0a2e6e58d4c492",
+      "counts": "5b39d45511e6a6afa7089ef14457bc760378337848e6c030dd3c7ccc5118aca0"
+    },
+    "experiment_reports/v277/m1clock": {
+      "report": "1fc6843de20e058c09cef98f8dc67b3cb3f7218bd6438eb26b2838401892f799",
+      "counts": "f7025777d3fcb2549358af1c3cc2b4dd4999d5e589e7ca249fece8f86a031677"
+    },
+    "experiment_reports/v278/geometry": {
+      "report": "617bc3b92178caae8e08012bbe93d2ae9dbabff53c77bb71dba518afc2a8a92d",
+      "counts": "1a0d2bf18d3ef4d60b3b3dc73ef560dd80e7151601c3c5c8f8fd8e52bf06af0e"
+    },
+    "experiment_reports/v277/m1geometry": {
+      "report": "a997b9155b777e64c6837aeb38115eb2eb49668709be46d6f89308db5069ab16",
+      "counts": "c304674af9bd06b0594a2b9bd3753985b170b1334236bbc3fc8a63e83ded41a7"
+    },
+    "experiment_reports/v278/range": {
+      "report": "095f9f7760b06f9ad2c27c97ceb2cb9aabe2924362e07a448df6f23a54063bc3",
+      "counts": "53c89d31b555f181bbec1a2506e6a680b92856b032c84bc152f01e2bd8de6dc7"
+    },
+    "experiment_reports/v277/m1range": {
+      "report": "bd39fa3bad4c749db9d5e900c1331ece504007685ec3d7744b80f6254356da49",
+      "counts": "8cc8684567f423fcaf91061fa4bf5657ef50db866769c66a158bd75e002e933b"
+    },
+    "experiment_reports/v278/prior": {
+      "report": "3c8837cbb7d08a83042d0bb9c16091b77c9e5250694195eb2106d1cb090fded1",
+      "counts": "8173e7c019f4a456530bb65a78bbf4f7c6063a7008aa70c331c1e896b3a6652c"
+    },
+    "experiment_reports/v270/blind-original-center": {
+      "report": "bb9d44deb049c149cf406303d7354b5e907c5d3cf71f8516bafe7a9869042da0",
+      "counts": "1ae87a1161b93710225d3a0c6861878c1a171dc4b8eae29a9f8f81d4216f5ddb"
+    }
+  },
+  "source": "722613e36b88673f9ab8d970f844ef74683bc8d0cc99dc690cb794250b857ff6",
+  "summary": "1941bb921ac6626868063d42e19cee9f6427f8023482a9792e80a369c83f02df",
+  "output": {
+    "metrics.csv": "2d0998918074884ee0d92a72bc3bb6988a53c9dacd0fb79133dee290c8a7867b",
+    "paired_ms.csv": "23cf67cd9cf6df41e9d698526c76292378063a32de545118ee480f197f272b92"
+  }
+}
