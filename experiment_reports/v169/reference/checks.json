@@ -1,0 +1,98 @@
+{
+  "support_sha256": "a89bdb427a8fc43d6dd03202429b6a93c3560feebad249921878637c70e508ae",
+  "runs": {
+    "reflect_0": {
+      "marginals": 186,
+      "largest_hit_count_difference": 21,
+      "largest_occupancy_count_difference": 57,
+      "miou17_cpu_minus_gpu_pp": {
+        "0": -0.027596245982211554,
+        "1": -0.02526366188039808,
+        "2": -0.0011388019617031286,
+        "3": 0.005183108418088667,
+        "4": -0.0013641797989599747
+      },
+      "checks": 186273,
+      "rows": 16548,
+      "thresholds": [
+        0.9585579866852699,
+        2.138317112329077,
+        1.2092099531330587,
+        1.400864239038226,
+        0.8247235563889643,
+        1.8509876805312773,
+        0.7816156226184013,
+        1.4706831899893278,
+        1.741844751545557,
+        0.5396744980522261,
+        2.1286579985972867,
+        0.9841096687385704,
+        1.492981466317714,
+        1.2528069449300148,
+        0.9982504000281733,
+        0.7490453960099218,
+        0.7466718233135068
+      ]
+    },
+    "reflect_1": {
+      "marginals": 186,
+      "largest_hit_count_difference": 69,
+      "largest_occupancy_count_difference": 55,
+      "miou17_cpu_minus_gpu_pp": {
+        "0": -0.011983794537206993,
+        "1": 0.0005149575549617813,
+        "2": 0.009740676287123273,
+        "3": 0.019363331539157258,
+        "4": 0.022310254938442964
+      },
+      "checks": 186273,
+      "rows": 16548,
+      "thresholds": [
+        1.189137334023877,
+        2.331947389935604,
+        1.430483881414153,
+        1.0803337042442154,
+        0.7679892645566638,
+        1.7579406902555528,
+        1.1163575324727513,
+        1.8351822939641493,
+        1.2294938411064837,
+        0.5105583894965169,
+        1.709053881750295,
+        0.9123022191604823,
+        1.5581272730961695,
+        1.159039109262372,
+        1.0182944250668062,
+        0.7557106308277706,
+        0.72746088697187
+      ]
+    }
+  },
+  "script": "c7a8307f59b78a79d237a2ad86085183931161e16215e9c48c39795edbb1d62d",
+  "inputs": {
+    "experiment_reports/v169/overlap.json": "f2c6fd4e5e77cf7c0f0566770dc81c7175571e6d5aa15668eb8e40f73883aebc",
+    "/mnt/d/PriorOcc/tools/eval/overlap_v169.py": "3cdd0b8ddb044adb9d666e08f711ce025c4cdccf77a99da291a3afbf292397e9",
+    "experiment_reports/v169/reflect_0/run.json": "c104203fd94a2d6499f72562323a324b57cd4cea065d477e0957234463f3e5b1",
+    "experiment_reports/v150/reflect/Real_v96_both_0.json": "e6271c1876810b7c93b9fdceda5d7ccda0a96d401b2c041f340acd9f8393ef24",
+    "experiment_reports/v150/reflect/counts.csv.gz": "577e2a8a39426a8b9210469e2d5870f30562b9ebe5fb8c5e2fffa6db62e04e6a",
+    "experiment_reports/v150/motion.csv": "3dd5457dd0dbf5dec26fcd6d8b8b50ca7b383254a6af7598501d880fe00e5bd7",
+    "/mnt/d/PriorOcc/tools/eval/replay_v169.py": "411168e867f90c2d30c7bcbcd393fe41c73bf5c2cd3d9928ad9a6f880e1fe4cc",
+    "experiment_reports/v169/reflect_0/counts.csv.gz": "5f047555fe1c5fb1001750d469a68f7f78965abb5277eafbbe9c4d9052557c74",
+    "experiment_reports/v169/reflect_0/instances.csv.gz": "e5c150c1a1b9e19154b9eb47235b96ae9d66d3d3aea762c423ff3612ea9e2c2b",
+    "experiment_reports/v169/reflect_1/run.json": "93a32f724ebdb6351e6867e81edeb6434e7db817ed14d89480bdabb52b14ed34",
+    "experiment_reports/v150/reflect/Real_v96_both_1.json": "a48ca485faf9ddfa13006076302468f0ee6e08f406f8db89e110c1f27ba8ec1e",
+    "experiment_reports/v169/reflect_1/counts.csv.gz": "0b5c0790a86a52c7ac9f05cb3235aeeb506be433aae8cfb583c0292f4505fbde",
+    "experiment_reports/v169/reflect_1/instances.csv.gz": "8958abea8b7c0828a3398e042716dc2ea7578b2497fa9a634ab9a9da00ff0fcf"
+  },
+  "outputs": {
+    "global.csv.gz": "bdee2941a41ba47787aa68ddfe65ca9d796d77d3f9ab0ff1a9b21869c5573379",
+    "marginal.csv.gz": "8a701c2416b91e77c01af4ebc4e4ab7463968b439eba0fb0511fbd137bb0e1d0",
+    "overview.csv": "acb7baed11240f39333fd621c4828e100fa4dc2039b96fb0e3bccb03fb653686",
+    "pair.csv.gz": "633a42ed5d2c6a2a20905e828e8b6ea870ef09511e4596c70e81c2d6243fab23",
+    "pair_2s.csv": "1e674760796bb85b2ebe39b8ae1e27642f7d9569963061362a11d56e352e0577",
+    "static.csv.gz": "15d5491d6155125e4d26de20a86119f9e3bfcd978dbdb6398d863eebd65db3f1",
+    "static_2s.csv": "6f59438ec998a201683d04803caa2d4c6a749b093bf244f4fc53d3f42c8c3ae9",
+    "swap.csv.gz": "6b4e698a28a1fd42680cd7972dca99c1cafc8ab3b1c3f5a48e0e4ea75675d839",
+    "swap_2s.csv": "dd9c2437a4cfe653c49870095efbf0708ff7e9fbc40901dc482e514cde74dd06"
+  }
+}

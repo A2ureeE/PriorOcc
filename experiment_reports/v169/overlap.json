@@ -1,0 +1,29 @@
+{
+  "rows": [
+    {
+      "scene": "scene-0796",
+      "anchor": 214,
+      "target_frame": 216,
+      "step": 2,
+      "voxel": 536261,
+      "track": "afa497ac5b994d0c9aa0ddda6cb9ac81",
+      "cls": 7,
+      "vacated": 3,
+      "entered": 2
+    },
+    {
+      "scene": "scene-0796",
+      "anchor": 214,
+      "target_frame": 216,
+      "step": 2,
+      "voxel": 536261,
+      "track": "123975e127674a218dec62579ce3ef49",
+      "cls": 7,
+      "vacated": 5,
+      "entered": 5
+    }
+  ],
+  "frames": 714,
+  "script": "3cdd0b8ddb044adb9d666e08f711ce025c4cdccf77a99da291a3afbf292397e9",
+  "support_sha256": "a89bdb427a8fc43d6dd03202429b6a93c3560feebad249921878637c70e508ae"
+}
