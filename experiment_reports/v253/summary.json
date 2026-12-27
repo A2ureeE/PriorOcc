@@ -1,0 +1,24 @@
+{
+  "shared": [
+    1,
+    2,
+    3,
+    4,
+    6,
+    7,
+    10,
+    11,
+    13,
+    14,
+    15,
+    16
+  ],
+  "visible": 842456,
+  "unmatched": 22920,
+  "inputs": [
+    "ebc71c539c1bbc6df0829c68e8f3126689b66b63313380b1e0a6132b6638385e",
+    "9324ae7dfe7f807ebacef0065fab2cf5c77667d9cd9a5a6be4fe88a85474f688",
+    "43f0350edc9f43821e47afcb35d5a1c763b2b64a7d07fa55465928b6e862b675"
+  ],
+  "result": "800a40bbefd389097ace44222fabaa88881d95bf5be57692c92b5986cef4ce98"
+}
