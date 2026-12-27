@@ -1,0 +1,34 @@
+{
+  "source": {
+    "clock": {
+      "counts": "8e033446fa45eff129cb8e9562c79e1dd9dc278f0716a554d840f561353a78fd",
+      "results": "4e136fd5629becd8b08acd37882b5be215f358a5c3707f260cae3b5a2bbdaf2a"
+    },
+    "compact": {
+      "counts": "2e9508d08194bb6992c31b6b3b18d9fa8d0158f9f8617b52dc91a110389938d7",
+      "results": "16ec6f2fc44ca91d645a56423efedeebe3298b01fae7a08fd24aa47b2cb5d5d3"
+    },
+    "fast": {
+      "counts": "1d4c4cc818e9b0a885cd07de2f1fe99300e9c32c753bb12630a38e2107c3d162",
+      "results": "c4434270808fac971322fe147abe9ebd129dd9916da2718579b1e2923baa3077"
+    },
+    "prior": {
+      "counts": "bd257d689af10c54c68f607a52a79d3418494c1d2e14c998b62a91c3f572827f",
+      "results": "1ba41a99be45d9d489d3ab1cef8fbbbb34f88e5a6a5a9a06d403336e5e5320b2"
+    }
+  },
+  "programs": {
+    "/mnt/d/PriorOcc/tools/eval/audit_v308.py": "69565cc0bacc046e1ee55ff9a289151cead4421a648962d0fa9476c33b7c9b28",
+    "experiment_reports/v308/summary.json": "2e491a91a130f8203b1fe980047748826869cb5b53da0988f5a3d1d88ac1a6c3",
+    "/mnt/d/PriorOcc/tools/eval/audit_v223.py": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+    "/mnt/d/PriorOcc/tools/eval/flash_v275.py": "3db34377be2bad76ba046a8fb736536286d289098bef47e158b7422a3d335ad5",
+    "/mnt/d/PriorOcc/tools/eval/classes_v257.py": "8625f92795ef0ad14cd2d61195fb892e836a8ce1f1ede7d52bc08878c0573b90",
+    "/mnt/d/PriorOcc/tools/eval/audit_v211.py": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e"
+  },
+  "tables": {
+    "classes.csv": "9ac016b46e1d225aad5f49f95ea9bb1dd139466de96e5a9e76649075c46f18e2",
+    "paired.csv": "7e8bbaee12bd0f47c3fd7e9f5e1d7fb0129118ffe2de3dd40fd56ef5c5c9f6e7",
+    "scores.csv": "c7e3413e79ca2e51a89b5effc6b434d2e0d5ec9f64633cf517b47c4658b0bb10",
+    "timings.csv": "1630ab0b8f6beefd9d008411ecac7c3869fbc9295ee83befa3f7405054462ae9"
+  }
+}
