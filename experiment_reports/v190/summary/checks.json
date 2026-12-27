@@ -1,0 +1,46 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/report_v190.py": "e286aba3ad3113fb9527ca2f61ef5e464995c4e8b626e15395a574059edac986",
+    "experiment_reports/v190/train/run.json": "8024559f14ec1ba0e02ca56b00c5cf373e432592b1c8766bcc6353a0980f312e",
+    "/mnt/d/\u6570\u636e/nuscenes_upload/nuscenes/v1.0-mini/scene.json": "cc4dfeac83ac4f5d3e7fc899f90156891a21fa08bc0f8a1ac0e0a27cc1a0bfa6",
+    "experiment_reports/v169/reach/support.csv.gz": "a9a86cca383ee0821c9a1b8e22ff21cbb8ab504b49b349554c20ab5fe0ac2ee3",
+    "experiment_reports/v190/dev/run.json": "5cb143eacda26c566f107f952451122f75c193b451ab5dc2e203a6e51f04540b",
+    "experiment_reports/v169/reflect_0/instances.csv.gz": "e5c150c1a1b9e19154b9eb47235b96ae9d66d3d3aea762c423ff3612ea9e2c2b",
+    "experiment_reports/v190/scores/seed_0/run.json": "55cc55b9947d7374ec1bb31bafed689104de7b6d4fba7829c145261c826fd73a",
+    "experiment_reports/v190/scores/seed_1/run.json": "e9353ba45e0dac9bd703bc25c6768a915e2cdf8d5c870c06b683b4643932ec76"
+  },
+  "common_schedules_verified": 624,
+  "matched_event_rows": 59754,
+  "matched_v169_raw_vacancies": {
+    "train": {
+      "windows": 824,
+      "voxels": 35135
+    },
+    "dev": {
+      "windows": 552,
+      "voxels": 17507
+    }
+  },
+  "log_groups": {
+    "scene-0103": [
+      "scene-0103"
+    ],
+    "scene-0553": [
+      "scene-0553"
+    ],
+    "scene-0796": [
+      "scene-0796"
+    ],
+    "scene-0916": [
+      "scene-0916"
+    ]
+  },
+  "outputs": {
+    "above.csv": "24bbbd33ad6446a47a5497d766463a6db5d370a316bfa5ce1541c9ed6921978b",
+    "heights.csv": "93b6d4f2fbd1bf3f26873c8155bf16161ea21b9bca0ede333b1d377ef4de7018",
+    "metrics.csv.gz": "9f5006b5dff815182f9793c30a2f35ed80eebeeaa3f42db76c5c53cdbbe61e69",
+    "ordinary.csv": "2a47bfa7e0fcbcf854a30cc82e0e86a9496836753e7fb4101e78b0c50205759e",
+    "overall.csv": "4f77aed741cbf70471b1d2a125f6866ee0b32a1f5c6f6984a3635efb8d259e2d",
+    "support.csv": "f48f46ebf5641e2bded54aed06e697a63cb011641bb7798e44c3b91c2f33a74c"
+  }
+}

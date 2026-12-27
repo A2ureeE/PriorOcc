@@ -1,0 +1,43 @@
+{
+  "seed": 1,
+  "checkpoint": "0248bb9d197e1c0d3b1fa278ce3cc3a1bdf8dcaf765e8bdd451ed910397bc820",
+  "support": "a89bdb427a8fc43d6dd03202429b6a93c3560feebad249921878637c70e508ae",
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/record_v190.py": "d27cd59e63ce1161cf62dd2cb1ec85adf50458ba5dec9b825b66ffdbc439ae7e",
+    "/mnt/d/PriorOcc/tools/eval/ground_v190.py": "16f9d2e60b87269df4324d221a299aff9e9f5098387a2b9baf18b17946fb9494",
+    "/mnt/d/PriorOcc/tools/eval/reflect_v174.py": "2a818fb08cd095d3c0c9e9daa330ee49fbce29464c00ee1b58b3a7bce1327398",
+    "/mnt/d/PriorOcc/tools/eval/sparse_v174.py": "abb2b5cf4a78a031b25b33676ade5b0595a42249551770dcb069b3e751d4f90f",
+    "/mnt/d/PriorOcc/tools/eval/full_v174.py": "b7b88007e41843379f92701615f66188106104827144583105601cbb385e4714",
+    "/mnt/d/PriorOcc/tools/eval/change_v174.py": "e5cfee73f422d26097e652f4ae8a9d8afb1ec36ffe20dd6f77ffe1a02aecbd82",
+    "/mnt/d/PriorOcc/tools/eval/shape_v174.py": "659c22da6cc36dbb70aa10ccf07aba7acdee69824328867962b1ec4a809b39b3",
+    "/mnt/d/PriorOcc/tools/eval/transport_probe_v119.py": "f56e10422a1778e7c151de070fdbccf2471410e4957201b94d2e173c9a8501a0",
+    "/mnt/d/PriorOcc/tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+    "/mnt/d/PriorOcc/tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+    "/mnt/d/PriorOcc/projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+    "/mnt/d/PriorOcc/tools/eval/replay_v169.py": "411168e867f90c2d30c7bcbcd393fe41c73bf5c2cd3d9928ad9a6f880e1fe4cc",
+    "/mnt/d/PriorOcc/tools/eval/camera_swap_v144.py": "dcc665ec33e1bd45b2725204f20580f950375d0c8ce42e137caf7acdbdb46f7c",
+    "/mnt/d/PriorOcc/tools/eval/summarize_v169.py": "c7a8307f59b78a79d237a2ad86085183931161e16215e9c48c39795edbb1d62d",
+    "experiment_reports/v174/reflect/seed_1/run.json": "988be61c9d16d23d0034e94d3c9025956febbe6a1eeb33cf90fed812bf8a28a4",
+    "experiment_reports/v174/reflect/seed_1/counts.csv.gz": "0deb7a01861625e87448a7e5820ddb3408ab466b879677d778ac087ed53f67e7",
+    "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3"
+  },
+  "visible_support": "4cc498c26bba522ca5fe54b5af6991159df4fd06049be6dbd645d0efcf1b30b8",
+  "archive_producer": "d27cd59e63ce1161cf62dd2cb1ec85adf50458ba5dec9b825b66ffdbc439ae7e",
+  "verified_existing": false,
+  "levels": [
+    "surface_class",
+    "surface_z",
+    "ring_class",
+    "ring_z",
+    "has_car"
+  ],
+  "outputs": [
+    "still",
+    "forward"
+  ],
+  "frames": "1ab3b022ac43c739d50462e10d95a17f2078008ff8b048a13e62884ef220e036",
+  "windows": 714,
+  "seconds": 377.11607896199985,
+  "threads": 1,
+  "peak_mib": 1350.26171875
+}

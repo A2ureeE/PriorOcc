@@ -1,0 +1,20 @@
+{
+  "seed": 0,
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/score_v190.py": "c2c5f8958dd33828c8a55ba68a61fd8e6c5e5bf43af62a1e365699d5b3e0871e",
+    "experiment_reports/v190/replay/seed_0/run.json": "0433aa0c71bc9e75e7e5c9b9e6cd71f7724cdfef8ff00b06228b0dfee00e85c3",
+    "experiment_reports/v190/dev/run.json": "5cb143eacda26c566f107f952451122f75c193b451ab5dc2e203a6e51f04540b"
+  },
+  "outputs": {
+    "events.csv.gz": "043d46eab4caaecf324cede1f6dc99a4256460c74ff4c67c63aba7de9b880360"
+  },
+  "anchors": 162,
+  "windows": 714,
+  "verified_positions": 47617421,
+  "visible_support": "4cc498c26bba522ca5fe54b5af6991159df4fd06049be6dbd645d0efcf1b30b8",
+  "full_v169_support": "a89bdb427a8fc43d6dd03202429b6a93c3560feebad249921878637c70e508ae",
+  "observations": 6194,
+  "rows": 59754,
+  "seconds": 15.359013366999534,
+  "threads": 1
+}
