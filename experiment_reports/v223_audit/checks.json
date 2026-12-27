@@ -1,0 +1,52 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "drop": {
+      "folder": "experiment_reports/v223/drop",
+      "source": "ce8fc087af3febc94ff62c928cd6331a75b961738e9503ef70903e2df08521dc",
+      "modes": 7,
+      "count": "95e325179beff88ec0a97c891373ef8360196c6910aaf8e5fb6c092573bbe6c2"
+    },
+    "floor": {
+      "folder": "experiment_reports/v223/floor",
+      "source": "9f3a0284a327923e500faa3ff11e116acae414af95c71867f621970a2cb45850",
+      "modes": 7,
+      "count": "5b7deb86e4975625bbdfeedb6e4beceaa1d23dfe9b0e835c73fe456f72b81f4d"
+    },
+    "native": {
+      "folder": "experiment_reports/v223/native",
+      "source": "3383e665e5da1843bbc92f328d90f668612aede29fc32eeb91d1a5f56578cb4a",
+      "modes": 7,
+      "count": "cc4ec180ccf59c9d69257d47dbce90c4707fa5972d45f5cdb86039999e8195c1"
+    },
+    "other": {
+      "folder": "experiment_reports/v223/other",
+      "source": "69a470243cb20d6e431efe9d7c35d63f8abb2025f9bbefd8d14fc258f9fa82e9",
+      "modes": 7,
+      "count": "1100ee004c871e07926d2b14e8cc16eb17e6712d93415ad97afdea5274eee876"
+    },
+    "top2": {
+      "folder": "experiment_reports/v223/top2",
+      "source": "f506bdc874e62364435907d8c436cad8941b83481762a73409442badcaa5bad4",
+      "modes": 7,
+      "count": "ba7054c9e23da0ede3816df2216038ee3a6cb0a1f62873459510c73057088293"
+    },
+    "trim_ground": {
+      "folder": "experiment_reports/v223/trim_ground",
+      "source": "1fb8a2bfb587151c56a3a5fd6be0698d0b70e93077929630650aae0205c3676c",
+      "modes": 7,
+      "count": "02aed40ae24ef240f2b6727a764dae7d1e6537f5f0a71b36193869d73d3ad3e1"
+    }
+  },
+  "paired": "8eeb884336d98c8c0401bbc039883ec78ae65e63c5d5946f47fffd0e41bfa68e",
+  "seeds": "affb4173d8122f0181f3f1ab31f7e26a8d666bd795ee3ff9b124fed19487c4f2",
+  "confusion_matrices": 34986,
+  "visible": 47617421
+}
