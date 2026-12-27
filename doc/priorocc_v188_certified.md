@@ -26,3 +26,18 @@
 [实现](../tools/eval/certified_v188.py) · [基准程序](../tools/eval/benchmark_v188.py) · [全部计时和每步数量](../experiment_reports/v188/timings.csv) · [摘要和哈希](../experiment_reports/v188/report.json) · [CUDA 边界测试](../tests/test_certified_gpu_v188.py) · [独立 CPU 解释器与公式检查](../tests/test_envelope_v188.py)。
 
 运行 `python -B tools/eval/benchmark_v188.py --out work_dirs/v188_replay`。运行 `python -B -m pytest -q tests/test_certified_gpu_v188.py tests/test_envelope_v188.py`，在无 CUDA 设备时会跳过实卡特例。原始计时为 PyTorch 2.7.0+cu128 与 Triton 3.3.0。对 4090 不作速度承诺。
+
+## 六路 JPEG 端到端复核
+
+两份学生分别重放四个开发景。同一帧上交替先后顺序，测量从六路 JPEG、图像归一化、主干、统一空间网、历史到同步取得 5 张 GPU 标签。两路共用主干权重和融合投影，各自重新编码原图、维护独立的历史。每景前两帧只核对输出。计时之外，检查解码像素与注册档案，随后把快速路生成的同一份后验和运动拿给原读出复算，并把两路最终输出分别送入已有评测器。
+
+| 实现 | 308 组均值 ms | 中位 ms | P90 ms | P99 ms | 帧/秒 | 当前 mIoU | 未来均值 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 完整 | 47.653 | 46.342 | 53.879 | 64.600 | 20.985 | 15.870347 | 13.373656 |
+| 联合提前判断 | 46.544 | 44.965 | 53.233 | 71.102 | 21.485 | 15.870349 | 13.373654 |
+
+平均每帧减少 **1.108 ms**，延迟下降 2.33%，203 对更快。两种子各省 0.986、1.231 ms，按谁先运行分组各省 1.186、1.030 ms。8 个种子与场景的组合中有一个更慢，P99 也变差。期间本机同时有 CPU 数据预处理和磁盘工作。不能和[前期不同负载](priorocc_v159_stream.md)的独立帧率直接拼接。应在机器空闲时重测。
+
+包括开头两帧，**同一份后验**上 324 × 5 × 640,000 = 1,036,800,000 个最终标签完全相同。两路各自独立从 JPEG 编码时有 61 个标签不同，约每千万个 0.59 个。独立重算的空间后验允许有数值差异，当前和未来均值差均小于 0.000003 点。不能把独立整网运行描述成逐位可复现。保留可切换实现，普通读出仍可用于跨设备核验。
+
+[接入实现](../tools/eval/stream_v188.py) · [交替回放](../tools/eval/paired_stream_v188.py) · [逐帧毫秒与差异](../experiment_reports/v188_stream/timing.json) · [独立计分](../experiment_reports/v188_stream/summary/paired.csv)。复核命令为 `python -B tools/eval/paired_stream_v188.py --out work_dirs/v188_stream_replay`。
