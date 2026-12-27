@@ -1,7 +1,7 @@
-"""Pair custom training-only methods with the three-epoch v131 open reference.
+"""Compare camera experiments with their matching RGB baseline.
 
 Use the same pretrained RGB encoder, prior, temporal warm start, samples,
-shuffling and optimizer. Always score the ordinary reloaded camera core.
+shuffling and optimizer. Restore any non-parametric projection before scoring.
 """
 from argparse import ArgumentParser
 from collections import OrderedDict
@@ -19,6 +19,40 @@ from tools.eval import decompose_priorocc_iou as decompose
 from tools.eval.mini_scores import Writer
 from tools.eval.export_rgb_windows import digest
 from tools.eval.refit_joint_student import Motion,Strata
+
+
+def comparator(tag):
+    return Path('experiment_reports')/('v150/reflect' if tag in ('v165','v166') else 'v131/open')
+
+
+def attach_supervision(spec,data,pack,details):
+    if not hasattr(spec,'attach'):
+        return
+    spec.attach(data,pack)
+    extra = {key:getattr(data,key) for key in ('teacher_sha256','pair_sha256') if getattr(data,key,None)}
+    if not extra or any(len(v)!=64 or set(v)-set('0123456789abcdef') for v in extra.values()):
+        raise ValueError('Missing external supervision identity')
+    details.update(extra)
+
+
+def verify_reference(tag,origin,data):
+    """Verify the comparison before spending any compute on new arms."""
+    ref = comparator(tag)
+    if ref.name!='reflect':
+        return
+    from tools.eval import protocol_v150
+    for seed,(ckpt,route,base) in origin.items():
+        meta = json.loads((ref/f'{train.BASE_MODEL}_{seed}.json').read_text())
+        if (meta['mode']!='reflect' or meta['epochs']!=6 or meta['seed']!=seed
+                or meta['batch']!=train.BATCH or meta['samples']!=train.SAMPLES
+                or meta['train_scenes']!=base['train_scenes'] or meta['train_anchors']!=len(data.ids)
+                or meta['windows']!=digest(train.ar.MANIFEST) or meta['teacher'] is not None
+                or meta['backbone_origin']!=digest(train.ar.BACKBONE)
+                or meta['spatial_origin']!=digest(ckpt) or meta['route_origin']!=digest(route)
+                or meta['details']['files']['protocol_v150.py']!=digest(Path(protocol_v150.__file__))
+                or not meta['use_history'] or meta['temporal_objective']!='independent'
+                or meta['ego']!='acceleration'):
+            raise ValueError('Unmatched reference student')
 
 
 def load_data():
@@ -114,9 +148,8 @@ def run(args):
     if root.exists() or (work.exists() and not args.resume):
         raise FileExistsError('Fresh destinations required. --resume reuses completed matching students')
     pack,origin,data,val = load_data()
-    if hasattr(spec,'attach'):
-        spec.attach(data,pack)
-        details['teacher_sha256'] = data.teacher_sha256
+    verify_reference(args.experiment,origin,data)
+    attach_supervision(spec,data,pack,details)
     print('Verified',len(data.ids),'training windows',details,flush=True)
     rows = OrderedDict()
     for mode,epochs in spec.ARMS.items():
@@ -137,7 +170,7 @@ def run(args):
     train.ar.geometry(pack,test)
     scenes,anchors = train.fp.tr.fc.chronology(pack,val)
     motion = Motion(Strata(pack,val,labels,masks),val,scenes,anchors)
-    ref = root.parent/'v131/open'
+    ref = comparator(args.experiment)
     folders = [ref]
     for mode in spec.ARMS:
         with Writer(root/mode,pack,val) as w:

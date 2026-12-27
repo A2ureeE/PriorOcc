@@ -32,6 +32,7 @@ def load_core(file,meta):
     core = train.ar.core.CameraStudentCore(meta['model'],state)
     core.use_history = meta.get('use_history',True)
     core.load_state_dict(state,strict=True)
+    train.restore_inference(core,meta)
     return core.eval()
 
 
@@ -169,7 +170,8 @@ if __name__=='__main__':
     ap.add_argument('--out',type=Path,default=Path('experiment_reports/v137'))
     ap.add_argument('--modes',choices=train.MODES+('winner','now','joint','longer','reflect',
                     'local','ray','shift','cover','mirror','mentor','group','row','soft','stop',
-                    'guard','project','protect'),nargs='+',default=train.MODES)
+                    'guard','project','protect','paired','unpaired','raymean','nopair','mean_nopair'),
+                    nargs='+',default=train.MODES)
     ap.add_argument('--reuse',action='store_true')
     ap.add_argument('--fused',action='store_true',help='Opt in to the v152 CUDA inference lift')
     args = ap.parse_args()

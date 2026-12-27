@@ -180,6 +180,14 @@ def save(mode,seed,source,data,epochs,path,*,model=None,details=None):
     return meta
 
 
+def restore_inference(model,meta):
+    """Restore non-parametric inference rules after loading trained tensors."""
+    tag = (meta.get('details') or {}).get('experiment')
+    if tag=='v166' or meta.get('mode') in ('raymean','nopair','mean_nopair'):
+        from tools.eval import protocol_v166
+        protocol_v166.restore_inference(model,meta)
+
+
 @torch.no_grad()
 def predictions(path,meta,test):
     if test.split!='test' or test.foreground is not None or meta['sha256']!=digest(path):
@@ -187,6 +195,7 @@ def predictions(path,meta,test):
     model = new_model(meta['model'])
     model.use_history = meta.get('use_history',True)
     model.load_state_dict(torch.load(path,map_location='cpu',weights_only=True),strict=True)
+    restore_inference(model,meta)
     model.cuda().eval()
     if model.projector is not None:
         raise ValueError('Evaluation must not have LiDAR access')

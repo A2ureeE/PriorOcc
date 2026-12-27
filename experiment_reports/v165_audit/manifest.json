@@ -1,0 +1,60 @@
+{
+  "created": "2026-12-27T02:21:01.440218+00:00",
+  "args": [
+    "tools/eval/probe_v165.py",
+    "--out",
+    "experiment_reports/v165_audit"
+  ],
+  "seeds": [
+    0,
+    1
+  ],
+  "arms": {
+    "paired": 6,
+    "unpaired": 6
+  },
+  "cpu_threads": 1,
+  "python": "3.9.25",
+  "torch": "2.7.0+cu128",
+  "numpy": "2.0.2",
+  "inputs": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "source": "1a9d62057b690814be78cfc33113b58076c280110944470c2f49e2a7a06faa15",
+  "run": {
+    "experiment": "v165",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v165.py": "9fe34534efa8a9f70f5167bc63a3d20b5ae770fcd680ea182afaa5c904952d26",
+      "pair_targets_v165.py": "2d834056d149f367325fc0c08e1f9e8de221b31aaa710dd2763f48fa07557e4c",
+      "audit_path_motion.py": "857a1dacb5d780e411d6332c50399096ce2e54f55de57da3a198d2b524bf0568",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "pair_sha256": "83b5ea63f141ba1cb3dd7dc0dec69176d945efc933062f9fc9a60d5be349bf9d"
+  },
+  "n": 206,
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "seconds": 107.54857394099997,
+  "attach_seconds": 2.5278635980000104,
+  "peak_cpu_mib": 3226.2890625,
+  "sha256": {
+    "/mnt/d/PriorOcc/tools/eval/probe_v165.py": "c89b84fdb7cba8e7c05a8bafb4c68673a8ef55aaedbc87ac3e975bf120dc9831",
+    "tests/test_pairs_v165.py": "4556b8d2ed065a71ec423558a2164254cf41b041ce2cb3e62b32732bc3faeec6",
+    "experiment_reports/v165_audit/budgets.csv": "98013fc66f948d9e843edc653a02b20675bbf856a71fc4fb95ab30c74a7f8f2f",
+    "experiment_reports/v165_audit/gradients.csv": "85dac747ae26dbfaa1b122d5ca93147e0b0066eb1a19bd7a173290109ddf2826",
+    "experiment_reports/v165_audit/support.csv": "b5b22c94781ba7a232508734d1801b6d75ab59b0aadc6f5ec222f0912d3e6423",
+    "experiment_reports/v165_audit/windows.csv": "37f823af881722d92290e83bce08d130cfada910260db53ef28cd1d4152669a5"
+  }
+}
