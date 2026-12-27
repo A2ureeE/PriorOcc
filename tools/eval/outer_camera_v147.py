@@ -162,11 +162,11 @@ def measure(matrices):
     return result
 
 
-def summarize(p,root):
+def summarize(p,root,arms=ARMS):
     output,summary = [],[]
     reference = {}
     for seed in SEEDS:
-        for mode in ARMS:
+        for mode in arms:
             boxes,stats = [],[]
             for fold in FOLDS:
                 name = f'{fold}_{seed}_{mode}'
@@ -190,7 +190,7 @@ def summarize(p,root):
                         else np.isin(case,FOLDS.get(name,[name])))
                 mat = [counts[take & (rows[:,2]==k)].sum(0) for k in range(5)]
                 output.append(dict(seed=seed,mode=mode,subset=name,**measure(mat)))
-    for mode in ARMS:
+    for mode in arms:
         for subset in sorted({r['subset'] for r in output}):
             rows = [r for r in output if r['mode']==mode and r['subset']==subset]
             summary.append(dict(mode=mode,subset=subset,**{k:np.mean([x[k] for x in rows])
@@ -199,7 +199,9 @@ def summarize(p,root):
     report.write(root/'summary.csv',summary)
 
 
-def run(args):
+def run(args,*,recipe=None):
+    arms = ARMS if recipe is None else tuple(recipe.ARMS)
+    fit_case = fit_one if recipe is None else recipe.fit_one
     torch.set_num_threads(2)
     torch.backends.cudnn.allow_tf32 = False
     torch.backends.cuda.matmul.allow_tf32 = False
@@ -217,6 +219,8 @@ def run(args):
     root.mkdir(exist_ok=args.resume,parents=True)
     sources = {Path(s).name:digest(Path(s)) for s in (__file__,train.__file__,ar.__file__,
                ar.core.__file__,train.b.__file__,ar.MANIFEST,ar.BACKBONE)}
+    if recipe is not None:
+        sources.update({Path(s).name:digest(Path(s)) for s in recipe.SOURCES})
     records = raw.seg.source.build_index()
     if [r['gt_path'] for r in records]!=p['gt_paths']:
         raise ValueError('Wrong input records')
@@ -225,7 +229,7 @@ def run(args):
         fit,names,data,held,scenes,va = partition(p,ids,windows,fold)
         for seed in SEEDS:
             src = origin(fold,seed,fit,names,data)
-            for mode in ARMS:
+            for mode in arms:
                 key = f'{fold}_{seed}_{mode}'
                 path = work/(key+'.pt')
                 meta = dict(fold=fold,seed=seed,mode=mode,training=names,anchors=data.ids,
@@ -233,7 +237,7 @@ def run(args):
                             code=sources,teacher_during_finetune=False,weights=data.weights.tolist(),
                             initial_student='Real_v109_both',variant=train.BASE_MODEL,
                             batch=train.BATCH,samples=train.SAMPLES,torch=str(torch.__version__))
-                info = fit_one(mode,seed,src,data,meta,path,args.resume)
+                info = fit_case(mode,seed,src,data,meta,path,args.resume)
                 print('Saved',key,info['sha256'],flush=True)
                 gc.collect()
                 torch.cuda.empty_cache()
@@ -244,7 +248,7 @@ def run(args):
             _,held = members(p['scenes'],ids,fold)
             scenes,va = train.fp.tr.fc.chronology(p,held)
             for seed in SEEDS:
-                for mode in ARMS:
+                for mode in arms:
                     key = f'{fold}_{seed}_{mode}'
                     path = work/(key+'.pt')
                     rec = json.loads(path.with_suffix('.json').read_text())
@@ -266,7 +270,7 @@ def run(args):
                     print('Scored',key,len(rows),flush=True)
                     del core
                     torch.cuda.empty_cache()
-    summarize(p,root)
+    summarize(p,root,arms)
 
 
 if __name__=='__main__':
