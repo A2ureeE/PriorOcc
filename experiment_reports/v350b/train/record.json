@@ -1,0 +1,15 @@
+{
+  "parts": {
+    "0": "52e038c16f8f7258fcf1dc122ab944ec864e6559ced23c4281dbd708f2bf0db2",
+    "1": "f5326a9481c1413addde9cd84fcebaa4e471a8a917a3572f5b1ad50fd03b5630",
+    "2": "fc8f80f738fd6ae71a7184649d13fab4577c5d7754e3e7fd502d0d14e70dca90",
+    "3": "970e55bb3a72f41c77e212c62745a9973ddbf85df9dc69879960fac40689c001"
+  },
+  "seed": 347,
+  "replica": 1,
+  "outputs": {
+    "classes.csv": "cec3a36eaff48dd75addd850c3d5abe5c3d418a781b3ecfc8d6831a8d95fdb09",
+    "counts.npz": "74de7059b82efe0b01b0e4cddb3611c17fb939abc570f1ff9f558267a682067f",
+    "scores.csv": "43be9ca2852dc5e1ab2b36a4078ba74340d8a2b1c5fdfda3c47705e7fd55d3f9"
+  }
+}

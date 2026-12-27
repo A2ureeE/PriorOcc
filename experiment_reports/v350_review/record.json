@@ -1,0 +1,32 @@
+{
+  "sources": {
+    "v350/train": "98ceaf5544e856498daf3cfd353c2f7eb0ec78220725e9af2737d7a0528df8d8",
+    "v350/test": "b98591572f206da2997897bcc65bbd2d4471a07e9dbfc117b0a461e39032d8d6"
+  },
+  "pairs": [
+    "v350/train:prior_fit:m1_fit",
+    "v350/train:prior_fit:main_fit",
+    "v350/train:prior_fit:off_fit",
+    "v350/train:prior_fit:independent_fit",
+    "v350/train:prior_fit:shift_fit",
+    "v350/train:off_fit:m1_fit",
+    "v350/train:prior:m1",
+    "v350/train:prior:main",
+    "v350/train:prior:off",
+    "v350/train:prior:independent",
+    "v350/train:prior:shift",
+    "v350/test:prior_fit:m1_fit",
+    "v350/test:prior_fit:main_fit",
+    "v350/test:prior_fit:off_fit",
+    "v350/test:prior_fit:independent_fit",
+    "v350/test:prior_fit:shift_fit",
+    "v350/test:off_fit:m1_fit",
+    "v350/test:prior:m1",
+    "v350/test:prior:main",
+    "v350/test:prior:off",
+    "v350/test:prior:independent",
+    "v350/test:prior:shift"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "3b48ddc53f1348d4db31008a227836e7d7e63d171da014e5061022c396522e37"
+}
