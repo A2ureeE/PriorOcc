@@ -1,0 +1,71 @@
+{
+  "arms": [
+    "reflect",
+    "raymean",
+    "nopair",
+    "mean_nopair"
+  ],
+  "signs": {
+    "assign_given_pair": [
+      1,
+      -1,
+      0,
+      0
+    ],
+    "assign_without_pair": [
+      0,
+      0,
+      1,
+      -1
+    ],
+    "pair_given_assign": [
+      1,
+      0,
+      -1,
+      0
+    ],
+    "pair_given_mean": [
+      0,
+      1,
+      0,
+      -1
+    ],
+    "assign_main": [
+      0.5,
+      -0.5,
+      0.5,
+      -0.5
+    ],
+    "pair_main": [
+      0.5,
+      0.5,
+      -0.5,
+      -0.5
+    ],
+    "interaction": [
+      1,
+      -1,
+      -1,
+      1
+    ],
+    "both_minus_neither": [
+      1,
+      0,
+      0,
+      -1
+    ]
+  },
+  "checked_fields": 2400,
+  "max_abs_error": 3.552713678800501e-15,
+  "matrices": 5712,
+  "sha256": {
+    "summarize_v166.py": "a044f032740838a9f3ca19d2761649068714c4150136d07d34c7189dd6963d02",
+    "check_v161.py": "78de3f71bf2d6c0d9e5d06cd4145eb124f05593476d1b4053e9183188661f286",
+    "decompose_priorocc_iou.py": "9a656a04da72daab1aa95b875a403506ed02579c12ffe8368228d41133899710",
+    "contributions.csv": "9b57a4a293c89831b9d7602504dc30068fcda40a251b0e93634de213f50b36d2",
+    "effects.csv": "a90248163459a3a42f8011820460ac1b6e172f18998e46fe1b9f764158558a32",
+    "origins.csv": "5077bb4940ed65550584bd2e014685683ba415f8fbca0900c1450ab09868594c",
+    "scores.csv": "5c87027fedd853f9c4a39a871793705644cb615c8908a750940807a3200a8675",
+    "stability.csv": "5dcf036b4abf2a5adc7f59cb64f9416c8b2a2ff8c135f1841d350218331668f4"
+  }
+}
