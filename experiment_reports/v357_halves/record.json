@@ -1,0 +1,12 @@
+{
+  "sources": {
+    "v357/train": "80b5c3ee4dac7b207012342a4ef65f3600cb04bba407b4b33cc4e4ec72834f76",
+    "v357b/train": "e97d3b13d9beaca6f7f9efd68d21f8fd7216db56780a425b5d76452f9d8ef509",
+    "v357/test": "0a2ed0c42bb015d7ee5deeceae0b7e4b1048a01e1af5ebfe4ae6d1f724954ccb",
+    "v357b/test": "4239c0f14eb9b3976faa9b13d3d5a3b97b22a69a00d443de887ebf8d2ca5e02e"
+  },
+  "code": "15a4f06539ecc528c43b1b5d369ffcced3bdc6df1d2b0cc9843bedde4ed1f6d4",
+  "outputs": {
+    "halves.csv": "16056059a90d08f02ae67430a714060cf084712ae5db0ef60c7fc6717035708e"
+  }
+}
