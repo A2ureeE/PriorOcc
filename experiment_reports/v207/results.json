@@ -1,0 +1,110 @@
+{
+  "scope": "external frozen reference, unverified pretraining overlap",
+  "torch": "2.7.0+cu128",
+  "replay": "cpu_fp32",
+  "smoke": false,
+  "checkpoint": {
+    "checkpoint": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "export": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "verified": {
+      "img_backbone": 318,
+      "img_neck": 6,
+      "img_view_transformer": 2
+    },
+    "keys": [
+      "epoch",
+      "state_dict",
+      "updates"
+    ],
+    "epoch": 23,
+    "updates": 52776,
+    "occ_head": {
+      "occ_head.final_conv.conv.weight": [
+        256,
+        256,
+        3,
+        3
+      ],
+      "occ_head.final_conv.conv.bias": [
+        256
+      ],
+      "occ_head.predicter.0.weight": [
+        512,
+        256
+      ],
+      "occ_head.predicter.0.bias": [
+        512
+      ],
+      "occ_head.predicter.2.weight": [
+        288,
+        512
+      ],
+      "occ_head.predicter.2.bias": [
+        288
+      ]
+    },
+    "depth_shape": [
+      152,
+      256,
+      1,
+      1
+    ]
+  },
+  "parameters": 44744312,
+  "frames": 162,
+  "anchors": 138,
+  "source": {
+    "score_v207.py": "a9adcf0bb409c94e2c35226563a8299347a48b0b1888d09cb39e9234d6619b7e",
+    "reference_v207.py": "f311482c04a27acfb2057aae954b1f96a1f34cbb27784aa4e649f84fd9c3d42c",
+    "camera_v196.py": "3770bf030c0c00935e6151f2403c542c41b9124d0b5399d0f924ae865c4352fe",
+    "registration_v197.py": "b015029530450b98856fb0802dba8a4be0dd0273ba7a9f0d6c0cc272a9629fc8",
+    "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+    "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+    "ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+    "mini_scores.py": "fe01d8e764736b471f111768a4db6b41ada5a6379753e2a2a4be816c0464d628",
+    "windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda"
+  },
+  "raster": "c1c507f5f6cbbc4b7705a5fce805ef6225d3e27f4b127ee8496e0d3c0d5ec9ec",
+  "archive": "bd1343c8fccf313650da59656c007e5413977d6e759a7c75e29b8af46977ea1f",
+  "counts": "c36ca7716690a126c680c7601b17213cd4c8688ef406434eba6f59d5f207f4cb",
+  "metrics": "98557f3afcdda45bbb02e1f17d2b58530f5b43beca4307070f5b091b05520f38",
+  "scores": {
+    "public": {
+      "now": 30.112787528972298,
+      "anchor": 30.02443393518422,
+      "static_future_mean": 22.95204397169161,
+      "static_two_seconds": 19.77823556444355
+    },
+    "floor": {
+      "now": 31.313619940765292,
+      "anchor": 31.256146832317132,
+      "static_future_mean": 24.688662041069794,
+      "static_two_seconds": 21.574312127574284
+    },
+    "lidar": {
+      "now": 30.141344378637406,
+      "anchor": 30.08861543139394,
+      "static_future_mean": 22.89880032733571,
+      "static_two_seconds": 19.698584662319295
+    },
+    "lidar_floor": {
+      "now": 31.38456153375154,
+      "anchor": 31.351106118186262,
+      "static_future_mean": 24.624873960280468,
+      "static_two_seconds": 21.45950897144195
+    },
+    "cell": {
+      "now": 30.30072339590855,
+      "anchor": 30.287663893417015,
+      "static_future_mean": 24.072480490837954,
+      "static_two_seconds": 21.009462757768652
+    },
+    "student": {
+      "now": 13.247675410509075,
+      "anchor": 13.458404727158506,
+      "static_future_mean": 10.923764038455946,
+      "static_two_seconds": 9.820594537133953
+    }
+  }
+}
