@@ -1,0 +1,40 @@
+{
+  "seed": 1,
+  "fold": "A",
+  "held": [
+    "scene-0061",
+    "scene-0655"
+  ],
+  "inputs": {
+    "experiment_reports/v130_spatial_A_1/student.pth": "63a2f5c807c2d5546e88165a85e90b7da12dc8a5e9046cc29dc903e6e50fd5cf",
+    "experiment_reports/v130_spatial_A_1/student.json": "4b55fd1307d0382f56c8aef076ee2075b6e0a89fb9e75d8576be1bb50338a2fa",
+    "experiment_reports/v130_spatial_A_1/routes.json": "45d38346205536907113786696e8c8273ec042f86b3cdbe1281bed0475e1dfd4",
+    "experiment_reports/v130_spatial_A_1/heads.json": "4ea801981ee0f387a000e782146b28307cddcb76e90508c7fa7174a9e7d26051",
+    "/mnt/d/PriorOcc/tools/eval/train_v182.py": "064fa01584cccf550378e5fd2d8ba1f0b55034c1c91a653ff380de1e974ab8c6",
+    "/mnt/d/PriorOcc/tools/eval/sparse_v174.py": "abb2b5cf4a78a031b25b33676ade5b0595a42249551770dcb069b3e751d4f90f",
+    "/mnt/d/PriorOcc/tools/eval/proposal_v182.py": "8160d27fa151d8268d79b951caf49a66710807f41cea5390c59b7b9b3c4afed6",
+    "/mnt/d/PriorOcc/tools/eval/transfer_v182.py": "0891e4137da7222f0589de4848fe9557c2903fe7a72523f1952ff7c6176cebb6",
+    "/mnt/d/PriorOcc/tools/eval/shape_v174.py": "659c22da6cc36dbb70aa10ccf07aba7acdee69824328867962b1ec4a809b39b3",
+    "/mnt/d/PriorOcc/tools/eval/change_v174.py": "e5cfee73f422d26097e652f4ae8a9d8afb1ec36ffe20dd6f77ffe1a02aecbd82",
+    "/mnt/d/PriorOcc/tools/eval/transport_probe_v119.py": "f56e10422a1778e7c151de070fdbccf2471410e4957201b94d2e173c9a8501a0",
+    "/mnt/d/PriorOcc/tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+    "/mnt/d/PriorOcc/tools/eval/swap_v182.py": "692f66e47b147a013c1dc31b4ea584f1a5758041e8aab8402703787a68d88e1f",
+    "/mnt/d/PriorOcc/tools/eval/evaluate_v182.py": "ef59dd5c939d26638aa73db6f51d6b0e32282decf001edf4f8afffab406f5ab1",
+    "experiment_reports/v182/fit/A_1/gates.json": "939d60f8288b429e74fbc040a71d3436df2a12deacf7dee5cee640717841249d",
+    "experiment_reports/v182/held/A_1/run.json": "8f68dce06456eb362df6f1fe2a2787776f62dbf16342453fcb79bf7db411fa54",
+    "experiment_reports/v182/held/A_1/counts.csv.gz": "79c892eb7eb66dfbedf1f3890dbb9218bea2ddfe5623c23004d1f49532ca33d2",
+    "experiment_reports/v182/held/A_1/tracks.csv.gz": "107f09a8eca632c79a44d1534468162751b34f3f7c9634ad8384ccd1877697e2"
+  },
+  "draws": [
+    18200,
+    18201,
+    18202
+  ],
+  "outputs": {
+    "counts.csv.gz": "d9292088ffc8101f3cf7b34d545725f78cf80279fc2fddf14d8e659bfb4fb205",
+    "support.csv.gz": "0a17f98fd45137d33efd7199ba489e5fbe2f712f259b93583445aab0e50d31f1",
+    "tracks.csv.gz": "8b24b47ddad267e777b27c9bfdcf7d62b53ea4fcd33e568fdc5b2893eb089777"
+  },
+  "threads": 1,
+  "seconds": 52.02130924799985
+}

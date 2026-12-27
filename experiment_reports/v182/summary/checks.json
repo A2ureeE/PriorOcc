@@ -1,0 +1,54 @@
+{
+  "inputs": {
+    "experiment_reports/v182/fit/A_0/gates.json": "c62ea6cb281259ee248cbefbc18696ac0b72b7d08217d919bb086e7fdec053d5",
+    "experiment_reports/v182/held/A_0/run.json": "8be70e8aa0ab1a2f3d89df83c3551bd14254f20388eccc270d5e0cadceb631df",
+    "experiment_reports/v182/fit/B_0/gates.json": "e9d0af8107e5f0c490171d261764786c8f2334a29e2be3975aa3f8f20ea484c8",
+    "experiment_reports/v182/held/B_0/run.json": "147e1f459f3bb0587950e9fcd2440ad0ce04dac2b68a543ff5c3570f81ae4c97",
+    "experiment_reports/v182/fit/C_0/gates.json": "326778fa4748821045fc48dc4fe0361246b3dfcb28b6da5db3d651c230a88945",
+    "experiment_reports/v182/held/C_0/run.json": "83254fe0877d9a167a8eee81edd5af15ce3819865ab164002991079fc7e628f0",
+    "experiment_reports/v182/fit/A_1/gates.json": "939d60f8288b429e74fbc040a71d3436df2a12deacf7dee5cee640717841249d",
+    "experiment_reports/v182/held/A_1/run.json": "8f68dce06456eb362df6f1fe2a2787776f62dbf16342453fcb79bf7db411fa54",
+    "experiment_reports/v182/fit/B_1/gates.json": "0a7f690c99b007364aafa730d44e34073afce7245cef8d4c40e79ffb979b1369",
+    "experiment_reports/v182/held/B_1/run.json": "b52a3746e0eb834b16446b4828c5b3b8eef40c40c85056e73c86a7800d2aff49",
+    "experiment_reports/v182/fit/C_1/gates.json": "b2b32b1666d2458300db45878d9538b4c79c31f9aa61c34238e95badd4c80b60",
+    "experiment_reports/v182/held/C_1/run.json": "555b0974c1b3bbe563c134bbe80023f41b6a20c042f30acd76e5ac19a1a3abd7"
+  },
+  "outputs": {
+    "metrics.csv.gz": "6645c9791f278cd21a2a428f5f3fefc68b992a5b91d4815acc44a49610df0fba",
+    "motion.csv.gz": "d384345ee0150104e03e2846108f01891f7d48c0ba0d22880b3b273cc94ca339",
+    "overall.csv": "49f68f0351159e9443d10275aecf310b48303b020478bbcaa2dea87cd466b66c",
+    "regions.csv": "503ab894e5522efd49aca33f46e8e9c61d52c588e3a49f9218ebac55ac563c12",
+    "subgroups.csv.gz": "c94aba36f4d6f8a43d45507a9ae6737d73a7caa2d3462b3125727de8b5980e32",
+    "support.csv": "a82c53dd38da1176af90d728fe93b7aadf7a1efd22e64b00526d0aab51d60fb7"
+  },
+  "script": "7211c871727c7677cb014655ffdc0f70cbcc048386981bbc15d7efb19b6bfab8",
+  "counterfactual_checks": 8802091,
+  "matched_v174_region_scores": 1520,
+  "track_observations": 4398,
+  "timing": {
+    "prepare_ms": {
+      "mean": 12.036347216013665,
+      "median": 11.559722499896452,
+      "p90": 16.592436799783172,
+      "maximum": 30.669339000269247
+    },
+    "propose_ms": {
+      "mean": 3.442170611648286,
+      "median": 3.0991184999038524,
+      "p90": 5.340411099768972,
+      "maximum": 14.126416000181052
+    },
+    "state_bytes": {
+      "mean": 179204.70873786407,
+      "median": 170818.0,
+      "p90": 249405.6000000001,
+      "maximum": 341956.0
+    },
+    "all_patches_ms": {
+      "mean": 23.48026099513748,
+      "median": 20.569139500366873,
+      "p90": 40.72699039943473,
+      "maximum": 106.25119999986055
+    }
+  }
+}

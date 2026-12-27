@@ -1,0 +1,23 @@
+{
+  "inputs": {
+    "experiment_reports/v182/swap/A_0/run.json": "27d1660c6aeb568f7c4963914748a54e06d91b4cf6f345a9fe8cd8d6db4976fd",
+    "experiment_reports/v182/swap/B_0/run.json": "ef82bbfd296f6e3f38017e0275ceae57c7de15199b44c9e8837b7ea4a116714f",
+    "experiment_reports/v182/swap/C_0/run.json": "cde7ff3c4614b6c5f7de04b94173fd99835bd389f7cb1950bc9e5debec2482e4",
+    "experiment_reports/v182/swap/A_1/run.json": "afb044b44f4809cb44bd80d5016f5628f686b9039a0590b8fcbd3800f5306df4",
+    "experiment_reports/v182/swap/B_1/run.json": "65a44b80e3aa9e4e31c32905a28f5fd1b435bd53d2b5c276f20cc50ed2e263fd",
+    "experiment_reports/v182/swap/C_1/run.json": "1f26c4ec43fcd9d8cf8ced80b154755aebff136b40e0b08289743e7fffb961b2"
+  },
+  "script": "562410cfd8a2c8fd1042e3a6d78bbf260bf0b52c7e112246eb6f6f9b03fef582",
+  "draws": [
+    18200,
+    18201,
+    18202
+  ],
+  "outputs": {
+    "changes.csv": "477c3bb40090942a2b0b28a2bb3c671e1fd61fb53c47efaad11bfee806897aa0",
+    "coverage.csv": "a2cc2c8abf39ebeee7c8bbfe50cc3fa389e54b9e387b2336b7797ed69075e2dd",
+    "metrics.csv.gz": "5826aa4376ce6559d227f7e5c36a0e9dc94bf550085f0b9df5a4f5ce403c795d",
+    "overall.csv": "01bcb5cf65fc6aee329aff60251090fd7ee81d7faaf1dd3bd7f3a4fe9513a12b",
+    "regions.csv": "a077dd22b3a7e7b7ac531714dae9470257da27a72c3d6bd3de39d5bff576fe16"
+  }
+}
