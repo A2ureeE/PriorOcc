@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "v354b/train": "ce9a2957b7565933915c2d4b73f57469e74cb3ce5baba382e5b6d77ef34ca9c5",
+    "v354b/test": "cce4c1f2212d4b3cb4a47f82f9d96a5ac1fecc1854cb69f88d3a7e250e09cd25"
+  },
+  "pairs": [
+    "v354b/train:semantic_fit:prior_fit",
+    "v354b/train:semantic_fit:off_fit",
+    "v354b/train:prior_fit:presence_fit",
+    "v354b/train:prior_fit:coarse_fit",
+    "v354b/train:prior_fit:skip_group_fit",
+    "v354b/train:detail_fit:off_fit",
+    "v354b/train:group_fit:off_fit",
+    "v354b/train:presence_fit:off_fit",
+    "v354b/test:semantic_fit:prior_fit",
+    "v354b/test:semantic_fit:off_fit",
+    "v354b/test:prior_fit:presence_fit",
+    "v354b/test:prior_fit:coarse_fit",
+    "v354b/test:prior_fit:skip_group_fit",
+    "v354b/test:detail_fit:off_fit",
+    "v354b/test:group_fit:off_fit",
+    "v354b/test:presence_fit:off_fit"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "76547cfdf5196227bf75e16f80304e4d4cf8f084f006af2bdd3311d13f832182"
+}

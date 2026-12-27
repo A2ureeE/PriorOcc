@@ -1,0 +1,24 @@
+{
+  "program": "bef56bdf971464dc8dca215c5c2b0141f8fbadfd514b0c344ef820e4e1102f34",
+  "metric": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "pairing": "f320058ddf4f2cabfdcb75a01b798d6d48f0ac568b4d99333070b39bc0f5a4ae",
+  "pairs": [
+    "semantic_fit:prior_fit",
+    "semantic_fit:off_fit",
+    "prior_fit:presence_fit",
+    "prior_fit:coarse_fit",
+    "prior_fit:skip_group_fit",
+    "detail_fit:off_fit",
+    "group_fit:off_fit",
+    "presence_fit:off_fit",
+    "prior_fit:off_fit"
+  ],
+  "inputs": {
+    "v354/train": "7a31d670620af7785b3e5841e836994aedcc7130499382721f74eb044733b6c6",
+    "v354b/train": "ce9a2957b7565933915c2d4b73f57469e74cb3ce5baba382e5b6d77ef34ca9c5",
+    "v354/test": "cc5af8ac7fb994420ff0b8c8ac209cba36f9289968c8f8e4af2af02856e65608",
+    "v354b/test": "cce4c1f2212d4b3cb4a47f82f9d96a5ac1fecc1854cb69f88d3a7e250e09cd25"
+  },
+  "scores": "9bcb5dc71772df82b9ed7c8ba132d8363f4a00ada2f081e4fa6eeb012c45d915",
+  "groups": "720e8a04a0111be3d081f43fac50f1a22200ced650c5d3e5b1a0bcf8afc4d90e"
+}
