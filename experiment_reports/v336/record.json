@@ -1,0 +1,214 @@
+{
+  "device": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "code": {
+    "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+    "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+    "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+    "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+    "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+    "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+    "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+    "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+    "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+    "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+    "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+    "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+    "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+    "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+    "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+    "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+    "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+    "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+    "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+    "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+    "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+    "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+    "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+    "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+    "tools/eval/bench_v336.py": "409824bd494a4751cacdca64f6e27cdd50f5a17c9d84e2ebec424e591467875d",
+    "projects/priorocc31/stream.py": "a7e930e8f081d948ea5d53b6c1032e5c54666d71c3d7e9521e0693dbf147d9f1",
+    "tools/eval/twist_v172.py": "ff0448bc0ee3a678ed1335b9346a0e18a8594782b240d9edf8ca995329f0aa89",
+    "tools/eval/stream_v278.py": "e2418c58bde3576c372428094b0a55a7b1f47d843e5f3b050391129fe41a2fdb",
+    "tools/eval/stream_v230.py": "2cfa2f5d80d028296c17d3a0f1c7c583b07b9cf1fd91cd28169140be1b1838db",
+    "tools/eval/fast_v250.py": "d2afbd98d99cf7a5628b32ff88021d20e432a1ad4e8632c7854fa9afe51ae51a",
+    "tools/eval/path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "tools/eval/reference_v207.py": "f311482c04a27acfb2057aae954b1f96a1f34cbb27784aa4e649f84fd9c3d42c",
+    "tools/eval/bench_v321.py": "d2f700da8417485c52fac321ab5b18bb44bb5e6f43c6df7e03f0cd6fc991ef7e",
+    "tools/eval/bench_stream_v230.py": "8832b6774de5f9689efb7faae1f75fc49848f81f929c3f4b14fdf0150f68f829",
+    "tools/eval/stream_v308.py": "14901a4c7a4efd23985535050dd602ee74ea5c989ae9222cd45b2844f9b8ae5e",
+    "tools/eval/audit_v280.py": "5f7abe0a82aa20e22061e24048bee18171b7ea409355875b1b69e5f4e6bb67b1"
+  },
+  "val": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+  "control": {
+    "reference": "c0363b3efbf3c6497d7b5ff8be1e0d5641b54a2f0aebfb09dbc6dc7becb20757",
+    "arms": {
+      "m1_original": {
+        "minimum": [
+          12894,
+          12919
+        ],
+        "rate": [
+          0.000270783249685026,
+          0.0002713082676191136
+        ]
+      },
+      "m1_limited": {
+        "minimum": [
+          12846,
+          12777
+        ],
+        "rate": [
+          0.0002697752152515778,
+          0.000268326165753496
+        ]
+      },
+      "refit_original": {
+        "minimum": [
+          13500,
+          13431
+        ],
+        "rate": [
+          0.0002835096844073097,
+          0.0002820606349092279
+        ]
+      },
+      "refit_limited": {
+        "minimum": [
+          13385,
+          13545
+        ],
+        "rate": [
+          0.00028109460191050664,
+          0.00028445471668866735
+        ]
+      }
+    }
+  },
+  "time": [
+    {
+      "variant": "refit_original",
+      "all": {
+        "observations": 324,
+        "median": 29.597652001029928,
+        "p90": 31.794637700113526,
+        "mean": 29.852205876601527,
+        "per_second": 33.49836203507529,
+        "extra_peak_mib": 290.44091796875
+      },
+      "steady": {
+        "observations": 316,
+        "median": 29.608096000629303,
+        "p90": 31.784139499904995,
+        "mean": 29.870809427266757,
+        "per_second": 33.47749924336423,
+        "extra_peak_mib": 290.44091796875
+      }
+    },
+    {
+      "variant": "m1_limited",
+      "all": {
+        "observations": 324,
+        "median": 27.272154000456794,
+        "p90": 29.249122500550584,
+        "mean": 27.526494648111424,
+        "per_second": 36.3286358391663,
+        "extra_peak_mib": 278.626953125
+      },
+      "steady": {
+        "observations": 316,
+        "median": 27.272154000456794,
+        "p90": 29.247077500258456,
+        "mean": 27.51295436072021,
+        "per_second": 36.3465146959166,
+        "extra_peak_mib": 278.626953125
+      }
+    },
+    {
+      "variant": "m1_original",
+      "all": {
+        "observations": 324,
+        "median": 27.340739499777555,
+        "p90": 28.9667308998105,
+        "mean": 27.42512540122716,
+        "per_second": 36.462914403128096,
+        "extra_peak_mib": 278.626953125
+      },
+      "steady": {
+        "observations": 316,
+        "median": 27.34328049882606,
+        "p90": 28.94262100016931,
+        "mean": 27.422535367068008,
+        "per_second": 36.466358293074165,
+        "extra_peak_mib": 278.626953125
+      }
+    },
+    {
+      "variant": "refit_limited",
+      "all": {
+        "observations": 324,
+        "median": 29.690602000300714,
+        "p90": 31.70055569989927,
+        "mean": 29.82785607411957,
+        "per_second": 33.525708234446654,
+        "extra_peak_mib": 290.44091796875
+      },
+      "steady": {
+        "observations": 316,
+        "median": 29.720744500991714,
+        "p90": 31.699445499725698,
+        "mean": 29.858081218398056,
+        "per_second": 33.49177037484299,
+        "extra_peak_mib": 290.44091796875
+      }
+    }
+  ],
+  "memory": {
+    "m1_original": {
+      "empty": 9.0,
+      "model": 100.826171875,
+      "peak": 399.5625,
+      "reserved": 600.0,
+      "retained": 122.798828125,
+      "frames": 162
+    },
+    "m1_limited": {
+      "empty": 9.0,
+      "model": 100.826171875,
+      "peak": 399.5625,
+      "reserved": 600.0,
+      "retained": 122.798828125,
+      "frames": 162
+    },
+    "refit_original": {
+      "empty": 9.0,
+      "model": 98.337890625,
+      "peak": 409.43896484375,
+      "reserved": 598.0,
+      "retained": 120.310546875,
+      "frames": 162
+    },
+    "refit_limited": {
+      "empty": 9.0,
+      "model": 98.337890625,
+      "peak": 409.43896484375,
+      "reserved": 598.0,
+      "retained": 120.310546875,
+      "frames": 162
+    }
+  },
+  "weights": "aea016cf7dffe5b48d6c741dbd05137ea26cff9e51301fdba25e6909a293f238",
+  "baseline": "1fc6843de20e058c09cef98f8dc67b3cb3f7218bd6438eb26b2838401892f799",
+  "outputs": {
+    "classes.csv": "6b28ee8ddc5b2d98980587355f1683fb852b0e24f0486b186854920badfa96bb",
+    "counts.npz": "c4184c98bda50f9368cdf4ada7338713ebed3e95ed148b8f33155cc496f7de16",
+    "scores.csv": "29582fda63d55e9f92d967508e2f4c7c9b3dcec2d82a6196d09e6964bc7a2d18",
+    "timings.csv": "19e7ffdc1379cd27e6a06f8f89976e2a32647bffb5f88a11df595b5302590ddd"
+  }
+}
