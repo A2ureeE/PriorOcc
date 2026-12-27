@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "v353/train": "b90c89e43a7cd6b271dd5350fad1aa8319a99955181bd9d84b6c72d3176623f1",
+    "v353/test": "c746abdf027c9fe2cc39fe582e5b2d6d5758525c156557825ca0e709c38af5c4"
+  },
+  "pairs": [
+    "v353/train:prior_fit:flat_fit",
+    "v353/train:prior_fit:displaced_fit",
+    "v353/train:clear_fit:prior_fit",
+    "v353/train:clear_fit:roll_fit",
+    "v353/train:flat_fit:off_fit",
+    "v353/test:prior_fit:flat_fit",
+    "v353/test:prior_fit:displaced_fit",
+    "v353/test:clear_fit:prior_fit",
+    "v353/test:clear_fit:roll_fit",
+    "v353/test:flat_fit:off_fit"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "d18343aa2a7747c3718516a83d5131f48d8a24415a8c97f7a48692cba92a6e73"
+}

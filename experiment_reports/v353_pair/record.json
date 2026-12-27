@@ -1,0 +1,23 @@
+{
+  "program": "bef56bdf971464dc8dca215c5c2b0141f8fbadfd514b0c344ef820e4e1102f34",
+  "metric": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "pairing": "f320058ddf4f2cabfdcb75a01b798d6d48f0ac568b4d99333070b39bc0f5a4ae",
+  "pairs": [
+    "prior_fit:flat_fit",
+    "prior_fit:displaced_fit",
+    "clear_fit:prior_fit",
+    "clear_fit:roll_fit",
+    "flat_fit:off_fit",
+    "prior_fit:off_fit",
+    "prior_fit:independent_fit",
+    "prior_fit:shift_fit"
+  ],
+  "inputs": {
+    "v353/train": "b90c89e43a7cd6b271dd5350fad1aa8319a99955181bd9d84b6c72d3176623f1",
+    "v353b/train": "eb80500816d788f8cb97304ac488aa35731e5e031f8da0ea3e157eb346db248d",
+    "v353/test": "c746abdf027c9fe2cc39fe582e5b2d6d5758525c156557825ca0e709c38af5c4",
+    "v353b/test": "0999861189225e49f5b129f5fd24a5095d971958e88a6101fe7560d787c7a672"
+  },
+  "scores": "de3fd4e3db88d6fce8da02078749721efd9db7781cbc7c9709a6d32fd9323bb6",
+  "groups": "b6887b44b132c4d6365c747d264e88ed0e2d94c9ea6077e01c71d25ae7fcd07e"
+}
