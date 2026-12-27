@@ -60,4 +60,4 @@ python -m pytest -q -p no:cacheprovider tests/test_pairs_v165.py
 python tools/eval/probe_v165.py --out work_dirs/v165_audit_replay
 ```
 
-完整 RGB 训练另用可执行 CUDA 的环境，调用 `python tools/eval/train_matched_student.py v165`。普通汇总自带 v13.1 open 参照，判定额外配对价值时还需同预算 v15.0 reflect 与未配对组。
+完整 RGB 训练另用可执行 CUDA 的环境，调用 `python tools/eval/run_camera_followups.py v165`。普通汇总以同预算 v15.0 reflect 为基线。判断同一实例的对应关系有无额外价值，还要直接比较 paired 与 unpaired。
