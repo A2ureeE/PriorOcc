@@ -1,0 +1,64 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "appearance_agree_0": {
+      "folder": "experiment_reports/v240/appearance_agree_0",
+      "source": "9b04c9fe93f2da59853ea1cb6b4110e47f98be9df1637874194d31c95f8aac6f",
+      "modes": 7,
+      "count": "b19523e4e4a0b197c939951316ca6841908de9121575c2bba7f4f5c1eb44d16b"
+    },
+    "fixed7": {
+      "folder": "experiment_reports/v240/fixed7",
+      "source": "03937ae79c99e6d3b77570b0ae222f4770d686c5819e4d7671f77a1ac9c6d164",
+      "modes": 7,
+      "count": "95324be8e593105e52db59538d9a73d8e7365511201b2c4041b5cfbba615b8dd"
+    },
+    "flip_prior_agree_0": {
+      "folder": "experiment_reports/v240/flip_prior_agree_0",
+      "source": "06e6803f540c3b32fabce629a4916ec67c75b78a85b5fd9581f4345224eb0b5a",
+      "modes": 7,
+      "count": "8aa398845a29ccba2dd5f71ec9d2c624e0046cc9c93b64c76c4d2431697a7985"
+    },
+    "full_agree_0": {
+      "folder": "experiment_reports/v240/full_agree_0",
+      "source": "122db2bc04d52a74051df633585c06add1e0e110c21aaa2e9395a2123857b598",
+      "modes": 7,
+      "count": "5ec73f450518e67892715fb6806602ce6bdcecc05674035a65bb3955a9c76504"
+    },
+    "geometry_agree_0": {
+      "folder": "experiment_reports/v240/geometry_agree_0",
+      "source": "74d7ffecfddae9338e962d367a99ba65ac3a2dc11f54e24007391c6470368df8",
+      "modes": 7,
+      "count": "04b58b501555645ef08a18da95369019933601587e9a83a0ffa65c10a43abcaa"
+    },
+    "prior_agree_0": {
+      "folder": "experiment_reports/v240/prior_agree_0",
+      "source": "af84312f7766f1d6e60ad436f669dd90a750ac0ca392fe39ee82ae933adb01b9",
+      "modes": 7,
+      "count": "f26015c90628368b58ca2138903a671498da9d61d976e7d09690868aabf019a4"
+    },
+    "prior_mean_0": {
+      "folder": "experiment_reports/v240/prior_mean_0",
+      "source": "e3013c7737ed324220248ee90b7511c1040494a12799e5b4ec84929b18947b72",
+      "modes": 7,
+      "count": "83712f39a3a2ff35bb63d702dc18821eb3682611400beac54bd430ad3189c498"
+    },
+    "prior_now_0": {
+      "folder": "experiment_reports/v240/prior_now_0",
+      "source": "43d08657e25cc0d0ef8855936c1af32dee72a0fbd8ba5b2ac6644debac01f734",
+      "modes": 7,
+      "count": "d09f12f8f0769cec29d3140eefcaf67d56b31757f0dae8f3022376d1f7d8d979"
+    }
+  },
+  "paired": "0f5762040333ddf98fc336ff07fa67a5ef346ec794092e732dedeed32cd184b8",
+  "seeds": "c76ee6ab4028055eabefcaf9f9207a7597363a5e103ebd2076094aa2080d3cd3",
+  "confusion_matrices": 44982,
+  "visible": 47617421
+}
