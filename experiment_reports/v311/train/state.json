@@ -1,0 +1,45 @@
+{
+  "checks": [
+    {
+      "frame": 2,
+      "seed": 0,
+      "methods": 10
+    },
+    {
+      "frame": 2,
+      "seed": 1,
+      "methods": 10
+    },
+    {
+      "frame": 42,
+      "seed": 0,
+      "methods": 10
+    },
+    {
+      "frame": 42,
+      "seed": 1,
+      "methods": 10
+    },
+    {
+      "frame": 82,
+      "seed": 0,
+      "methods": 10
+    },
+    {
+      "frame": 82,
+      "seed": 1,
+      "methods": 10
+    },
+    {
+      "frame": 122,
+      "seed": 0,
+      "methods": 10
+    },
+    {
+      "frame": 122,
+      "seed": 1,
+      "methods": 10
+    }
+  ],
+  "counts": "d704c8cd83b132b011ac2cd348a4ac39c039bb11e389ba62dcd37fbd31106713"
+}
