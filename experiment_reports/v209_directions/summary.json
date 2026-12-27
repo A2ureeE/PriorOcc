@@ -1,0 +1,18 @@
+{
+  "checks": 810,
+  "geometry": {
+    "exact_cells": 870144,
+    "fp32_bin_diff": 14,
+    "fp32_slots": 3480576,
+    "frames": 206
+  },
+  "sha256": {
+    "audit_directions_v209.py": "7bf8d0e3d3fcceeef9161662ba0a02b40664311893f4ff3f02cd8a30755edd10",
+    "depth.csv": "8d6aa872e2865994165dcacf99665f65a15713899ef2f696e3c374baff646fbd",
+    "depth_event_v209.py": "38b6751a0df6fc4d190efe09073cb00d53781bea99b72d417784a5bd7a69d27b",
+    "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+    "summary.json": "f299d2a2ba6aa9e8de6878abf09444c21bc473879459eb8e0ad9e227ad49c314",
+    "windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda"
+  },
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}

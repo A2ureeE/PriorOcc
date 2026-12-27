@@ -1,0 +1,67 @@
+{
+  "examples_per_seed": 24,
+  "indices": {
+    "scene-0061": [
+      [
+        0,
+        10,
+        21,
+        32
+      ]
+    ],
+    "scene-0655": [
+      [
+        33,
+        44,
+        55,
+        67
+      ]
+    ],
+    "scene-0757": [
+      [
+        68,
+        79,
+        90,
+        102
+      ]
+    ],
+    "scene-1077": [
+      [
+        103,
+        114,
+        125,
+        137
+      ]
+    ],
+    "scene-1094": [
+      [
+        138,
+        149,
+        160,
+        171
+      ]
+    ],
+    "scene-1100": [
+      [
+        172,
+        183,
+        194,
+        205
+      ]
+    ]
+  },
+  "models": {
+    "0": "c5a693f8c74d913d7d5670e0397cf504aba81e62fdc99f5f7cf6abc637f1adc6",
+    "1": "0248bb9d197e1c0d3b1fa278ce3cc3a1bdf8dcaf765e8bdd451ed910397bc820"
+  },
+  "source_sha256": {
+    "depth_event_v209.py": "38b6751a0df6fc4d190efe09073cb00d53781bea99b72d417784a5bd7a69d27b",
+    "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+    "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+    "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+    "probe_gradients_v209.py": "796fbe12102a8dfb2502556449f4c3422a57259f81f9f6d9dd49d00b66f67563",
+    "protocol_v209.py": "4e3955bcd2f452f01972264028d5ff5acae46db10633079790bac2dccece2fd0",
+    "summary.json": "b7982b34760c3b1ea86fa642ccb4a19e6c83aeb19058accffacc0e99f4808137"
+  },
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}
