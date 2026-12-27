@@ -1,0 +1,10 @@
+{
+  "source": "7c295e695d5fec0ca550e55bfccd8dd87031d25c9174a08023fd2be01bf91029",
+  "script": "e5547083dd31dc938e808767cda15caae6448809ffcdc2548b8aa2a3ff3ebca8",
+  "cross_checked": 108,
+  "outputs": {
+    "coverage.csv": "abeac9ce325283bd010bc085c833c35e860924d0a76a7f40ba0ac453ad879c94",
+    "drop_one.csv": "12c1f6f34bd27ed22ffbd013b151de9f5ba1091029a8cc82221853a2f1649c9d",
+    "joint_parts.csv": "8ea45203bcbb17266165758cd0fae77e63592b92ac77525a6b223dc8d4a841ac"
+  }
+}
