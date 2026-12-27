@@ -1,0 +1,44 @@
+{
+  "program": "49fcc1beb6332fd0252708f6782254a39774164e21a01e302aa802da3754cffc",
+  "base": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "sources": {
+    "v211_temporal": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f",
+    "v223/top2": "ba7054c9e23da0ede3816df2216038ee3a6cb0a1f62873459510c73057088293",
+    "v229/all_restore": "9a1d703a296d74d18628fe9e4d038d89841b196246ab3a9be3e78e223e42b44f",
+    "v223/other": "1100ee004c871e07926d2b14e8cc16eb17e6712d93415ad97afdea5274eee876",
+    "v229/row_other": "54db4f461b71d1be9dfc0989838fe0e8d329363e3899f83546f4a6bad5795097",
+    "v223/trim_ground": "02aed40ae24ef240f2b6727a764dae7d1e6537f5f0a71b36193869d73d3ad3e1",
+    "v223/drop": "95e325179beff88ec0a97c891373ef8360196c6910aaf8e5fb6c092573bbe6c2",
+    "v223/floor": "5b7deb86e4975625bbdfeedb6e4beceaa1d23dfe9b0e835c73fe456f72b81f4d",
+    "v247/full-only_prior-2": "9a3d86fc5c8775b0b981f798484903ce1eeb502effaa25134c3bd2b51ba0d94c",
+    "v247/full-paired-2": "fae7fba9ace0b20e1402c9bc2a558e3d6c422f78c8af28655da6f0d24eaa0e46",
+    "v247/other-geometry-2": "894799d97fbf165857bd1e9a3b7fb07b6117e4a8b1295916c71ad44e9b324a48",
+    "v247/other-only_prior-2": "dc8cdbf7e7f737551c50d1686bf84b9351e7bc2e24fd03eb90ba1425aa5586e2",
+    "v247/other-paired-2": "1a9ae62bb769e6407fdb33f8abf2151631eee0b9e8317c2027320e4cd7ca1e29",
+    "v247/pixel-geometry-2": "5031ac6827173837dfe193d97cecf86975524fa0ecbed87c1ba721b489772b92",
+    "v247/pixel-only_prior-2": "b57cc9b050a2b8976e2506690fa6037f1387216227494e5927ca9e33b468ce11",
+    "v247/pixel-paired-2": "7d1539e1d5b35c9cbcaaee28d2b4885035af077fe16a05a34fb272a10c918c86",
+    "v247/prior-only_prior-2": "4b188c640ec0c5336e87ba416f0ecb8e47d027db3900cf5cc9d8fbb736bd3922",
+    "v247/prior-paired-2": "177c2a984aa178f215822ec2ab0b5d313c9e1b335d08c9a5bec37012ccff8b45"
+  },
+  "annotations": {
+    "category": "30f64fb175e5bd7db99892d90f9034481bca491f26600c5c0d1a56106b198dfe",
+    "instance": "38bbfcf53fb78469ec2c5b07fdafc9a44e9fbf9ab858d35a007dd8347428a14a",
+    "attribute": "dc01438363e29188f25785884bb2431a7aa27ba0debbc359cb21cf1f00652210",
+    "sample_annotation": "49703705e98ddea281ca321aae3b7352a8b6495840fe654cf0717c5b7b721080"
+  },
+  "results": {
+    "classes": "2f47e05a18aac5b9c33c12e134614a1bb72cdffb85964b769a101d0c06b5bb41",
+    "support": "2667382881e31085eb67b3115d1da52187b2bb095ca2b044470401946ba6559e",
+    "boxes": "c4d1e2f3479540c564ab63bd06405f916017ca61864572559487fcf0fae21c20",
+    "paired": "d2fff99fcd96845eab0d6daab811c983439d12345ea7700adbcdeed82716425e"
+  },
+  "vru": [
+    2,
+    6,
+    7
+  ],
+  "frames": 162,
+  "windows": 138,
+  "counts": "per time and seed, averaged. VRU uses macro IoU, precision and recall; summed counts."
+}

@@ -1,0 +1,76 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "full-only_prior-2": {
+      "folder": "experiment_reports/v247/full-only_prior-2",
+      "source": "9a105b36990bea175af5c64deb683a594481a617f88c602516016a8a6cc99d41",
+      "modes": 9,
+      "count": "9a3d86fc5c8775b0b981f798484903ce1eeb502effaa25134c3bd2b51ba0d94c"
+    },
+    "full-paired-2": {
+      "folder": "experiment_reports/v247/full-paired-2",
+      "source": "29f54b235848148eed3644ce068a3035146b1259256035f72be0661404767710",
+      "modes": 9,
+      "count": "fae7fba9ace0b20e1402c9bc2a558e3d6c422f78c8af28655da6f0d24eaa0e46"
+    },
+    "other-geometry-2": {
+      "folder": "experiment_reports/v247/other-geometry-2",
+      "source": "2ce814584af309adef950e12ed7a936a7903dea6840c610882ad343fef458932",
+      "modes": 9,
+      "count": "894799d97fbf165857bd1e9a3b7fb07b6117e4a8b1295916c71ad44e9b324a48"
+    },
+    "other-only_prior-2": {
+      "folder": "experiment_reports/v247/other-only_prior-2",
+      "source": "bf93a575db6000094fbada556613503723de5f6c1533f142d37ce27bdd040767",
+      "modes": 9,
+      "count": "dc8cdbf7e7f737551c50d1686bf84b9351e7bc2e24fd03eb90ba1425aa5586e2"
+    },
+    "other-paired-2": {
+      "folder": "experiment_reports/v247/other-paired-2",
+      "source": "2ef47273c855a39ad5c9cd9f37e2fae380c9f15caea263923e2b2d2e0d69cde7",
+      "modes": 9,
+      "count": "1a9ae62bb769e6407fdb33f8abf2151631eee0b9e8317c2027320e4cd7ca1e29"
+    },
+    "pixel-geometry-2": {
+      "folder": "experiment_reports/v247/pixel-geometry-2",
+      "source": "c83fbbc2da5b9225018d41be18cc52dcb22cc63912e74277b092a30c8456138a",
+      "modes": 9,
+      "count": "5031ac6827173837dfe193d97cecf86975524fa0ecbed87c1ba721b489772b92"
+    },
+    "pixel-only_prior-2": {
+      "folder": "experiment_reports/v247/pixel-only_prior-2",
+      "source": "af5902872b3606dfaa41b3deed8f5eeef2f0a094eecd2ad93715a377d69850fe",
+      "modes": 9,
+      "count": "b57cc9b050a2b8976e2506690fa6037f1387216227494e5927ca9e33b468ce11"
+    },
+    "pixel-paired-2": {
+      "folder": "experiment_reports/v247/pixel-paired-2",
+      "source": "9dd7242df10de65bcc64735d5b42de6ec8d3a4ee15c1755bdc4675e5f8ba0f74",
+      "modes": 9,
+      "count": "7d1539e1d5b35c9cbcaaee28d2b4885035af077fe16a05a34fb272a10c918c86"
+    },
+    "prior-only_prior-2": {
+      "folder": "experiment_reports/v247/prior-only_prior-2",
+      "source": "6c1661d0ee8351331a1a2cdd3ab9483039a0a384dd5eb96993ea8ba6f0894027",
+      "modes": 9,
+      "count": "4b188c640ec0c5336e87ba416f0ecb8e47d027db3900cf5cc9d8fbb736bd3922"
+    },
+    "prior-paired-2": {
+      "folder": "experiment_reports/v247/prior-paired-2",
+      "source": "12e8baed8e35f4f36840e0e497badad45601bafee0f64dea45c932e234c2d5c7",
+      "modes": 9,
+      "count": "177c2a984aa178f215822ec2ab0b5d313c9e1b335d08c9a5bec37012ccff8b45"
+    }
+  },
+  "paired": "419cbe8349b39f768bf21c291e9e89c874fa9af5baaafed82502c1bf79075a86",
+  "seeds": "1c2485f74c29afc980c09f5301816c203ce4df83173bd0fcb3f26e13374729b6",
+  "confusion_matrices": 69258,
+  "visible": 47617421
+}
