@@ -1,0 +1,533 @@
+{
+  "code": {
+    "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+    "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+    "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+    "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+    "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+    "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+    "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+    "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+    "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+    "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+    "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+    "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+    "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+    "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+    "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+    "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+    "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+    "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+    "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+    "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+    "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+    "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+    "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+    "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+    "tools/eval/compare_v332.py": "96f1e9fc36a5c213be696f7faafcead632c1262c4938a83121091cf26b86838d",
+    "tools/eval/fit_v316.py": "f78b00470ab0b94103620dbaf868502660deb3aa903c5997dbd088d39f8f8a9a",
+    "tools/eval/overlap_v316.py": "5a3d0fca567a6d5fbe413ed309f74ad1e58b9a6ad671477dd73bf4f148be6f5e",
+    "tools/eval/fit_v312.py": "e6130e4c1e6e103f92089ad4990855a06a474de70c606ae417d50a94519ddb36",
+    "tools/eval/choice_v312.py": "e2b43fc58236708995e2a7502af69452ea69a7e2815a97b7d3efc577be5091ed",
+    "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c",
+    "tools/eval/temporal_v211.py": "f59f62dd74d12143ff925e7f9ac52e50b9a5efa48ac69fa2b9e5fd05ffc9aedb",
+    "tools/fit_priorocc35.py": "13395765d391a7265542bf7849190a4f6139ddcfa24773e2cfe74425847dc020",
+    "projects/priorocc31/deploy.py": "b3e2781805fcea04ab89916effa522880c545bd22d205f468b1006cf00c42d67",
+    "projects/priorocc31/native.py": "8e1d7d532c6a874ce06dec82f82d4723c21991f0501a11c490192923d1cfe44b",
+    "tools/eval/compare_v347.py": "6df16db3194a838d368941fa07f9bd8b283a6959d5bf9332f6f6089d9f374fb8",
+    "tools/export_priorocc34.py": "efc282bf16fcac208a0ff34a0e5df89042f24e78409f64c90384ee27a8892786",
+    "projects/priorocc31/stream.py": "a7e930e8f081d948ea5d53b6c1032e5c54666d71c3d7e9521e0693dbf147d9f1",
+    "tools/eval/fast_v250.py": "d2afbd98d99cf7a5628b32ff88021d20e432a1ad4e8632c7854fa9afe51ae51a",
+    "tools/eval/train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+    "tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab"
+  },
+  "spatial": {
+    "config": {
+      "format": "priorocc34-spatial-1",
+      "model": "m1",
+      "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+      "prior": null,
+      "version": "v1.0-mini",
+      "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+      "val": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+      "seed": 327,
+      "replica": 0,
+      "batch": 4,
+      "epochs": 1,
+      "lr": 1e-05,
+      "decay": 0.0001,
+      "torch": "2.7.0+cu128",
+      "code": {
+        "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+        "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+        "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+        "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+        "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+        "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+        "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+        "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+        "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+        "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+        "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+        "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+        "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+        "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+        "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+        "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+        "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+        "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+        "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+        "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+        "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+        "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+        "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+        "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+        "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+        "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+        "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+        "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+        "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+        "tools/eval/train_v337.py": "d378bd3cc3ec60941f1b6f694dcb05b5666556042383e7cb9f4dcbc30f5755a1",
+        "projects/priorocc31/factorization.py": "1d95450ebab1b0eeac8c4ae4fc53df84a226144fa49ecd6942b9eb2d6001f45a",
+        "projects/priorocc31/assignment.py": "aab96a670ba8ea4e149d1d3af1687fdd04d072a305fa26e8eb52e6da394879d1",
+        "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c",
+        "tools/eval/train_v340.py": "1a8acfe5cb3fefb61984bd6acd4f7b94137b78f842ef5cc74ac3b47c81222e7e",
+        "projects/priorocc31/prevalence.py": "9d6e1a408615f23448027677328478679b3e0080d750a6869acee6127463e7e8",
+        "tools/train_priorocc34.py": "387556255b039bcf09560c49e20fc540937a2022d41ac2756de5e7e990c000f1",
+        "tools/eval/cross_v344.py": "91eba367557d4aab3c2d8b5f209f3f5ba6f4879e0a131be740116847b381162e",
+        "projects/mmdet3d_plugin/core/evaluation/priorocc_joint.py": "788eedcde61ad59d9419bfcb1a6207697c75d13580f25a63c5e63452f207c52e",
+        "projects/mmdet3d_plugin/datasets/priorocc_student_window.py": "d100bef5ae78e9c91be08f50d9b879fd4ca888ef6698571eb521341dfd59356f",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02"
+      },
+      "optimizer": "AdamW-fused",
+      "precision": "bf16",
+      "draw": 4096,
+      "policy": "blind"
+    },
+    "changed": [
+      "body.combine.0.weight",
+      "body.combine.1.bias",
+      "body.combine.1.weight",
+      "body.combine.3.weight",
+      "body.combine.4.bias",
+      "body.combine.4.weight",
+      "body.final.bias",
+      "body.final.weight",
+      "body.head.0.bias",
+      "body.head.0.weight",
+      "body.head.2.bias",
+      "body.head.2.weight",
+      "body.stages.0.0.bn1.bias",
+      "body.stages.0.0.bn1.weight",
+      "body.stages.0.0.bn2.bias",
+      "body.stages.0.0.bn2.weight",
+      "body.stages.0.0.conv1.weight",
+      "body.stages.0.0.conv2.weight",
+      "body.stages.0.0.downsample.bias",
+      "body.stages.0.0.downsample.weight",
+      "body.stages.0.1.bn1.bias",
+      "body.stages.0.1.bn1.weight",
+      "body.stages.0.1.bn2.bias",
+      "body.stages.0.1.bn2.weight",
+      "body.stages.0.1.conv1.weight",
+      "body.stages.0.1.conv2.weight",
+      "body.stages.1.0.bn1.bias",
+      "body.stages.1.0.bn1.weight",
+      "body.stages.1.0.bn2.bias",
+      "body.stages.1.0.bn2.weight",
+      "body.stages.1.0.conv1.weight",
+      "body.stages.1.0.conv2.weight",
+      "body.stages.1.0.downsample.bias",
+      "body.stages.1.0.downsample.weight",
+      "body.stages.1.1.bn1.bias",
+      "body.stages.1.1.bn1.weight",
+      "body.stages.1.1.bn2.bias",
+      "body.stages.1.1.bn2.weight",
+      "body.stages.1.1.conv1.weight",
+      "body.stages.1.1.conv2.weight",
+      "body.stages.2.0.bn1.bias",
+      "body.stages.2.0.bn1.weight",
+      "body.stages.2.0.bn2.bias",
+      "body.stages.2.0.bn2.weight",
+      "body.stages.2.0.conv1.weight",
+      "body.stages.2.0.conv2.weight",
+      "body.stages.2.0.downsample.bias",
+      "body.stages.2.0.downsample.weight",
+      "body.stages.2.1.bn1.bias",
+      "body.stages.2.1.bn1.weight",
+      "body.stages.2.1.bn2.bias",
+      "body.stages.2.1.bn2.weight",
+      "body.stages.2.1.conv1.weight",
+      "body.stages.2.1.conv2.weight",
+      "body.upsample.1.weight",
+      "body.upsample.2.bias",
+      "body.upsample.2.weight",
+      "body.upsample.4.bias",
+      "body.upsample.4.weight"
+    ]
+  },
+  "temporal": {
+    "data": {
+      "windows": 206,
+      "frames": 242,
+      "counts": [
+        996,
+        3209,
+        294,
+        11818,
+        43430,
+        2470,
+        1137,
+        4850,
+        674,
+        140,
+        7580,
+        218698,
+        6115,
+        62873,
+        46814,
+        226888,
+        203531,
+        1267923
+      ],
+      "checks": [
+        {
+          "frame": 2,
+          "sites": 10240,
+          "errors": 0
+        },
+        {
+          "frame": 58,
+          "sites": 10240,
+          "errors": 0
+        },
+        {
+          "frame": 114,
+          "sites": 10240,
+          "errors": 0
+        },
+        {
+          "frame": 176,
+          "sites": 10240,
+          "errors": 0
+        },
+        {
+          "frame": 232,
+          "sites": 10240,
+          "errors": 0
+        }
+      ]
+    },
+    "fit": {
+      "losses": [
+        {
+          "loss": 2.364173412322998,
+          "norm": 0.10915705561637878
+        },
+        {
+          "loss": 2.1708102226257324,
+          "norm": 0.05773055925965309
+        },
+        {
+          "loss": 2.130796194076538,
+          "norm": 0.05194003880023956
+        },
+        {
+          "loss": 2.1408731937408447,
+          "norm": 0.048450976610183716
+        },
+        {
+          "loss": 2.1016910076141357,
+          "norm": 0.048497602343559265
+        },
+        {
+          "loss": 2.0966506004333496,
+          "norm": 0.04460549354553223
+        }
+      ],
+      "weights": {
+        "routes": [
+          [
+            1.0716801881790161,
+            0.4175375699996948,
+            1.310339093208313,
+            -1.6785590648651123
+          ],
+          [
+            1.6999597549438477,
+            1.1055147647857666,
+            -1.348448634147644,
+            -1.7550724744796753
+          ],
+          [
+            1.7518713474273682,
+            0.803755521774292,
+            -1.1870849132537842,
+            -1.7121208906173706
+          ],
+          [
+            1.4815471172332764,
+            1.2236274480819702,
+            -1.1865533590316772,
+            -1.637823224067688
+          ],
+          [
+            1.313004493713379,
+            0.8973283767700195,
+            -1.0604077577590942,
+            -1.3141893148422241
+          ]
+        ],
+        "bias": [
+          1.9002032279968262,
+          0.865774929523468,
+          1.6668952703475952,
+          0.9164787530899048,
+          0.3752618134021759,
+          0.9832125306129456,
+          2.4840328693389893,
+          -0.04175232723355293,
+          0.9401595592498779,
+          0.7224133610725403,
+          -0.2506957948207855,
+          -1.9036705493927002,
+          -1.3976805210113525,
+          -1.1802653074264526,
+          -1.2624964714050293,
+          -0.42795464396476746,
+          -0.09163574874401093,
+          -1.3031162023544312
+        ],
+        "agreement": [
+          [
+            [
+              0.829903244972229,
+              0.8438103795051575,
+              0.7163003087043762,
+              -1.694877028465271
+            ],
+            [
+              -0.5523812770843506,
+              0.7331302165985107,
+              0.4905366897583008,
+              -1.119146704673767
+            ]
+          ],
+          [
+            [
+              0.780806839466095,
+              1.527099609375,
+              0.49708154797554016,
+              -1.7938432693481445
+            ],
+            [
+              -1.2504388093948364,
+              -1.2542905807495117,
+              -0.358480840921402,
+              -1.0414457321166992
+            ]
+          ],
+          [
+            [
+              1.0890856981277466,
+              1.458632469177246,
+              1.4348703622817993,
+              -1.8634592294692993
+            ],
+            [
+              -1.0990642309188843,
+              -1.0730746984481812,
+              -0.8042203187942505,
+              -0.8516449332237244
+            ]
+          ],
+          [
+            [
+              0.24840055406093597,
+              1.1031343936920166,
+              0.1232612133026123,
+              -1.7865716218948364
+            ],
+            [
+              -1.0854270458221436,
+              -1.8691633939743042,
+              -0.9755138158798218,
+              -1.0275052785873413
+            ]
+          ],
+          [
+            [
+              -0.03813473507761955,
+              1.2218211889266968,
+              0.30203351378440857,
+              -1.9720628261566162
+            ],
+            [
+              -1.1583553552627563,
+              -2.0478038787841797,
+              0.04427098110318184,
+              -1.0201088190078735
+            ]
+          ]
+        ],
+        "direction": [
+          [
+            [
+              -0.5686588883399963,
+              0.09785760939121246,
+              -0.06891705840826035,
+              0.36356306076049805
+            ],
+            [
+              0.7567160129547119,
+              1.7080540657043457,
+              0.4522888958454132,
+              1.012181043624878
+            ]
+          ],
+          [
+            [
+              0.07395154237747192,
+              1.3563247919082642,
+              0.05500878766179085,
+              0.7600634694099426
+            ],
+            [
+              1.3147494792938232,
+              0.9778239130973816,
+              0.3778719902038574,
+              0.7394937872886658
+            ]
+          ],
+          [
+            [
+              0.260344922542572,
+              0.5259906649589539,
+              0.5233101844787598,
+              0.2944159209728241
+            ],
+            [
+              1.23147714138031,
+              0.6662436127662659,
+              -0.20247673988342285,
+              0.338520348072052
+            ]
+          ],
+          [
+            [
+              0.4545339345932007,
+              0.9156606793403625,
+              -0.67917400598526,
+              0.5509361028671265
+            ],
+            [
+              0.9526720643043518,
+              0.1949867308139801,
+              0.028847692534327507,
+              0.14481958746910095
+            ]
+          ],
+          [
+            [
+              0.4343685209751129,
+              1.1127456426620483,
+              -0.39205285906791687,
+              -0.03346922621130943
+            ],
+            [
+              0.4759291112422943,
+              0.4654821753501892,
+              0.48492810130119324,
+              -0.2994579076766968
+            ]
+          ]
+        ],
+        "occupancy.routes": [
+          [
+            1.4424147605895996,
+            0.29265376925468445,
+            1.4424147605895996,
+            -1.7999309301376343
+          ],
+          [
+            1.983422040939331,
+            0.9686458706855774,
+            -1.3255600929260254,
+            -1.9403144121170044
+          ],
+          [
+            1.9664827585220337,
+            0.6829418540000916,
+            -1.2195039987564087,
+            -1.892133355140686
+          ],
+          [
+            1.7495251893997192,
+            1.15778648853302,
+            -1.253915786743164,
+            -1.8224194049835205
+          ],
+          [
+            1.5407869815826416,
+            0.8856704831123352,
+            -1.1461265087127686,
+            -1.4881068468093872
+          ]
+        ],
+        "occupancy.bias": [
+          1.9114611148834229,
+          0.9093220829963684,
+          1.6920366287231445,
+          1.0446306467056274,
+          0.5316427946090698,
+          1.0539473295211792,
+          2.5083792209625244,
+          0.05592130497097969,
+          0.9706618785858154,
+          0.7676772475242615,
+          -0.045539017766714096,
+          -1.8785357475280762,
+          -1.35086190700531,
+          -1.1414426565170288,
+          -1.2247040271759033,
+          -0.3829769790172577,
+          -0.045518580824136734,
+          -1.4320391416549683
+        ]
+      },
+      "size": 156
+    },
+    "scratch_bytes": 320634880
+  },
+  "export": {
+    "family": "native",
+    "source": {
+      "model": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+      "replica": 0,
+      "step": 52,
+      "checkpoint": "f78f04c599ed1e2cf3f6b11b71fd5723829f167aaa27c0f509bea31a57456f68",
+      "state": "f634ccf40f166e03081f1c1da2d21555549ede16bf3f6c0ca6cbf96110f44282",
+      "spatial": "3038c712d99c03b9a9b7b4bab85e5dd6fd1e608622f276110f465d7d3a440f8a",
+      "time": "batch_refit",
+      "bundle": "aea016cf7dffe5b48d6c741dbd05137ea26cff9e51301fdba25e6909a293f238",
+      "weights": "1c82f890a95a5ef4055479d346b78c4d909f872a22d567a239b56ac7c1533698"
+    },
+    "sha256": "3a07bc4418ace70b6376b9911ef392ffacdd45a7e685511c67bdde044498cc06",
+    "bytes": 179517189,
+    "coefficients": 44779332
+  },
+  "device": "NVIDIA GeForce RTX 5060",
+  "calibration_seconds": 57.0432663849997,
+  "seconds": 87.23836203499968,
+  "peak_mib": 413.37841796875,
+  "outputs": {
+    "classes.csv": "a75d972e6a85cd04e51f827954ba20ce8479721b25048afacc62cf89de7352fa",
+    "counts.npz": "87da5b164795174fd1c86379a0ab2b548c62b1ff1d30e0307bd93066575da17b",
+    "scores.csv": "77e4b1ca4157293533938b66c66e22e4af5a210927012c14f0369b3db92db1d9"
+  }
+}
