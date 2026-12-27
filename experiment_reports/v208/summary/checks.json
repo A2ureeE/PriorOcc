@@ -1,0 +1,50 @@
+{
+  "argv": [
+    "tools/eval/summary_v208.py"
+  ],
+  "code": "639899ea29e16b9ff3e377d812af37dd8dc7c7bcc58d40aa410b198b4170fb3f",
+  "raw": "db7ec54083354a60db3fc890ccecee79a79282a0ed86e840720e6fb438aa465e",
+  "pilot": false,
+  "support": {
+    "n": 103,
+    "shards": [
+      "scene-0061_pilot.json",
+      "scene-0061_remaining.json",
+      "scene-0655_pilot.json",
+      "scene-0655_remaining.json",
+      "scene-0757_pilot.json",
+      "scene-0757_remaining.json"
+    ],
+    "max_marginal_error": 2.979262669899896e-08,
+    "max_odds_error": 1.4585429664037974e-06,
+    "max_iters": 208,
+    "vs_gpu_l1_half": [
+      24350,
+      23572,
+      22849,
+      23447,
+      23187
+    ],
+    "sites": 8476874.0,
+    "pixels": 433545.5,
+    "first_count": 1202324.0,
+    "first_kept": 879490.0,
+    "pair_count": 94306.0,
+    "pairs_kept": 50495.0,
+    "known_sites": 2570934.0,
+    "nonempty": 594479.5,
+    "outside_physical": 8925.5
+  },
+  "files_changed_since_capture": [],
+  "outputs": {
+    "all_metrics.csv.gz": "6b79a2f8e60ec934fcce62473781cd0e48b71b6be4b88b3da0e89398fc7b6404",
+    "classes.csv.gz": "5f5614c7104f9ea6962dc362e83812921e4829d193482a1e1d471567323bdc07",
+    "effects.csv": "bdefcfe8c494e141414b66bc375d1a343ffd6ed7b071b25d7053cefdc4a06ae8",
+    "errors.csv.gz": "2900e3a7f8699d49b690f6b159dac8f9f2f0c257ad75ce5931678cd53d919796",
+    "external.csv": "94f0ad63626365a10aaddea35c132d3e608ebb2c5fb237d3bb05d2f83d27bf34",
+    "input.csv.gz": "4ae05fd1244033a5eef84a15999b2927e79f5f75820fa39da4708aafb4dc204d",
+    "input_all.csv": "226b64393e9ec3cf45a8113d451bdde4b99a12b1178f30434f29d4edb6db0551",
+    "metrics.csv": "229af7b14b66f7e1fb1da4b2567975e8262256e450682d2b5ed4f326b65c2c0d",
+    "times.csv.gz": "82a3ee7b5ad65065d617a7b76baaa0b0585ffa14460b0bcf8e6ed74435c725bd"
+  }
+}

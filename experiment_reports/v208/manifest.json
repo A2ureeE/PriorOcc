@@ -1,0 +1,201 @@
+{
+  "argv": [
+    "tools/eval/probe_v208.py"
+  ],
+  "start": "2026-12-27T05:23:33.309391+00:00",
+  "end": "2026-12-27T05:58:30.272977+00:00",
+  "device": "cpu",
+  "threads": 1,
+  "smoke": false,
+  "sample": false,
+  "history": "original clean student",
+  "teacher": {
+    "checkpoint": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "export": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "verified": {
+      "img_backbone": 318,
+      "img_neck": 6,
+      "img_view_transformer": 2
+    },
+    "keys": [
+      "epoch",
+      "state_dict",
+      "updates"
+    ],
+    "epoch": 23,
+    "updates": 52776,
+    "occ_head": {
+      "occ_head.final_conv.conv.weight": [
+        256,
+        256,
+        3,
+        3
+      ],
+      "occ_head.final_conv.conv.bias": [
+        256
+      ],
+      "occ_head.predicter.0.weight": [
+        512,
+        256
+      ],
+      "occ_head.predicter.0.bias": [
+        512
+      ],
+      "occ_head.predicter.2.weight": [
+        288,
+        512
+      ],
+      "occ_head.predicter.2.bias": [
+        288
+      ]
+    },
+    "depth_shape": [
+      152,
+      256,
+      1,
+      1
+    ]
+  },
+  "external_order": [
+    "public",
+    "lidar"
+  ],
+  "seeds": {
+    "A": [
+      {
+        "seed": 0,
+        "model": "4101a4e34c846706b61e37b4f4fdaeb417f9deb59c5120f085cb3cd279724eef",
+        "score": "e7bd2930e31895dc27a43399a78b3ffc07f2ce9c481d7f438a386903ef8ddb44",
+        "start": "184ee607cd33083a07eb32c1fc9cdb3d5098c6ceed681d9254dbc1007ea9c57a",
+        "spatial": "Real_v109_both",
+        "teacher_before_finetune": true,
+        "teacher_during_finetune": false,
+        "pretraining": "unknown, overlap with the six mini train scenes is possible"
+      },
+      {
+        "seed": 1,
+        "model": "d547e9c5eb90229882dab2396c9c5108beae48aaa64c844b3a6acb062cd0cd17",
+        "score": "8bf21fc99abb3f3c0ae5bef4e0e5f4fa1360dcde4bdfb1cc6a21865fc0f3725c",
+        "start": "878479c73e5ae1d2027640d83dfce5be3f3dfb59e8322a825c245b905572c194",
+        "spatial": "Real_v109_both",
+        "teacher_before_finetune": true,
+        "teacher_during_finetune": false,
+        "pretraining": "unknown, overlap with the six mini train scenes is possible"
+      }
+    ],
+    "B": [
+      {
+        "seed": 0,
+        "model": "c20a0aa0b6703c0923498c01a4d6c2e252e5364b71c46a0f40c365218ccf9c6b",
+        "score": "d996b4fd3b8a2f6805c083de1d82b0992e16b478866b567b6a261495803cb641",
+        "start": "19f85df0ff8b8382d45ffe247a330a9713fb5c4a24c4de9948ce871f25be6902",
+        "spatial": "Real_v109_both",
+        "teacher_before_finetune": true,
+        "teacher_during_finetune": false,
+        "pretraining": "unknown, overlap with the six mini train scenes is possible"
+      },
+      {
+        "seed": 1,
+        "model": "82ca8f4b2d56fbbbd08fd0a1ca569c1bfe75e236e52bfe82b73c34f190f0be84",
+        "score": "d044378ae2abe8927185c369cb7e2b40dc6717d50aaf01af3ef801661b775353",
+        "start": "6f9cf6f318a85fefb456212575b95e7ff5363c78b8d87f8e9a91b9cb00a8173d",
+        "spatial": "Real_v109_both",
+        "teacher_before_finetune": true,
+        "teacher_during_finetune": false,
+        "pretraining": "unknown, overlap with the six mini train scenes is possible"
+      }
+    ]
+  },
+  "split": {
+    "A": {
+      "train": [
+        "scene-0757",
+        "scene-1077",
+        "scene-1094",
+        "scene-1100"
+      ],
+      "test": [
+        "scene-0061",
+        "scene-0655"
+      ],
+      "excluded": []
+    },
+    "B": {
+      "train": [
+        "scene-0061",
+        "scene-0655",
+        "scene-1077",
+        "scene-1100"
+      ],
+      "test": [
+        "scene-0757"
+      ],
+      "excluded": [
+        "scene-1094"
+      ]
+    },
+    "C": {
+      "train": [
+        "scene-0061",
+        "scene-0655",
+        "scene-0757",
+        "scene-1094"
+      ],
+      "test": [],
+      "excluded": [
+        "scene-1077",
+        "scene-1100"
+      ]
+    }
+  },
+  "images": "916d6bb8de8325765cdc76cbab5975e899a49fcf2e484e374fcabc218bfd0825",
+  "files": {
+    "tools/eval/probe_v208.py": "56bf53278bdf6cf8cded660407bca16c22e91ba50484e38f3d3944dd90eecac5",
+    "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+    "experiment_reports/v167_inventory/splits.csv": "c4f2730b30e007d89406a91952da61065a090d9e38866f067c2d25e615487d20",
+    "experiment_reports/v184/reflect/manifest.json": "6cb0ab1b48544af465f2cf11c699a2a924969471cc76d3d86953f8589a5fc488",
+    "work_dirs/v196_inputs/inputs.json": "04d4b756a3afb594f5c3e3b12c9528e1a0f922915fc86c1c51c06df1bd3c6205",
+    "tools/eval/link_v208.py": "d07f715f3de307c54cc02ae0502b8d377330bc0ae084b224ac336857f71ab83a",
+    "tools/eval/reference_v207.py": "f311482c04a27acfb2057aae954b1f96a1f34cbb27784aa4e649f84fd9c3d42c",
+    "tools/eval/registration_v197.py": "b015029530450b98856fb0802dba8a4be0dd0273ba7a9f0d6c0cc272a9629fc8",
+    "tools/eval/camera_v196.py": "3770bf030c0c00935e6151f2403c542c41b9124d0b5399d0f924ae865c4352fe",
+    "tools/eval/capture_v192.py": "55fd0656f88a016948f881f45639e9d9e718d1957d250082bf22d78cafb8b17f",
+    "tools/eval/capture_v184.py": "62e7bf84e45067e293893c05c761cc3340b329647719625877864c00a1f750e6",
+    "tools/eval/share_v170.py": "327dc0a51c61b1661f7b753f3dbc0c6abd2dbc7414ebacbbd7a23e9b64cf4238",
+    "tools/eval/eval_real_nuscenes_mini.py": "ee61491c1e515a3897e57802c0d09caeaf25e3ce9975693366c8ee735e521c6c",
+    "tools/eval/transfer_v208.py": "73dd537b611526599309f470a060668eba95f73975d426b1248b36bbc78c07a3",
+    "tools/eval/oracle_v181.py": "fabc1c236e8eb7c2acdb931240ac8e385b4d11dff319c69d112aab966e9cb501",
+    "tools/eval/measure_v208.py": "2abd8012a92f623b29feb8c8312bdcd2fcd65ffab58b7577c2c836ec0a81622e",
+    "tools/eval/probe_v181.py": "9ca69ab51f2ddf89c5e20ad6bd1b9ae6bf91c5120360ce4231f39d048e738f1b",
+    "tools/eval/probe_v170.py": "d09929aa598148f16d2054cf62ce3afddf298bb8346c71f65d174d45edc2dff6",
+    "tools/eval/check_coupling_v151.py": "526aba3451d8efcae3666dc595bcb01783cc6a32682fedbbccb8f5c9b251b5fc",
+    "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+    "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+    "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+    "tools/eval/eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+    "projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+    "tools/eval/priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+    "tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+    "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "tools/eval/forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84"
+  },
+  "torch": "2.7.0+cu128",
+  "numpy": "2.0.2",
+  "python": "3.9.25 (main, Nov  3 2025, 22:33:05) \n[GCC 11.2.0]",
+  "peak_rss_kib": 2842160,
+  "outputs": {
+    "protocol.json": "d0702631d6d5b6ffbfabd5e0b9cbcd68c482902ce1a7bc27d70caf7bda2f6e82",
+    "scene-0061_pilot.json": "272fccadeba2e31484d457e5ff3f8e5391594af152f8f313429dd93f8bd5a0f8",
+    "scene-0061_pilot.npz": "6a5380f274362b28295a84477f43e1b12dd1419447b3ab7a18269fc4dcb27961",
+    "scene-0061_remaining.json": "ad0b05b57ffbb54078593f6460707e3e4585bcae6fe80da65d5c93ff362e6a3c",
+    "scene-0061_remaining.npz": "dc8dd45c76e2939cde3dcab49b3cd7c12ab0e0bd599fb7f9ed4a28b8c700639b",
+    "scene-0655_pilot.json": "260ae2073835143ca2fd5e07e703cf7d309ea472b4ca715c3f0c5be0580faa07",
+    "scene-0655_pilot.npz": "bd24add1a5e6a3d5e4e331ea1014ee80a4644190a8f6934e87c1714c5fe2aebe",
+    "scene-0655_remaining.json": "6d6beae5eaa603933d5c5bcb5ff9964406185c6f72408b01d135fe933b3d8b61",
+    "scene-0655_remaining.npz": "c80d4dff71aff4a72454c7b1c38623aa58c84b4e0c25fe555d38e17c1a2d3c1f",
+    "scene-0757_pilot.json": "a14e73fe226fd2dd7f22c1dfa646cbb22173740fef7ed821523c7d1c012e86bd",
+    "scene-0757_pilot.npz": "54e71b634a9925f0290c0f39f23088889ff3221d4f648b7985573883d82a3742",
+    "scene-0757_remaining.json": "13749abd6875cb4bcef2d3ea232e315939c49abddb1f40cf52f594f11055638f",
+    "scene-0757_remaining.npz": "23383bf68dd3fa7941f1e14833097d35d0f9c40de38ed06d2a9024c054cd03d8"
+  }
+}
