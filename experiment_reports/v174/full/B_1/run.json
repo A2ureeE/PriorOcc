@@ -1,0 +1,30 @@
+{
+  "seed": 1,
+  "fold": "B",
+  "checks": 35693,
+  "matching_v130_frames": 69,
+  "track_windows": 1227,
+  "elapsed": 32.67986346299995,
+  "threads": 1,
+  "inputs": {
+    "experiment_reports/v130_spatial_B_1/student.pth": "22b7d4e65c813dfc3132266d70d60f543b7a00bb6e8fadddff793dc984f41297",
+    "experiment_reports/v130_spatial_B_1/student.json": "9f8f5e2335f1efe5a5f6ab0f63e01d03a0343971d5e81a2c531d9a44760d9ed5",
+    "experiment_reports/v130_spatial_B_1/heads.json": "e516fef1f0b3f1eff6a2c9a4c144b8a04c3ef50abf0dc3cdcf151dadde7811e7",
+    "experiment_reports/v130_spatial_B_1/routes.json": "a41f166ceeaa70a0ed01588f759f65790366b2953bfe92d1a4bd5a96c8e37820",
+    "experiment_reports/v130_spatial_B_1/frames.csv": "57346be0ea194c2deff1fbeac51ce937b471a8573be90493b844593cee42ba91",
+    "experiment_reports/v130_spatial_B_1/counts.npz": "06c31d963ad3bee0ac741693151f2dc24028a678d94e16dfe8b7ffee827507cf",
+    "/mnt/d/PriorOcc/tools/eval/full_v174.py": "b7b88007e41843379f92701615f66188106104827144583105601cbb385e4714",
+    "/mnt/d/PriorOcc/tools/eval/cache_v174.py": "021af5d2097d882466c691c2e1e34ed4d8150bfc2bf2bc8d93b84fc7b4c37625",
+    "/mnt/d/PriorOcc/tools/eval/shape_v174.py": "659c22da6cc36dbb70aa10ccf07aba7acdee69824328867962b1ec4a809b39b3",
+    "/mnt/d/PriorOcc/tools/eval/audit_v174.py": "a1da227a18197f946d12403969bdc7146a28564f44658aaf57ca1d1dd21edb29",
+    "/mnt/d/PriorOcc/tools/eval/change_v174.py": "e5cfee73f422d26097e652f4ae8a9d8afb1ec36ffe20dd6f77ffe1a02aecbd82",
+    "/mnt/d/PriorOcc/tools/eval/motion_outer_v130.py": "67a1c43aa2ee79151207868ea8f22ca97041f85408eb7a807e9b94ce3b797039",
+    "/mnt/d/PriorOcc/tools/eval/transport_probe_v119.py": "f56e10422a1778e7c151de070fdbccf2471410e4957201b94d2e173c9a8501a0",
+    "/mnt/d/PriorOcc/tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab"
+  },
+  "outputs": {
+    "counts.csv.gz": "ce4575836fd9327da3c369679a1bc6112ffc50a6f399920d615fbee422610ab8",
+    "frames.csv": "fd8c98d62773d3725134285f62f22c0bf40bba04893462ffa6407ff8d8888ce6",
+    "tracks.csv.gz": "d12650697d9b2d3c0fc4f254d9e0522b854a1710d6c8b7530f6a8c2334685933"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/sparse_v174.py": "abb2b5cf4a78a031b25b33676ade5b0595a42249551770dcb069b3e751d4f90f",
+    "/mnt/d/PriorOcc/tools/eval/full_v174.py": "b7b88007e41843379f92701615f66188106104827144583105601cbb385e4714",
+    "/mnt/d/PriorOcc/tools/eval/shape_v174.py": "659c22da6cc36dbb70aa10ccf07aba7acdee69824328867962b1ec4a809b39b3",
+    "experiment_reports/v130_spatial_A_0/student.pth": "5e63dd97adfe6b39b05f812633675e4c09c09e6c990a18b692bcc5f849b735ad",
+    "experiment_reports/v130_spatial_B_0/student.pth": "b80751eb8938565359be13646944b4718176d7562da872fc09b22ae0276620fc",
+    "experiment_reports/v130_spatial_C_0/student.pth": "c9c88a6c87cd8ce0ca4d224de3d961dde154b99861c4170edc6002ae8fe92c45",
+    "experiment_reports/v130_spatial_A_1/student.pth": "63a2f5c807c2d5546e88165a85e90b7da12dc8a5e9046cc29dc903e6e50fd5cf",
+    "experiment_reports/v130_spatial_B_1/student.pth": "22b7d4e65c813dfc3132266d70d60f543b7a00bb6e8fadddff793dc984f41297",
+    "experiment_reports/v130_spatial_C_1/student.pth": "ad9d450b94472996966714717b95e0088e9bb70651da07915294070c65ca9d2c"
+  },
+  "frames": 24,
+  "output": "b60e3ce5ce8a30c0856cabcb3f21b67f9df3ce7cba0b2f2f7167b6ef5213194b",
+  "median_ms": [
+    7.723832499777927,
+    43.899621500258945
+  ],
+  "mean_ms": [
+    7.911247749973427,
+    44.200362375060344
+  ],
+  "order": [
+    "sparse",
+    "reference"
+  ],
+  "pillars": 45964,
+  "threads": 1
+}
