@@ -1,0 +1,12 @@
+{
+  "parts": {
+    "-1": "21bf440b367c2b7376d9ce6505a927e20a7068f637657e8319a3edca87d045cf"
+  },
+  "seed": 327,
+  "replica": 0,
+  "outputs": {
+    "classes.csv": "81972c8116c8d18acb016e3af1bbf4629eac75310c56bfc2458ba008605ba3f7",
+    "counts.npz": "f3a8517ff0891f94a3ca8d3e76bcb13fe24a457edff1a59fb6b57b5654dfed20",
+    "scores.csv": "8c7c3771e0c10d98d5c2b48ec89eb4700a8619f4dbf4ee15a7199f47f0dad7a5"
+  }
+}
