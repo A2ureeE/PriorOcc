@@ -1,0 +1,26 @@
+{
+  "sources": {
+    "v343b/train": "7bac0673f27711cdaac50489a2c71396bc7e37467bd5248d583d43747691a2b7",
+    "v343b/test": "42f65791fe147b9d8212eea68377bd1ab4339a5433911f48b54a155ffb024fe2"
+  },
+  "pairs": [
+    "v343b/train:blind:initial",
+    "v343b/train:blind_fit:initial_fit",
+    "v343b/train:blind:direct",
+    "v343b/train:blind_fit:direct_fit",
+    "v343b/train:blind:blind_raw",
+    "v343b/train:blind_fit:blind_raw_fit",
+    "v343b/train:frame:initial",
+    "v343b/train:frame_fit:direct_fit",
+    "v343b/test:blind:initial",
+    "v343b/test:blind_fit:initial_fit",
+    "v343b/test:blind:direct",
+    "v343b/test:blind_fit:direct_fit",
+    "v343b/test:blind:blind_raw",
+    "v343b/test:blind_fit:blind_raw_fit",
+    "v343b/test:frame:initial",
+    "v343b/test:frame_fit:direct_fit"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "d7978f31cb40198de7c966daa3292388646717116abbbc2eee5a81b51f37512f"
+}

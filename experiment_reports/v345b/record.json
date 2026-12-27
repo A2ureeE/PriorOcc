@@ -1,0 +1,22 @@
+{
+  "code": "f320058ddf4f2cabfdcb75a01b798d6d48f0ac568b4d99333070b39bc0f5a4ae",
+  "metric": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "train": {
+    "prior": "7bac0673f27711cdaac50489a2c71396bc7e37467bd5248d583d43747691a2b7",
+    "native": "9b3effaf828f66ef397d9ec2fc91cb987453ddce9dd2e3ea6ac326c098f3b64c",
+    "steps": {
+      "0": 43,
+      "1": 43,
+      "2": 44,
+      "3": 26
+    }
+  },
+  "test": {
+    "prior": "42f65791fe147b9d8212eea68377bd1ab4339a5433911f48b54a155ffb024fe2",
+    "native": "2a4f861e1f0e8f728ee468a026ff1184f53e70382dc3d7be94a382f431c479fa",
+    "steps": {
+      "-1": 52
+    }
+  },
+  "groups": "d223371fd1920d09ddbf5fa800beff45058331e21520d358027ceeff7c269818"
+}

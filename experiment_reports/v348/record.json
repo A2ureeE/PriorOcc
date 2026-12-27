@@ -1,0 +1,37 @@
+{
+  "program": "bef56bdf971464dc8dca215c5c2b0141f8fbadfd514b0c344ef820e4e1102f34",
+  "metric": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "pairing": "f320058ddf4f2cabfdcb75a01b798d6d48f0ac568b4d99333070b39bc0f5a4ae",
+  "pairs": [
+    "blind_fit:m1_blind_fit",
+    "blind:m1_blind",
+    "blind_fit:blind_raw_fit",
+    "blind:blind_raw",
+    "blind_raw_fit:m1_blind_fit",
+    "blind_fit:initial_fit",
+    "blind:initial",
+    "blind_fit:direct_fit",
+    "frame_fit:direct_fit",
+    "m1_blind_fit:m1_direct_fit",
+    "m1_blind:m1_initial"
+  ],
+  "inputs": {
+    "v343/train": "fc39fafe1441520e69754999cf234ff5f73a236e3d1072702464044c4591dc04",
+    "v344_m1/train": "615128e95e0a2bbe28c6a95c2595a75d74a61f8c786e9ae159f694f8ccee704d",
+    "v343b/train": "7bac0673f27711cdaac50489a2c71396bc7e37467bd5248d583d43747691a2b7",
+    "v344b/train": "9b3effaf828f66ef397d9ec2fc91cb987453ddce9dd2e3ea6ac326c098f3b64c",
+    "v343/test": "f3a8517ff0891f94a3ca8d3e76bcb13fe24a457edff1a59fb6b57b5654dfed20",
+    "v344_m1/test": "352b436213d0bef9db84ac1a078d274f232ebbfdb122cee1106e16fd14a782c2",
+    "v343b/test": "42f65791fe147b9d8212eea68377bd1ab4339a5433911f48b54a155ffb024fe2",
+    "v344b/test": "2a4f861e1f0e8f728ee468a026ff1184f53e70382dc3d7be94a382f431c479fa"
+  },
+  "restart": {
+    "trajectory": "cfe3590ff07bbd68908762a8f8f6fd90db96d8670d626f2807d564c245e79fd3",
+    "steps": 52,
+    "current": -0.00033688948618556603,
+    "future": 6.276911712374382e-05,
+    "counts_l1_half": 0.00016529664636814328
+  },
+  "scores": "5cf2757c06a9ad49672f58b04b814a277288dae96eea59b03adafadbaf7a2252",
+  "groups": "e13f20151e0daaabfe14e679202bc45897f6dc493469d754f51a95bacb603142"
+}
