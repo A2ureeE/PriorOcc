@@ -9,7 +9,8 @@
 - 默认 reflect 从以前使用的 FlashOcc RGB 权重 work_dirs/student_backbone.npz、work_dirs/v96_geometry/Real_v96_both_0.pth 和 experiment_reports/v96_both/Real_v96_both_0.json 启动。种子 1 用对应的 1 号文件。空间和时序初值在官方训练集内的六个 mini 场景学过，属于额外暖启动。只加载已知来源文件，不使用开发景模型作为全量初值。
 - 使用 --init backbone 可去掉 mini 专有的空间和时序暖启动。两种起点都加载 FlashOcc 的 ResNet50、FPN，以及输出 88 档深度和 64 维视觉特征的投影层，包含任务相关的初始化。不能将两种起点的结果混在一起。全量方案应把共同起点及其训练成本向所有对照公开。原始 FlashOcc 的逐帧训练清单仍缺失。
 - 每步四段、每段历史和当前各六个视角。当前编码器参与反传，历史帧停止梯度。空间、时序、主干三组学习率分别为 0.0001、0.003、0.00001。沿用全程余弦衰减和最后一个尾批。每个样本每两次访问包含一次镜像与一次原视角。longer 全程原视角。
-- --mode 支持 reflect、longer、raymean、nopair、mean_nopair、direct、pooled、trade、ego_local。后四个模式按 [v17.1](priorocc_v171_history.md) 使用上一帧独立预测，并未验证递归替代。mini 上的模式比较没有自动证明适合全量训练。
+- --mode 支持 reflect、longer、raymean、nopair、mean_nopair，以及 [v17.1](priorocc_v171_history.md) 的 direct、pooled、trade、ego_local。历史按上一帧独立预测，尚未验证递归替代。训练损失可选 [v17.6](priorocc_v176_local.md) 和 [v17.7](priorocc_v177_cuts.md) 的模式。[v18.0](priorocc_v180_vertical.md) 的 joint_z、coarse_z、product_z 在重载后还原高度读出，并检查两张新表的梯度。mini 的比较不能直接证明全量可用。
+- --init mini 逐一核对 [reflect](../experiment_reports/v150/reflect) 锁定的两个起点中主干、空间参数及路径文件的 SHA256。只核对六景、空间起点和种子无法排除在同一空间模型上重新拟合过的路径。传输时要按字节保留启动文件，包括 JSON 换行符。--init backbone 没有使用上述暖启动，不依赖六景的路径文件。--evaluate 是实验复核入口，仍需校验训练数据清单和原始起点。实时推理应使用单独推理入口。
 
 ## 工程措施
 

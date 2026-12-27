@@ -20,6 +20,22 @@ from tools.eval import stream_v175 as stream
 from tools.eval.export_rgb_windows import digest
 
 
+# Pinned against the paired reflect identities. A route JSON may name the right
+# spatial .pth while replacing its actual temporal coefficients.
+MINI_BASE = 'b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b'
+MINI_WARM = (
+    ('9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d',
+     '3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9'),
+    ('8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957',
+     'abad84c4e8f0bcc82a3a840d52c67f242d27bffb9611c23ab0052505e2595451'))
+
+
+def check_mini_start(seed,origins):
+    if (seed not in (0,1) or origins.get('backbone')!=MINI_BASE or
+            (origins.get('spatial'),origins.get('route'))!=MINI_WARM[seed]):
+        raise ValueError('Mismatched v150 mini origin, including the fixed_flux coefficients')
+
+
 def recipe(tag):
     if tag=='reflect':
         return views
@@ -31,6 +47,15 @@ def recipe(tag):
     if tag in ('raymean','mean_nopair','nopair'):
         from tools.eval import protocol_v166
         return protocol_v166
+    if tag in ('projected_pair','uncentered_pair'):
+        from tools.eval import protocol_v176
+        return protocol_v176
+    if tag in ('cuts_joint','cuts_independent','cuts_marginal'):
+        from tools.eval import protocol_v177
+        return protocol_v177
+    if tag in ('joint_z','coarse_z','product_z'):
+        from tools.eval import protocol_v180
+        return protocol_v180
     raise ValueError('Unknown supervised recipe')
 
 
@@ -63,10 +88,13 @@ def identity(args,trainset,val,paths):
                    'eval_real_nuscenes_mini','fit_prior_decisions','forecast_priorocc_mini',
                    'forecast_semantic_transport','path_kernel','transport_kernel'))
     libs = {lib:importlib.metadata.version(lib) for lib in ('numpy','Pillow','torchvision','triton')}
+    origins = {k:digest(p) for k,p in paths.items()}
+    if args.init=='mini':
+        check_mini_start(args.seed,origins)
     return dict(version='v175',data=args.version,initialization=args.init,mode=args.mode,
         batch=args.batch,epochs=args.epochs,samples=train.SAMPLES,seed=args.seed,
         train_windows=len(trainset),validation_frames=len(val),train_id=trainset.identity,val_id=val.identity,
-        origins={k:digest(p) for k,p in paths.items()},torch=str(torch.__version__),
+        origins=origins,torch=str(torch.__version__),
         code={f.name:digest(f) for f in sorted(files)},runtime=libs,learning_rates=[.0001,.003,.00001])
 
 
@@ -196,14 +224,14 @@ def resume(folder,signature,core,opt,scheduler,trainset):
     return state
 
 
-def configure_inference(core,mode):
-    core.eval()
-    if mode in views.ARMS:
-        pass
-    elif mode in ('raymean','mean_nopair','nopair'):
+def configure_inference(core,mode,seed=0):
+    if mode in ('raymean','mean_nopair','nopair'):
         recipe(mode).install(core,mode)
     else:
-        core.set_history(mode)
+        # Reconstruct all inference state from the original protocol, after the
+        # strict state load. Mirror flags are set only during train_step.
+        core.configure(mode,seed)
+    core.eval()
     if core.projector is not None:
         raise ValueError('Inference must not carry a training dataset')
     return core
@@ -257,6 +285,11 @@ def fit(core,trainset,signature,folder,args):
             result['loss'].backward()
             if progress['step']==begin:
                 grads = train.norms(core)
+                if hasattr(core.head,'vertical'):
+                    grad = core.head.vertical.kernel.grad
+                    if grad is None:
+                        raise ValueError('Missing height gradient')
+                    grads.extend(grad.norm(dim=(0,2)).tolist())
                 if (not np.isfinite(grads).all() or min(grads)<0 or
                     (args.init=='mini' and min(grads)==0)):
                     raise ValueError('Missing gradient')
@@ -310,7 +343,7 @@ def evaluate(args,signature,path,val,destination):
         raise ValueError('Expected matching weights and protocol')
     core = make_model(args.mode,args.backbone)
     core.load_state_dict(torch.load(path,map_location='cpu',weights_only=True),strict=True)
-    core = configure_inference(core,args.mode).cuda()
+    core = configure_inference(core,args.mode,args.seed).cuda()
     result,counts = stream.accumulate(val,predictions(core,val,args.batch,args.workers))
     destination.mkdir(parents=True,exist_ok=False)
     stream.save_counts(destination/'counts.npz',val,counts)

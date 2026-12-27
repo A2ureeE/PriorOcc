@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from pathlib import Path
 import json
 import random
 
@@ -6,6 +7,34 @@ import numpy as np
 import pytest
 import torch
 from tools.eval import student_run_v175 as run
+
+
+@pytest.mark.parametrize('seed',[0,1])
+def test_mini_start_matches_frozen_reflect_routes_and_rejects_refits(seed):
+    file = Path('experiment_reports/v150/reflect')/f'Real_v96_both_{seed}.json'
+    row = json.loads(file.read_text())
+    origins = {k:row[k+'_origin'] for k in ('spatial','backbone','route')}
+    run.check_mini_start(seed,origins)
+    for key in origins:
+        with pytest.raises(ValueError,match='Mismatched v150'):
+            run.check_mini_start(seed,{**origins,key:'changed'})
+    with pytest.raises(ValueError):
+        run.check_mini_start(1-seed,origins)
+
+
+def test_auxiliary_camera_recipes_and_strict_inference():
+    class Core(torch.nn.Module):
+        projector = None
+        def configure(self,mode,seed):
+            self.options = mode,seed
+    for mode in ('joint_z','coarse_z','product_z','projected_pair','uncentered_pair',
+                 'cuts_joint','cuts_independent','cuts_marginal','direct','reflect'):
+        assert mode in run.recipe(mode).ARMS
+        core = run.configure_inference(Core(),mode,1)
+        assert not core.training and core.options==(mode,1)
+    core.projector = object()
+    with pytest.raises(ValueError,match='training dataset'):
+        run.configure_inference(core,'reflect')
 
 
 def model_and_opt():
