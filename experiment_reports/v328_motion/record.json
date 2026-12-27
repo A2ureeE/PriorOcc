@@ -1,0 +1,14 @@
+{
+  "inputs": {
+    "tools/eval/probe_v328.py": "08ba10f48abafcb23e68bf175a62f757b0742b1892fbb05781cc700470d404ce",
+    "tools/eval/coordinate_v328.py": "e369b3de7dc2fbc5ad0c204395d056ebf1c6bbd1dcd8a71068c434a60167928e",
+    "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "tools/eval/twist_v172.py": "ff0448bc0ee3a678ed1335b9346a0e18a8594782b240d9edf8ca995329f0aa89",
+    "train_geometry.npz": "ddeaa6df8c9ea69c95661dc1470926f4b182cec96c189bb1da78f1be3e5ec055",
+    "test_geometry.npz": "74ef96c0452157410cc4b5662396f8c210ec3b0a2ed8e5824c1951fea7a45386"
+  },
+  "outputs": {
+    "frames.csv": "7c674be9db038a76aff0c68f1a10b74035aa82dd0d01647cc6000fe81799ca91",
+    "summary.csv": "51b625a7a0384af9c2c5e6eb07240b43658c152026ef1e4c160cfa0fcd23c17c"
+  }
+}
