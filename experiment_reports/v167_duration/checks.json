@@ -1,0 +1,15 @@
+{
+  "changed_shared_files": [
+    "outer_camera_v147.py",
+    "priorocc_camera_core.py",
+    "train_camera_mini.py"
+  ],
+  "time_seconds": {
+    "open": 328.12271142699865,
+    "longer": 711.9450250890004,
+    "reflect": 709.277259899
+  },
+  "students": 18,
+  "causal_duration_effect_identified": false,
+  "peak_mib": 458.62890625
+}

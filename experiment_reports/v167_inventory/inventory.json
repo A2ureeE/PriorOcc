@@ -1,0 +1,158 @@
+{
+  "camera_keyframes": 2424,
+  "gt_files": 404,
+  "metadata": [
+    "v1.0-mini"
+  ],
+  "archives": [
+    {
+      "archive": "nuscenes_upload.tgz",
+      "bytes": 4185305126,
+      "files": 33649,
+      "duplicate_records": 0,
+      "metadata": {
+        "nuscenes/v1.0-mini/scene.json": [
+          "scene-0061",
+          "scene-0103",
+          "scene-0553",
+          "scene-0655",
+          "scene-0757",
+          "scene-0796",
+          "scene-0916",
+          "scene-1077",
+          "scene-1094",
+          "scene-1100"
+        ]
+      },
+      "nested": {},
+      "camera_files": 2424,
+      "extra_camera_files": 0,
+      "mask_files": 2424,
+      "unpaired_masks": 0,
+      "gt_samples": 0,
+      "gt_scenes": [],
+      "extra_gt_samples": 0,
+      "extra_gt_scenes": [],
+      "first_extra_camera": []
+    },
+    {
+      "archive": "gts (1).tar.gz",
+      "bytes": 26362564,
+      "files": 404,
+      "duplicate_records": 0,
+      "metadata": {},
+      "nested": {},
+      "camera_files": 0,
+      "extra_camera_files": 0,
+      "mask_files": 0,
+      "unpaired_masks": 0,
+      "gt_samples": 404,
+      "gt_scenes": [
+        "scene-0061",
+        "scene-0103",
+        "scene-0553",
+        "scene-0655",
+        "scene-0757",
+        "scene-0796",
+        "scene-0916",
+        "scene-1077",
+        "scene-1094",
+        "scene-1100"
+      ],
+      "extra_gt_samples": 0,
+      "extra_gt_scenes": [],
+      "first_extra_camera": []
+    }
+  ],
+  "active_scenes": [
+    "scene-0061",
+    "scene-0103",
+    "scene-0553",
+    "scene-0655",
+    "scene-0757",
+    "scene-0796",
+    "scene-0916",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "sdk": {
+    "train_detect": [
+      "scene-0061",
+      "scene-0757",
+      "scene-1077",
+      "scene-1094",
+      "scene-1100"
+    ],
+    "train_track": [
+      "scene-0655"
+    ],
+    "val": [
+      "scene-0103",
+      "scene-0553",
+      "scene-0796",
+      "scene-0916"
+    ],
+    "test": [],
+    "mini_train": [
+      "scene-0061",
+      "scene-0553",
+      "scene-0655",
+      "scene-0757",
+      "scene-0796",
+      "scene-1077",
+      "scene-1094",
+      "scene-1100"
+    ],
+    "mini_val": [
+      "scene-0103",
+      "scene-0916"
+    ],
+    "train": [
+      "scene-0061",
+      "scene-0655",
+      "scene-0757",
+      "scene-1077",
+      "scene-1094",
+      "scene-1100"
+    ]
+  },
+  "sdk_hash": {
+    "avnl": "c32ca8a0deb8acff53a0e1dfcacbd3b092935201c9ee0fc2acd511fe13d0e0bc",
+    "flash": "eab6fa5e2536a2a85bd9451fb35771833e262b4b96319a6b26fee1dce8f4e2cd"
+  },
+  "pretrain": {
+    "source": "flashocc-r50-256x704.pth",
+    "sha256": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "export": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "keys": [
+      "epoch",
+      "state_dict",
+      "updates"
+    ],
+    "epoch": 23,
+    "updates": 52776,
+    "num_tensors": 430,
+    "modules": {
+      "img_backbone": 318,
+      "img_neck": 6,
+      "img_view_transformer": 2,
+      "img_bev_encoder_backbone": 78,
+      "img_bev_encoder_neck": 20,
+      "occ_head": 6
+    },
+    "exact_training_samples": "unknown",
+    "prior_match": 324,
+    "depth": [
+      "depth_w",
+      "depth_b"
+    ]
+  },
+  "train_windows": 206,
+  "unique_logs": 8,
+  "after_lidar_frames": 96,
+  "after_lidar_jpegs": 96,
+  "latest_us": 1204,
+  "earliest_us": -48349,
+  "peak_mib": 809.65234375
+}

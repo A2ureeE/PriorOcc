@@ -1,0 +1,49 @@
+{
+  "checkpoint": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "updates": 52776,
+  "epoch": 23,
+  "zero_based_epoch_assumed": true,
+  "tensors_verified": {
+    "img_backbone": 318,
+    "img_neck": 6,
+    "img_view_transformer": 2
+  },
+  "depth_channels": 152,
+  "residual_counters": {
+    "0": 68
+  },
+  "reference_configs": {
+    "flashocc-r50-M0.py": {
+      "samples_per_gpu": 4,
+      "max_epochs": 24,
+      "init_updates": 10560
+    },
+    "flashocc-r50-nogate.py": {
+      "samples_per_gpu": 4,
+      "max_epochs": 24,
+      "init_updates": 10560
+    },
+    "flashocc-r50-4d-stereo.py": {
+      "samples_per_gpu": 4,
+      "max_epochs": 24,
+      "init_updates": 10560
+    }
+  },
+  "current_config": {
+    "samples_per_gpu": 4,
+    "max_epochs": 30,
+    "init_updates": -1
+  },
+  "command_cards": 4,
+  "full_frame_annotation": 28130,
+  "scenario_is_training_source_proof": false,
+  "hash": {
+    "doc/cmd.md": "7948c3c223a1457688ef784f79df2b5e37572ccbc672c2160f807babd896884b",
+    "projects/configs/priorocc/priorocc-r50-holefill-full.py": "f0c65c8c9cbbaa3a6a14431eac026180c038fd226adb9ff8e9c1cd3f75451ab7",
+    "projects/mmdet3d_plugin/core/hook/ema.py": "5526a4354d29f87cdf9fc785d5e6d3d3c02028e308669d2828c84e8ad6c6dbc6",
+    "projects/configs/flashocc/flashocc-r50.py": "9574c6d1af284e0b4661f62ae88c33d54b5f5901537742aed5eec07a3454c250",
+    "projects/configs/flashocc/flashocc-r50-M0.py": "3aa615f26b469e2b70ca884bad9c8e9d5ccecd1a94a1ad44cd7bef2bc818621a",
+    "projects/configs/flashocc/flashocc-r50-nogate.py": "32675d3397233b0dd75ba49a49ea39b55c3915cc1dc541e674b8118682fb0d60",
+    "projects/configs/flashocc/flashocc-r50-4d-stereo.py": "fba2d0dbf0a7f4053f894fdbd9f312d8c2d3da4a29c8c4e4443b2aa4727dedf6"
+  }
+}

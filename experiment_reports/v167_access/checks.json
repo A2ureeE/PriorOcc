@@ -1,0 +1,13 @@
+{
+  "depth_frames": 206,
+  "previous_rgb": 1236,
+  "increments": 412,
+  "current_rgb": 1236,
+  "num_resets": 6,
+  "cameras": 1452,
+  "complete_acceleration": 230,
+  "supervised_anchors": 206,
+  "steps_per_window": 5,
+  "image_sha_matches_v154": true,
+  "peak_mib": 796.10546875
+}

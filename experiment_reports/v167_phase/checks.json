@@ -1,0 +1,10 @@
+{
+  "images": 108,
+  "scenes": 6,
+  "taps": 7,
+  "source": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "torch": "2.7.0+cu128",
+  "peak_mib": 975.19140625,
+  "seconds": 69.97311034300014,
+  "target_used": false
+}

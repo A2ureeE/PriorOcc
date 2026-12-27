@@ -1,0 +1,17 @@
+{
+  "summary_rows": 60,
+  "summary_fields": 1620,
+  "maximum_error": 2.6645352591003757e-15,
+  "matrices": 4264,
+  "visible_by_horizon": [
+    14576347,
+    12851301,
+    12785996,
+    12693135,
+    12576201
+  ],
+  "visible_per_seed_arm": 65482980,
+  "capture_sources": 11,
+  "source_matches": 11,
+  "peak_mib": 580.82421875
+}

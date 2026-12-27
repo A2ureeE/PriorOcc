@@ -1,0 +1,11 @@
+{
+  "scans": 3935,
+  "anchors": 344,
+  "forecasts": 1376,
+  "supported": 1374,
+  "tolerance_us": 25000,
+  "forecast": "acceleration",
+  "radius_m": 20.0,
+  "inference_uses_future": false,
+  "peak_mib": 728.6796875
+}
