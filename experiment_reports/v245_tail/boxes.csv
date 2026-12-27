@@ -1,0 +1,17 @@
+scene,label,name,instances,boxes,max_range_xy,attributes
+scene-0103,2,bicycle,5,30,49.674686682454286,cycle.with_rider=19|cycle.without_rider=11
+scene-0103,6,motorcycle,2,27,0.20412986062785485,cycle.without_rider=27
+scene-0103,7,pedestrian,46,931,28.549590154676473,pedestrian.moving=861|pedestrian.sitting_lying_down=36|pedestrian.standing=34
+scene-0103,9,trailer,0,0,0.0,
+scene-0553,2,bicycle,1,28,44.79890629245313,cycle.with_rider=28
+scene-0553,6,motorcycle,0,0,0.0,
+scene-0553,7,pedestrian,12,464,30.942908072771726,pedestrian.moving=423|pedestrian.sitting_lying_down=41
+scene-0553,9,trailer,1,41,0.0,vehicle.stopped=41
+scene-0796,2,bicycle,0,0,0.0,
+scene-0796,6,motorcycle,1,19,9.909733598841127,cycle.with_rider=19
+scene-0796,7,pedestrian,11,165,16.5659248157176,pedestrian.moving=162|pedestrian.standing=3
+scene-0796,9,trailer,0,0,0.0,
+scene-0916,2,bicycle,2,22,0.0,cycle.without_rider=22
+scene-0916,6,motorcycle,8,232,0.9545433463181016,cycle.without_rider=232
+scene-0916,7,pedestrian,23,427,16.458743481809307,pedestrian.moving=191|pedestrian.sitting_lying_down=34|pedestrian.standing=202
+scene-0916,9,trailer,0,0,0.0,

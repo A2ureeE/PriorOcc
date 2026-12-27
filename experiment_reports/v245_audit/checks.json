@@ -1,0 +1,64 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "base": {
+      "folder": "experiment_reports/v245/base",
+      "source": "902fb48888f94d16866c6f0a82e7fc73e9e670d03dcbc4c775701059d76c980f",
+      "modes": 9,
+      "count": "9f118a6ab78dbdb80e5c8d2ec3c02b00558a4f32c99759705951f569ec6ba2dc"
+    },
+    "geometry": {
+      "folder": "experiment_reports/v245/geometry",
+      "source": "63e560376261d7e91f1a056e40d2012d52d768dddec99b522a69156e5b13b26b",
+      "modes": 9,
+      "count": "44f3bb579562f0f77daf71e47f06fcff27d68ec53a29a4d1bd7c2276cfa1b9df"
+    },
+    "independent": {
+      "folder": "experiment_reports/v245/independent",
+      "source": "f983cdeddb466d108add0e6dd0c14a5c550f9ec5e03bf00acc705f49e39482da",
+      "modes": 9,
+      "count": "bdad8043b028768df809a019408261f0cec2f230ce973a380956869eb2a8ac4c"
+    },
+    "only_prior": {
+      "folder": "experiment_reports/v245/only_prior",
+      "source": "d1a4d61aa7307bb496f9bdc2051925785449cf1ef31d50e1ecb18bc5c1819ec2",
+      "modes": 9,
+      "count": "dfb9e5549293f9e69cb4884ec881150b2023e864ed55adf65a642c13deee2888"
+    },
+    "paired": {
+      "folder": "experiment_reports/v245/paired",
+      "source": "b8b0986a2b686e3de24d75cf6d685033ee10e4a8ed2357ec99401e44072937ae",
+      "modes": 9,
+      "count": "ab4268991f4e57f4327098429a9181dcd4e52e855ea7dd0254eb3cfdf7f01f5d"
+    },
+    "reverse": {
+      "folder": "experiment_reports/v245/reverse",
+      "source": "48e081b10dbd853ad797e4b09d5ff05eba11b73e82c8b2e65a83201109f93bea",
+      "modes": 9,
+      "count": "82a381b196d39d549ff36f766360eb39ceb70195299bdd426b5463080ac0ef3b"
+    },
+    "roll": {
+      "folder": "experiment_reports/v245/roll",
+      "source": "aea255955e0ebae1546afa58839e21a8089e6d3f2ad05a57ae00420eec98b0bf",
+      "modes": 9,
+      "count": "58c232a85dca1c72fa8b1c67f3d2e74d0e8a9cfbd7953c8de05ca3c6545343d4"
+    },
+    "temperature": {
+      "folder": "experiment_reports/v245/temperature",
+      "source": "712205a6e1200afbf16d48a6405fb251f82bb2b638c1e17647324921a4999165",
+      "modes": 9,
+      "count": "d46438a2fe2746e1b1e3c06d6aa949bafeedc1fb115777ec7fb7e245f61b663c"
+    }
+  },
+  "paired": "cb3cdf3648c5d98b34905bcfaf7acdeff40fbc5545fdf2fddb94dc671ba5658b",
+  "seeds": "374ec06bedab97ea1adad9d58398ce3b3a5a87d7b5f72a4165575e1a49140f93",
+  "confusion_matrices": 56406,
+  "visible": 47617421
+}
