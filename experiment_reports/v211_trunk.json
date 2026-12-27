@@ -1,0 +1,71 @@
+{
+  "version": {
+    "geometry": "999752c094ca8a6352b21575619dccd03c86f6fd0bf5f0f920a2b38c50242736",
+    "camera": "04d4b756a3afb594f5c3e3b12c9528e1a0f922915fc86c1c51c06df1bd3c6205",
+    "exports": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "code": "d502ebaa20238e3c95c5744ec9a7b4c3b04dbecd977a804bf06bd9fdebee9ac9",
+    "sources": {
+      "reference_v207.py": "f311482c04a27acfb2057aae954b1f96a1f34cbb27784aa4e649f84fd9c3d42c",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "tables_v211.py": "9aada1cd7dbf46e842b9001005c7fdc298d62ecc0641fab0b5d25fc13c3f0d8d",
+      "eval_real_nuscenes_mini.py": "ee61491c1e515a3897e57802c0d09caeaf25e3ce9975693366c8ee735e521c6c"
+    }
+  },
+  "sha": {
+    "train": "6f971332bc4418c62ccbef279233706044fa3906896999d1f9fdd91fb9107dcc",
+    "test": "aaffd89d8eb9b587933e08eea3f5b0e92f866b584bc84d4c5358765f23b5a5c2"
+  },
+  "shape": [
+    6,
+    256,
+    16,
+    44
+  ],
+  "dtype": "float32",
+  "frames": {
+    "train": 242,
+    "test": 162
+  },
+  "order": "cubic_bgr",
+  "proofs": [
+    {
+      "index": 0,
+      "split": "train",
+      "token": "ca9a282c9e77460f8360f564131a8af5",
+      "norm": 2514.914794921875
+    },
+    {
+      "index": 121,
+      "split": "train",
+      "token": "5998b71b64c146769bde1d5430741381",
+      "norm": 2516.998046875
+    },
+    {
+      "index": 241,
+      "split": "train",
+      "token": "abf3d91d3c28407e80e3334fe89c03cb",
+      "norm": 2828.9951171875
+    },
+    {
+      "index": 0,
+      "split": "test",
+      "token": "3e8750f331d7499e9b5123e9eb70f2e2",
+      "norm": 2336.387451171875
+    },
+    {
+      "index": 81,
+      "split": "test",
+      "token": "c1676a2feac74eee8aa38ca3901787d6",
+      "norm": 2323.450439453125
+    },
+    {
+      "index": 161,
+      "split": "test",
+      "token": "b4ff30109dd14c89b24789dc5713cf8c",
+      "norm": 2350.877685546875
+    }
+  ],
+  "checkpoint": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "torch": "2.7.0+cu128",
+  "gpu": "NVIDIA GeForce RTX 5060"
+}
