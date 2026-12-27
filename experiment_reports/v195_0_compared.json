@@ -1,0 +1,30 @@
+{
+  "compared": [
+    "replay_full",
+    "replay_early",
+    "replay_none"
+  ],
+  "gradients": 243,
+  "same_update": true,
+  "seed": 0,
+  "totals": {
+    "replay_early": {
+      "avoided_GMAC": 212.600881152,
+      "fractional_encoder_saving": 0.1152504220596511,
+      "recomputed_GMAC": 156.336390144,
+      "saved_MiB": 1034.625
+    },
+    "replay_full": {
+      "avoided_GMAC": 0.0,
+      "fractional_encoder_saving": 0.0,
+      "recomputed_GMAC": 368.937271296,
+      "saved_MiB": 49.5
+    },
+    "replay_none": {
+      "avoided_GMAC": 368.937271296,
+      "fractional_encoder_saving": 0.2,
+      "recomputed_GMAC": 0.0,
+      "saved_MiB": 3652.6116943359375
+    }
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "audit_sha256": "3343efdf8884e3bc15f52255c9c6961030ba4e5a71a304cf5511b1f2d2450928",
+  "branch_norms": [
+    12.801733597559315,
+    1.5065910541493648,
+    0.5774015781797976,
+    1.1258201928918095,
+    0.03885024806986995,
+    0.003912895917892456
+  ],
+  "calls": {
+    "backward": 24,
+    "current": 56,
+    "history": 56
+  },
+  "gradients": 243,
+  "hashes": {
+    "all_gradients": "bc0b9f6b316cbb148bc6f74b638ce70ff61a949cf24fe31bf5d6c0693eee2ae2",
+    "current_feat": "d3ff7d5daa4fac82abacbb1be32e44aa1afbc261c709e896d3b809a658683767",
+    "history_feat": "d0728110a551d9b6f200265865ff9582bebceb55982b14e250b5420b877353bd",
+    "initial_model": "969c5079d659888599396c7bccdc67ff3ed0425f82b32e3bf8ff1c30fd4ab75f",
+    "input": "239c4df9555278faa621d3572879b25fb55e913fbd92c009367a66259ef07e4a",
+    "optimizer": "1562a0db137c436ae7acbd32ebfc040486ca139ef9120df3bbc33c1ee2e3f5f5",
+    "rng": "1dd5785f8ae7bac5b7b6b0b60fc12a8eb33d2bdecac765a0c0b191a2c7884e7a",
+    "updated_model": "ff79ad83df9e92e327bb2294155935570b04c903a80daba1c0ce3015d3997473"
+  },
+  "identity": {
+    "batch": 4,
+    "code": {
+      "bench_priorocc_window.py": "54d4ec1e162645d02cf5d3696ff9be92106d2b4dc45ca7ac01073eec01d82850",
+      "check_priorocc_v7_images.py": "459426bd181b6ee00101d560286f7ae2062b0cf7a2fb81d0dabb7e6ea21f9379",
+      "ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+      "eval_real_nuscenes_mini.py": "ee61491c1e515a3897e57802c0d09caeaf25e3ce9975693366c8ee735e521c6c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+      "fit_prior_decisions.py": "2bdda7492db87c121d052dbe634440ed2b13baea6b4ef059630167a14d21aeca",
+      "forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+      "forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+      "forecast_semantic_transport.py": "bbd487bf160dd8cc56da036c211c538c3956c9f03ff147157596e8656dfb7b50",
+      "path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "priorocc_joint.py": "788eedcde61ad59d9419bfcb1a6207697c75d13580f25a63c5e63452f207c52e",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_student_window.py": "d100bef5ae78e9c91be08f50d9b879fd4ca888ef6698571eb521341dfd59356f",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "protocol_v195.py": "17deb9df25599bd7e951227ef957725c2fa6712e2599b1b1269e45d2d00854cc",
+      "stream_v175.py": "06a256b064481e4006db221dee7a2dbed01fb700113ac9c92eed17fa06e7d7eb",
+      "student_run_v175.py": "17d5b5861bbdae984fef8884f26dab0fb9628a8a001603866f2d3f751f4c7003",
+      "tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "transport_kernel.py": "519f1d0292d6837aaf157d5515842129dc091d59eac92867e242b71a2ec46e88",
+      "windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda"
+    },
+    "data": "v1.0-mini",
+    "epochs": 6,
+    "initialization": "mini",
+    "learning_rates": [
+      0.0001,
+      0.003,
+      1e-05
+    ],
+    "mode": "replay_early",
+    "origins": {
+      "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+      "route": "3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9",
+      "spatial": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d"
+    },
+    "runtime": {
+      "Pillow": "11.3.0",
+      "numpy": "2.0.2",
+      "torchvision": "0.22.0+cu128",
+      "triton": "3.3.0"
+    },
+    "samples": 4096,
+    "seed": 0,
+    "torch": "2.7.0+cu128",
+    "train_id": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "train_windows": 206,
+    "transform": "reflect",
+    "val_id": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "validation_frames": 162,
+    "version": "v195"
+  },
+  "indices": [
+    142,
+    193,
+    202,
+    200
+  ],
+  "losses": {
+    "loss": 6.8028717041015625,
+    "loss_depth": 2.343440055847168,
+    "loss_occ": 1.6298747062683105,
+    "loss_pair": 0.10301472991704941,
+    "loss_pvg": 0.2120782434940338,
+    "loss_ray": 0.08665667474269867,
+    "loss_temporal": 2.1646523475646973,
+    "loss_visible": 0.2631548047065735
+  },
+  "mac": {
+    "backward": 156336390144,
+    "current": 368937271296,
+    "history": 368937271296
+  },
+  "measured_s": {
+    "backward": 12.876674345000538,
+    "current": 3.05031391600005,
+    "forward": 10.834187808000024,
+    "history": 3.4479497479997008
+  },
+  "norm": 14.017505645751953,
+  "peak_process_MiB": 5504.47265625,
+  "runtime": "one CPU thread, BF16 RGB, FP32 spatial, FP16 history, unfused AdamW",
+  "saved_storage_bytes": {
+    "torch.bfloat16": 1032978432,
+    "torch.float32": 51904512
+  },
+  "saved_storage_count": {
+    "torch.bfloat16": 90,
+    "torch.float32": 1
+  },
+  "tokens": [
+    "3b594831ff7f4e27a9889c7b7d0d8e92",
+    "26f99f91a8e14038bd52aee4d00df394",
+    "9bd27a83e6ee47f9aa372bbe8a8573c8",
+    "fc8ed14d78fa4879898315f5dee21d38"
+  ]
+}
