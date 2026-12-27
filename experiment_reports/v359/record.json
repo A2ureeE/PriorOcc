@@ -1,0 +1,67 @@
+{
+  "code": {
+    "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+    "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+    "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+    "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+    "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+    "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+    "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+    "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+    "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+    "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+    "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+    "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+    "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+    "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+    "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+    "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+    "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+    "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+    "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+    "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+    "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+    "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+    "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+    "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+    "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+    "tools/eval/bench_v359.py": "60c4bf429ab9787274e433c1440d8b1bef1ca1df75af05cd2d9eb328fc5797e9",
+    "tools/eval/bench_v349.py": "62c7a1d860f8566bd4aedf6692f0c2e49b8155ed0e2ac857683da039335b8836",
+    "projects/priorocc31/native.py": "8e1d7d532c6a874ce06dec82f82d4723c21991f0501a11c490192923d1cfe44b",
+    "projects/priorocc31/deploy.py": "b3e2781805fcea04ab89916effa522880c545bd22d205f468b1006cf00c42d67"
+  },
+  "device": "NVIDIA GeForce RTX 5060",
+  "inputs": [
+    {
+      "spatial": "fa5c847d0e992badc6b2c7eb409ef22eaf379340dde509e75455fdebf92a4810",
+      "prior": "4eff2aeed5f9354d4250defc12cc80a9e919aa0b330b8d216a90b8a4c434fe0c",
+      "residual": "3fc964d9d6b908b5e0c90c25ac2aada7aa3183770248cc5a5209547826620071",
+      "minimum": [
+        0.0002869748027722879,
+        0.000297139149976224
+      ]
+    },
+    {
+      "spatial": "5d1dd009e111384d77af06da2ab8751669a7bbc37d506c8f0e31ad381b8eca68",
+      "prior": "70124a1511858b4d5767ff3e93b51f1364177cf79f7c1fc0353660362679704b",
+      "residual": "a5d38d6334fd1633f43469f7214e6582e12020c118b44d66194022103d75e36a",
+      "minimum": [
+        0.00028252265069122497,
+        0.0002824386478217709
+      ]
+    }
+  ],
+  "pairs": 316,
+  "mean": 0.2875654999795038,
+  "median": 0.34773100014717784,
+  "slower": 202,
+  "outputs": {
+    "counts.npz": "680c2163bdf0ca4d2f62c961eb1f4c492f6eb5fc2c299815f4ede79c99c42bd1",
+    "scores.csv": "aa58d7d5660ceff6f8f0d4e52081ede71fc4edae64aa5e381a7962eb76f722f2",
+    "timings.csv": "248bcb9efd67bc4d92ba35ee457479e6e0dedead7dbb737d1974de4fd6e05af9"
+  }
+}
