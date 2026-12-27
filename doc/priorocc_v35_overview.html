@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>PriorOcc v35 · 从六路相机到未来两秒</title>
+<style>
+:root{--ink:#132c3c;--soft:#496272;--paper:#f4f6f6;--edge:#d7e0e1;--green:#007363;--teal:#dcf2ed;--orange:#924917;--sand:#fcf0db;--blue:#224f92;--sky:#e4edfa;--red:#ad3631}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+main{width:min(1180px,94%);margin:0 auto;padding:24px 0 34px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-.04em;line-height:1.35;margin:6px 0 5px}h2{font-size:21px;line-height:1.4}
+.head,.row,.meta,.links{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.head{align-items:flex-end;margin-bottom:20px}.meta{font-size:13px;letter-spacing:.08em;font-weight:700;color:var(--green);justify-content:flex-start}
+.meta span{border-left:1px solid #9aabaa;padding-left:14px;font-weight:500;color:var(--soft)}
+.small,small,.head p{color:var(--soft)}.small,small{font-size:13px}
+.fig{background:white;border:1px solid var(--edge);border-radius:16px;padding:21px 24px;margin-bottom:16px}
+.stats{display:flex;gap:18px;padding-bottom:3px}
+.stats div{border-left:1px solid #c3ced1;padding-left:14px}
+.stats b{font-size:22px;display:block;line-height:1.3;letter-spacing:-.02em}
+.flow{display:grid;grid-template-columns:1fr 1.3fr 1.12fr 1.1fr;gap:30px;align-items:stretch;margin:18px 0 15px}
+.node{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:12px;background:#eef2f4}
+.node:not(:last-child):after{content:"→";font-size:23px;color:#617988;position:absolute;right:-27px;top:calc(50% - 18px)}
+.node b{font-size:16px}.node p{font-size:13px;line-height:1.6;color:#334e60}
+.node svg{width:46px;height:36px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.block{border:1px solid transparent;padding:11px 12px;border-radius:10px}.block b{font-size:15px}
+.duo{background:transparent;gap:8px;padding:0}.duo .block{flex:1}.appearance{background:var(--sky);color:var(--blue)}.semantic{background:var(--sand);color:var(--orange)}
+.semantic p{color:#684122}.transport{color:var(--green);background:var(--teal)}.transport p{color:#164b43}
+.tag{font-size:12px;align-self:flex-start;border:1px solid #c4d3d9;border-radius:5px;padding:2px 6px;line-height:1.5;margin-top:auto}
+.transport .tag{border-color:#9ccdc2}
+.flow .selected{outline:2px dashed currentColor;outline-offset:3px}
+.foot{display:flex;gap:14px;padding-top:13px;border-top:1px solid var(--edge);align-items:baseline}.foot b{white-space:nowrap}
+.seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#eef2f3;border-radius:10px}
+button,select{font:inherit;cursor:pointer;color:var(--ink);border-radius:7px;border:0;background:transparent;padding:6px 11px;font-size:14px}
+button[aria-pressed=true]{color:white;background:var(--ink);font-weight:600}button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #007baf;outline-offset:3px}
+button:hover:not([aria-pressed=true]){background:white}select{padding:8px 30px 8px 10px;border:1px solid #9db1bd;background:white;max-width:100%}
+.choice{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:15px 0 9px}.choice strong{font-size:14px}
+#meaning{font-size:14px;color:var(--soft);margin:8px 0 16px;min-height:22px}
+.panel{display:grid;grid-template-columns:1.38fr 1fr;gap:26px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{text-align:right;padding:7px 9px;border-bottom:1px solid #e0e7e8}
+th{font-size:13px;font-weight:600;color:var(--soft)}
+th:first-child,td:first-child{text-align:left;padding-left:2px}
+td:nth-child(3){font-weight:650}
+.pos{color:var(--green)}.neg{color:var(--red)}
+td:last-child{font-weight:650;width:22%}
+.comparison{padding:14px 17px;border-radius:12px;background:#f3f7f7}
+.comparison .row{gap:6px;margin-bottom:10px}
+.comparison .seg{background:white;padding:3px}
+.comparison button{padding:4px 9px;font-size:13px}
+.mini{display:grid;grid-template-columns:4.2em 1fr 4em;align-items:center;gap:8px;margin-top:8px;font-size:14px}
+.mini strong{text-align:right;font-variant-numeric:tabular-nums}
+.track{height:16px;position:relative;background:linear-gradient(to right,transparent calc(50% - .5px),#97a7b0 calc(50% - .5px),#97a7b0 calc(50% + .5px),transparent calc(50% + .5px))}
+.bar{height:8px;position:absolute;top:4px;border-radius:2px;background:var(--green)}.bar.neg{background:var(--red)}
+.insight{color:var(--ink);font-size:14px;margin:13px 0 6px}
+#subset{margin-top:13px}a{color:#085b6c;text-underline-offset:3px}.links{justify-content:flex-start;font-size:13px;gap:8px 16px}
+@media(max-width:930px){.head{align-items:flex-start}.flow{grid-template-columns:1fr 1fr;gap:17px 30px}.node:nth-child(2):after{display:none}.panel{grid-template-columns:1fr;gap:16px}.stats{flex-wrap:wrap}.stats b{font-size:18px}}
+@media(max-width:580px){main{padding-top:14px}.fig{padding:15px 14px}.flow{grid-template-columns:1fr;gap:28px}.node:not(:last-child):after{display:block;content:"↓";right:50%;top:auto;bottom:-32px}.node{gap:5px}.duo{gap:8px}.node svg{display:none}th,td{padding:7px 3px;font-size:13px}.stats{gap:12px}.stats div{padding-left:8px}.foot{display:block}.small,.links{font-size:12px}.comparison{padding:12px}.seg{max-width:100%}.head{gap:10px}h2{font-size:19px}.meta{gap:8px;font-size:12px}.choice strong{display:block}.choice select{width:100%}}
+@media print{body{background:white}main{width:100%;padding:0}.fig{break-inside:avoid;padding:14px}*{print-color-adjust:exact}.links{display:none}}
+</style>
+</head>
+<body>
+<main>
+<header class="head">
+ <div><div class="meta">PriorOcc v35.0 <span>2026.12.28 · 研究候选</span></div>
+ <h1>一套空间网络，读出现在和未来两秒</h1>
+ <p>六路相机共享特征。图像先验先预测，空间展开后校正，再随物体一起移动。</p></div>
+ <div class="stats"><div><b>+0.078%</b><small>参数增幅 · 对单帧 M1</small></div><div><b>35.86 帧/秒</b><small>RTX 5060 · 五个输出</small></div></div>
+</header>
+<section class="fig" aria-labelledby="model">
+ <div class="row"><h2 id="model">模型在做什么</h2><span class="small">黄色为前置语义，绿色为时序预测。推理只需一套图像网络。</span></div>
+ <div class="flow">
+ <div class="node">
+  <svg viewBox="0 0 48 36" aria-hidden="true"><path d="M3 3h12v11H3zM18 3h12v11H18zM33 3h12v11H33zM3 22h12v11H3zM18 22h12v11H18zM33 22h12v11H33z"/><path d="M9 9h.1M24 9h.1M39 9h.1M9 28h.1M24 28h.1M39 28h.1" stroke-width="4"/></svg>
+  <b>01　六路 RGB</b><p>共享 ResNet-50 图像编码器和特征金字塔。每路输入 256 × 704。</p><span class="tag">每次只编码新一帧</span>
+ </div>
+ <div class="node duo">
+  <div class="block appearance" id="lift"><b>02 A　外观和深度</b><p>每条视线分 88 个距离，按 M1 原投影把 64 维外观写入俯视图。</p></div>
+  <div class="block semantic" id="student"><b>02 B　前置 2D 语义</b><p>同一份特征预测 17 类随距离的变化。结合 A 的深度，把证据写入 0.8 米格。</p></div>
+ </div>
+ <div class="node">
+  <svg viewBox="0 0 48 36" aria-hidden="true"><path d="M4 11 24 2 44 11 24 20zM4 11v13l20 10 20-10V11M24 20v14M4 17.5l20 9.5 20-9.5M14 7l20 9v13M34 7l-20 9v13"/></svg>
+  <b>03　共享三维空间</b><p>俯视图卷积把通道展开为 16 层。六个学习系数把 B 的证据加给相应位置，得到当帧观测。</p><span class="tag">200 × 200 × 16 · 0.4 米</span>
+ </div>
+ <div class="node transport" id="history">
+  <svg viewBox="0 0 48 36" aria-hidden="true"><path d="M4 25h9v8H4zM16 15h9v8h-9zM31 3h9v8h-9zM4 17C4 7 11 4 22 4m-4-3 4 3-4 4M20 31q15 0 23-13m-7 1 7-1 1 7"/></svg>
+  <b>04　对齐历史，预测未来</b><p>用三帧未校正的结果估计位移。移动校正后的观测，融合一份记忆。共享时间头读出五个时刻。</p><span class="tag">现在 / 0.5 / 1 / 1.5 / 2 秒</span>
+ </div>
+ </div>
+ <div class="foot"><b>只在训练时</b><span class="small">用当前帧的标签临时配平各类数量，让空间网络学习位置。随后从真实顺序的历史学习时间权重。SegFormer 仅作离线教师对照，主候选不依赖它。</span></div>
+</section>
+<section class="fig" aria-labelledby="results">
+ <div class="row"><h2 id="results">哪些设计真正有用</h2>
+  <div class="seg" id="sets" role="group" aria-label="场景组合"><button data-n="0" aria-pressed="true">六景 · 留出日志</button><button data-n="1" aria-pressed="false">另四景 · 开发</button></div>
+ </div>
+ <div class="choice"><strong>完整 v35 对比</strong><select id="other" aria-label="选择对照模型">
+ <option value="m1">FlashOcc M1 加上一帧和时间头</option><option value="off">关闭显式 2D 语义校正</option>
+ <option value="flat">同一视线上各距离共用类别分布</option><option value="current">只看当前图像</option><option value="recent">只多看上一帧</option>
+ <option value="memory">保留递归，不估计物体位移</option><option value="path">估计位移，不递归</option>
+ <option value="near">v34 近远外观分配</option><option value="teacher">增加离线分割教师</option><option value="wrongteacher">增加错位教师</option>
+ <option value="semantic">先验只改语义，保留原非空概率</option></select>
+ </div>
+ <p id="meaning"></p>
+ <div class="panel" aria-live="polite">
+  <div><table aria-label="完整模型与选中对照的占用预测分数"><thead><tr><th>指标</th><th>对照</th><th>完整 v35</th><th>差值</th></tr></thead><tbody id="summary"></tbody></table>
+  <p id="subset" class="small"></p></div>
+  <div class="comparison"><div class="row"><b>分类 IoU 差值</b><div class="seg" id="steps" role="group" aria-label="选择分类时距"><button data-n="0" aria-pressed="true">当前</button><button data-n="1" aria-pressed="false">四步</button><button data-n="2" aria-pressed="false">两秒</button></div></div>
+  <div id="bars"></div><p class="insight" id="take"></p><small>绿色向右为提高，红色向左为降低。横轴按本组最大差值缩放。</small></div>
+ </div>
+</section>
+<footer><div class="links"><a href="priorocc_v350_results.md">主结果</a><a href="priorocc_v349_results.md">参数与测速</a><a href="priorocc_v352_results.md">历史拆解</a><a href="priorocc_v353_results.md">教师复核</a><a href="priorocc_v354_results.md">自行车误报</a><a href="priorocc_v355_results.md">复现步骤</a></div>
+<p class="small">各方案各自学习时间参数，差值按未舍入分数计算。VRU 是行人、自行车和摩托车的类别平均。速度从裁好图像的内存输入算到 GPU 标签就绪，不含 JPEG 解码。匹配 M1 为 38.96 帧/秒。全部场景都用过，不能据此判断全量排名。</p></footer>
+<noscript>请启用浏览器 JavaScript 查看交互对照。主结果也可以直接打开文末的研究记录。</noscript>
+</main>
+<script>
+const data={"prior":[[[45.7614654,18.1674854,27.8186497,8.0991598,18.5846468,25.5955983,86.2406158],[32.9082096,8.4436554,16.6453854,1.5303384,7.1552425,0,79.9310596],[26.1116708,4.7733512,10.6771446,0.9150199,2.7278891,0,75.2757605]],[[39.5552011,22.4317375,29.6240421,15.9179039,21.7532666,52.7936612,68.9794694],[32.9964661,14.213805,17.8154638,8.6772761,16.1486753,61.8244122,64.0718569],[28.7713769,9.1244254,12.1424492,4.853415,10.3774119,63.7970495,60.4769634]]],"m1":[[[45.4444983,17.7116689,27.57829,8.3578828,17.1988339,26.4657611,86.1120571],[31.8958701,6.3378341,16.3480061,0.070489,2.5950071,0,79.4931023],[25.733448,4.0493865,10.4189108,0,1.7292488,0,75.1224501]],[[38.5308688,20.9828673,28.2951856,15.4247072,19.2287091,50.436639,68.6045469],[31.5601238,10.638632,14.7442374,2.4803762,14.6912825,60.5863619,63.6762023],[27.8349993,6.3044428,9.3779128,0.018997,9.5164187,62.8891885,60.4384908]]],"near":[[[45.2281157,18.0935982,27.8613914,7.6168163,18.8025869,25.2118498,85.9103484],[32.8381716,8.7405282,16.7968386,1.430536,7.9942099,0.0157431,79.8555464],[26.0841742,4.8871335,10.5621746,0.916943,3.182283,0.0629723,75.3744317]],[[39.7359421,22.3256598,30.1186543,15.7764391,21.0818859,59.5066804,68.8003452],[33.5684572,14.4323595,18.0270598,9.5889786,15.6810402,67.1873519,64.2491602],[29.4673727,9.4251966,12.4933646,5.0984092,10.6838159,69.4622226,60.8923091]]],"off":[[[45.7451459,18.1664593,27.661649,8.36615,18.471579,25.0780149,86.2857238],[32.9272321,8.4096579,16.6317852,1.5954449,7.0017436,0,79.9708049],[26.1480665,4.7724024,10.762877,0.9269605,2.6273698,0,75.3204362]],[[39.0545014,21.8103215,28.6778701,15.9552576,20.7978368,52.2024877,68.861865],[32.7116314,13.775337,17.0008014,8.6774107,15.6477991,61.2214174,63.9593368],[28.576528,8.6687354,11.4663848,4.8180329,9.7217884,63.2077974,60.3872437]]],"current":[[[44.9836687,17.4604647,27.3507723,8.139001,16.8916208,25.17043,85.8350326],[31.5873318,6.202169,16.1613979,0.1301984,2.3149106,0.016129,79.2003733],[25.4960846,3.9506359,10.2801224,0,1.5717855,0,74.891191]],[[38.2655921,21.0351284,28.7194582,15.6857705,18.7001565,50.2886148,68.45487],[31.3773061,10.5672062,15.2233575,2.742985,13.7352761,59.4814153,63.5862575],[27.7734659,6.3902169,9.5778549,0.0869263,9.5058695,62.6786076,60.3534893]]],"recent":[[[45.4483383,17.5722116,27.809672,7.8513845,17.0555783,26.9499631,86.0852913],[31.8647252,6.3802849,16.3855805,0.0543418,2.7009324,0,79.456282],[25.6941537,4.0483531,10.4099242,0,1.735135,0,75.0879609]],[[38.9478112,21.4636786,29.3065314,15.4621765,19.6223278,51.1192466,68.7124483],[31.7882402,10.9662865,15.3884655,2.6466098,14.8637841,61.2774677,63.7741511],[28.0073245,6.6041626,9.8917293,0,9.9207584,63.7426162,60.5374696]]],"memory":[[[45.5344631,17.8469787,27.6743064,7.9934509,17.8731787,26.0856283,86.1359033],[32.0170069,6.6446743,16.4910958,0.0474223,3.3955047,0,79.5860365],[25.7948271,4.1739204,10.4371356,0,2.0846257,0,75.1653786]],[[39.2516585,21.9068868,29.3454225,15.8294486,20.5457893,51.407978,68.8758736],[32.1034037,11.4319206,15.7841057,2.6503771,15.8612788,61.7775244,63.9224481],[28.2045738,6.9942144,10.3419712,0,10.640672,64.2631812,60.5574327]]],"path":[[[45.6775434,17.8689438,27.903575,8.0479398,17.6553164,26.4708662,86.1883031],[32.7572043,8.1471235,16.4886415,1.5287296,6.4239993,0,79.837288],[25.9788376,4.6319624,10.5292019,0.977133,2.3895522,0,75.2207518]],[[39.1373639,21.83235,29.5545218,15.3669377,20.5755903,51.7540647,68.7817616],[32.6841346,13.7184722,17.4944523,8.3958538,15.2651104,61.3467217,63.9480683],[28.5925151,8.8603743,11.7730002,5.0102507,9.7978719,63.4281048,60.5076787]]],"teacher":[[[45.7564512,18.1719909,27.8180179,8.1024986,18.5954564,25.4913414,86.2412513],[32.9054655,8.439572,16.6480606,1.5319054,7.13875,0,79.9283491],[26.1098102,4.7706564,10.6698298,0.9166329,2.7255064,0,75.2727255]],[[39.5885328,22.4458252,29.6024121,16.0043898,21.7306736,52.7559393,68.9792262],[33.0145584,14.2056977,17.8084371,8.6920896,16.1165664,61.7744623,64.070115],[28.7839512,9.1107684,12.1472986,4.857099,10.3279075,63.7394083,60.4752898]]],"wrongteacher":[[[45.7575425,18.1585032,27.8125042,8.0926654,18.5703401,25.4913414,86.2410754],[32.9083046,8.4398804,16.6417399,1.5318655,7.1460357,0,79.9286373],[26.1113345,4.7670609,10.6630413,0.9153366,2.722805,0,75.2728432]],[[39.5808984,22.4377049,29.6070337,15.9810568,21.7250242,52.745509,68.9797761],[33.0070401,14.2005142,17.8188235,8.6613694,16.1213496,61.7903611,64.0715002],[28.7760375,9.106894,12.1420721,4.8478666,10.3307434,63.7664034,60.4768631]]],"flat":[[[45.7325324,18.1390998,27.726859,8.0768375,18.613603,25.8159907,86.2468824],[32.8933421,8.4309066,16.5991516,1.526564,7.1670043,0,79.9375449],[26.1050851,4.7611671,10.6510688,0.9261908,2.7062418,0,75.2846475]],[[39.4618943,22.4354998,29.5239886,16.1423924,21.6401184,52.7231367,68.9449577],[32.9182141,14.2222083,17.7206807,8.8191621,16.1267822,61.5970379,64.0443803],[28.7061521,9.1143219,12.0392289,4.8925414,10.4111953,63.4714839,60.4557856]]],"semantic":[[[45.7802884,18.2080779,27.9245707,8.1779828,18.5216802,25.73978,86.3120978],[32.9021672,8.4694102,16.7090626,1.5599447,7.1392232,0,80.0094702],[26.1086424,4.7922392,10.7489423,0.9381702,2.6896051,0,75.360254]],[[39.491123,22.4831134,29.5900074,16.1054277,21.7539051,53.1984543,68.8485786],[32.9054115,14.1766271,17.5829746,8.6594751,16.2874315,62.0304855,63.949432],[28.6934349,9.0472513,11.8454719,4.8692116,10.4270705,63.9986404,60.3779738]]]};
+const notes={
+ m1:['','对照使用相同空间权重、已测自车运动以及同结构时间头。差距还包含三帧物体关联与递归记忆。','两组当前和未来整体都提高。六景当前自行车和挂车仍落后。'],
+ off:['student','保持视觉和运动路径，关闭前置语义对观测的显式校正。此项最能检验独立增益。','六景的净收益接近零。另四景对先验更敏感，仍需核查泛化。'],
+ flat:['student','参数量不变。对照在每条视线的所有距离共用一种类别分布。两套学生分别训练。','按距离分配的平均增益较小。不能把全部时间收益归给它。'],
+ current:['history','对照仍使用自车里程计，完全不读过去的图像。两者都保留前置语义。','历史能改善当前与未来，但各类从历史中获益的幅度不同。'],
+ recent:['history','对照有上一帧的图像，不积累更早的记忆，也不单独估计物体位移。','两组未来四步都受益。运动和递归可通过下一项拆开看。'],
+ memory:['history','对照只按自车位姿对齐历史。两者都积累更早记忆，区别在于是否估计物体移动。','物体位移带来约 0.89 分未来增益。两组未来均改善。'],
+ path:['history','两者都保留三帧物体关联。对照只把本次观测存给下一次使用。','递归的增益比物体位移小，另四景中有两景的未来分数下降。'],
+ near:['lift','v34 会给近、远外观分配不同通道预算。v35 恢复原生 M1 外观投影，分别训练空间权重。','v35 六景更强，v34 在另四景更好，尤其是未来预测。'],
+ teacher:['student','对照在训练时用离线教师调整同类样本权重，保留真实类别监督。两者推理都不运行教师。','另四景教师略高，但错位教师也接近。负数表示加教师的对照较高。'],
+ wrongteacher:['student','把教师图像移开半幅后参与离线训练，用于检验真教师是否提供与位置对应的信息。','教师和错位教师的差距很小。当前保留无教师候选。'],
+ semantic:['student','对照让图像校正调整有哪些类别，同时保持每个位置原来的非空概率。历史和时间参数重新计算。','这样能救回部分自行车，另四景整体有损失。']
+};
+const el=id=>document.getElementById(id);
+let split=0,h=0;
+const signed=n=>(n>=0?'+':'−')+Math.abs(n).toFixed(3);
+const sign=n=>n>=0?'pos':'neg';
+function render(){
+ const mode=el('other').value,[node,text,insight]=notes[mode],p=data.prior[split],q=data[mode][split];
+ for(const id of ['history','lift','student']) el(id).classList.toggle('selected',id===node);
+ el('meaning').textContent=text;el('take').textContent=insight;
+ el('subset').textContent=(split?'另四景共 162 帧，有 138 个完整预测起点。用六景训练后评分。':'六景共 242 帧，有 206 个完整预测起点。四个采集日志轮流留出。')+'两套初始化分别算分后平均。';
+ el('summary').innerHTML=[['当前 3D',0,0],['未来四步',1,0],['两秒处',2,0],['VRU 当前',0,1],['VRU 四步',1,1]].map(([name,t,k])=>{
+ let a=p[t][k],b=q[t][k];return '<tr><td>'+name+'</td><td>'+b.toFixed(3)+'</td><td>'+a.toFixed(3)+'</td><td class="'+sign(a-b)+'">'+signed(a-b)+'</td></tr>'}).join('');
+ const vals=['行人','自行车','摩托车','挂车'].map((name,i)=>[name,p[h][i+2]-q[h][i+2]]);
+ const lim=Math.max(.001,...vals.map(([,v])=>Math.abs(v)));
+ el('bars').innerHTML=vals.map(([name,v])=>{let w=Math.abs(v)*48/lim;return '<div class="mini"><span>'+name+'</span><div class="track"><div class="bar '+sign(v)+'" style="left:'+(v<0?50-w:50)+'%;width:'+w+'%"></div></div><strong class="'+sign(v)+'">'+signed(v)+'</strong></div>'}).join('');
+}
+for(const group of ['sets','steps'])for(const b of el(group).querySelectorAll('button'))b.addEventListener('click',()=>{
+ for(const a of el(group).querySelectorAll('button'))a.setAttribute('aria-pressed',String(b===a));if(group==='sets')split=+b.dataset.n;else h=+b.dataset.n;render();
+});
+el('other').addEventListener('change',render);render();
+</script>
+</body>
+</html>
