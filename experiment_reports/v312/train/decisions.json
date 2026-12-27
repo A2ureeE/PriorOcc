@@ -1,0 +1,1157 @@
+{
+  "checks": [
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 0,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 1,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 2,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 42,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 82,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 122,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 162,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 0,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "plain",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "blind",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "coverage",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "semantic",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "wrong",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "teacher",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "roll",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "delete",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    },
+    {
+      "index": 202,
+      "seed": 1,
+      "arm": "shift",
+      "count": 45075,
+      "mismatch": 0,
+      "max_regret": 0.0
+    }
+  ],
+  "counts": "2893d7196c30bf6eaf3829ecef3d70871c44bee9c96a0c78dd270e0361d1053e"
+}
