@@ -1,0 +1,64 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "all_restore.fast": {
+      "folder": "experiment_reports/v250/all_restore.fast",
+      "source": "ae8a54dda34d53320eb4d69d4d2567170daa103cc5ebf35070a72c72afd67a62",
+      "modes": 2,
+      "count": "8ef383b4f22f1328843ccbed561ad4e20bb6768d6b55c607cee80662af341ee6"
+    },
+    "independent.fast": {
+      "folder": "experiment_reports/v250/independent.fast",
+      "source": "307fb52532ab338af2e1308c3494f476fc6dda0189f81604d6b416f8eaee6372",
+      "modes": 2,
+      "count": "3221ec65f1aa6504603eaf10f3681f624aed4cb4edd29dd42fa8d5d20074bd1e"
+    },
+    "inverse8.fast": {
+      "folder": "experiment_reports/v250/inverse8.fast",
+      "source": "907a72d74576a66a5e76fed01f24aa20d49d5f6f5523286a838cf859a6817f6d",
+      "modes": 2,
+      "count": "753905fefc3838d2ef15c38d2acd2cc3aadc90630b66dd27f5d66bd2c6cbe68c"
+    },
+    "native.fast": {
+      "folder": "experiment_reports/v250/native.fast",
+      "source": "cdce426f6973b72f02936d49966274be50573e0b9d0496147056b07382719f2c",
+      "modes": 2,
+      "count": "83870e703c61f2e24c7842844a70cfa6a9bd3baa8ac989f2b3ea53b889a95e7a"
+    },
+    "pixel.fast": {
+      "folder": "experiment_reports/v250/pixel.fast",
+      "source": "b4f9f73cdd99edaa8c62642c01bf8553990433a5395cd867f272ef3fc3bd6a7f",
+      "modes": 2,
+      "count": "82791a3189226ab4443a91d1fd3db68d46652bf7343df0d3fce4832bf9a97ce7"
+    },
+    "semantic.fast": {
+      "folder": "experiment_reports/v250/semantic.fast",
+      "source": "e63dc08c00a2198ca6a057452ddb15d864b993c35772a25a82ef32704d7a89e9",
+      "modes": 2,
+      "count": "6fbe11eecf94968e29ee72562b7ee5f0daadd58a151211268f5b41fe145cf835"
+    },
+    "semantic.torch": {
+      "folder": "experiment_reports/v250/semantic.torch",
+      "source": "6e970b33fcdb2549581ec85639f33635ea80c11f890a7e62bc0f500a9a5c9fc5",
+      "modes": 2,
+      "count": "f0401c687096161f761401484f3b330b6e844577e7eab86a3dfc1d389b14fb35"
+    },
+    "surface.fast": {
+      "folder": "experiment_reports/v250/surface.fast",
+      "source": "4977839762d3e0b93c86f2d6e8d187b2fa1d64640e6da837cff1e049f753890f",
+      "modes": 2,
+      "count": "1d4d6cd5cc2483233a9316aeccbcf2ec804d65145c0055322f77c9faf15bde6e"
+    }
+  },
+  "paired": "26517c2a0da0152fe540774052bb838961c1dff9d91d87342d8ef5a5baee7a84",
+  "seeds": "05046afb9d1597fb40bc28649b6b56433f8f588f8e20764f03f2236c9bf14c71",
+  "confusion_matrices": 16422,
+  "visible": 47617421
+}

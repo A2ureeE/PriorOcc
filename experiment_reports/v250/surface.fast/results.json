@@ -1,0 +1,42 @@
+{
+  "metrics": {
+    "fitted0": {
+      "now": 37.85652273540969,
+      "anchor": 38.12471329718285,
+      "future_mean": 30.46954221879168,
+      "two_seconds": 26.61145736265882
+    },
+    "fitted1": {
+      "now": 37.795543308189174,
+      "anchor": 38.0580803369761,
+      "future_mean": 30.460931252139922,
+      "two_seconds": 26.689505903385534
+    }
+  },
+  "smoke": false,
+  "counts": "1d4d6cd5cc2483233a9316aeccbcf2ec804d65145c0055322f77c9faf15bde6e",
+  "reference": "bf93a575db6000094fbada556613503723de5f6c1533f142d37ce27bdd040767",
+  "timings": {
+    "variant": "surface.fast",
+    "all": {
+      "observations": 162,
+      "median": 29.844935999790323,
+      "p90": 32.92244309959642,
+      "mean": 30.354341481434847,
+      "per_second": 32.944216583041815,
+      "extra_peak_mib": 279.79541015625
+    },
+    "steady": {
+      "observations": 158,
+      "median": 29.85043999979098,
+      "p90": 32.987246299671824,
+      "mean": 30.41242168351173,
+      "per_second": 32.88130127901507,
+      "extra_peak_mib": 279.79541015625
+    }
+  },
+  "minimum_histogram_difference": {
+    "fitted0": 0.0003346464311874429,
+    "fitted1": 0.0003346254304700794
+  }
+}
