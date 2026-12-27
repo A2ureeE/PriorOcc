@@ -1,0 +1,5541 @@
+{
+  "spec": {
+    "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "bundle": "aea016cf7dffe5b48d6c741dbd05137ea26cff9e51301fdba25e6909a293f238",
+    "replica": 0,
+    "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "val": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "batch": 4,
+    "seed": 327,
+    "lr": 1e-05,
+    "decay": 0.0001,
+    "smoke": 0,
+    "code": {
+      "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+      "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+      "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+      "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+      "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+      "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+      "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+      "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+      "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+      "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+      "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+      "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+      "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+      "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+      "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+      "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+      "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+      "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+      "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+      "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+      "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+      "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+      "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+      "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+      "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+      "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+      "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+      "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+      "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+      "tools/eval/train_v334.py": "be68209bb64c4261ebb47120c91872bcfb7d8eb257c9dd77869cec634d27ad2c",
+      "projects/priorocc31/assignment.py": "aab96a670ba8ea4e149d1d3af1687fdd04d072a305fa26e8eb52e6da394879d1",
+      "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c"
+    },
+    "torch": "2.7.0+cu128"
+  },
+  "control": {
+    "reference": "2503e1b30eaa875e1547f14ac2afc82ae7a1bc4a98aee708230cd2b5e2b7461e",
+    "minimum": 2437
+  },
+  "arms": {
+    "individual": {
+      "steps": [
+        {
+          "step": 1,
+          "ids": [
+            204,
+            32,
+            104,
+            114
+          ],
+          "wait": 0.3959277629992357,
+          "update": 1.3378332230004162,
+          "occupancy": 0.0,
+          "semantic": 0.8473377823829651,
+          "gradient": 3.1889917850494385,
+          "groups": {
+            "body.stages": 1.391517162322998,
+            "body.combine": 0.9870621562004089,
+            "body.upsample": 1.2458761930465698,
+            "body.final": 0.3128192722797394,
+            "body.head": 2.3683314323425293
+          },
+          "checks": {
+            "pairs": 4526,
+            "reassigned": 4518,
+            "max_error": 9.5367431640625e-07
+          },
+          "peak": 2168.111328125
+        },
+        {
+          "step": 2,
+          "ids": [
+            59,
+            14,
+            90,
+            206
+          ],
+          "wait": 0.0003286520004621707,
+          "update": 0.2508814809998512,
+          "occupancy": 0.0,
+          "semantic": 1.0524265766143799,
+          "gradient": 3.4180688858032227,
+          "groups": {},
+          "checks": {
+            "pairs": 5718,
+            "reassigned": 5703
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 3,
+          "ids": [
+            23,
+            48,
+            140,
+            150
+          ],
+          "wait": 0.00031297899931814754,
+          "update": 0.24662186800014751,
+          "occupancy": 0.0,
+          "semantic": 1.0850896835327148,
+          "gradient": 3.4366486072540283,
+          "groups": {},
+          "checks": {
+            "pairs": 5947,
+            "reassigned": 5935
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 4,
+          "ids": [
+            53,
+            237,
+            208,
+            181
+          ],
+          "wait": 0.00016845299978740513,
+          "update": 0.24989403800009313,
+          "occupancy": 0.0,
+          "semantic": 1.0002340078353882,
+          "gradient": 3.445385694503784,
+          "groups": {},
+          "checks": {
+            "pairs": 5727,
+            "reassigned": 5719
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 5,
+          "ids": [
+            42,
+            224,
+            226,
+            152
+          ],
+          "wait": 0.00029407900001388043,
+          "update": 0.2491112189991327,
+          "occupancy": 0.0,
+          "semantic": 0.8741148710250854,
+          "gradient": 2.863424777984619,
+          "groups": {},
+          "checks": {
+            "pairs": 3926,
+            "reassigned": 3915
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 6,
+          "ids": [
+            236,
+            228,
+            29,
+            147
+          ],
+          "wait": 0.00024175599992304342,
+          "update": 0.24430670799938525,
+          "occupancy": 0.0,
+          "semantic": 0.9588220119476318,
+          "gradient": 2.5902490615844727,
+          "groups": {},
+          "checks": {
+            "pairs": 4706,
+            "reassigned": 4696
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 7,
+          "ids": [
+            154,
+            20,
+            182,
+            54
+          ],
+          "wait": 0.000111902999378799,
+          "update": 0.2477954400001181,
+          "occupancy": 0.0,
+          "semantic": 1.0206607580184937,
+          "gradient": 2.871086835861206,
+          "groups": {},
+          "checks": {
+            "pairs": 7328,
+            "reassigned": 7317
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 8,
+          "ids": [
+            231,
+            211,
+            132,
+            146
+          ],
+          "wait": 0.00027069800034951186,
+          "update": 0.25713030399947456,
+          "occupancy": 0.0,
+          "semantic": 0.8682637810707092,
+          "gradient": 2.3086655139923096,
+          "groups": {},
+          "checks": {
+            "pairs": 3948,
+            "reassigned": 3939
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 9,
+          "ids": [
+            183,
+            123,
+            103,
+            89
+          ],
+          "wait": 0.0002551120005591656,
+          "update": 0.25118861199916864,
+          "occupancy": 0.0,
+          "semantic": 0.7780810594558716,
+          "gradient": 1.9423447847366333,
+          "groups": {},
+          "checks": {
+            "pairs": 4638,
+            "reassigned": 4633
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 10,
+          "ids": [
+            167,
+            234,
+            143,
+            145
+          ],
+          "wait": 0.00024653799937368603,
+          "update": 0.2418825270005982,
+          "occupancy": 0.0,
+          "semantic": 0.9155901670455933,
+          "gradient": 2.4498188495635986,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4828
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 11,
+          "ids": [
+            148,
+            172,
+            195,
+            68
+          ],
+          "wait": 0.00026427899956615875,
+          "update": 0.2446923469997273,
+          "occupancy": 0.0,
+          "semantic": 0.9274314641952515,
+          "gradient": 2.2534358501434326,
+          "groups": {},
+          "checks": {
+            "pairs": 6084,
+            "reassigned": 6076
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 12,
+          "ids": [
+            9,
+            43,
+            155,
+            227
+          ],
+          "wait": 0.00022210099996300414,
+          "update": 0.2553035339997223,
+          "occupancy": 0.0,
+          "semantic": 0.8506637215614319,
+          "gradient": 1.810829758644104,
+          "groups": {},
+          "checks": {
+            "pairs": 5511,
+            "reassigned": 5498
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 13,
+          "ids": [
+            168,
+            74,
+            131,
+            107
+          ],
+          "wait": 0.000258453000242298,
+          "update": 0.2510304579991498,
+          "occupancy": 0.0,
+          "semantic": 0.8318004012107849,
+          "gradient": 2.6007869243621826,
+          "groups": {},
+          "checks": {
+            "pairs": 5252,
+            "reassigned": 5243
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 14,
+          "ids": [
+            214,
+            2,
+            109,
+            83
+          ],
+          "wait": 0.0002629099999467144,
+          "update": 0.25058599499971024,
+          "occupancy": 0.0,
+          "semantic": 0.769364595413208,
+          "gradient": 1.6911576986312866,
+          "groups": {},
+          "checks": {
+            "pairs": 3973,
+            "reassigned": 3968
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 15,
+          "ids": [
+            235,
+            177,
+            128,
+            233
+          ],
+          "wait": 0.0003449100004218053,
+          "update": 0.24229502199978015,
+          "occupancy": 0.0,
+          "semantic": 0.7699801921844482,
+          "gradient": 1.4188885688781738,
+          "groups": {},
+          "checks": {
+            "pairs": 4885,
+            "reassigned": 4878
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 16,
+          "ids": [
+            156,
+            63,
+            164,
+            176
+          ],
+          "wait": 0.00029364599959080806,
+          "update": 0.24852993399963452,
+          "occupancy": 0.0,
+          "semantic": 0.8587021231651306,
+          "gradient": 1.962450623512268,
+          "groups": {},
+          "checks": {
+            "pairs": 7115,
+            "reassigned": 7108
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 17,
+          "ids": [
+            101,
+            24,
+            110,
+            219
+          ],
+          "wait": 0.00023804700049367966,
+          "update": 0.24408727399986674,
+          "occupancy": 0.0,
+          "semantic": 0.6747360229492188,
+          "gradient": 1.833990216255188,
+          "groups": {},
+          "checks": {
+            "pairs": 4539,
+            "reassigned": 4530
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 18,
+          "ids": [
+            230,
+            210,
+            188,
+            47
+          ],
+          "wait": 0.0005172649998712586,
+          "update": 0.24260241499996482,
+          "occupancy": 0.0,
+          "semantic": 0.7729164361953735,
+          "gradient": 1.3187792301177979,
+          "groups": {},
+          "checks": {
+            "pairs": 5201,
+            "reassigned": 5193
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 19,
+          "ids": [
+            136,
+            34,
+            86,
+            194
+          ],
+          "wait": 0.00022058600006857887,
+          "update": 0.24712087100033386,
+          "occupancy": 0.0,
+          "semantic": 0.8126909732818604,
+          "gradient": 1.4382065534591675,
+          "groups": {},
+          "checks": {
+            "pairs": 5923,
+            "reassigned": 5918
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 20,
+          "ids": [
+            97,
+            179,
+            215,
+            169
+          ],
+          "wait": 0.00021275600010994822,
+          "update": 0.2591939479998473,
+          "occupancy": 0.0,
+          "semantic": 0.7510865926742554,
+          "gradient": 1.4455602169036865,
+          "groups": {},
+          "checks": {
+            "pairs": 5935,
+            "reassigned": 5930
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 21,
+          "ids": [
+            209,
+            70,
+            141,
+            197
+          ],
+          "wait": 0.0002518049996069749,
+          "update": 0.24625213000035728,
+          "occupancy": 0.0,
+          "semantic": 0.764290988445282,
+          "gradient": 1.178485631942749,
+          "groups": {},
+          "checks": {
+            "pairs": 4655,
+            "reassigned": 4649
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 22,
+          "ids": [
+            6,
+            61,
+            3,
+            7
+          ],
+          "wait": 0.0002111710000463063,
+          "update": 0.24790247500004625,
+          "occupancy": 0.0,
+          "semantic": 0.8011558055877686,
+          "gradient": 1.6031031608581543,
+          "groups": {},
+          "checks": {
+            "pairs": 6486,
+            "reassigned": 6468
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 23,
+          "ids": [
+            4,
+            221,
+            12,
+            62
+          ],
+          "wait": 0.0002600350007924135,
+          "update": 0.25039006499991956,
+          "occupancy": 0.0,
+          "semantic": 0.760619580745697,
+          "gradient": 1.2130697965621948,
+          "groups": {},
+          "checks": {
+            "pairs": 6195,
+            "reassigned": 6183
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 24,
+          "ids": [
+            218,
+            21,
+            51,
+            84
+          ],
+          "wait": 0.00029206500039435923,
+          "update": 0.2551938500000688,
+          "occupancy": 0.0,
+          "semantic": 0.7470764517784119,
+          "gradient": 1.1129199266433716,
+          "groups": {},
+          "checks": {
+            "pairs": 5480,
+            "reassigned": 5467
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 25,
+          "ids": [
+            19,
+            191,
+            66,
+            232
+          ],
+          "wait": 0.00027453899929241743,
+          "update": 0.24921109400020214,
+          "occupancy": 0.0,
+          "semantic": 0.7989497184753418,
+          "gradient": 1.0820026397705078,
+          "groups": {},
+          "checks": {
+            "pairs": 6448,
+            "reassigned": 6442
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 26,
+          "ids": [
+            170,
+            125,
+            139,
+            31
+          ],
+          "wait": 0.0002754380002443213,
+          "update": 0.2510495919996174,
+          "occupancy": 0.0,
+          "semantic": 0.7625555992126465,
+          "gradient": 1.1712733507156372,
+          "groups": {},
+          "checks": {
+            "pairs": 5793,
+            "reassigned": 5781
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 27,
+          "ids": [
+            25,
+            175,
+            142,
+            220
+          ],
+          "wait": 0.000276060000032885,
+          "update": 0.2552607980005632,
+          "occupancy": 0.0,
+          "semantic": 0.7406638264656067,
+          "gradient": 0.8979160785675049,
+          "groups": {},
+          "checks": {
+            "pairs": 5878,
+            "reassigned": 5866
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 28,
+          "ids": [
+            157,
+            112,
+            184,
+            94
+          ],
+          "wait": 0.0002623880000101053,
+          "update": 0.2464921629998571,
+          "occupancy": 0.0,
+          "semantic": 0.6722906827926636,
+          "gradient": 1.4875200986862183,
+          "groups": {},
+          "checks": {
+            "pairs": 5263,
+            "reassigned": 5256
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 29,
+          "ids": [
+            26,
+            22,
+            45,
+            151
+          ],
+          "wait": 0.00021537099928536918,
+          "update": 0.24220932600019296,
+          "occupancy": 0.0,
+          "semantic": 0.7406253814697266,
+          "gradient": 1.0590859651565552,
+          "groups": {},
+          "checks": {
+            "pairs": 6225,
+            "reassigned": 6214
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 30,
+          "ids": [
+            130,
+            137,
+            108,
+            56
+          ],
+          "wait": 0.00032800899953144835,
+          "update": 0.2463158119999207,
+          "occupancy": 0.0,
+          "semantic": 0.6183938980102539,
+          "gradient": 1.2431626319885254,
+          "groups": {},
+          "checks": {
+            "pairs": 5198,
+            "reassigned": 5190
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 31,
+          "ids": [
+            180,
+            138,
+            124,
+            75
+          ],
+          "wait": 0.00030888800029060803,
+          "update": 0.2496913630002382,
+          "occupancy": 0.0,
+          "semantic": 0.7397879362106323,
+          "gradient": 1.1393723487854004,
+          "groups": {},
+          "checks": {
+            "pairs": 5254,
+            "reassigned": 5242
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 32,
+          "ids": [
+            15,
+            134,
+            111,
+            205
+          ],
+          "wait": 0.00017409199972462375,
+          "update": 0.25322497700017266,
+          "occupancy": 0.0,
+          "semantic": 0.6449532508850098,
+          "gradient": 1.064435601234436,
+          "groups": {},
+          "checks": {
+            "pairs": 5070,
+            "reassigned": 5062
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 33,
+          "ids": [
+            186,
+            50,
+            96,
+            185
+          ],
+          "wait": 0.00025297700085502584,
+          "update": 0.2455325900000389,
+          "occupancy": 0.0,
+          "semantic": 0.6681923270225525,
+          "gradient": 1.1638089418411255,
+          "groups": {},
+          "checks": {
+            "pairs": 6995,
+            "reassigned": 6990
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 34,
+          "ids": [
+            106,
+            100,
+            212,
+            189
+          ],
+          "wait": 0.00025481300053797895,
+          "update": 0.24900289599918324,
+          "occupancy": 0.0,
+          "semantic": 0.596907913684845,
+          "gradient": 1.4052842855453491,
+          "groups": {},
+          "checks": {
+            "pairs": 4689,
+            "reassigned": 4682
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 35,
+          "ids": [
+            30,
+            178,
+            28,
+            95
+          ],
+          "wait": 0.00022687899945594836,
+          "update": 0.2570690900001864,
+          "occupancy": 0.0,
+          "semantic": 0.6854503750801086,
+          "gradient": 0.8249127864837646,
+          "groups": {},
+          "checks": {
+            "pairs": 7163,
+            "reassigned": 7149
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 36,
+          "ids": [
+            113,
+            85,
+            88,
+            18
+          ],
+          "wait": 0.00026363899996795226,
+          "update": 0.25040783199983707,
+          "occupancy": 0.0,
+          "semantic": 0.6528900861740112,
+          "gradient": 0.9384853839874268,
+          "groups": {},
+          "checks": {
+            "pairs": 5173,
+            "reassigned": 5170
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 37,
+          "ids": [
+            55,
+            116,
+            87,
+            82
+          ],
+          "wait": 0.00022559799981536344,
+          "update": 0.25381186899994646,
+          "occupancy": 0.0,
+          "semantic": 0.6472257971763611,
+          "gradient": 1.1090693473815918,
+          "groups": {},
+          "checks": {
+            "pairs": 4884,
+            "reassigned": 4878
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 38,
+          "ids": [
+            225,
+            71,
+            5,
+            52
+          ],
+          "wait": 0.00028012700022372883,
+          "update": 0.25030220200005715,
+          "occupancy": 0.0,
+          "semantic": 0.6916773319244385,
+          "gradient": 0.8041801452636719,
+          "groups": {},
+          "checks": {
+            "pairs": 5233,
+            "reassigned": 5220
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 39,
+          "ids": [
+            27,
+            13,
+            115,
+            98
+          ],
+          "wait": 0.0002691079998839996,
+          "update": 0.25262185300016426,
+          "occupancy": 0.0,
+          "semantic": 0.5797591805458069,
+          "gradient": 0.7163619995117188,
+          "groups": {},
+          "checks": {
+            "pairs": 6065,
+            "reassigned": 6053
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 40,
+          "ids": [
+            126,
+            10,
+            11,
+            216
+          ],
+          "wait": 0.0002271960001962725,
+          "update": 0.2432558810005503,
+          "occupancy": 0.0,
+          "semantic": 0.6752827167510986,
+          "gradient": 0.8737308979034424,
+          "groups": {},
+          "checks": {
+            "pairs": 5822,
+            "reassigned": 5807
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 41,
+          "ids": [
+            33,
+            58,
+            93,
+            91
+          ],
+          "wait": 0.00030695700024807593,
+          "update": 0.2481879500001014,
+          "occupancy": 0.0,
+          "semantic": 0.6479448676109314,
+          "gradient": 0.7806001305580139,
+          "groups": {},
+          "checks": {
+            "pairs": 5570,
+            "reassigned": 5561
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 42,
+          "ids": [
+            92,
+            16,
+            46,
+            105
+          ],
+          "wait": 0.00021654100055457093,
+          "update": 0.24619539599916607,
+          "occupancy": 0.0,
+          "semantic": 0.5999976992607117,
+          "gradient": 0.9959650635719299,
+          "groups": {},
+          "checks": {
+            "pairs": 5213,
+            "reassigned": 5197
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 43,
+          "ids": [
+            49,
+            153,
+            72,
+            144
+          ],
+          "wait": 0.0002181959998779348,
+          "update": 0.2477029390001917,
+          "occupancy": 0.0,
+          "semantic": 0.6860551238059998,
+          "gradient": 0.9506024122238159,
+          "groups": {},
+          "checks": {
+            "pairs": 5028,
+            "reassigned": 5020
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 44,
+          "ids": [
+            171,
+            69,
+            196,
+            73
+          ],
+          "wait": 0.0002265980001538992,
+          "update": 0.24637047799933498,
+          "occupancy": 0.0,
+          "semantic": 0.720414400100708,
+          "gradient": 0.9907833933830261,
+          "groups": {},
+          "checks": {
+            "pairs": 6058,
+            "reassigned": 6043
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 45,
+          "ids": [
+            135,
+            213,
+            67,
+            149
+          ],
+          "wait": 0.0002541510002629366,
+          "update": 0.2506591040000785,
+          "occupancy": 0.0,
+          "semantic": 0.6824970841407776,
+          "gradient": 0.7987979650497437,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4823
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 46,
+          "ids": [
+            222,
+            207,
+            165,
+            217
+          ],
+          "wait": 0.00022333299966703635,
+          "update": 0.2629256770005668,
+          "occupancy": 0.0,
+          "semantic": 0.676127552986145,
+          "gradient": 0.9479483962059021,
+          "groups": {},
+          "checks": {
+            "pairs": 4299,
+            "reassigned": 4288
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 47,
+          "ids": [
+            102,
+            17,
+            174,
+            133
+          ],
+          "wait": 0.00029875999916839646,
+          "update": 0.2520327450001787,
+          "occupancy": 0.0,
+          "semantic": 0.6358758211135864,
+          "gradient": 0.7455328106880188,
+          "groups": {},
+          "checks": {
+            "pairs": 6082,
+            "reassigned": 6076
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 48,
+          "ids": [
+            99,
+            64,
+            44,
+            193
+          ],
+          "wait": 0.000292455999442609,
+          "update": 0.24859509100042487,
+          "occupancy": 0.0,
+          "semantic": 0.6052071452140808,
+          "gradient": 0.7962433695793152,
+          "groups": {},
+          "checks": {
+            "pairs": 6104,
+            "reassigned": 6096
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 49,
+          "ids": [
+            8,
+            57,
+            173,
+            229
+          ],
+          "wait": 0.0002368179993936792,
+          "update": 0.24439419900045323,
+          "occupancy": 0.0,
+          "semantic": 0.6812913417816162,
+          "gradient": 0.7039420008659363,
+          "groups": {},
+          "checks": {
+            "pairs": 6439,
+            "reassigned": 6425
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 50,
+          "ids": [
+            127,
+            65,
+            166,
+            190
+          ],
+          "wait": 0.00024593699981778627,
+          "update": 0.2534496250000302,
+          "occupancy": 0.0,
+          "semantic": 0.6934899091720581,
+          "gradient": 1.04384183883667,
+          "groups": {},
+          "checks": {
+            "pairs": 6948,
+            "reassigned": 6934
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 51,
+          "ids": [
+            223,
+            192,
+            41,
+            187
+          ],
+          "wait": 9.041100020112935e-05,
+          "update": 0.24468175400033942,
+          "occupancy": 0.0,
+          "semantic": 0.6419989466667175,
+          "gradient": 0.7543972134590149,
+          "groups": {},
+          "checks": {
+            "pairs": 5721,
+            "reassigned": 5713
+          },
+          "peak": 2321.033203125
+        },
+        {
+          "step": 52,
+          "ids": [
+            60,
+            129
+          ],
+          "wait": 0.00012349099961284082,
+          "update": 0.1340136099997835,
+          "occupancy": 0.0,
+          "semantic": 0.6283103227615356,
+          "gradient": 0.9848056435585022,
+          "groups": {
+            "body.stages": 0.5364726185798645,
+            "body.combine": 0.2624463737010956,
+            "body.upsample": 0.22425265610218048,
+            "body.final": 0.07444652915000916,
+            "body.head": 0.746545135974884
+          },
+          "checks": {
+            "pairs": 3135,
+            "reassigned": 3128,
+            "max_error": 4.76837158203125e-07
+          },
+          "peak": 1357.31640625
+        }
+      ],
+      "parameters": 19820192,
+      "tensors": 59,
+      "seconds": 14.434987668999383,
+      "state": "f047eb68d1e088cfb3b4faa4cb107d0f5772389862270c8d179453ca1ace4a96",
+      "name": "individual",
+      "file": "9d2f9147278d2c25d59e37b8fbe8583d1818a088f7bb2d53e0f6807a13beead7",
+      "code": {
+        "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+        "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+        "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+        "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+        "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+        "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+        "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+        "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+        "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+        "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+        "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+        "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+        "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+        "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+        "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+        "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+        "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+        "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+        "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+        "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+        "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+        "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+        "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+        "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+        "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+        "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+        "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+        "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+        "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+        "tools/eval/train_v334.py": "be68209bb64c4261ebb47120c91872bcfb7d8eb257c9dd77869cec634d27ad2c",
+        "projects/priorocc31/assignment.py": "aab96a670ba8ea4e149d1d3af1687fdd04d072a305fa26e8eb52e6da394879d1",
+        "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c"
+      }
+    },
+    "local": {
+      "steps": [
+        {
+          "step": 1,
+          "ids": [
+            204,
+            32,
+            104,
+            114
+          ],
+          "wait": 0.41773158599971794,
+          "update": 0.3025707839997267,
+          "occupancy": 0.0,
+          "semantic": 0.3378775715827942,
+          "gradient": 1.456664800643921,
+          "groups": {
+            "body.stages": 0.5071398615837097,
+            "body.combine": 0.27859216928482056,
+            "body.upsample": 0.2849314510822296,
+            "body.final": 0.09807829558849335,
+            "body.head": 1.3024064302444458
+          },
+          "checks": {
+            "pairs": 4526,
+            "reassigned": 4518,
+            "max_error": 9.5367431640625e-07
+          },
+          "peak": 2163.544921875
+        },
+        {
+          "step": 2,
+          "ids": [
+            59,
+            14,
+            90,
+            206
+          ],
+          "wait": 0.0002508229999875766,
+          "update": 0.2596466440008953,
+          "occupancy": 0.0,
+          "semantic": 0.42309194803237915,
+          "gradient": 1.4419420957565308,
+          "groups": {},
+          "checks": {
+            "pairs": 5718,
+            "reassigned": 5703
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 3,
+          "ids": [
+            23,
+            48,
+            140,
+            150
+          ],
+          "wait": 0.00027640099960990483,
+          "update": 0.24986362300023757,
+          "occupancy": 0.0,
+          "semantic": 0.4527256190776825,
+          "gradient": 1.240023136138916,
+          "groups": {},
+          "checks": {
+            "pairs": 5947,
+            "reassigned": 5935
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 4,
+          "ids": [
+            53,
+            237,
+            208,
+            181
+          ],
+          "wait": 0.00027240999952482525,
+          "update": 0.24469752500044706,
+          "occupancy": 0.0,
+          "semantic": 0.4069196581840515,
+          "gradient": 1.1322176456451416,
+          "groups": {},
+          "checks": {
+            "pairs": 5727,
+            "reassigned": 5719
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 5,
+          "ids": [
+            42,
+            224,
+            226,
+            152
+          ],
+          "wait": 0.0002482800000507268,
+          "update": 0.24199269600012485,
+          "occupancy": 0.0,
+          "semantic": 0.39516809582710266,
+          "gradient": 1.140986442565918,
+          "groups": {},
+          "checks": {
+            "pairs": 3926,
+            "reassigned": 3915
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 6,
+          "ids": [
+            236,
+            228,
+            29,
+            147
+          ],
+          "wait": 0.00021607899998343782,
+          "update": 0.2501596390002305,
+          "occupancy": 0.0,
+          "semantic": 0.4532219171524048,
+          "gradient": 1.380696415901184,
+          "groups": {},
+          "checks": {
+            "pairs": 4706,
+            "reassigned": 4696
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 7,
+          "ids": [
+            154,
+            20,
+            182,
+            54
+          ],
+          "wait": 0.00025698900026327465,
+          "update": 0.24362797699996008,
+          "occupancy": 0.0,
+          "semantic": 0.44100961089134216,
+          "gradient": 0.9556760191917419,
+          "groups": {},
+          "checks": {
+            "pairs": 7328,
+            "reassigned": 7317
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 8,
+          "ids": [
+            231,
+            211,
+            132,
+            146
+          ],
+          "wait": 0.00022863300000608433,
+          "update": 0.24646868999934668,
+          "occupancy": 0.0,
+          "semantic": 0.40829312801361084,
+          "gradient": 1.127309799194336,
+          "groups": {},
+          "checks": {
+            "pairs": 3948,
+            "reassigned": 3939
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 9,
+          "ids": [
+            183,
+            123,
+            103,
+            89
+          ],
+          "wait": 0.0001382749996992061,
+          "update": 0.25139849000061076,
+          "occupancy": 0.0,
+          "semantic": 0.3514115810394287,
+          "gradient": 1.0086274147033691,
+          "groups": {},
+          "checks": {
+            "pairs": 4638,
+            "reassigned": 4633
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 10,
+          "ids": [
+            167,
+            234,
+            143,
+            145
+          ],
+          "wait": 0.0002493169995432254,
+          "update": 0.251451798000744,
+          "occupancy": 0.0,
+          "semantic": 0.4291861057281494,
+          "gradient": 1.055968999862671,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4828
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 11,
+          "ids": [
+            148,
+            172,
+            195,
+            68
+          ],
+          "wait": 0.0002556449999246979,
+          "update": 0.2425993569995626,
+          "occupancy": 0.0,
+          "semantic": 0.4519623816013336,
+          "gradient": 0.8033342361450195,
+          "groups": {},
+          "checks": {
+            "pairs": 6084,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 12,
+          "ids": [
+            9,
+            43,
+            155,
+            227
+          ],
+          "wait": 0.0002578719995653955,
+          "update": 0.25337374300033844,
+          "occupancy": 0.0,
+          "semantic": 0.3943917453289032,
+          "gradient": 0.6656098365783691,
+          "groups": {},
+          "checks": {
+            "pairs": 5511,
+            "reassigned": 5498
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 13,
+          "ids": [
+            168,
+            74,
+            131,
+            107
+          ],
+          "wait": 0.0002587369999673683,
+          "update": 0.2557668310000736,
+          "occupancy": 0.0,
+          "semantic": 0.3435673415660858,
+          "gradient": 0.5890228152275085,
+          "groups": {},
+          "checks": {
+            "pairs": 5252,
+            "reassigned": 5243
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 14,
+          "ids": [
+            214,
+            2,
+            109,
+            83
+          ],
+          "wait": 0.00022213900047063362,
+          "update": 0.24915307799983566,
+          "occupancy": 0.0,
+          "semantic": 0.33277514576911926,
+          "gradient": 0.6713227033615112,
+          "groups": {},
+          "checks": {
+            "pairs": 3973,
+            "reassigned": 3968
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 15,
+          "ids": [
+            235,
+            177,
+            128,
+            233
+          ],
+          "wait": 0.00024905899954319466,
+          "update": 0.24819191799997498,
+          "occupancy": 0.0,
+          "semantic": 0.3825286030769348,
+          "gradient": 0.8310289978981018,
+          "groups": {},
+          "checks": {
+            "pairs": 4885,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 16,
+          "ids": [
+            156,
+            63,
+            164,
+            176
+          ],
+          "wait": 0.0002126219997080625,
+          "update": 0.2495192650003446,
+          "occupancy": 0.0,
+          "semantic": 0.42952287197113037,
+          "gradient": 0.7147886157035828,
+          "groups": {},
+          "checks": {
+            "pairs": 7115,
+            "reassigned": 7108
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 17,
+          "ids": [
+            101,
+            24,
+            110,
+            219
+          ],
+          "wait": 0.00027310299992677756,
+          "update": 0.2487040590003744,
+          "occupancy": 0.0,
+          "semantic": 0.26921790838241577,
+          "gradient": 0.6470600366592407,
+          "groups": {},
+          "checks": {
+            "pairs": 4539,
+            "reassigned": 4530
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 18,
+          "ids": [
+            230,
+            210,
+            188,
+            47
+          ],
+          "wait": 0.0002669670002433122,
+          "update": 0.24224216699985845,
+          "occupancy": 0.0,
+          "semantic": 0.36440032720565796,
+          "gradient": 0.7868958115577698,
+          "groups": {},
+          "checks": {
+            "pairs": 5201,
+            "reassigned": 5193
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 19,
+          "ids": [
+            136,
+            34,
+            86,
+            194
+          ],
+          "wait": 0.00023753999994369224,
+          "update": 0.245784771000217,
+          "occupancy": 0.0,
+          "semantic": 0.39521366357803345,
+          "gradient": 0.5967832207679749,
+          "groups": {},
+          "checks": {
+            "pairs": 5923,
+            "reassigned": 5918
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 20,
+          "ids": [
+            97,
+            179,
+            215,
+            169
+          ],
+          "wait": 0.0002578350004114327,
+          "update": 0.24367304599945783,
+          "occupancy": 0.0,
+          "semantic": 0.3802276849746704,
+          "gradient": 0.6436116099357605,
+          "groups": {},
+          "checks": {
+            "pairs": 5935,
+            "reassigned": 5930
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 21,
+          "ids": [
+            209,
+            70,
+            141,
+            197
+          ],
+          "wait": 0.00011469200035207905,
+          "update": 0.2523945339999045,
+          "occupancy": 0.0,
+          "semantic": 0.4011394679546356,
+          "gradient": 0.6831775903701782,
+          "groups": {},
+          "checks": {
+            "pairs": 4655,
+            "reassigned": 4649
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 22,
+          "ids": [
+            6,
+            61,
+            3,
+            7
+          ],
+          "wait": 0.00024893499994504964,
+          "update": 0.24758555399967008,
+          "occupancy": 0.0,
+          "semantic": 0.3721761107444763,
+          "gradient": 0.661359965801239,
+          "groups": {},
+          "checks": {
+            "pairs": 6486,
+            "reassigned": 6468
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 23,
+          "ids": [
+            4,
+            221,
+            12,
+            62
+          ],
+          "wait": 0.0002656979995663278,
+          "update": 0.249745737000012,
+          "occupancy": 0.0,
+          "semantic": 0.3724461495876312,
+          "gradient": 0.5821418166160583,
+          "groups": {},
+          "checks": {
+            "pairs": 6195,
+            "reassigned": 6183
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 24,
+          "ids": [
+            218,
+            21,
+            51,
+            84
+          ],
+          "wait": 0.00013480100005835993,
+          "update": 0.2508547440002076,
+          "occupancy": 0.0,
+          "semantic": 0.3536742031574249,
+          "gradient": 0.6769142150878906,
+          "groups": {},
+          "checks": {
+            "pairs": 5480,
+            "reassigned": 5467
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 25,
+          "ids": [
+            19,
+            191,
+            66,
+            232
+          ],
+          "wait": 0.00022616299975197762,
+          "update": 0.25296322200028953,
+          "occupancy": 0.0,
+          "semantic": 0.3904542922973633,
+          "gradient": 0.6007057428359985,
+          "groups": {},
+          "checks": {
+            "pairs": 6448,
+            "reassigned": 6442
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 26,
+          "ids": [
+            170,
+            125,
+            139,
+            31
+          ],
+          "wait": 0.0002313169998160447,
+          "update": 0.2473155810002936,
+          "occupancy": 0.0,
+          "semantic": 0.40259236097335815,
+          "gradient": 0.5590803623199463,
+          "groups": {},
+          "checks": {
+            "pairs": 5793,
+            "reassigned": 5781
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 27,
+          "ids": [
+            25,
+            175,
+            142,
+            220
+          ],
+          "wait": 0.00024231400038843276,
+          "update": 0.24697584199930134,
+          "occupancy": 0.0,
+          "semantic": 0.3926970064640045,
+          "gradient": 0.5366026759147644,
+          "groups": {},
+          "checks": {
+            "pairs": 5878,
+            "reassigned": 5866
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 28,
+          "ids": [
+            157,
+            112,
+            184,
+            94
+          ],
+          "wait": 0.00030894700012140675,
+          "update": 0.2510092550000991,
+          "occupancy": 0.0,
+          "semantic": 0.31440645456314087,
+          "gradient": 0.6109580993652344,
+          "groups": {},
+          "checks": {
+            "pairs": 5263,
+            "reassigned": 5256
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 29,
+          "ids": [
+            26,
+            22,
+            45,
+            151
+          ],
+          "wait": 0.0002808799999911571,
+          "update": 0.2452573709997523,
+          "occupancy": 0.0,
+          "semantic": 0.37365931272506714,
+          "gradient": 0.49455443024635315,
+          "groups": {},
+          "checks": {
+            "pairs": 6225,
+            "reassigned": 6214
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 30,
+          "ids": [
+            130,
+            137,
+            108,
+            56
+          ],
+          "wait": 0.0002329460003238637,
+          "update": 0.24087184699965292,
+          "occupancy": 0.0,
+          "semantic": 0.3009603023529053,
+          "gradient": 0.5503275990486145,
+          "groups": {},
+          "checks": {
+            "pairs": 5198,
+            "reassigned": 5190
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 31,
+          "ids": [
+            180,
+            138,
+            124,
+            75
+          ],
+          "wait": 0.0002197740004703519,
+          "update": 0.24795942199943966,
+          "occupancy": 0.0,
+          "semantic": 0.37959641218185425,
+          "gradient": 0.5633572340011597,
+          "groups": {},
+          "checks": {
+            "pairs": 5254,
+            "reassigned": 5242
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 32,
+          "ids": [
+            15,
+            134,
+            111,
+            205
+          ],
+          "wait": 0.00023382100062008249,
+          "update": 0.2516981479993774,
+          "occupancy": 0.0,
+          "semantic": 0.2940458059310913,
+          "gradient": 0.5507323741912842,
+          "groups": {},
+          "checks": {
+            "pairs": 5070,
+            "reassigned": 5062
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 33,
+          "ids": [
+            186,
+            50,
+            96,
+            185
+          ],
+          "wait": 0.0002644219994181185,
+          "update": 0.24912384200069937,
+          "occupancy": 0.0,
+          "semantic": 0.3479856252670288,
+          "gradient": 0.6962396502494812,
+          "groups": {},
+          "checks": {
+            "pairs": 6995,
+            "reassigned": 6990
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 34,
+          "ids": [
+            106,
+            100,
+            212,
+            189
+          ],
+          "wait": 0.00024075199962680927,
+          "update": 0.24580592600068485,
+          "occupancy": 0.0,
+          "semantic": 0.2713768780231476,
+          "gradient": 0.6333950757980347,
+          "groups": {},
+          "checks": {
+            "pairs": 4689,
+            "reassigned": 4682
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 35,
+          "ids": [
+            30,
+            178,
+            28,
+            95
+          ],
+          "wait": 0.0002493479996701353,
+          "update": 0.2553311980000217,
+          "occupancy": 0.0,
+          "semantic": 0.3439598083496094,
+          "gradient": 0.5242935419082642,
+          "groups": {},
+          "checks": {
+            "pairs": 7163,
+            "reassigned": 7149
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 36,
+          "ids": [
+            113,
+            85,
+            88,
+            18
+          ],
+          "wait": 0.00013294600012159208,
+          "update": 0.2585437540001294,
+          "occupancy": 0.0,
+          "semantic": 0.3080202341079712,
+          "gradient": 0.9812100529670715,
+          "groups": {},
+          "checks": {
+            "pairs": 5173,
+            "reassigned": 5170
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 37,
+          "ids": [
+            55,
+            116,
+            87,
+            82
+          ],
+          "wait": 0.00022934499975235667,
+          "update": 0.2484423109999625,
+          "occupancy": 0.0,
+          "semantic": 0.29970383644104004,
+          "gradient": 1.3117433786392212,
+          "groups": {},
+          "checks": {
+            "pairs": 4884,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 38,
+          "ids": [
+            225,
+            71,
+            5,
+            52
+          ],
+          "wait": 0.00023290299941436388,
+          "update": 0.24878751000051125,
+          "occupancy": 0.0,
+          "semantic": 0.3420373797416687,
+          "gradient": 0.6306527256965637,
+          "groups": {},
+          "checks": {
+            "pairs": 5233,
+            "reassigned": 5220
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 39,
+          "ids": [
+            27,
+            13,
+            115,
+            98
+          ],
+          "wait": 0.0003316430002087145,
+          "update": 0.24523706499985565,
+          "occupancy": 0.0,
+          "semantic": 0.2677072584629059,
+          "gradient": 0.47611603140830994,
+          "groups": {},
+          "checks": {
+            "pairs": 6065,
+            "reassigned": 6053
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 40,
+          "ids": [
+            126,
+            10,
+            11,
+            216
+          ],
+          "wait": 0.00018019900016952306,
+          "update": 0.2528160179999759,
+          "occupancy": 0.0,
+          "semantic": 0.3378443419933319,
+          "gradient": 0.5999242663383484,
+          "groups": {},
+          "checks": {
+            "pairs": 5822,
+            "reassigned": 5807
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 41,
+          "ids": [
+            33,
+            58,
+            93,
+            91
+          ],
+          "wait": 0.00020446100006665802,
+          "update": 0.24511524100034876,
+          "occupancy": 0.0,
+          "semantic": 0.3177778422832489,
+          "gradient": 0.7735799551010132,
+          "groups": {},
+          "checks": {
+            "pairs": 5570,
+            "reassigned": 5561
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 42,
+          "ids": [
+            92,
+            16,
+            46,
+            105
+          ],
+          "wait": 0.0002514790003260714,
+          "update": 0.2429355120002583,
+          "occupancy": 0.0,
+          "semantic": 0.25565439462661743,
+          "gradient": 0.6725930571556091,
+          "groups": {},
+          "checks": {
+            "pairs": 5213,
+            "reassigned": 5197
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 43,
+          "ids": [
+            49,
+            153,
+            72,
+            144
+          ],
+          "wait": 0.00025647599977673963,
+          "update": 0.24311536400000477,
+          "occupancy": 0.0,
+          "semantic": 0.3538069427013397,
+          "gradient": 0.6248567700386047,
+          "groups": {},
+          "checks": {
+            "pairs": 5028,
+            "reassigned": 5020
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 44,
+          "ids": [
+            171,
+            69,
+            196,
+            73
+          ],
+          "wait": 0.00022011100008967333,
+          "update": 0.24905868699988787,
+          "occupancy": 0.0,
+          "semantic": 0.38680076599121094,
+          "gradient": 0.5204185247421265,
+          "groups": {},
+          "checks": {
+            "pairs": 6058,
+            "reassigned": 6043
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 45,
+          "ids": [
+            135,
+            213,
+            67,
+            149
+          ],
+          "wait": 0.00024760599990258925,
+          "update": 0.24427515400020638,
+          "occupancy": 0.0,
+          "semantic": 0.3393592834472656,
+          "gradient": 0.7280789017677307,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4823
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 46,
+          "ids": [
+            222,
+            207,
+            165,
+            217
+          ],
+          "wait": 0.0002322330001334194,
+          "update": 0.2552683899994008,
+          "occupancy": 0.0,
+          "semantic": 0.3483121395111084,
+          "gradient": 0.7151415944099426,
+          "groups": {},
+          "checks": {
+            "pairs": 4299,
+            "reassigned": 4288
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 47,
+          "ids": [
+            102,
+            17,
+            174,
+            133
+          ],
+          "wait": 0.0002821500002028188,
+          "update": 0.25791935500001273,
+          "occupancy": 0.0,
+          "semantic": 0.31596967577934265,
+          "gradient": 0.47174739837646484,
+          "groups": {},
+          "checks": {
+            "pairs": 6082,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 48,
+          "ids": [
+            99,
+            64,
+            44,
+            193
+          ],
+          "wait": 0.00027146000047650887,
+          "update": 0.249676344999898,
+          "occupancy": 0.0,
+          "semantic": 0.2895765006542206,
+          "gradient": 0.5756589770317078,
+          "groups": {},
+          "checks": {
+            "pairs": 6104,
+            "reassigned": 6096
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 49,
+          "ids": [
+            8,
+            57,
+            173,
+            229
+          ],
+          "wait": 0.00018505899970477913,
+          "update": 0.24574018900057126,
+          "occupancy": 0.0,
+          "semantic": 0.3682703971862793,
+          "gradient": 0.604482889175415,
+          "groups": {},
+          "checks": {
+            "pairs": 6439,
+            "reassigned": 6425
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 50,
+          "ids": [
+            127,
+            65,
+            166,
+            190
+          ],
+          "wait": 0.000276812000265636,
+          "update": 0.24959626600048068,
+          "occupancy": 0.0,
+          "semantic": 0.36432331800460815,
+          "gradient": 0.5430930852890015,
+          "groups": {},
+          "checks": {
+            "pairs": 6948,
+            "reassigned": 6934
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 51,
+          "ids": [
+            223,
+            192,
+            41,
+            187
+          ],
+          "wait": 8.889000037015649e-05,
+          "update": 0.25231772200004343,
+          "occupancy": 0.0,
+          "semantic": 0.3564085364341736,
+          "gradient": 0.5423651933670044,
+          "groups": {},
+          "checks": {
+            "pairs": 5721,
+            "reassigned": 5713
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 52,
+          "ids": [
+            60,
+            129
+          ],
+          "wait": 0.00012442400020518107,
+          "update": 0.1288935920001677,
+          "occupancy": 0.0,
+          "semantic": 0.3059231638908386,
+          "gradient": 0.6293939352035522,
+          "groups": {
+            "body.stages": 0.36288318037986755,
+            "body.combine": 0.19587396085262299,
+            "body.upsample": 0.13439874351024628,
+            "body.final": 0.052931319922208786,
+            "body.head": 0.45301342010498047
+          },
+          "checks": {
+            "pairs": 3135,
+            "reassigned": 3128,
+            "max_error": 1.9073486328125e-06
+          },
+          "peak": 1353.26171875
+        }
+      ],
+      "parameters": 19820192,
+      "tensors": 59,
+      "seconds": 13.3815329629997,
+      "state": "0e366cee8efb70c35d11057d82858da14096070e1e98a4db3b2b0dbeea539a0b",
+      "name": "local",
+      "file": "e1efca8a515a338993cc0a415250bd07fc7642fe2b2fb66bd5d2a9dacf1b2030",
+      "code": {
+        "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+        "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+        "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+        "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+        "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+        "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+        "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+        "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+        "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+        "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+        "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+        "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+        "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+        "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+        "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+        "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+        "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+        "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+        "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+        "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+        "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+        "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+        "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+        "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+        "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+        "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+        "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+        "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+        "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+        "tools/eval/train_v334.py": "be68209bb64c4261ebb47120c91872bcfb7d8eb257c9dd77869cec634d27ad2c",
+        "projects/priorocc31/assignment.py": "aab96a670ba8ea4e149d1d3af1687fdd04d072a305fa26e8eb52e6da394879d1",
+        "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c"
+      }
+    },
+    "shuffle": {
+      "steps": [
+        {
+          "step": 1,
+          "ids": [
+            204,
+            32,
+            104,
+            114
+          ],
+          "wait": 0.40309149699987756,
+          "update": 0.29878260900022724,
+          "occupancy": 0.0,
+          "semantic": 0.6221348643302917,
+          "gradient": 2.220329523086548,
+          "groups": {
+            "body.stages": 1.1810741424560547,
+            "body.combine": 0.7446072697639465,
+            "body.upsample": 0.5737775564193726,
+            "body.final": 0.17360493540763855,
+            "body.head": 1.6189897060394287
+          },
+          "checks": {
+            "pairs": 4526,
+            "reassigned": 4518,
+            "max_error": 9.5367431640625e-07
+          },
+          "peak": 2163.544921875
+        },
+        {
+          "step": 2,
+          "ids": [
+            59,
+            14,
+            90,
+            206
+          ],
+          "wait": 0.00024556200060033007,
+          "update": 0.24013897999975597,
+          "occupancy": 0.0,
+          "semantic": 0.8199536800384521,
+          "gradient": 2.4143404960632324,
+          "groups": {},
+          "checks": {
+            "pairs": 5718,
+            "reassigned": 5703
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 3,
+          "ids": [
+            23,
+            48,
+            140,
+            150
+          ],
+          "wait": 0.0002426230003038654,
+          "update": 0.24087274900011835,
+          "occupancy": 0.0,
+          "semantic": 0.8141113519668579,
+          "gradient": 2.3398520946502686,
+          "groups": {},
+          "checks": {
+            "pairs": 5947,
+            "reassigned": 5935
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 4,
+          "ids": [
+            53,
+            237,
+            208,
+            181
+          ],
+          "wait": 0.00026077399979840266,
+          "update": 0.24264430700077355,
+          "occupancy": 0.0,
+          "semantic": 0.7652758955955505,
+          "gradient": 2.411189556121826,
+          "groups": {},
+          "checks": {
+            "pairs": 5727,
+            "reassigned": 5719
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 5,
+          "ids": [
+            42,
+            224,
+            226,
+            152
+          ],
+          "wait": 0.00024465200021950295,
+          "update": 0.24063277400000516,
+          "occupancy": 0.0,
+          "semantic": 0.6959081888198853,
+          "gradient": 2.1325700283050537,
+          "groups": {},
+          "checks": {
+            "pairs": 3926,
+            "reassigned": 3915
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 6,
+          "ids": [
+            236,
+            228,
+            29,
+            147
+          ],
+          "wait": 0.0002489260004949756,
+          "update": 0.24336264900011884,
+          "occupancy": 0.0,
+          "semantic": 0.7773908376693726,
+          "gradient": 2.202033281326294,
+          "groups": {},
+          "checks": {
+            "pairs": 4706,
+            "reassigned": 4696
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 7,
+          "ids": [
+            154,
+            20,
+            182,
+            54
+          ],
+          "wait": 0.0002431190005154349,
+          "update": 0.24393934099953185,
+          "occupancy": 0.0,
+          "semantic": 0.826195240020752,
+          "gradient": 2.1762259006500244,
+          "groups": {},
+          "checks": {
+            "pairs": 7328,
+            "reassigned": 7317
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 8,
+          "ids": [
+            231,
+            211,
+            132,
+            146
+          ],
+          "wait": 0.00026168000022153137,
+          "update": 0.23130760399999417,
+          "occupancy": 0.0,
+          "semantic": 0.6903029680252075,
+          "gradient": 1.9448776245117188,
+          "groups": {},
+          "checks": {
+            "pairs": 3948,
+            "reassigned": 3939
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 9,
+          "ids": [
+            183,
+            123,
+            103,
+            89
+          ],
+          "wait": 0.00023416500062012346,
+          "update": 0.23354650900000706,
+          "occupancy": 0.0,
+          "semantic": 0.636703610420227,
+          "gradient": 2.176802396774292,
+          "groups": {},
+          "checks": {
+            "pairs": 4638,
+            "reassigned": 4633
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 10,
+          "ids": [
+            167,
+            234,
+            143,
+            145
+          ],
+          "wait": 0.00030214500020520063,
+          "update": 0.23600348899981327,
+          "occupancy": 0.0,
+          "semantic": 0.7265113592147827,
+          "gradient": 2.009335517883301,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4828
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 11,
+          "ids": [
+            148,
+            172,
+            195,
+            68
+          ],
+          "wait": 0.0002846650004357798,
+          "update": 0.24145462099932047,
+          "occupancy": 0.0,
+          "semantic": 0.7774173021316528,
+          "gradient": 1.789976954460144,
+          "groups": {},
+          "checks": {
+            "pairs": 6084,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 12,
+          "ids": [
+            9,
+            43,
+            155,
+            227
+          ],
+          "wait": 0.00022358800015354063,
+          "update": 0.23894657899927552,
+          "occupancy": 0.0,
+          "semantic": 0.67934250831604,
+          "gradient": 1.6067538261413574,
+          "groups": {},
+          "checks": {
+            "pairs": 5511,
+            "reassigned": 5498
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 13,
+          "ids": [
+            168,
+            74,
+            131,
+            107
+          ],
+          "wait": 0.0002484659999026917,
+          "update": 0.2415783630003716,
+          "occupancy": 0.0,
+          "semantic": 0.6228623390197754,
+          "gradient": 1.6383166313171387,
+          "groups": {},
+          "checks": {
+            "pairs": 5252,
+            "reassigned": 5243
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 14,
+          "ids": [
+            214,
+            2,
+            109,
+            83
+          ],
+          "wait": 0.00024219900024036178,
+          "update": 0.24183364399959828,
+          "occupancy": 0.0,
+          "semantic": 0.5627948045730591,
+          "gradient": 1.323410153388977,
+          "groups": {},
+          "checks": {
+            "pairs": 3973,
+            "reassigned": 3968
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 15,
+          "ids": [
+            235,
+            177,
+            128,
+            233
+          ],
+          "wait": 0.0002585930005807313,
+          "update": 0.24501658499957557,
+          "occupancy": 0.0,
+          "semantic": 0.6522976160049438,
+          "gradient": 1.7887996435165405,
+          "groups": {},
+          "checks": {
+            "pairs": 4885,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 16,
+          "ids": [
+            156,
+            63,
+            164,
+            176
+          ],
+          "wait": 0.00027317600051901536,
+          "update": 0.2373738249998496,
+          "occupancy": 0.0,
+          "semantic": 0.7293208837509155,
+          "gradient": 1.5318443775177002,
+          "groups": {},
+          "checks": {
+            "pairs": 7115,
+            "reassigned": 7108
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 17,
+          "ids": [
+            101,
+            24,
+            110,
+            219
+          ],
+          "wait": 0.00024766300066403346,
+          "update": 0.2342341169996871,
+          "occupancy": 0.0,
+          "semantic": 0.5135334134101868,
+          "gradient": 1.3594998121261597,
+          "groups": {},
+          "checks": {
+            "pairs": 4539,
+            "reassigned": 4530
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 18,
+          "ids": [
+            230,
+            210,
+            188,
+            47
+          ],
+          "wait": 0.00039643499985686503,
+          "update": 0.24113775200021337,
+          "occupancy": 0.0,
+          "semantic": 0.6244375705718994,
+          "gradient": 1.409896731376648,
+          "groups": {},
+          "checks": {
+            "pairs": 5201,
+            "reassigned": 5193
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 19,
+          "ids": [
+            136,
+            34,
+            86,
+            194
+          ],
+          "wait": 0.00027122500068799127,
+          "update": 0.24144242700003815,
+          "occupancy": 0.0,
+          "semantic": 0.6949926614761353,
+          "gradient": 1.568360686302185,
+          "groups": {},
+          "checks": {
+            "pairs": 5923,
+            "reassigned": 5918
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 20,
+          "ids": [
+            97,
+            179,
+            215,
+            169
+          ],
+          "wait": 0.0004236880004100385,
+          "update": 0.23427003199958563,
+          "occupancy": 0.0,
+          "semantic": 0.6250061988830566,
+          "gradient": 1.3033127784729004,
+          "groups": {},
+          "checks": {
+            "pairs": 5935,
+            "reassigned": 5930
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 21,
+          "ids": [
+            209,
+            70,
+            141,
+            197
+          ],
+          "wait": 0.00026148699998884695,
+          "update": 0.2321111679993919,
+          "occupancy": 0.0,
+          "semantic": 0.6390488147735596,
+          "gradient": 1.270100712776184,
+          "groups": {},
+          "checks": {
+            "pairs": 4655,
+            "reassigned": 4649
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 22,
+          "ids": [
+            6,
+            61,
+            3,
+            7
+          ],
+          "wait": 0.00028058499992766883,
+          "update": 0.24098716600019543,
+          "occupancy": 0.0,
+          "semantic": 0.6469386219978333,
+          "gradient": 1.5152919292449951,
+          "groups": {},
+          "checks": {
+            "pairs": 6486,
+            "reassigned": 6468
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 23,
+          "ids": [
+            4,
+            221,
+            12,
+            62
+          ],
+          "wait": 0.00026440500005264767,
+          "update": 0.2407631530004437,
+          "occupancy": 0.0,
+          "semantic": 0.6257726550102234,
+          "gradient": 1.1053279638290405,
+          "groups": {},
+          "checks": {
+            "pairs": 6195,
+            "reassigned": 6183
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 24,
+          "ids": [
+            218,
+            21,
+            51,
+            84
+          ],
+          "wait": 0.0003849680006169365,
+          "update": 0.2466619519991582,
+          "occupancy": 0.0,
+          "semantic": 0.6355036497116089,
+          "gradient": 1.2619251012802124,
+          "groups": {},
+          "checks": {
+            "pairs": 5480,
+            "reassigned": 5467
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 25,
+          "ids": [
+            19,
+            191,
+            66,
+            232
+          ],
+          "wait": 0.00023012299971014727,
+          "update": 0.24832017999960954,
+          "occupancy": 0.0,
+          "semantic": 0.6786888241767883,
+          "gradient": 1.1072243452072144,
+          "groups": {},
+          "checks": {
+            "pairs": 6448,
+            "reassigned": 6442
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 26,
+          "ids": [
+            170,
+            125,
+            139,
+            31
+          ],
+          "wait": 0.0002912190002462012,
+          "update": 0.2529298359995664,
+          "occupancy": 0.0,
+          "semantic": 0.662208080291748,
+          "gradient": 1.4517024755477905,
+          "groups": {},
+          "checks": {
+            "pairs": 5793,
+            "reassigned": 5781
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 27,
+          "ids": [
+            25,
+            175,
+            142,
+            220
+          ],
+          "wait": 0.00023781799973221496,
+          "update": 0.2417092160003449,
+          "occupancy": 0.0,
+          "semantic": 0.6249222159385681,
+          "gradient": 0.9575976729393005,
+          "groups": {},
+          "checks": {
+            "pairs": 5878,
+            "reassigned": 5866
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 28,
+          "ids": [
+            157,
+            112,
+            184,
+            94
+          ],
+          "wait": 0.00016685699938534526,
+          "update": 0.23801056800039078,
+          "occupancy": 0.0,
+          "semantic": 0.5190168023109436,
+          "gradient": 1.0703396797180176,
+          "groups": {},
+          "checks": {
+            "pairs": 5263,
+            "reassigned": 5256
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 29,
+          "ids": [
+            26,
+            22,
+            45,
+            151
+          ],
+          "wait": 0.0002905510000346112,
+          "update": 0.23957307199998468,
+          "occupancy": 0.0,
+          "semantic": 0.6244713068008423,
+          "gradient": 1.1888549327850342,
+          "groups": {},
+          "checks": {
+            "pairs": 6225,
+            "reassigned": 6214
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 30,
+          "ids": [
+            130,
+            137,
+            108,
+            56
+          ],
+          "wait": 0.0002507860008336138,
+          "update": 0.24504477699974814,
+          "occupancy": 0.0,
+          "semantic": 0.48917943239212036,
+          "gradient": 1.1940504312515259,
+          "groups": {},
+          "checks": {
+            "pairs": 5198,
+            "reassigned": 5190
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 31,
+          "ids": [
+            180,
+            138,
+            124,
+            75
+          ],
+          "wait": 0.000259473999904003,
+          "update": 0.24194471200007683,
+          "occupancy": 0.0,
+          "semantic": 0.6302880644798279,
+          "gradient": 1.3173635005950928,
+          "groups": {},
+          "checks": {
+            "pairs": 5254,
+            "reassigned": 5242
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 32,
+          "ids": [
+            15,
+            134,
+            111,
+            205
+          ],
+          "wait": 0.0002590789999885601,
+          "update": 0.2406141290002779,
+          "occupancy": 0.0,
+          "semantic": 0.5104975700378418,
+          "gradient": 0.9348699450492859,
+          "groups": {},
+          "checks": {
+            "pairs": 5070,
+            "reassigned": 5062
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 33,
+          "ids": [
+            186,
+            50,
+            96,
+            185
+          ],
+          "wait": 0.00019010399955732282,
+          "update": 0.24380944800032012,
+          "occupancy": 0.0,
+          "semantic": 0.5533523559570312,
+          "gradient": 1.2170075178146362,
+          "groups": {},
+          "checks": {
+            "pairs": 6995,
+            "reassigned": 6990
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 34,
+          "ids": [
+            106,
+            100,
+            212,
+            189
+          ],
+          "wait": 0.00026224699922750005,
+          "update": 0.24248449500009883,
+          "occupancy": 0.0,
+          "semantic": 0.47269487380981445,
+          "gradient": 0.9387512803077698,
+          "groups": {},
+          "checks": {
+            "pairs": 4689,
+            "reassigned": 4682
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 35,
+          "ids": [
+            30,
+            178,
+            28,
+            95
+          ],
+          "wait": 0.0002733270002863719,
+          "update": 0.2394329890003064,
+          "occupancy": 0.0,
+          "semantic": 0.5700047016143799,
+          "gradient": 0.8491690158843994,
+          "groups": {},
+          "checks": {
+            "pairs": 7163,
+            "reassigned": 7149
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 36,
+          "ids": [
+            113,
+            85,
+            88,
+            18
+          ],
+          "wait": 0.00028238699997018557,
+          "update": 0.24457699300000968,
+          "occupancy": 0.0,
+          "semantic": 0.5442582368850708,
+          "gradient": 1.1852707862854004,
+          "groups": {},
+          "checks": {
+            "pairs": 5173,
+            "reassigned": 5170
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 37,
+          "ids": [
+            55,
+            116,
+            87,
+            82
+          ],
+          "wait": 0.0002510109998183907,
+          "update": 0.2499021370003902,
+          "occupancy": 0.0,
+          "semantic": 0.5250148773193359,
+          "gradient": 1.3523937463760376,
+          "groups": {},
+          "checks": {
+            "pairs": 4884,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 38,
+          "ids": [
+            225,
+            71,
+            5,
+            52
+          ],
+          "wait": 0.00036048799938726006,
+          "update": 0.24833339999986492,
+          "occupancy": 0.0,
+          "semantic": 0.5562738180160522,
+          "gradient": 0.8173612356185913,
+          "groups": {},
+          "checks": {
+            "pairs": 5233,
+            "reassigned": 5220
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 39,
+          "ids": [
+            27,
+            13,
+            115,
+            98
+          ],
+          "wait": 0.0002786209997793776,
+          "update": 0.2388068200007183,
+          "occupancy": 0.0,
+          "semantic": 0.45634305477142334,
+          "gradient": 0.7233251333236694,
+          "groups": {},
+          "checks": {
+            "pairs": 6065,
+            "reassigned": 6053
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 40,
+          "ids": [
+            126,
+            10,
+            11,
+            216
+          ],
+          "wait": 0.0003184280003551976,
+          "update": 0.2371066220002831,
+          "occupancy": 0.0,
+          "semantic": 0.5557094812393188,
+          "gradient": 0.9580780267715454,
+          "groups": {},
+          "checks": {
+            "pairs": 5822,
+            "reassigned": 5807
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 41,
+          "ids": [
+            33,
+            58,
+            93,
+            91
+          ],
+          "wait": 0.00030474900086119305,
+          "update": 0.24380863099941052,
+          "occupancy": 0.0,
+          "semantic": 0.5298434495925903,
+          "gradient": 0.9523285627365112,
+          "groups": {},
+          "checks": {
+            "pairs": 5570,
+            "reassigned": 5561
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 42,
+          "ids": [
+            92,
+            16,
+            46,
+            105
+          ],
+          "wait": 0.00019824599985440727,
+          "update": 0.24321174299984705,
+          "occupancy": 0.0,
+          "semantic": 0.4621717631816864,
+          "gradient": 0.852607250213623,
+          "groups": {},
+          "checks": {
+            "pairs": 5213,
+            "reassigned": 5197
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 43,
+          "ids": [
+            49,
+            153,
+            72,
+            144
+          ],
+          "wait": 0.00025289799941674573,
+          "update": 0.24375500200039824,
+          "occupancy": 0.0,
+          "semantic": 0.5688470602035522,
+          "gradient": 1.01316237449646,
+          "groups": {},
+          "checks": {
+            "pairs": 5028,
+            "reassigned": 5020
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 44,
+          "ids": [
+            171,
+            69,
+            196,
+            73
+          ],
+          "wait": 0.00024708499950065743,
+          "update": 0.24941066300016246,
+          "occupancy": 0.0,
+          "semantic": 0.6103783845901489,
+          "gradient": 0.8974900841712952,
+          "groups": {},
+          "checks": {
+            "pairs": 6058,
+            "reassigned": 6043
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 45,
+          "ids": [
+            135,
+            213,
+            67,
+            149
+          ],
+          "wait": 0.0002113210002789856,
+          "update": 0.2459177920000002,
+          "occupancy": 0.0,
+          "semantic": 0.5610857605934143,
+          "gradient": 0.8508056998252869,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4823
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 46,
+          "ids": [
+            222,
+            207,
+            165,
+            217
+          ],
+          "wait": 0.0002272239999001613,
+          "update": 0.2348244770000747,
+          "occupancy": 0.0,
+          "semantic": 0.5558462142944336,
+          "gradient": 0.8852114677429199,
+          "groups": {},
+          "checks": {
+            "pairs": 4299,
+            "reassigned": 4288
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 47,
+          "ids": [
+            102,
+            17,
+            174,
+            133
+          ],
+          "wait": 0.00013078299980406882,
+          "update": 0.243578585999785,
+          "occupancy": 0.0,
+          "semantic": 0.5200884342193604,
+          "gradient": 0.7596054673194885,
+          "groups": {},
+          "checks": {
+            "pairs": 6082,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 48,
+          "ids": [
+            99,
+            64,
+            44,
+            193
+          ],
+          "wait": 0.00030819699986750493,
+          "update": 0.24272752500019124,
+          "occupancy": 0.0,
+          "semantic": 0.4770957827568054,
+          "gradient": 0.8586613535881042,
+          "groups": {},
+          "checks": {
+            "pairs": 6104,
+            "reassigned": 6096
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 49,
+          "ids": [
+            8,
+            57,
+            173,
+            229
+          ],
+          "wait": 0.0002543460004744702,
+          "update": 0.2512742579992846,
+          "occupancy": 0.0,
+          "semantic": 0.5726457238197327,
+          "gradient": 0.7644960880279541,
+          "groups": {},
+          "checks": {
+            "pairs": 6439,
+            "reassigned": 6425
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 50,
+          "ids": [
+            127,
+            65,
+            166,
+            190
+          ],
+          "wait": 0.00020757399943249766,
+          "update": 0.244304942000781,
+          "occupancy": 0.0,
+          "semantic": 0.5663204789161682,
+          "gradient": 0.9589155912399292,
+          "groups": {},
+          "checks": {
+            "pairs": 6948,
+            "reassigned": 6934
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 51,
+          "ids": [
+            223,
+            192,
+            41,
+            187
+          ],
+          "wait": 8.480099950247677e-05,
+          "update": 0.2437218800005212,
+          "occupancy": 0.0,
+          "semantic": 0.5308563709259033,
+          "gradient": 0.8233115673065186,
+          "groups": {},
+          "checks": {
+            "pairs": 5721,
+            "reassigned": 5713
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 52,
+          "ids": [
+            60,
+            129
+          ],
+          "wait": 7.091500083333813e-05,
+          "update": 0.12431779199960147,
+          "occupancy": 0.0,
+          "semantic": 0.5112289190292358,
+          "gradient": 1.2762658596038818,
+          "groups": {
+            "body.stages": 0.6517658233642578,
+            "body.combine": 0.3632970154285431,
+            "body.upsample": 0.2869480550289154,
+            "body.final": 0.09952839463949203,
+            "body.head": 0.9898616075515747
+          },
+          "checks": {
+            "pairs": 3135,
+            "reassigned": 3128,
+            "max_error": 9.5367431640625e-07
+          },
+          "peak": 1353.26171875
+        }
+      ],
+      "parameters": 19820192,
+      "tensors": 59,
+      "seconds": 13.00572618699971,
+      "state": "c960013eeced226161c02a892ff47f4959b1b4fd9b5539f376c170d253b4d1d5",
+      "name": "shuffle",
+      "file": "f915efee8f6d0e09ebbf16afc986f8d73159fd0e89d1eac810c6b403d0946c60",
+      "code": {
+        "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+        "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+        "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+        "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+        "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+        "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+        "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+        "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+        "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+        "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+        "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+        "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+        "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+        "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+        "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+        "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+        "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+        "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+        "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+        "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+        "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+        "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+        "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+        "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+        "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+        "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+        "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+        "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+        "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+        "tools/eval/train_v334.py": "be68209bb64c4261ebb47120c91872bcfb7d8eb257c9dd77869cec634d27ad2c",
+        "projects/priorocc31/assignment.py": "aab96a670ba8ea4e149d1d3af1687fdd04d072a305fa26e8eb52e6da394879d1",
+        "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c"
+      }
+    },
+    "image": {
+      "steps": [
+        {
+          "step": 1,
+          "ids": [
+            204,
+            32,
+            104,
+            114
+          ],
+          "wait": 0.41803113800051506,
+          "update": 0.3337412539995057,
+          "occupancy": 0.0,
+          "semantic": 0.3320315480232239,
+          "gradient": 1.4510763883590698,
+          "groups": {
+            "body.stages": 0.5343282222747803,
+            "body.combine": 0.2922607362270355,
+            "body.upsample": 0.2910946011543274,
+            "body.final": 0.09771948307752609,
+            "body.head": 1.2807867527008057
+          },
+          "checks": {
+            "pairs": 4526,
+            "reassigned": 4518,
+            "max_error": 9.5367431640625e-07
+          },
+          "peak": 2163.544921875
+        },
+        {
+          "step": 2,
+          "ids": [
+            59,
+            14,
+            90,
+            206
+          ],
+          "wait": 0.00028623999969568104,
+          "update": 0.24618699900020147,
+          "occupancy": 0.0,
+          "semantic": 0.42289483547210693,
+          "gradient": 1.5192348957061768,
+          "groups": {},
+          "checks": {
+            "pairs": 5718,
+            "reassigned": 5703
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 3,
+          "ids": [
+            23,
+            48,
+            140,
+            150
+          ],
+          "wait": 0.0002086630001940648,
+          "update": 0.2500359750001735,
+          "occupancy": 0.0,
+          "semantic": 0.44725847244262695,
+          "gradient": 1.2375160455703735,
+          "groups": {},
+          "checks": {
+            "pairs": 5947,
+            "reassigned": 5935
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 4,
+          "ids": [
+            53,
+            237,
+            208,
+            181
+          ],
+          "wait": 0.00029115799952705856,
+          "update": 0.24826900500011106,
+          "occupancy": 0.0,
+          "semantic": 0.40134015679359436,
+          "gradient": 1.2233319282531738,
+          "groups": {},
+          "checks": {
+            "pairs": 5727,
+            "reassigned": 5719
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 5,
+          "ids": [
+            42,
+            224,
+            226,
+            152
+          ],
+          "wait": 0.00024030999975366285,
+          "update": 0.2539106240001274,
+          "occupancy": 0.0,
+          "semantic": 0.3961561918258667,
+          "gradient": 1.2524325847625732,
+          "groups": {},
+          "checks": {
+            "pairs": 3926,
+            "reassigned": 3915
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 6,
+          "ids": [
+            236,
+            228,
+            29,
+            147
+          ],
+          "wait": 0.00022116499985713745,
+          "update": 0.2507850940000935,
+          "occupancy": 0.0,
+          "semantic": 0.44870179891586304,
+          "gradient": 1.425049066543579,
+          "groups": {},
+          "checks": {
+            "pairs": 4706,
+            "reassigned": 4696
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 7,
+          "ids": [
+            154,
+            20,
+            182,
+            54
+          ],
+          "wait": 0.00011591800011956366,
+          "update": 0.24568363199978194,
+          "occupancy": 0.0,
+          "semantic": 0.43523117899894714,
+          "gradient": 0.9837095737457275,
+          "groups": {},
+          "checks": {
+            "pairs": 7328,
+            "reassigned": 7317
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 8,
+          "ids": [
+            231,
+            211,
+            132,
+            146
+          ],
+          "wait": 0.00023890800002845936,
+          "update": 0.24816380199990817,
+          "occupancy": 0.0,
+          "semantic": 0.40532684326171875,
+          "gradient": 1.1677404642105103,
+          "groups": {},
+          "checks": {
+            "pairs": 3948,
+            "reassigned": 3939
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 9,
+          "ids": [
+            183,
+            123,
+            103,
+            89
+          ],
+          "wait": 0.00026121599967154907,
+          "update": 0.24959480600045936,
+          "occupancy": 0.0,
+          "semantic": 0.34639090299606323,
+          "gradient": 0.9719757437705994,
+          "groups": {},
+          "checks": {
+            "pairs": 4638,
+            "reassigned": 4633
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 10,
+          "ids": [
+            167,
+            234,
+            143,
+            145
+          ],
+          "wait": 0.00031798399959370727,
+          "update": 0.24264879099973768,
+          "occupancy": 0.0,
+          "semantic": 0.42337334156036377,
+          "gradient": 1.0433324575424194,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4828
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 11,
+          "ids": [
+            148,
+            172,
+            195,
+            68
+          ],
+          "wait": 0.0003585860004022834,
+          "update": 0.2416165139993609,
+          "occupancy": 0.0,
+          "semantic": 0.4473479986190796,
+          "gradient": 0.8029681444168091,
+          "groups": {},
+          "checks": {
+            "pairs": 6084,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 12,
+          "ids": [
+            9,
+            43,
+            155,
+            227
+          ],
+          "wait": 0.00019652500031952513,
+          "update": 0.24688349699954415,
+          "occupancy": 0.0,
+          "semantic": 0.39144864678382874,
+          "gradient": 0.6720495820045471,
+          "groups": {},
+          "checks": {
+            "pairs": 5511,
+            "reassigned": 5498
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 13,
+          "ids": [
+            168,
+            74,
+            131,
+            107
+          ],
+          "wait": 0.00029508399984479183,
+          "update": 0.24746287099969777,
+          "occupancy": 0.0,
+          "semantic": 0.33798712491989136,
+          "gradient": 0.5767385363578796,
+          "groups": {},
+          "checks": {
+            "pairs": 5252,
+            "reassigned": 5243
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 14,
+          "ids": [
+            214,
+            2,
+            109,
+            83
+          ],
+          "wait": 0.00028261599982215557,
+          "update": 0.2535310200000822,
+          "occupancy": 0.0,
+          "semantic": 0.3237428367137909,
+          "gradient": 0.6564905047416687,
+          "groups": {},
+          "checks": {
+            "pairs": 3973,
+            "reassigned": 3968
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 15,
+          "ids": [
+            235,
+            177,
+            128,
+            233
+          ],
+          "wait": 0.00021609100076602772,
+          "update": 0.2522555799996553,
+          "occupancy": 0.0,
+          "semantic": 0.37561604380607605,
+          "gradient": 0.7994935512542725,
+          "groups": {},
+          "checks": {
+            "pairs": 4885,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 16,
+          "ids": [
+            156,
+            63,
+            164,
+            176
+          ],
+          "wait": 0.0002540260002206196,
+          "update": 0.25290270099958434,
+          "occupancy": 0.0,
+          "semantic": 0.4255004823207855,
+          "gradient": 0.7080813050270081,
+          "groups": {},
+          "checks": {
+            "pairs": 7115,
+            "reassigned": 7108
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 17,
+          "ids": [
+            101,
+            24,
+            110,
+            219
+          ],
+          "wait": 0.00021136600025783991,
+          "update": 0.24287968600037857,
+          "occupancy": 0.0,
+          "semantic": 0.2627846598625183,
+          "gradient": 0.6299552917480469,
+          "groups": {},
+          "checks": {
+            "pairs": 4539,
+            "reassigned": 4530
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 18,
+          "ids": [
+            230,
+            210,
+            188,
+            47
+          ],
+          "wait": 0.0002627060002851067,
+          "update": 0.2451844159995744,
+          "occupancy": 0.0,
+          "semantic": 0.35967499017715454,
+          "gradient": 0.7698952555656433,
+          "groups": {},
+          "checks": {
+            "pairs": 5201,
+            "reassigned": 5193
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 19,
+          "ids": [
+            136,
+            34,
+            86,
+            194
+          ],
+          "wait": 0.0001518440003565047,
+          "update": 0.24177129799954855,
+          "occupancy": 0.0,
+          "semantic": 0.3930177390575409,
+          "gradient": 0.6076439023017883,
+          "groups": {},
+          "checks": {
+            "pairs": 5923,
+            "reassigned": 5918
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 20,
+          "ids": [
+            97,
+            179,
+            215,
+            169
+          ],
+          "wait": 0.00025267100045311963,
+          "update": 0.2530123500000627,
+          "occupancy": 0.0,
+          "semantic": 0.37391212582588196,
+          "gradient": 0.6263777017593384,
+          "groups": {},
+          "checks": {
+            "pairs": 5935,
+            "reassigned": 5930
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 21,
+          "ids": [
+            209,
+            70,
+            141,
+            197
+          ],
+          "wait": 0.00025513699984003324,
+          "update": 0.24633210800038796,
+          "occupancy": 0.0,
+          "semantic": 0.3961997628211975,
+          "gradient": 0.6749078035354614,
+          "groups": {},
+          "checks": {
+            "pairs": 4655,
+            "reassigned": 4649
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 22,
+          "ids": [
+            6,
+            61,
+            3,
+            7
+          ],
+          "wait": 0.00023594799949933076,
+          "update": 0.24585061100060557,
+          "occupancy": 0.0,
+          "semantic": 0.3653029203414917,
+          "gradient": 0.6608068943023682,
+          "groups": {},
+          "checks": {
+            "pairs": 6486,
+            "reassigned": 6468
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 23,
+          "ids": [
+            4,
+            221,
+            12,
+            62
+          ],
+          "wait": 0.00022631499996350612,
+          "update": 0.23992900000030204,
+          "occupancy": 0.0,
+          "semantic": 0.3674654960632324,
+          "gradient": 0.5905249714851379,
+          "groups": {},
+          "checks": {
+            "pairs": 6195,
+            "reassigned": 6183
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 24,
+          "ids": [
+            218,
+            21,
+            51,
+            84
+          ],
+          "wait": 0.00020509000023594126,
+          "update": 0.26004345300043497,
+          "occupancy": 0.0,
+          "semantic": 0.35055050253868103,
+          "gradient": 0.6811234354972839,
+          "groups": {},
+          "checks": {
+            "pairs": 5480,
+            "reassigned": 5467
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 25,
+          "ids": [
+            19,
+            191,
+            66,
+            232
+          ],
+          "wait": 0.0002591029997347505,
+          "update": 0.24631485100053396,
+          "occupancy": 0.0,
+          "semantic": 0.38561081886291504,
+          "gradient": 0.5972322225570679,
+          "groups": {},
+          "checks": {
+            "pairs": 6448,
+            "reassigned": 6442
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 26,
+          "ids": [
+            170,
+            125,
+            139,
+            31
+          ],
+          "wait": 0.0002841789992089616,
+          "update": 0.25428116700004466,
+          "occupancy": 0.0,
+          "semantic": 0.39788442850112915,
+          "gradient": 0.5602747797966003,
+          "groups": {},
+          "checks": {
+            "pairs": 5793,
+            "reassigned": 5781
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 27,
+          "ids": [
+            25,
+            175,
+            142,
+            220
+          ],
+          "wait": 0.00022378700032277266,
+          "update": 0.25575992799986125,
+          "occupancy": 0.0,
+          "semantic": 0.38819974660873413,
+          "gradient": 0.527060866355896,
+          "groups": {},
+          "checks": {
+            "pairs": 5878,
+            "reassigned": 5866
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 28,
+          "ids": [
+            157,
+            112,
+            184,
+            94
+          ],
+          "wait": 0.00027603099988482427,
+          "update": 0.2550950839995494,
+          "occupancy": 0.0,
+          "semantic": 0.3084810674190521,
+          "gradient": 0.6584793925285339,
+          "groups": {},
+          "checks": {
+            "pairs": 5263,
+            "reassigned": 5256
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 29,
+          "ids": [
+            26,
+            22,
+            45,
+            151
+          ],
+          "wait": 0.00022057800015318207,
+          "update": 0.24260978100028296,
+          "occupancy": 0.0,
+          "semantic": 0.37358659505844116,
+          "gradient": 0.4937238097190857,
+          "groups": {},
+          "checks": {
+            "pairs": 6225,
+            "reassigned": 6214
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 30,
+          "ids": [
+            130,
+            137,
+            108,
+            56
+          ],
+          "wait": 0.00024121499973261962,
+          "update": 0.24121382300018013,
+          "occupancy": 0.0,
+          "semantic": 0.2997760474681854,
+          "gradient": 0.5824658870697021,
+          "groups": {},
+          "checks": {
+            "pairs": 5198,
+            "reassigned": 5190
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 31,
+          "ids": [
+            180,
+            138,
+            124,
+            75
+          ],
+          "wait": 0.0002940049998869654,
+          "update": 0.24735605500063684,
+          "occupancy": 0.0,
+          "semantic": 0.3760191798210144,
+          "gradient": 0.5649294257164001,
+          "groups": {},
+          "checks": {
+            "pairs": 5254,
+            "reassigned": 5242
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 32,
+          "ids": [
+            15,
+            134,
+            111,
+            205
+          ],
+          "wait": 0.000223727000047802,
+          "update": 0.24905776600007812,
+          "occupancy": 0.0,
+          "semantic": 0.2887100875377655,
+          "gradient": 0.5388613343238831,
+          "groups": {},
+          "checks": {
+            "pairs": 5070,
+            "reassigned": 5062
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 33,
+          "ids": [
+            186,
+            50,
+            96,
+            185
+          ],
+          "wait": 0.00035981499968329445,
+          "update": 0.2531352550004158,
+          "occupancy": 0.0,
+          "semantic": 0.34300529956817627,
+          "gradient": 0.6956568360328674,
+          "groups": {},
+          "checks": {
+            "pairs": 6995,
+            "reassigned": 6990
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 34,
+          "ids": [
+            106,
+            100,
+            212,
+            189
+          ],
+          "wait": 0.0002880379997804994,
+          "update": 0.2515332720004153,
+          "occupancy": 0.0,
+          "semantic": 0.26499420404434204,
+          "gradient": 0.6208682656288147,
+          "groups": {},
+          "checks": {
+            "pairs": 4689,
+            "reassigned": 4682
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 35,
+          "ids": [
+            30,
+            178,
+            28,
+            95
+          ],
+          "wait": 0.0002736980004556244,
+          "update": 0.24614107799970952,
+          "occupancy": 0.0,
+          "semantic": 0.3383772373199463,
+          "gradient": 0.5120635032653809,
+          "groups": {},
+          "checks": {
+            "pairs": 7163,
+            "reassigned": 7149
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 36,
+          "ids": [
+            113,
+            85,
+            88,
+            18
+          ],
+          "wait": 0.00029422700026771054,
+          "update": 0.24412374199982878,
+          "occupancy": 0.0,
+          "semantic": 0.3078705370426178,
+          "gradient": 1.0132092237472534,
+          "groups": {},
+          "checks": {
+            "pairs": 5173,
+            "reassigned": 5170
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 37,
+          "ids": [
+            55,
+            116,
+            87,
+            82
+          ],
+          "wait": 0.00021847300013178028,
+          "update": 0.24771934900036285,
+          "occupancy": 0.0,
+          "semantic": 0.30001378059387207,
+          "gradient": 1.377695918083191,
+          "groups": {},
+          "checks": {
+            "pairs": 4884,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 38,
+          "ids": [
+            225,
+            71,
+            5,
+            52
+          ],
+          "wait": 0.00023315799990086816,
+          "update": 0.24847996900007274,
+          "occupancy": 0.0,
+          "semantic": 0.33634814620018005,
+          "gradient": 0.6354222893714905,
+          "groups": {},
+          "checks": {
+            "pairs": 5233,
+            "reassigned": 5220
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 39,
+          "ids": [
+            27,
+            13,
+            115,
+            98
+          ],
+          "wait": 0.0002701920002436964,
+          "update": 0.2587250619999395,
+          "occupancy": 0.0,
+          "semantic": 0.26374131441116333,
+          "gradient": 0.4882199764251709,
+          "groups": {},
+          "checks": {
+            "pairs": 6065,
+            "reassigned": 6053
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 40,
+          "ids": [
+            126,
+            10,
+            11,
+            216
+          ],
+          "wait": 0.00041970700021920493,
+          "update": 0.2489794390003226,
+          "occupancy": 0.0,
+          "semantic": 0.3363605737686157,
+          "gradient": 0.5872288942337036,
+          "groups": {},
+          "checks": {
+            "pairs": 5822,
+            "reassigned": 5807
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 41,
+          "ids": [
+            33,
+            58,
+            93,
+            91
+          ],
+          "wait": 0.00021521800044865813,
+          "update": 0.24176996999995026,
+          "occupancy": 0.0,
+          "semantic": 0.31627270579338074,
+          "gradient": 0.7808759808540344,
+          "groups": {},
+          "checks": {
+            "pairs": 5570,
+            "reassigned": 5561
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 42,
+          "ids": [
+            92,
+            16,
+            46,
+            105
+          ],
+          "wait": 0.00020602600034180796,
+          "update": 0.24018911299936008,
+          "occupancy": 0.0,
+          "semantic": 0.25347667932510376,
+          "gradient": 0.6987968683242798,
+          "groups": {},
+          "checks": {
+            "pairs": 5213,
+            "reassigned": 5197
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 43,
+          "ids": [
+            49,
+            153,
+            72,
+            144
+          ],
+          "wait": 0.00023625300036655972,
+          "update": 0.24992313199982163,
+          "occupancy": 0.0,
+          "semantic": 0.350711464881897,
+          "gradient": 0.6527895331382751,
+          "groups": {},
+          "checks": {
+            "pairs": 5028,
+            "reassigned": 5020
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 44,
+          "ids": [
+            171,
+            69,
+            196,
+            73
+          ],
+          "wait": 0.0002051700002994039,
+          "update": 0.24202070899991668,
+          "occupancy": 0.0,
+          "semantic": 0.3829922676086426,
+          "gradient": 0.5092259049415588,
+          "groups": {},
+          "checks": {
+            "pairs": 6058,
+            "reassigned": 6043
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 45,
+          "ids": [
+            135,
+            213,
+            67,
+            149
+          ],
+          "wait": 0.0002458359995216597,
+          "update": 0.2482199309997668,
+          "occupancy": 0.0,
+          "semantic": 0.3343375027179718,
+          "gradient": 0.7055085301399231,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4823
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 46,
+          "ids": [
+            222,
+            207,
+            165,
+            217
+          ],
+          "wait": 0.00022718000036547892,
+          "update": 0.24806891400021414,
+          "occupancy": 0.0,
+          "semantic": 0.338531494140625,
+          "gradient": 0.6825377941131592,
+          "groups": {},
+          "checks": {
+            "pairs": 4299,
+            "reassigned": 4288
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 47,
+          "ids": [
+            102,
+            17,
+            174,
+            133
+          ],
+          "wait": 0.0002617489999465761,
+          "update": 0.24783777799984819,
+          "occupancy": 0.0,
+          "semantic": 0.31496238708496094,
+          "gradient": 0.48631954193115234,
+          "groups": {},
+          "checks": {
+            "pairs": 6082,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 48,
+          "ids": [
+            99,
+            64,
+            44,
+            193
+          ],
+          "wait": 0.0002048799997282913,
+          "update": 0.2545082300002832,
+          "occupancy": 0.0,
+          "semantic": 0.2891958951950073,
+          "gradient": 0.5589555501937866,
+          "groups": {},
+          "checks": {
+            "pairs": 6104,
+            "reassigned": 6096
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 49,
+          "ids": [
+            8,
+            57,
+            173,
+            229
+          ],
+          "wait": 0.0002298580002388917,
+          "update": 0.24983129399970494,
+          "occupancy": 0.0,
+          "semantic": 0.3649930953979492,
+          "gradient": 0.5959643125534058,
+          "groups": {},
+          "checks": {
+            "pairs": 6439,
+            "reassigned": 6425
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 50,
+          "ids": [
+            127,
+            65,
+            166,
+            190
+          ],
+          "wait": 0.00023110099937184714,
+          "update": 0.2562051370005065,
+          "occupancy": 0.0,
+          "semantic": 0.3596082627773285,
+          "gradient": 0.536376416683197,
+          "groups": {},
+          "checks": {
+            "pairs": 6948,
+            "reassigned": 6934
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 51,
+          "ids": [
+            223,
+            192,
+            41,
+            187
+          ],
+          "wait": 7.616099992446834e-05,
+          "update": 0.2484341740000673,
+          "occupancy": 0.0,
+          "semantic": 0.35474932193756104,
+          "gradient": 0.5354956388473511,
+          "groups": {},
+          "checks": {
+            "pairs": 5721,
+            "reassigned": 5713
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 52,
+          "ids": [
+            60,
+            129
+          ],
+          "wait": 7.52910000301199e-05,
+          "update": 0.13002838600004907,
+          "occupancy": 0.0,
+          "semantic": 0.30049556493759155,
+          "gradient": 0.630949854850769,
+          "groups": {
+            "body.stages": 0.36407384276390076,
+            "body.combine": 0.19819970428943634,
+            "body.upsample": 0.1374770700931549,
+            "body.final": 0.05359625816345215,
+            "body.head": 0.4522082507610321
+          },
+          "checks": {
+            "pairs": 3135,
+            "reassigned": 3128,
+            "max_error": 1.3113021850585938e-06
+          },
+          "peak": 1353.26171875
+        }
+      ],
+      "parameters": 19820192,
+      "tensors": 59,
+      "seconds": 13.39462504400035,
+      "state": "daedc091c0e101cadb99f847f69e98c2ac82e1c4c653cae1de140ba13bf83a95",
+      "name": "image",
+      "file": "6518738b173781a2a8657141640526204ddebe20207de1932df0c2651497842d",
+      "code": {
+        "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+        "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+        "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+        "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+        "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+        "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+        "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+        "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+        "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+        "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+        "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+        "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+        "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+        "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+        "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+        "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+        "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+        "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+        "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+        "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+        "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+        "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+        "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+        "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+        "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+        "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+        "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+        "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+        "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+        "tools/eval/train_v334.py": "be68209bb64c4261ebb47120c91872bcfb7d8eb257c9dd77869cec634d27ad2c",
+        "projects/priorocc31/assignment.py": "aab96a670ba8ea4e149d1d3af1687fdd04d072a305fa26e8eb52e6da394879d1",
+        "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c"
+      }
+    },
+    "shift": {
+      "steps": [
+        {
+          "step": 1,
+          "ids": [
+            204,
+            32,
+            104,
+            114
+          ],
+          "wait": 0.40076835099989694,
+          "update": 0.3341553729997031,
+          "occupancy": 0.0,
+          "semantic": 0.3348112404346466,
+          "gradient": 1.462957739830017,
+          "groups": {
+            "body.stages": 0.5248566269874573,
+            "body.combine": 0.2945921719074249,
+            "body.upsample": 0.2927148640155792,
+            "body.final": 0.09901425987482071,
+            "body.head": 1.2971124649047852
+          },
+          "checks": {
+            "pairs": 4526,
+            "reassigned": 4518,
+            "max_error": 9.5367431640625e-07
+          },
+          "peak": 2163.544921875
+        },
+        {
+          "step": 2,
+          "ids": [
+            59,
+            14,
+            90,
+            206
+          ],
+          "wait": 0.00028743599978042766,
+          "update": 0.25340968999989855,
+          "occupancy": 0.0,
+          "semantic": 0.42321914434432983,
+          "gradient": 1.5141980648040771,
+          "groups": {},
+          "checks": {
+            "pairs": 5718,
+            "reassigned": 5703
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 3,
+          "ids": [
+            23,
+            48,
+            140,
+            150
+          ],
+          "wait": 0.00020436600061657373,
+          "update": 0.25234205099968676,
+          "occupancy": 0.0,
+          "semantic": 0.4476199150085449,
+          "gradient": 1.232606291770935,
+          "groups": {},
+          "checks": {
+            "pairs": 5947,
+            "reassigned": 5935
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 4,
+          "ids": [
+            53,
+            237,
+            208,
+            181
+          ],
+          "wait": 0.00025825499960774323,
+          "update": 0.25667763399997057,
+          "occupancy": 0.0,
+          "semantic": 0.4005378782749176,
+          "gradient": 1.1691064834594727,
+          "groups": {},
+          "checks": {
+            "pairs": 5727,
+            "reassigned": 5719
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 5,
+          "ids": [
+            42,
+            224,
+            226,
+            152
+          ],
+          "wait": 0.00029720800012000836,
+          "update": 0.253431539000303,
+          "occupancy": 0.0,
+          "semantic": 0.3920626640319824,
+          "gradient": 1.1669386625289917,
+          "groups": {},
+          "checks": {
+            "pairs": 3926,
+            "reassigned": 3915
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 6,
+          "ids": [
+            236,
+            228,
+            29,
+            147
+          ],
+          "wait": 0.00025295900013588835,
+          "update": 0.2506614969997827,
+          "occupancy": 0.0,
+          "semantic": 0.4468640685081482,
+          "gradient": 1.3803064823150635,
+          "groups": {},
+          "checks": {
+            "pairs": 4706,
+            "reassigned": 4696
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 7,
+          "ids": [
+            154,
+            20,
+            182,
+            54
+          ],
+          "wait": 0.0002806109996527084,
+          "update": 0.24521443899993756,
+          "occupancy": 0.0,
+          "semantic": 0.4361751675605774,
+          "gradient": 0.9879248142242432,
+          "groups": {},
+          "checks": {
+            "pairs": 7328,
+            "reassigned": 7317
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 8,
+          "ids": [
+            231,
+            211,
+            132,
+            146
+          ],
+          "wait": 0.0002729899997575558,
+          "update": 0.2478982200000246,
+          "occupancy": 0.0,
+          "semantic": 0.4036257863044739,
+          "gradient": 1.1290409564971924,
+          "groups": {},
+          "checks": {
+            "pairs": 3948,
+            "reassigned": 3939
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 9,
+          "ids": [
+            183,
+            123,
+            103,
+            89
+          ],
+          "wait": 0.00026959400020132307,
+          "update": 0.25208609999936016,
+          "occupancy": 0.0,
+          "semantic": 0.3475308418273926,
+          "gradient": 1.0163278579711914,
+          "groups": {},
+          "checks": {
+            "pairs": 4638,
+            "reassigned": 4633
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 10,
+          "ids": [
+            167,
+            234,
+            143,
+            145
+          ],
+          "wait": 0.00030438599969784264,
+          "update": 0.24456235300021945,
+          "occupancy": 0.0,
+          "semantic": 0.4252997040748596,
+          "gradient": 1.0466835498809814,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4828
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 11,
+          "ids": [
+            148,
+            172,
+            195,
+            68
+          ],
+          "wait": 0.000306267999803822,
+          "update": 0.2492365999996764,
+          "occupancy": 0.0,
+          "semantic": 0.4492141604423523,
+          "gradient": 0.8181754946708679,
+          "groups": {},
+          "checks": {
+            "pairs": 6084,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 12,
+          "ids": [
+            9,
+            43,
+            155,
+            227
+          ],
+          "wait": 0.0003309659996375558,
+          "update": 0.24438107599962677,
+          "occupancy": 0.0,
+          "semantic": 0.3905324339866638,
+          "gradient": 0.6713442206382751,
+          "groups": {},
+          "checks": {
+            "pairs": 5511,
+            "reassigned": 5498
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 13,
+          "ids": [
+            168,
+            74,
+            131,
+            107
+          ],
+          "wait": 0.0002655239995874581,
+          "update": 0.25537393700051325,
+          "occupancy": 0.0,
+          "semantic": 0.33971017599105835,
+          "gradient": 0.5786120295524597,
+          "groups": {},
+          "checks": {
+            "pairs": 5252,
+            "reassigned": 5243
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 14,
+          "ids": [
+            214,
+            2,
+            109,
+            83
+          ],
+          "wait": 0.00025297499996668193,
+          "update": 0.25146587600011117,
+          "occupancy": 0.0,
+          "semantic": 0.3258947432041168,
+          "gradient": 0.6809585094451904,
+          "groups": {},
+          "checks": {
+            "pairs": 3973,
+            "reassigned": 3968
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 15,
+          "ids": [
+            235,
+            177,
+            128,
+            233
+          ],
+          "wait": 0.00023275100011233008,
+          "update": 0.25276018300064607,
+          "occupancy": 0.0,
+          "semantic": 0.377045214176178,
+          "gradient": 0.8079773187637329,
+          "groups": {},
+          "checks": {
+            "pairs": 4885,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 16,
+          "ids": [
+            156,
+            63,
+            164,
+            176
+          ],
+          "wait": 0.00027806100024463376,
+          "update": 0.2520268849993954,
+          "occupancy": 0.0,
+          "semantic": 0.4251803457736969,
+          "gradient": 0.7021385431289673,
+          "groups": {},
+          "checks": {
+            "pairs": 7115,
+            "reassigned": 7108
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 17,
+          "ids": [
+            101,
+            24,
+            110,
+            219
+          ],
+          "wait": 0.0002455590001773089,
+          "update": 0.25644274599926575,
+          "occupancy": 0.0,
+          "semantic": 0.2650662660598755,
+          "gradient": 0.6506820917129517,
+          "groups": {},
+          "checks": {
+            "pairs": 4539,
+            "reassigned": 4530
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 18,
+          "ids": [
+            230,
+            210,
+            188,
+            47
+          ],
+          "wait": 0.00027035099992644973,
+          "update": 0.24535414899946772,
+          "occupancy": 0.0,
+          "semantic": 0.3591955304145813,
+          "gradient": 0.7920310497283936,
+          "groups": {},
+          "checks": {
+            "pairs": 5201,
+            "reassigned": 5193
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 19,
+          "ids": [
+            136,
+            34,
+            86,
+            194
+          ],
+          "wait": 0.0002989110007547424,
+          "update": 0.24648107899975003,
+          "occupancy": 0.0,
+          "semantic": 0.3920997977256775,
+          "gradient": 0.5983505249023438,
+          "groups": {},
+          "checks": {
+            "pairs": 5923,
+            "reassigned": 5918
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 20,
+          "ids": [
+            97,
+            179,
+            215,
+            169
+          ],
+          "wait": 0.00027234499975747894,
+          "update": 0.24739567500000703,
+          "occupancy": 0.0,
+          "semantic": 0.37579160928726196,
+          "gradient": 0.6416583061218262,
+          "groups": {},
+          "checks": {
+            "pairs": 5935,
+            "reassigned": 5930
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 21,
+          "ids": [
+            209,
+            70,
+            141,
+            197
+          ],
+          "wait": 0.0002987610005220631,
+          "update": 0.25540297699990333,
+          "occupancy": 0.0,
+          "semantic": 0.3956660032272339,
+          "gradient": 0.6800636053085327,
+          "groups": {},
+          "checks": {
+            "pairs": 4655,
+            "reassigned": 4649
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 22,
+          "ids": [
+            6,
+            61,
+            3,
+            7
+          ],
+          "wait": 0.00020794200008822372,
+          "update": 0.24243835299967031,
+          "occupancy": 0.0,
+          "semantic": 0.364651083946228,
+          "gradient": 0.6628279685974121,
+          "groups": {},
+          "checks": {
+            "pairs": 6486,
+            "reassigned": 6468
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 23,
+          "ids": [
+            4,
+            221,
+            12,
+            62
+          ],
+          "wait": 0.00025370700041094096,
+          "update": 0.24726421200011828,
+          "occupancy": 0.0,
+          "semantic": 0.3695271909236908,
+          "gradient": 0.5979554653167725,
+          "groups": {},
+          "checks": {
+            "pairs": 6195,
+            "reassigned": 6183
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 24,
+          "ids": [
+            218,
+            21,
+            51,
+            84
+          ],
+          "wait": 0.00023324299945670646,
+          "update": 0.24809822299994266,
+          "occupancy": 0.0,
+          "semantic": 0.34912705421447754,
+          "gradient": 0.6744186878204346,
+          "groups": {},
+          "checks": {
+            "pairs": 5480,
+            "reassigned": 5467
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 25,
+          "ids": [
+            19,
+            191,
+            66,
+            232
+          ],
+          "wait": 0.0002487860001565423,
+          "update": 0.24949430899960134,
+          "occupancy": 0.0,
+          "semantic": 0.38607659935951233,
+          "gradient": 0.6121743321418762,
+          "groups": {},
+          "checks": {
+            "pairs": 6448,
+            "reassigned": 6442
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 26,
+          "ids": [
+            170,
+            125,
+            139,
+            31
+          ],
+          "wait": 0.00023676399996475084,
+          "update": 0.2521744750001744,
+          "occupancy": 0.0,
+          "semantic": 0.40012598037719727,
+          "gradient": 0.5597158074378967,
+          "groups": {},
+          "checks": {
+            "pairs": 5793,
+            "reassigned": 5781
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 27,
+          "ids": [
+            25,
+            175,
+            142,
+            220
+          ],
+          "wait": 0.0002706320001379936,
+          "update": 0.2523550460000479,
+          "occupancy": 0.0,
+          "semantic": 0.38796311616897583,
+          "gradient": 0.5273865461349487,
+          "groups": {},
+          "checks": {
+            "pairs": 5878,
+            "reassigned": 5866
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 28,
+          "ids": [
+            157,
+            112,
+            184,
+            94
+          ],
+          "wait": 0.00021739999920100672,
+          "update": 0.25565752100010286,
+          "occupancy": 0.0,
+          "semantic": 0.3095531761646271,
+          "gradient": 0.6459295749664307,
+          "groups": {},
+          "checks": {
+            "pairs": 5263,
+            "reassigned": 5256
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 29,
+          "ids": [
+            26,
+            22,
+            45,
+            151
+          ],
+          "wait": 0.0002743760005614604,
+          "update": 0.24286408199986909,
+          "occupancy": 0.0,
+          "semantic": 0.3730039894580841,
+          "gradient": 0.4972127377986908,
+          "groups": {},
+          "checks": {
+            "pairs": 6225,
+            "reassigned": 6214
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 30,
+          "ids": [
+            130,
+            137,
+            108,
+            56
+          ],
+          "wait": 0.00027120400045532733,
+          "update": 0.24412307999955374,
+          "occupancy": 0.0,
+          "semantic": 0.30118528008461,
+          "gradient": 0.5780059099197388,
+          "groups": {},
+          "checks": {
+            "pairs": 5198,
+            "reassigned": 5190
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 31,
+          "ids": [
+            180,
+            138,
+            124,
+            75
+          ],
+          "wait": 0.00022298800013231812,
+          "update": 0.243421109999872,
+          "occupancy": 0.0,
+          "semantic": 0.37605011463165283,
+          "gradient": 0.5649274587631226,
+          "groups": {},
+          "checks": {
+            "pairs": 5254,
+            "reassigned": 5242
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 32,
+          "ids": [
+            15,
+            134,
+            111,
+            205
+          ],
+          "wait": 0.00024229599966929527,
+          "update": 0.2560611160006374,
+          "occupancy": 0.0,
+          "semantic": 0.2889932692050934,
+          "gradient": 0.5326980352401733,
+          "groups": {},
+          "checks": {
+            "pairs": 5070,
+            "reassigned": 5062
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 33,
+          "ids": [
+            186,
+            50,
+            96,
+            185
+          ],
+          "wait": 0.00011883600018336438,
+          "update": 0.24660529599987058,
+          "occupancy": 0.0,
+          "semantic": 0.34367892146110535,
+          "gradient": 0.7010630965232849,
+          "groups": {},
+          "checks": {
+            "pairs": 6995,
+            "reassigned": 6990
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 34,
+          "ids": [
+            106,
+            100,
+            212,
+            189
+          ],
+          "wait": 0.00023139099994295975,
+          "update": 0.24501432299985026,
+          "occupancy": 0.0,
+          "semantic": 0.2642870545387268,
+          "gradient": 0.6262704133987427,
+          "groups": {},
+          "checks": {
+            "pairs": 4689,
+            "reassigned": 4682
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 35,
+          "ids": [
+            30,
+            178,
+            28,
+            95
+          ],
+          "wait": 0.00024198200026148697,
+          "update": 0.24067585899956612,
+          "occupancy": 0.0,
+          "semantic": 0.33874619007110596,
+          "gradient": 0.5169063210487366,
+          "groups": {},
+          "checks": {
+            "pairs": 7163,
+            "reassigned": 7149
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 36,
+          "ids": [
+            113,
+            85,
+            88,
+            18
+          ],
+          "wait": 0.00019668100048875203,
+          "update": 0.2510171120002269,
+          "occupancy": 0.0,
+          "semantic": 0.30790001153945923,
+          "gradient": 1.0154752731323242,
+          "groups": {},
+          "checks": {
+            "pairs": 5173,
+            "reassigned": 5170
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 37,
+          "ids": [
+            55,
+            116,
+            87,
+            82
+          ],
+          "wait": 0.0003538780001690611,
+          "update": 0.2524665870005265,
+          "occupancy": 0.0,
+          "semantic": 0.3028286099433899,
+          "gradient": 1.3802247047424316,
+          "groups": {},
+          "checks": {
+            "pairs": 4884,
+            "reassigned": 4878
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 38,
+          "ids": [
+            225,
+            71,
+            5,
+            52
+          ],
+          "wait": 0.0002299819998370367,
+          "update": 0.25019624600008683,
+          "occupancy": 0.0,
+          "semantic": 0.33659666776657104,
+          "gradient": 0.6500659584999084,
+          "groups": {},
+          "checks": {
+            "pairs": 5233,
+            "reassigned": 5220
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 39,
+          "ids": [
+            27,
+            13,
+            115,
+            98
+          ],
+          "wait": 0.0002716150002015638,
+          "update": 0.2519192190002286,
+          "occupancy": 0.0,
+          "semantic": 0.2653456926345825,
+          "gradient": 0.49567922949790955,
+          "groups": {},
+          "checks": {
+            "pairs": 6065,
+            "reassigned": 6053
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 40,
+          "ids": [
+            126,
+            10,
+            11,
+            216
+          ],
+          "wait": 0.00029387499944277806,
+          "update": 0.25487756000075024,
+          "occupancy": 0.0,
+          "semantic": 0.33654096722602844,
+          "gradient": 0.6074915528297424,
+          "groups": {},
+          "checks": {
+            "pairs": 5822,
+            "reassigned": 5807
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 41,
+          "ids": [
+            33,
+            58,
+            93,
+            91
+          ],
+          "wait": 0.0002480809998814948,
+          "update": 0.2441341530002319,
+          "occupancy": 0.0,
+          "semantic": 0.31629079580307007,
+          "gradient": 0.7861217260360718,
+          "groups": {},
+          "checks": {
+            "pairs": 5570,
+            "reassigned": 5561
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 42,
+          "ids": [
+            92,
+            16,
+            46,
+            105
+          ],
+          "wait": 0.0002910570001404267,
+          "update": 0.24841287299932446,
+          "occupancy": 0.0,
+          "semantic": 0.2523200511932373,
+          "gradient": 0.6870107054710388,
+          "groups": {},
+          "checks": {
+            "pairs": 5213,
+            "reassigned": 5197
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 43,
+          "ids": [
+            49,
+            153,
+            72,
+            144
+          ],
+          "wait": 0.00031869100075709866,
+          "update": 0.24664070499966328,
+          "occupancy": 0.0,
+          "semantic": 0.34990864992141724,
+          "gradient": 0.6546063423156738,
+          "groups": {},
+          "checks": {
+            "pairs": 5028,
+            "reassigned": 5020
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 44,
+          "ids": [
+            171,
+            69,
+            196,
+            73
+          ],
+          "wait": 0.00024388799920416204,
+          "update": 0.24874514800012548,
+          "occupancy": 0.0,
+          "semantic": 0.3826259970664978,
+          "gradient": 0.5238649249076843,
+          "groups": {},
+          "checks": {
+            "pairs": 6058,
+            "reassigned": 6043
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 45,
+          "ids": [
+            135,
+            213,
+            67,
+            149
+          ],
+          "wait": 0.0003102650007349439,
+          "update": 0.24719749899941235,
+          "occupancy": 0.0,
+          "semantic": 0.3332507610321045,
+          "gradient": 0.7081634998321533,
+          "groups": {},
+          "checks": {
+            "pairs": 4836,
+            "reassigned": 4823
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 46,
+          "ids": [
+            222,
+            207,
+            165,
+            217
+          ],
+          "wait": 0.00023889800013421336,
+          "update": 0.24574554599985277,
+          "occupancy": 0.0,
+          "semantic": 0.34157055616378784,
+          "gradient": 0.7019374370574951,
+          "groups": {},
+          "checks": {
+            "pairs": 4299,
+            "reassigned": 4288
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 47,
+          "ids": [
+            102,
+            17,
+            174,
+            133
+          ],
+          "wait": 0.0002794009997160174,
+          "update": 0.2485448710003766,
+          "occupancy": 0.0,
+          "semantic": 0.3148488998413086,
+          "gradient": 0.482472687959671,
+          "groups": {},
+          "checks": {
+            "pairs": 6082,
+            "reassigned": 6076
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 48,
+          "ids": [
+            99,
+            64,
+            44,
+            193
+          ],
+          "wait": 0.00020848199983447557,
+          "update": 0.25447478300065995,
+          "occupancy": 0.0,
+          "semantic": 0.28741616010665894,
+          "gradient": 0.5729608535766602,
+          "groups": {},
+          "checks": {
+            "pairs": 6104,
+            "reassigned": 6096
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 49,
+          "ids": [
+            8,
+            57,
+            173,
+            229
+          ],
+          "wait": 0.0002487270003257436,
+          "update": 0.25539484199998697,
+          "occupancy": 0.0,
+          "semantic": 0.36519762873649597,
+          "gradient": 0.6027936339378357,
+          "groups": {},
+          "checks": {
+            "pairs": 6439,
+            "reassigned": 6425
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 50,
+          "ids": [
+            127,
+            65,
+            166,
+            190
+          ],
+          "wait": 0.0002694329996302258,
+          "update": 0.2507209020004666,
+          "occupancy": 0.0,
+          "semantic": 0.36030861735343933,
+          "gradient": 0.538049578666687,
+          "groups": {},
+          "checks": {
+            "pairs": 6948,
+            "reassigned": 6934
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 51,
+          "ids": [
+            223,
+            192,
+            41,
+            187
+          ],
+          "wait": 9.032900015881751e-05,
+          "update": 0.2549512270006744,
+          "occupancy": 0.0,
+          "semantic": 0.3527139127254486,
+          "gradient": 0.5358039140701294,
+          "groups": {},
+          "checks": {
+            "pairs": 5721,
+            "reassigned": 5713
+          },
+          "peak": 2319.853515625
+        },
+        {
+          "step": 52,
+          "ids": [
+            60,
+            129
+          ],
+          "wait": 8.672600051795598e-05,
+          "update": 0.1290189820001615,
+          "occupancy": 0.0,
+          "semantic": 0.3021022081375122,
+          "gradient": 0.6359161734580994,
+          "groups": {
+            "body.stages": 0.36772868037223816,
+            "body.combine": 0.19919715821743011,
+            "body.upsample": 0.13853995501995087,
+            "body.final": 0.05452580004930496,
+            "body.head": 0.4553230404853821
+          },
+          "checks": {
+            "pairs": 3135,
+            "reassigned": 3128,
+            "max_error": 1.9073486328125e-06
+          },
+          "peak": 1353.26171875
+        }
+      ],
+      "parameters": 19820192,
+      "tensors": 59,
+      "seconds": 13.438262472000133,
+      "state": "639c970e4af9ca90407ca52b2997ad6b714a76dc1d17b890678dea1fd5aa30b4",
+      "name": "shift",
+      "file": "c5fed38904d59259fd43c8b59780868523e9a3046c26e516b60b8b14b690c665",
+      "code": {
+        "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+        "projects/priorocc31/learning.py": "05fbe16a2aaee4545a5929bb3a42d2a944d721b7a4379ee22237c69e9dbc30df",
+        "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+        "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+        "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+        "tools/eval/windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda",
+        "tools/eval/tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+        "tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+        "tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+        "tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+        "tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+        "tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+        "tools/eval/ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+        "tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+        "tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+        "tools/eval/terminal_v299.py": "f126754339f0420a86166bf517b3fa66376feab3fe89483ebbbc56bff540cd8b",
+        "tools/eval/credit_v297.py": "dfc1eafe29090cc391dae2f5f8f2c8466e3c2a07cf512f97fb7671f99ee7ff10",
+        "tools/eval/sample_v297.py": "51a25131fcfac4df7e3e9de7ff2f33f8ac4a916094a824d0ac14d232b656a54e",
+        "tools/eval/train_v327.py": "84dc829a6e7aad666dde07801544d464f74019d2ac8c6542991733403cf68dc8",
+        "tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+        "tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+        "tools/eval/train_v330.py": "7942d7578d2695394e7ab39513fad428ad9b120eb0dd2774f666fdb6031048dd",
+        "tools/eval/validate_v327.py": "28c0d6d3af3c92cae03fe0f8297314b9b35d1bc41e61fe09c02da73bd7781e19",
+        "tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+        "tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+        "tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+        "projects/priorocc31/adaptation.py": "b0d1f589d753b73bf70bd64fea5a82803614dfe710c67d4de1e9f2397dc0181c",
+        "projects/priorocc31/sampling.py": "40c38787f74b553197d006e15aa7915c232abaf07a8817f7a56ea51b459a91fe",
+        "projects/priorocc31/paired.py": "beecda4d1738816afef4d61769b77827fd11a5c30f853213d84dcc28276b1e70",
+        "tools/eval/train_v334.py": "be68209bb64c4261ebb47120c91872bcfb7d8eb257c9dd77869cec634d27ad2c",
+        "projects/priorocc31/assignment.py": "aab96a670ba8ea4e149d1d3af1687fdd04d072a305fa26e8eb52e6da394879d1",
+        "tools/eval/blocks_v331.py": "75c4bad47c974eaba249b73e4d5d98b1bf7d3bd9e5a6a86d9474cc511d05915c"
+      }
+    }
+  },
+  "device": "NVIDIA GeForce RTX 5060",
+  "outputs": {
+    "classes.csv": "5f0cfb40492c7e09a41f8c1a62aea13da1f5786a6de1f045ee87c87a5da5dd1e",
+    "counts.npz": "b83095d479d1d468ecdf82f1ad041970eaa1cf009456c330e7a648bf57ee89d3",
+    "scores.csv": "5a8ecd74ff4269b6b620414d6dcbd6b75f62e146296c5472be5b790ada55b563"
+  }
+}
