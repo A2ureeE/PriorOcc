@@ -46,11 +46,14 @@ def conditional_loss(a,phi,p,y,balance,use_free=True):
     selected = a.transpose(1,2)[r,c]
     gain = torch.bmm(phi[r],selected[:,:,None]).squeeze(2)
     support = visible[r]
-    at = torch.where(support,p[r],1.).log()+gain
+    at = torch.where(support,p[r],1.).double().log().to(gain.dtype)+gain
     log_depth = at.masked_fill(~support,-torch.inf).log_softmax(1)
     weight = p[i,d]
-    norm = weight.new_zeros(len(r)).index_add_(0,ix,weight)
-    truth = weight/norm[ix]
+    # CUDA FP32 atomic sums may flush a singleton subnormal to zero even
+    # though the original softmax still has a positive bin. Preserve the
+    # target ratios in FP64 before casting the normalized probabilities.
+    norm = weight.new_zeros(len(r),dtype=torch.float64).index_add_(0,ix,weight.double())
+    truth = (weight.double()/norm[ix]).to(weight.dtype)
     # KL instead of cross entropy makes the minimum independent of the spread
     # of true surfaces on each ray. No log of a nonexistent pair is taken.
     point = truth*(truth.clamp_min(1.e-35).log()-log_depth[ix,d])

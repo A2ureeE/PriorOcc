@@ -110,3 +110,16 @@ def test_sparse_and_dense_class_laws_match():
     ref = weighted/weighted.sum(1,keepdim=True).clamp_min(1.e-30)
     ref = ref*s[:,None,:]*(p*valid).sum(1)[:,None,None]
     torch.testing.assert_close(v,ref[i,b],rtol=1.e-5,atol=1.e-7)
+
+
+def test_singleton_subnormal_surface_has_a_finite_normalized_target():
+    devices = ['cpu','cuda'] if torch.cuda.is_available() else ['cpu']
+    for device in devices:
+        p = torch.tensor([[1.,1.e-41,0.,0.]],device=device)
+        y = torch.tensor([[17,6,255,255]],device=device,dtype=torch.uint8)
+        a = torch.zeros(1,4,17,device=device,requires_grad=True)
+        phi = torch.eye(4,device=device)[None]
+        loss = d.conditional_loss(a,phi,p,y,torch.ones(17,device=device))
+        torch.testing.assert_close(loss,-p[0,1].double().log().float())
+        loss.backward()
+        torch.testing.assert_close(a.grad[0,:,6],torch.tensor([1.,-1.,0.,0.],device=device))
