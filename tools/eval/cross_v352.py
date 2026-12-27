@@ -84,9 +84,9 @@ class Route(run.Routes):
             changed = None
             if check:
                 k = torch.arange(5,device=ids.device)[:,None].expand_as(ids)
-                y = run.ref.tip.law.decide(*run.ref.tip.law.scores(votes.view(-1,4,18),k.flatten(),self.clock))
+                y = run.ref.tip.law.decide(*self.net.clock(votes.view(-1,4,18),k.flatten()))
                 diff = int((y.reshape_as(ids)!=predict(self.clock).view(5,-1).gather(1,ids)).sum())
-                require(diff<=1,'Temporal ablation changed the sparse readout')
+                require(diff<=1,f'{self.mode} changed {diff} sampled decisions')
                 if single:
                     require(self.previous is None and not votes[:,:,[1,3]].count_nonzero(),
                             'A past image leaked into the current-only control')
