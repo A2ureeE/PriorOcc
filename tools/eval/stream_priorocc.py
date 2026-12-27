@@ -86,6 +86,10 @@ class Stream:
         self.length = 0
         self.previous = None
 
+    def _read_paths(self,pair,motion,first):
+        """One optional readout boundary shared by the streaming RGB front ends."""
+        return path_kernel.predict(pair,motion,self.paths,first)
+
     @torch.inference_mode()
     def push_pixels(self, views, s2e, intrinsics, delta=None, *, elapsed=None):
         """Causal RGB-only entry for CameraReader output and resized intrinsics.
@@ -142,7 +146,7 @@ class Stream:
             motion = self.deltas[-1]
             if len(self.gaps)==2:
                 motion = ego_motion.extrapolate(self.deltas,self.gaps,self.ego)
-            return path_kernel.predict(pair,motion,self.paths,first)
+            return self._read_paths(pair,motion,first)
         # Store a second readout only for models whose oldest output could
         # otherwise depend on a fourth frame. Reuse the current RGB features.
         single = full
