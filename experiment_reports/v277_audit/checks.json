@@ -1,0 +1,52 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "m1clock": {
+      "folder": "experiment_reports/v277/m1clock",
+      "source": "1fc6843de20e058c09cef98f8dc67b3cb3f7218bd6438eb26b2838401892f799",
+      "modes": 7,
+      "count": "f7025777d3fcb2549358af1c3cc2b4dd4999d5e589e7ca249fece8f86a031677"
+    },
+    "m1geometry": {
+      "folder": "experiment_reports/v277/m1geometry",
+      "source": "a997b9155b777e64c6837aeb38115eb2eb49668709be46d6f89308db5069ab16",
+      "modes": 7,
+      "count": "c304674af9bd06b0594a2b9bd3753985b170b1334236bbc3fc8a63e83ded41a7"
+    },
+    "m1public": {
+      "folder": "experiment_reports/v277/m1public",
+      "source": "cddea7095135ca75a5b8624893d7b541bf3073c35dc04ba3250a67e9eef1858b",
+      "modes": 7,
+      "count": "6302faa617991ceca56f9566226c745077c6e893dd27fb2b6f877f5cd71f10d7"
+    },
+    "m1range": {
+      "folder": "experiment_reports/v277/m1range",
+      "source": "bd39fa3bad4c749db9d5e900c1331ece504007685ec3d7744b80f6254356da49",
+      "modes": 7,
+      "count": "8cc8684567f423fcaf91061fa4bf5657ef50db866769c66a158bd75e002e933b"
+    },
+    "m2clock": {
+      "folder": "experiment_reports/v277/m2clock",
+      "source": "4873b9b0a832b2c335a1158d344d534c38560f954d3cdca8e277f84086cd6ba6",
+      "modes": 7,
+      "count": "3f1809d8dd6d43ff06a7bc0038ea88b707f9e09b286164efce41eb311637577a"
+    },
+    "m2public": {
+      "folder": "experiment_reports/v277/m2public",
+      "source": "b2926d34acdc07df593d30b01d66791421437a8b3c61481b2fc2fe9efa5e7e43",
+      "modes": 7,
+      "count": "69311ffb7552abe11b98968e60fd005cb6cbb417ad81223c3ae3c3a8f11b2fa5"
+    }
+  },
+  "paired": "d0617984fa49791305f8acfc15549d974bf16bd9d67cca0fa0e36857c85d63d6",
+  "seeds": "7b84f10ea844d6a404eed1f785a628323b0e78131b0e4c29ca5d57c3f3e2766b",
+  "confusion_matrices": 34986,
+  "visible": 47617421
+}
