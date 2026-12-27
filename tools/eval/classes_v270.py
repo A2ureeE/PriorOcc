@@ -12,7 +12,7 @@ from tools.eval import audit_v223 as dev, classes_v257 as classes
 
 def collect(path,ref=None):
     tables,index,report = dev.a.load(path)
-    model = path.name
+    model = dev.label(path,None)
     rows = []
     if not {'fitted0','fitted1'}.issubset(tables):
         raise ValueError('Need both seed counts')
@@ -45,7 +45,7 @@ def main(args):
     data = []
     for model in sorted({k for k,_ in records}):
         verified = checks['inputs'][model]
-        path = args.root/model
+        path = Path(verified['folder']) if model=='reference' else args.root/model
         if dev.digest(path/'results.json')!=verified['source'] or dev.digest(path/'counts.npz')!=verified['count']:
             raise ValueError('Changed underlying results')
         data.extend(collect(path,records))
