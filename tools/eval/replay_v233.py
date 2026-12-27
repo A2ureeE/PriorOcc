@@ -79,6 +79,9 @@ def main(args):
     for j,i in enumerate(train.ids):
         inputs = v.c.frame(train,j,args.device)
         bev,p,visual,sites,ratio,active = v.project(model,*inputs)
+        # A coordinate inside the physical domain can round up to address
+        # 200 in FP32. Only mass actually present may move.
+        active = torch.zeros_like(active.flatten()).scatter_(0,sites.depth,True).view_as(active)
         raw = model.spatial(bev)
         if j not in idx:
             previous = raw

@@ -1,0 +1,13 @@
+{
+  "training_only": true,
+  "uses_future_labels": true,
+  "smoke": false,
+  "sources": {
+    "replay_v233.py": "9eeb66e6cf2e0520ffaddd559452b4859e62b000309faf94fc3f1a24e697ed06",
+    "dual_v233.py": "adac62e6da6917a7c0ceb629b5a502253d3385e3c7024d88f036866b8bbc1bc5",
+    "v233_target.json": "060c878fbda2fdd55f34f414d9d91fb91c6be9a92a44bccfcad80e11537a6e7f",
+    "train.npz": "0c1a34b97854c97930299fb797a11a672cb020ec8fa265843ad51307d84cbba9",
+    "steps.csv": "f909b68ba4111de157420e06106fbe18169495d02c93c9dd41b8a9995acf601d",
+    "summary.csv": "ad777fdd94bad7660873e95e65e880641b8f03392dcc8137756b9b40a64854a4"
+  }
+}
