@@ -1,0 +1,12 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/audit_v301.py": "7334954494dd129f9615618b9e68b4770103fa976d0dcf95419c9c7336fb047a",
+    "/mnt/d/PriorOcc/tools/eval/audit_v292.py": "bb377993d2fd5e3a1b9acd12b49ec6265a7a649fb400ba902bde25e0ccef73f2",
+    "experiment_reports/v301/record.json": "6b387abae6fc5cf09acda56804ba74ba869a0bdc951a8e3a61bae769f91d0c44",
+    "experiment_reports/v296/mixboth/train/record.json": "f9c7422ea3e556dba6fad8787c5d1423e3c318f64e50df76dbea72742a511c65"
+  },
+  "tables": {
+    "classes.csv": "00022a9d4b3e6150e2164701e671624aa5abc041b160960483530ddfa58e412f",
+    "scores.csv": "e32c268f5a0f3a07100d4c2de5136c19088cbc992c8f7c3d2e51865bfea9472e"
+  }
+}
