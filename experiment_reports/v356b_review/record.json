@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "v356b/train": "edc3eed0e20beded65e990a04ec5aaf6e1529260f005a24be7e757b724137423",
+    "v356b/test": "eae22cc9d1c2cf91d35925c59f58cdca11024f0a4c80bfce14b1baf8286ae225"
+  },
+  "pairs": [
+    "v356b/train:conserve_fit:prior_fit",
+    "v356b/train:conserve_fit:opposite_fit",
+    "v356b/train:specific_fit:prior_fit",
+    "v356b/train:consensus_fit:prior_fit",
+    "v356b/train:conserve_fit:off_fit",
+    "v356b/test:conserve_fit:prior_fit",
+    "v356b/test:conserve_fit:opposite_fit",
+    "v356b/test:specific_fit:prior_fit",
+    "v356b/test:consensus_fit:prior_fit",
+    "v356b/test:conserve_fit:off_fit"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "dd0a6ad19583d1779430ff0f1ddb3becc6355ee68d4f9647a90a09fb543cd525"
+}
