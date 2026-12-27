@@ -1,0 +1,33 @@
+{
+  "clock": "lidar",
+  "device": "cpu",
+  "frames": 206,
+  "identity": {
+    "archive": "3c25c607e60623ed47a221898b94b4fdfb5de5b4fb951e6c9f74cae341bf00c8",
+    "fold": {
+      "scene-0061": 2,
+      "scene-0655": 1,
+      "scene-0757": 0,
+      "scene-1077": 3,
+      "scene-1094": 3,
+      "scene-1100": 3
+    },
+    "fpn": "6f971332bc4418c62ccbef279233706044fa3906896999d1f9fdd91fb9107dcc",
+    "origin": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "root": "work_dirs/v211_trunk_fp32",
+    "source": "ccd9203fb3daae70d94170d1ef12574682c38c2ebfa2459767c9643caf27b172",
+    "tables": "ddeaa6df8c9ea69c95661dc1470926f4b182cec96c189bb1da78f1be3e5ec055",
+    "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+  },
+  "sha256": {
+    "evaluate_v217.py": "d1d8aef1d60b892953bfb1fd992fd854eddef6580c496f56a3ccc769cb7509eb",
+    "geometry_v212.py": "be197ac25e675374a21933f4295feab8b7e4107187804c51c6897ade6039d177",
+    "landing.csv": "a7324466b55eb7816d33c677524847e01b20c5c34c803a7ebd0ae9c29f6513f3",
+    "landing_v217.py": "52b195c2a916d6d90f40811e3dc2a3a022e0a317294030d7aee1c9ab45c080cd",
+    "low_v217.py": "35a8ef7cb2d581e90b40744a6643a5765558c1411f6c51817d246be9c1f0f346",
+    "prior_v217.py": "ccd9203fb3daae70d94170d1ef12574682c38c2ebfa2459767c9643caf27b172",
+    "quick_v217.py": "f7a3335806f00e803433ac9d27036a91a9c327c3edb951d4f0a66eb1cd649d47",
+    "space_v211.py": "4190b7c375ae968eb186ace4ab153d3b091767e478a9bedb3a112e388ee9f581",
+    "summary.json": "113e845c5ff5f77c451a0cf3b0c7fbf0ec3a062c8fcde08f79ba71d0998c2cb2"
+  }
+}

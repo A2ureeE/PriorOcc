@@ -1,0 +1,8 @@
+{
+  "analyzer": "981d784652e67528a1d1c07b3d695cd03b51f7ed21f85d2fed80d89df5324b47",
+  "checks": 3570,
+  "clock": "lidar",
+  "device": "cuda",
+  "frames": 206,
+  "source": "59bbeb5068a7bdf04c675c23ee2c6a816005559ff97a72ec475f7e9f15f2bf63"
+}

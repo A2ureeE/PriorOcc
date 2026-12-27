@@ -1,0 +1,90 @@
+{
+  "code": {
+    "archive_v211.py": "d502ebaa20238e3c95c5744ec9a7b4c3b04dbecd977a804bf06bd9fdebee9ac9",
+    "geometry_v212.py": "be197ac25e675374a21933f4295feab8b7e4107187804c51c6897ade6039d177",
+    "measure_metric_v199.py": "860cd98bccd2f14027e58db222df2ae8101420e7f15bdb3d5c8562aeec74075a",
+    "registration_v197.py": "b015029530450b98856fb0802dba8a4be0dd0273ba7a9f0d6c0cc272a9629fc8",
+    "space_v211.py": "4190b7c375ae968eb186ace4ab153d3b091767e478a9bedb3a112e388ee9f581"
+  },
+  "identity": {
+    "archive": "3c25c607e60623ed47a221898b94b4fdfb5de5b4fb951e6c9f74cae341bf00c8",
+    "fold": {
+      "scene-0061": 2,
+      "scene-0655": 1,
+      "scene-0757": 0,
+      "scene-1077": 3,
+      "scene-1094": 3,
+      "scene-1100": 3
+    },
+    "fpn": "6f971332bc4418c62ccbef279233706044fa3906896999d1f9fdd91fb9107dcc",
+    "origin": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "root": "work_dirs/v211_trunk_fp32",
+    "source": "ccd9203fb3daae70d94170d1ef12574682c38c2ebfa2459767c9643caf27b172",
+    "tables": "ddeaa6df8c9ea69c95661dc1470926f4b182cec96c189bb1da78f1be3e5ec055",
+    "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+  },
+  "penalty": 0.01,
+  "proof": [
+    {
+      "fit": [
+        "scene-0061",
+        "scene-0655",
+        "scene-1077",
+        "scene-1094",
+        "scene-1100"
+      ],
+      "fit_observations": 591168,
+      "fold": 0,
+      "held_out": [
+        "scene-0757"
+      ],
+      "ridge": 0.06042553439911808
+    },
+    {
+      "fit": [
+        "scene-0061",
+        "scene-0757",
+        "scene-1077",
+        "scene-1094",
+        "scene-1100"
+      ],
+      "fit_observations": 595398,
+      "fold": 1,
+      "held_out": [
+        "scene-0655"
+      ],
+      "ridge": 0.05936945760366838
+    },
+    {
+      "fit": [
+        "scene-0655",
+        "scene-0757",
+        "scene-1077",
+        "scene-1094",
+        "scene-1100"
+      ],
+      "fit_observations": 603871,
+      "fold": 2,
+      "held_out": [
+        "scene-0061"
+      ],
+      "ridge": 0.05989553918078307
+    },
+    {
+      "fit": [
+        "scene-0061",
+        "scene-0655",
+        "scene-0757"
+      ],
+      "fit_observations": 370625,
+      "fold": 3,
+      "held_out": [
+        "scene-1077",
+        "scene-1094",
+        "scene-1100"
+      ],
+      "ridge": 0.054857280032812795
+    }
+  ],
+  "sha256": "97bb60d0478ef8e8a87b56d2703b5b71af71177bb283d3ee0dda7a44c8149429"
+}
