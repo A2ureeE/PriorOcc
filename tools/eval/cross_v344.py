@@ -1,4 +1,5 @@
 """The same one-epoch spatial fitting and causal time fitting on native FlashOcc M1."""
+from argparse import ArgumentParser
 from pathlib import Path
 from time import perf_counter
 from copy import copy

@@ -13,3 +13,8 @@ def test_matched_control_cannot_access_a_segmentation_or_movement_network():
 
 def test_matched_control_reuses_the_identical_visible_dataset():
     assert study.Baseline.clips is study.trial.Study.clips
+
+
+def test_baseline_trial_cli_uses_all_folds_and_real_batch_four():
+    args = study.parser().parse_args('--source a --root b --out c --store d'.split())
+    assert args.folds==[0,1,2,3,-1] and args.batch==4 and not args.prepare
