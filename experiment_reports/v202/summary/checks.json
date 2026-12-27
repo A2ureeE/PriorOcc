@@ -1,0 +1,83 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/report_v202.py": "1e76e279f69016f529ec7a352ec5cb15cce8b7eea56afb41946c788d23f2a1b1",
+    "/mnt/d/PriorOcc/tools/eval/report_v174.py": "1d8e230c0b6785c002d7687b23b5862ea1ede40296d95052786bc081e674cc31",
+    "experiment_reports/v202/held/A_0/run.json": "70234450df03a9d02a222dc030bace2995b2fcef224e4c6c7df8a630205f6da0",
+    "experiment_reports/v202/held/B_0/run.json": "2c5e70464de3fa7dd4fda5d4c6a7d2cba92fcf384d6e1985e3b5ef5a56e25032",
+    "experiment_reports/v202/held/C_0/run.json": "067fecb3711fccc8ddb1ed20ae5f3a2e81acb439e4e7b848efa158fa68753a84",
+    "experiment_reports/v202/held/A_1/run.json": "d3f325e127e67d2c27379032796c8c5dac7b41c28f7bfaefb26862012f8a6765",
+    "experiment_reports/v202/held/B_1/run.json": "dc7d7b959b2eaef806d26cee3e7444f7e6f2fd6f571d256f8ec3e7464888b32b",
+    "experiment_reports/v202/held/C_1/run.json": "b3e16905a66184bcf8c0f71ed765fe800c712eb97185d54a3260804cd42c9ba9"
+  },
+  "outputs": {
+    "budgets.csv": "697a329c9726de311b38cbfc68487e10bd8f44575cde3208a1cdcf61cca54121",
+    "metrics.csv.gz": "112b9cbe393dae921e47b3ee095ac24c61e2d97ac32deb6fbf909c5050df9cd8",
+    "motion.csv": "5dffa940af888b06857efb55fb99358ceba87fff50c03a87e94c91854c4211bf",
+    "overall.csv": "fb6ca59ba1f5d20c2cc92d550035c6bd25f3d68ee0d98b2f4cfa433e23336a08",
+    "regions.csv.gz": "3faf13773abc3d3523e9d002a7ac96f502595579bad710ebf5648c2c9a3c1abf"
+  },
+  "matched_track_windows": 8796,
+  "matched_confusions": 1648,
+  "timing": {
+    "groups": {
+      "median": 23.0,
+      "mean": 23.815533980582526,
+      "maximum": 74.0
+    },
+    "matched": {
+      "median": 4.0,
+      "mean": 4.754854368932039,
+      "maximum": 16.0
+    },
+    "matched_prior_pillars": {
+      "median": 571.0,
+      "mean": 751.7354368932039,
+      "maximum": 5172.0
+    },
+    "core_conflicts": {
+      "median": 6.0,
+      "mean": 35.21480582524272,
+      "maximum": 704.0
+    },
+    "whole_conflicts": {
+      "median": 6.0,
+      "mean": 35.21480582524272,
+      "maximum": 704.0
+    },
+    "prior_conflicts": {
+      "median": 19.0,
+      "mean": 68.75485436893204,
+      "maximum": 851.0
+    },
+    "core_iterations": {
+      "median": 4.0,
+      "mean": 4.16626213592233,
+      "maximum": 19.0
+    },
+    "whole_iterations": {
+      "median": 4.0,
+      "mean": 4.16747572815534,
+      "maximum": 19.0
+    },
+    "prior_iterations": {
+      "median": 3.0,
+      "mean": 3.1686893203883497,
+      "maximum": 15.0
+    },
+    "link_ms": {
+      "median": 11.142614998789213,
+      "mean": 12.076708669857766,
+      "maximum": 32.112627999595134
+    },
+    "planning_ms": {
+      "median": 22.56842550013971,
+      "mean": 27.017286302183386,
+      "maximum": 143.40900099887222
+    },
+    "readout_ms": {
+      "median": 42.48193449984683,
+      "mean": 46.19058776574119,
+      "maximum": 215.42876900093688
+    }
+  }
+}
