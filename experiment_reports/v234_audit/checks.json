@@ -1,0 +1,100 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "flat_common_0": {
+      "folder": "experiment_reports/v234/flat_common_0",
+      "source": "a1e15572db5de5d7cd0731e206a397bfafd9c45e436c9bbb5b92ac1cf900b945",
+      "modes": 7,
+      "count": "266900aa94e14ad503de5e8849496414c7b8d229854124e2e23a5fc00401a821"
+    },
+    "flat_common_1": {
+      "folder": "experiment_reports/v234/flat_common_1",
+      "source": "cd4fa8984f7b30cf9777b1b2d57c257321a81fcd81231c2476714eaf3a64f27a",
+      "modes": 7,
+      "count": "e9db2e2407ef4573afc2572c58cdea921a82aafecf1a34a4103e5a7504a196d3"
+    },
+    "invert_semantic_common_0": {
+      "folder": "experiment_reports/v234/invert_semantic_common_0",
+      "source": "26b69e5fac9ac26344311a97627e4a8862f68c0ee5fbce2fa8bfad1afa6f74be",
+      "modes": 7,
+      "count": "1f3f2cb6b5e535f7ac0bbf2b5bb0e43728e27aa7b615d3fd3f2d4f301a9c1482"
+    },
+    "invert_semantic_common_1": {
+      "folder": "experiment_reports/v234/invert_semantic_common_1",
+      "source": "4cfd5e4012a990c2416287940f47860e7791c5a49bd9e77099234aa1fd06920c",
+      "modes": 7,
+      "count": "60fa4a86cd1375da335a43a9806ee5e4bed68e14511278c91cf2a7669d1d8f47"
+    },
+    "position_common_0": {
+      "folder": "experiment_reports/v234/position_common_0",
+      "source": "83ea4cec62f83a203f907b3dfa78eea9fd0c81bac5a69f0c5cbdcbaeb98f50b6",
+      "modes": 7,
+      "count": "20b766505ef85c58fb2708a7878759c56e8f7925dcbe4b0968b94facabb39d20"
+    },
+    "position_common_1": {
+      "folder": "experiment_reports/v234/position_common_1",
+      "source": "90b85f0c8281274468b8fe16306320db9a3b3d652bc1f1db721d1ff6277c4f99",
+      "modes": 7,
+      "count": "407bb26de12e710163c18e0c9570dd138c261251be16b617612e2af8b4e10b1e"
+    },
+    "semantic_common_0": {
+      "folder": "experiment_reports/v234/semantic_common_0",
+      "source": "a3a19a265fa5c401d956d6479f47b4b8918722639199916b62e7464f6160cf69",
+      "modes": 7,
+      "count": "ac5656e5665077482dfe602426dbab21379449bbe5bd22abc5ddd8bc53a822fc"
+    },
+    "semantic_common_1": {
+      "folder": "experiment_reports/v234/semantic_common_1",
+      "source": "85ebd07ef979be382573743f3df9a44c2113a1d7994fab67a754f55ff9cff9fa",
+      "modes": 7,
+      "count": "5e4135f7b71cd1f4d103603db2f251163bde1b747f6b8bb5f432097ce9269513"
+    },
+    "semantic_mean_0": {
+      "folder": "experiment_reports/v234/semantic_mean_0",
+      "source": "38b671c06ab251a1bd93f31069332c2ea6454ccfceb8e28c8d3940e42b3eeda8",
+      "modes": 7,
+      "count": "0aecc3fd40b463afc7c7a0d16070a78fc8379c9d600e44fdf4ca815291280a11"
+    },
+    "semantic_mean_1": {
+      "folder": "experiment_reports/v234/semantic_mean_1",
+      "source": "38ff6ec7a4019c144b0cc22f1d71db111934f98217460e42972146e1135a33ad",
+      "modes": 7,
+      "count": "732d81e72e39e55d2066d4fb8aaa436c19896c4d6b254ce74e9c2fb9bcef7369"
+    },
+    "semantic_now_0": {
+      "folder": "experiment_reports/v234/semantic_now_0",
+      "source": "1a4fcc21d2d5407605c8b075214899ccbc5960155b83c9aaea0847b2fd47b1d2",
+      "modes": 7,
+      "count": "7374d1e3a80531d6ae7f218ccca81899e9aa5e23d304a57ab19b4afaa90673aa"
+    },
+    "semantic_now_1": {
+      "folder": "experiment_reports/v234/semantic_now_1",
+      "source": "50b901daa472eb0c24f9fc98977a75aed663936d27cb88edcae2ec5b7915b307",
+      "modes": 7,
+      "count": "bf33706e584206af6dbe0f204fbfa6045e5d56a5137595171dd972491774623d"
+    },
+    "visual_common_0": {
+      "folder": "experiment_reports/v234/visual_common_0",
+      "source": "dd925c4f248d7c1dd495d6616c2c952044c10b5e8ea6cc6b0b7a2eba356c8dde",
+      "modes": 7,
+      "count": "f1b245230eda4ad77184a497ab7aa810a10dd5cef28702f94771b2f1d81519b1"
+    },
+    "visual_common_1": {
+      "folder": "experiment_reports/v234/visual_common_1",
+      "source": "49b10f82deb440e77452881c37c1a04eac47826d8d4513aad784e053efb78c5c",
+      "modes": 7,
+      "count": "34923463275d29aab0c7e79d3008f371068d9dad6f9aba9ecb213f3b136533ec"
+    }
+  },
+  "paired": "1c4caf98907b724a0b5f2e82e2873abc36e47562e856131adc6d0d16f6a5f9fd",
+  "seeds": "3a1ac3c382d2d5cbebfb80046203e2448c534dae975bc8bc067c62d9b1f6600f",
+  "confusion_matrices": 74970,
+  "visible": 47617421
+}
