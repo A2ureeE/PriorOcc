@@ -1,0 +1,70 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "camera": {
+      "folder": "experiment_reports/v242/camera",
+      "source": "befaa6a525e3a07d98579d0caa479fcd9731531b13dbe575e44089bd502909a0",
+      "modes": 7,
+      "count": "54e9e4f7b4a5459f039df8641350e75c8dd52f8cdf6538d6e6536e33b75cc7f0"
+    },
+    "control": {
+      "folder": "experiment_reports/v242/control",
+      "source": "2e2c9c7633325ef903da1426958cf6ac799fa480afbff07b29186f1ed0a69b2c",
+      "modes": 7,
+      "count": "bcb7c005bde3ddcdf802dbdef99da87d8e86e1a29b391486f827a83917746a6f"
+    },
+    "fixed": {
+      "folder": "experiment_reports/v242/fixed",
+      "source": "cb868f2fd528356cb00612783d9e1599ca1573f87d4ca1513c67cd5db0ac46e4",
+      "modes": 7,
+      "count": "0a95569c88158446bf7da46ca4e177f2d911169eaee5a13b61ad054199a97082"
+    },
+    "permuted": {
+      "folder": "experiment_reports/v242/permuted",
+      "source": "f68d92dfdae2c12ae957f892ab7ebbdec8ad68286b1fcf23facf65f03c787aff",
+      "modes": 7,
+      "count": "8ea3e2ba01dc00d3cc217ce7f8a0dc5b0209b3fa00dae6308409e4449cb4f8b4"
+    },
+    "pixel": {
+      "folder": "experiment_reports/v242/pixel",
+      "source": "f23f840dd6e611436c229d8f10bac7c4396bc8833e54d029cc2928dce871d805",
+      "modes": 7,
+      "count": "31adc976e9d441b891a04a5d0f33f91955de53eeb575f29fe24f603e294c09f7"
+    },
+    "probability": {
+      "folder": "experiment_reports/v242/probability",
+      "source": "70e63cb3257112adc26fdbf21494be215587a223f1d74e0bb8130f71fb4e6f65",
+      "modes": 7,
+      "count": "144240c930ab38e8f8a845941e61ac5fc538a6075a47f66c59e966798d82eeb1"
+    },
+    "roll": {
+      "folder": "experiment_reports/v242/roll",
+      "source": "44440c173c6dc78ef7c8923af597d288f07e7d5112a4d066479dc8b0a88ab9ff",
+      "modes": 7,
+      "count": "9d4c5f106f8dafda0e70a915c57a05a7421b534944698693a98f21d7f7ed0d1a"
+    },
+    "row": {
+      "folder": "experiment_reports/v242/row",
+      "source": "c6888b9b37b2ac62c6501d4f1792a784f8122578fab77bc779612357ec32fb42",
+      "modes": 7,
+      "count": "19b1f76b679ac23af72de7b21bbc97fa529a732ee00fbb092a07c683b154a216"
+    },
+    "uncertainty": {
+      "folder": "experiment_reports/v242/uncertainty",
+      "source": "d4104df930fd30d691497d0a89aebfe72ce445fd26c5ebff9c149e6467c5cb75",
+      "modes": 7,
+      "count": "341ea579d6182cf21bcd16364ed8297f575e3274fb3d5a079191ff7306124f32"
+    }
+  },
+  "paired": "73a524037c658ec21170e40c3f96ca5439c9def7fd3f8a3f82a693e863f4d724",
+  "seeds": "0f1e0f1bc9bd5b680b804b37fad474dbd13eed11037b2ce2a36938bad8e24586",
+  "confusion_matrices": 49980,
+  "visible": 47617421
+}

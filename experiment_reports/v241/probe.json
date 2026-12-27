@@ -1,0 +1,17 @@
+{
+  "training_only": true,
+  "prior_all_train": true,
+  "smoke": false,
+  "device": "cpu",
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "teacher": "loss gradient for measurement only",
+  "signatures": {
+    "probe_v241.py": "0f180d9033677eeca718fc56d3c6870f506ebad58087cd2264bfd1965c4335d0",
+    "reserve_v241.py": "f0f0c6a3c78ccb91d2bec701bf3f60a7fdf9f52cea08575030a63cfc6106ae2e",
+    "value_v233.py": "3b9a5d16970ca032830b57a8752ecea35baf84784c2909a53da577f079455115",
+    "v233_target.json": "060c878fbda2fdd55f34f414d9d91fb91c6be9a92a44bccfcad80e11537a6e7f",
+    "v221_front.json": "ac4c879eac9ff2a63193ac6919ec9d6f4cdab98eb2ea14eeacee4763dea0c4fb",
+    "rows.csv": "a9e601de5ad13f0ee2efede82187f631656f6fd71276325a733e708f475cd1b7",
+    "summary.csv": "007a5499f815e2003584ac9772155461504ed84e75b3032ea5aa66aca97d64f9"
+  }
+}

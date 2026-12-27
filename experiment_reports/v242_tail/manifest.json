@@ -1,0 +1,43 @@
+{
+  "program": "49fcc1beb6332fd0252708f6782254a39774164e21a01e302aa802da3754cffc",
+  "base": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "sources": {
+    "v211_temporal": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f",
+    "v223/top2": "ba7054c9e23da0ede3816df2216038ee3a6cb0a1f62873459510c73057088293",
+    "v229/all_restore": "9a1d703a296d74d18628fe9e4d038d89841b196246ab3a9be3e78e223e42b44f",
+    "v223/other": "1100ee004c871e07926d2b14e8cc16eb17e6712d93415ad97afdea5274eee876",
+    "v229/row_other": "54db4f461b71d1be9dfc0989838fe0e8d329363e3899f83546f4a6bad5795097",
+    "v223/trim_ground": "02aed40ae24ef240f2b6727a764dae7d1e6537f5f0a71b36193869d73d3ad3e1",
+    "v223/drop": "95e325179beff88ec0a97c891373ef8360196c6910aaf8e5fb6c092573bbe6c2",
+    "v223/floor": "5b7deb86e4975625bbdfeedb6e4beceaa1d23dfe9b0e835c73fe456f72b81f4d",
+    "v242/camera": "54e9e4f7b4a5459f039df8641350e75c8dd52f8cdf6538d6e6536e33b75cc7f0",
+    "v242/control": "bcb7c005bde3ddcdf802dbdef99da87d8e86e1a29b391486f827a83917746a6f",
+    "v242/fixed": "0a95569c88158446bf7da46ca4e177f2d911169eaee5a13b61ad054199a97082",
+    "v242/permuted": "8ea3e2ba01dc00d3cc217ce7f8a0dc5b0209b3fa00dae6308409e4449cb4f8b4",
+    "v242/pixel": "31adc976e9d441b891a04a5d0f33f91955de53eeb575f29fe24f603e294c09f7",
+    "v242/probability": "144240c930ab38e8f8a845941e61ac5fc538a6075a47f66c59e966798d82eeb1",
+    "v242/roll": "9d4c5f106f8dafda0e70a915c57a05a7421b534944698693a98f21d7f7ed0d1a",
+    "v242/row": "19b1f76b679ac23af72de7b21bbc97fa529a732ee00fbb092a07c683b154a216",
+    "v242/uncertainty": "341ea579d6182cf21bcd16364ed8297f575e3274fb3d5a079191ff7306124f32"
+  },
+  "annotations": {
+    "category": "30f64fb175e5bd7db99892d90f9034481bca491f26600c5c0d1a56106b198dfe",
+    "instance": "38bbfcf53fb78469ec2c5b07fdafc9a44e9fbf9ab858d35a007dd8347428a14a",
+    "attribute": "dc01438363e29188f25785884bb2431a7aa27ba0debbc359cb21cf1f00652210",
+    "sample_annotation": "49703705e98ddea281ca321aae3b7352a8b6495840fe654cf0717c5b7b721080"
+  },
+  "results": {
+    "classes": "f775adec2d9dc50ac6a52b6260e587250c22c891f933fa1bb6bc29c677f0c3fe",
+    "support": "2667382881e31085eb67b3115d1da52187b2bb095ca2b044470401946ba6559e",
+    "boxes": "c4d1e2f3479540c564ab63bd06405f916017ca61864572559487fcf0fae21c20",
+    "paired": "d2fff99fcd96845eab0d6daab811c983439d12345ea7700adbcdeed82716425e"
+  },
+  "vru": [
+    2,
+    6,
+    7
+  ],
+  "frames": 162,
+  "windows": 138,
+  "counts": "per time and seed, averaged. VRU uses macro IoU, precision and recall; summed counts."
+}
