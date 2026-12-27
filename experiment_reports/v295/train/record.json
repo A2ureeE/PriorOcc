@@ -1,0 +1,56 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/history_v285.py": "8aa276570926396f6f3af697981e7664f4af64924162f1cd7d22d7c8a6ab0a19",
+    "/mnt/d/PriorOcc/tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "/mnt/d/PriorOcc/tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "/mnt/d/PriorOcc/tools/eval/move_v280.py": "5765a93073f8f68f625d8692fcd5cabf9b416032989fdcdb4c1004f4e6814bcf",
+    "/mnt/d/PriorOcc/tools/eval/cross_v264.py": "5ac5e8ca5f65729ead76a61572bb67b58cd53c6cbc50ff8c2f8171684fde9daf",
+    "/mnt/d/PriorOcc/tools/eval/dev_v270.py": "d416402982cab2eca6085c4e75d2adcecaa131d743eff3b205e9480dde92ed9b",
+    "/mnt/d/PriorOcc/tools/eval/dev_v282.py": "81038e4d39f85ad877634f0c22bd68ed13dd430d06641263664f23f030a3a16c",
+    "/mnt/d/PriorOcc/tools/eval/path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "/mnt/d/PriorOcc/tools/eval/forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+    "/mnt/d/PriorOcc/tools/eval/compare_v285.py": "e126167a9286d1a8b98742164e231074001784e2b377e003826a20282a8146d4",
+    "experiment_reports/v285_routes/train.json": "f5095b9eb93cb2372b1fec996d86a24aea4448a8113fbba26f462237c83b58fc",
+    "experiment_reports/v270_pyramid.json": "da2f8e813eb56b07f64e5ae1df4efd183f0d76dbd359ede8f8952891c2cd2031",
+    "experiment_reports/v280/record.json": "5460ab6fe72c92d29dd1ea9eeecfdad80ea0e26d9238e085445ab1adb570619b",
+    "experiment_reports/v264/blind-original-pyramid/0/record.json": "8d7178bc1a65e7be7dc1e48d35ae73073cc6846a08ba68551bdb71eec5cf5a57",
+    "experiment_reports/v264/blind-original-pyramid/1/record.json": "2af034690166e3f87a0796c8b753e1114b3f30ce726d75009d3c90f8957a807d",
+    "experiment_reports/v264/blind-original-pyramid/2/record.json": "209735e6470c80d4d3f8ca1e65133fdbb752d65a245c94f55894cabb92cf86a0",
+    "experiment_reports/v264/blind-original-pyramid/3/record.json": "26839382d1f11ae6436f3e8723a5a5ad261a04b99a5a60b5cc81aa2ec25a18b5",
+    "/mnt/d/PriorOcc/tools/eval/boundary_v287.py": "e30bf027b9344f3f5e9b6817e3d280c14e382b0c5fd1ac85161332210e10ae62",
+    "/mnt/d/PriorOcc/tools/eval/refine_v274.py": "65b186b73ed3efb0a175ba118641271c4c45578f9253b61c44bf00368911140b",
+    "/mnt/d/PriorOcc/tools/eval/bank_v264.py": "b7e1ca092d6e14568a9762f9d30a5476f21b4c141c606426d0cb35ad6f0a5e1b",
+    "/mnt/d/PriorOcc/tools/eval/trace_v245.py": "4e5067d61b88c716da593709378159e9b73143b899316279a6041ce2851f0889",
+    "/mnt/d/PriorOcc/tools/eval/compare_v287.py": "414e9773f1b5539d93b2407397b045326be355237954ff3b12429b1668f74750",
+    "experiment_reports/v285/record.json": "a292f8a8762b589b027b6a2a0973e94ed88f4d4798aa1e134dd93f0021c26b16",
+    "/mnt/d/PriorOcc/tools/eval/enlarge_v295.py": "95a5eaa9dced2e3d8f601998576b78046d20b343f364a924649a77c188bba560",
+    "/mnt/d/PriorOcc/tools/eval/stream_v293.py": "feacab991b2e3eb1530c01c34cdd6de4117c65f6bafa1ac76352d6c660ed1cbe",
+    "/mnt/d/PriorOcc/tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "/mnt/d/PriorOcc/tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "/mnt/d/PriorOcc/tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+    "/mnt/d/PriorOcc/tools/eval/compare_v291.py": "ed7cc7a57f39ce459da63d600f5e67afcbfc028c15c0b5c30abaafd00878d26d",
+    "/mnt/d/PriorOcc/tools/eval/compare_v295.py": "0792766698ce321488557a616bfd26bfc98057421e8eefcf735e38ad8f0462c6",
+    "/mnt/d/PriorOcc/tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8"
+  },
+  "name": "train",
+  "outputs": {
+    "counts": "794551169085080342c91de9267dff89a7dcb84f838f0385b675bc6d4c308d0f"
+  },
+  "smoke": false,
+  "reference": [
+    22,
+    23
+  ],
+  "seconds": 32.379947264,
+  "frames": 242,
+  "arms": [
+    "base",
+    "geometry",
+    "raw",
+    "prior",
+    "wrong",
+    "joint",
+    "mispaired"
+  ],
+  "baseline": "mixboth"
+}
