@@ -8,7 +8,8 @@ from tools.eval import actual_v318 as run, compare_v317 as prev, rays_v317 as ra
 
 class Support(run.Family):
     root = Path('experiment_reports/v318_fit')
-    arms = (*rays.ray.MODES,'wrong_aux','wrong_absolute','wrong_ordered','clear','roll')
+    modes = tuple('class_only' if k == 'aux' else k for k in rays.ray.MODES)
+    arms = (*modes,'wrong_aux','wrong_absolute','wrong_ordered','clear','roll')
 
     def dependencies(self):
         p = Path(prev.__file__)
@@ -22,7 +23,9 @@ class Support(run.Family):
         return {tag:rays.load(tag,fold,train,hold) for tag in rays.ray.TASKS}
 
     def observe(self,net,frame,visual,extra,check):
-        return prev.observe(net,frame,visual,extra,check)
+        raw,cues = prev.observe(net,frame,visual,extra,check)
+        cues['class_only'] = cues.pop('aux')
+        return raw,cues
 
 
 if __name__=='__main__':

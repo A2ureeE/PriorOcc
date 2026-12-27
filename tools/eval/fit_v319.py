@@ -53,7 +53,7 @@ def build(net,images,data,gt,train,hold,fold,tracks,smoke):
             original = base.layer.prepare(net,x.c.frame(images,j),students,True)
             w = z.new_zeros(17,64)
             w[0] = constant
-            torch.testing.assert_close(layer.write(frame,'residual',z),
+            torch.testing.assert_close(layer.write(frame,'residual_surface',z),
                                        base.layer.write(original,'constant',w),rtol=2.e-5,atol=3.e-5)
         if j in data.anchors:
             require(not step.cold and j-1 in cache and data.geometry['tokens'][j]==tracks[str(j)]['token'],
