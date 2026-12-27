@@ -1,0 +1,42 @@
+{
+  "source": {
+    "fused": {
+      "counts": "d935e65dd2bf12034a3340bf717c9bc36b226387dab558e975b98cb21adf3a4c",
+      "results": "a07bf1c72a90c8ff7857e565d4862e92ea2204b36ee743fc7a57595e0d3238b2"
+    },
+    "refit": {
+      "counts": "436e531f8a387164f7e576248b528973a1da39eb4bb4f1a15fc10db8e0b12844",
+      "results": "b121d8ba937753cd9f6b792a413a2acd772986f361011a963b07f00afcb4eea9"
+    },
+    "prepared": {
+      "counts": "dc799a712034af03ce0acd9eb6cadacb05dfd9c1a1952b7c6049ed5a00d31526",
+      "results": "941472ca09b3935859aa33eb2b97cca994c89f94c57f45325832af1c354e5d9a"
+    },
+    "recur": {
+      "counts": "3f2be68529f0580f73a8b3bb26a357183e2e0322d2143d2787a9c46e3ae9f9f4",
+      "results": "8cdd113a44b8727561c233d187de5f61eeb713e675dd8a32355c3c1e80dfaad9"
+    },
+    "clock": {
+      "counts": "d2200478488c8e39d90a5befe6438dc0f7e141640ee6fd14dd7fb67270f0a7e9",
+      "results": "ad21683c60f28184842dae108f4d9ed43ca357c4eb1fa4ea334952a73edf7fce"
+    },
+    "preclock": {
+      "counts": "0e2c524fb065e634433255b488b6fec95a3f6428d96fdbc7f287e3c730cb2322",
+      "results": "b179dfbf939ab7ecf1086f5e93562d84f601378ee822cd7b757e5f018dd0efa7"
+    }
+  },
+  "programs": {
+    "/mnt/d/PriorOcc/tools/eval/audit_v308.py": "69565cc0bacc046e1ee55ff9a289151cead4421a648962d0fa9476c33b7c9b28",
+    "experiment_reports/v321/summary.json": "e3fbc4b731202a476f4ff985f47b86f52473860513e2866232cd4c0b0fcc6180",
+    "/mnt/d/PriorOcc/tools/eval/audit_v223.py": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+    "/mnt/d/PriorOcc/tools/eval/flash_v275.py": "3db34377be2bad76ba046a8fb736536286d289098bef47e158b7422a3d335ad5",
+    "/mnt/d/PriorOcc/tools/eval/classes_v257.py": "8625f92795ef0ad14cd2d61195fb892e836a8ce1f1ede7d52bc08878c0573b90",
+    "/mnt/d/PriorOcc/tools/eval/audit_v211.py": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e"
+  },
+  "tables": {
+    "classes.csv": "933efd5e248d4e9a3b776ad1d6ddaeb263392e51417328b8bbbc1a156460ac28",
+    "paired.csv": "564e3ba258eeb924e84a79b24bd029387971f49ffa8233240831f7596dd9f8ef",
+    "scores.csv": "41e967692650a90b23a439c907bce8f3f4fc42e27d000f0cd0463aa4952f4901",
+    "timings.csv": "40d84cf8528c238a9cd04b9bb5110317675170919e6c722695b6c18ab12a3fae"
+  }
+}

@@ -1,0 +1,264 @@
+{
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "torch": "2.7.0+cu128",
+  "smoke": false,
+  "seed": 0,
+  "frames": 162,
+  "timing": [
+    {
+      "variant": "fused",
+      "all": {
+        "observations": 162,
+        "median": 29.706825999710418,
+        "p90": 31.201072200201452,
+        "mean": 29.86471064809006,
+        "per_second": 33.48433580299741,
+        "extra_peak_mib": 331.1796875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.712805500366812,
+        "p90": 31.179041400173446,
+        "mean": 29.883299461962913,
+        "per_second": 33.463506975622096,
+        "extra_peak_mib": 331.1796875
+      }
+    },
+    {
+      "variant": "refit",
+      "all": {
+        "observations": 162,
+        "median": 30.088009999872156,
+        "p90": 31.774643500102684,
+        "mean": 30.306869450646726,
+        "per_second": 32.995819697856014,
+        "extra_peak_mib": 332.13330078125
+      },
+      "steady": {
+        "observations": 158,
+        "median": 30.09992750003221,
+        "p90": 31.76486650008883,
+        "mean": 30.325688816487222,
+        "per_second": 32.97534331541146,
+        "extra_peak_mib": 332.13330078125
+      }
+    },
+    {
+      "variant": "prepared",
+      "all": {
+        "observations": 162,
+        "median": 29.133407999779593,
+        "p90": 30.464380499870458,
+        "mean": 29.239104345710256,
+        "per_second": 34.200774010600384,
+        "extra_peak_mib": 290.38623046875
+      },
+      "steady": {
+        "observations": 158,
+        "median": 29.171485499773553,
+        "p90": 30.45530549952673,
+        "mean": 29.2688038038296,
+        "per_second": 34.166070014421216,
+        "extra_peak_mib": 290.38623046875
+      }
+    },
+    {
+      "variant": "recur",
+      "all": {
+        "observations": 162,
+        "median": 30.11118050017103,
+        "p90": 31.761123999785923,
+        "mean": 30.303668530888427,
+        "per_second": 32.99930498450058,
+        "extra_peak_mib": 291.87744140625
+      },
+      "steady": {
+        "observations": 158,
+        "median": 30.128891000003932,
+        "p90": 31.734549999782757,
+        "mean": 30.31428982280253,
+        "per_second": 32.98774293725318,
+        "extra_peak_mib": 291.87744140625
+      }
+    },
+    {
+      "variant": "clock",
+      "all": {
+        "observations": 162,
+        "median": 27.543342499939172,
+        "p90": 28.924922800069908,
+        "mean": 27.74555475927605,
+        "per_second": 36.04180953223415,
+        "extra_peak_mib": 279.48876953125
+      },
+      "steady": {
+        "observations": 158,
+        "median": 27.556829499644664,
+        "p90": 28.896847600117326,
+        "mean": 27.746791898763046,
+        "per_second": 36.040202544805915,
+        "extra_peak_mib": 279.48876953125
+      }
+    },
+    {
+      "variant": "preclock",
+      "all": {
+        "observations": 162,
+        "median": 26.884028499807755,
+        "p90": 28.123443499862333,
+        "mean": 26.991275197562775,
+        "per_second": 37.04900908462068,
+        "extra_peak_mib": 278.595703125
+      },
+      "steady": {
+        "observations": 158,
+        "median": 26.918283999748382,
+        "p90": 28.131586499966943,
+        "mean": 27.040475588640945,
+        "per_second": 36.981598075888726,
+        "extra_peak_mib": 278.595703125
+      }
+    }
+  ],
+  "packed_check": {
+    "transport": [
+      0.00048828125,
+      0.00042247772216796875
+    ],
+    "operators": [
+      {
+        "codes": 0,
+        "packet": 6.103515625e-05,
+        "posterior": 0.0
+      },
+      {
+        "codes": 0,
+        "packet": 6.103515625e-05,
+        "posterior": 0.0
+      },
+      {
+        "codes": 0,
+        "packet": 6.103515625e-05,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      },
+      {
+        "codes": 0,
+        "packet": 0.0001220703125,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      },
+      {
+        "codes": 0,
+        "packet": 0.0001220703125,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      },
+      {
+        "codes": 0,
+        "packet": 6.103515625e-05,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      },
+      {
+        "codes": 0,
+        "packet": 6.103515625e-05,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      },
+      {
+        "codes": 0,
+        "packet": 0.00048828125,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      },
+      {
+        "codes": 0,
+        "packet": 0.00048828125,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      },
+      {
+        "codes": 0,
+        "packet": 6.103515625e-05,
+        "posterior": 0.0,
+        "state": 0.00048828125,
+        "labels": 0
+      }
+    ]
+  },
+  "memory": {
+    "refit": {
+      "model_mib": 183.236328125,
+      "peak_mib": 536.46923828125,
+      "retained_mib": 205.208984375
+    },
+    "fused": {
+      "model_mib": 183.236328125,
+      "peak_mib": 531.92919921875,
+      "retained_mib": 205.208984375
+    },
+    "prepared": {
+      "model_mib": 98.837890625,
+      "peak_mib": 406.88720703125,
+      "retained_mib": 120.810546875
+    },
+    "clock": {
+      "model_mib": 182.849609375,
+      "peak_mib": 482.5234375,
+      "retained_mib": 204.822265625
+    },
+    "recur": {
+      "model_mib": 182.982421875,
+      "peak_mib": 495.31689453125,
+      "retained_mib": 204.955078125
+    },
+    "preclock": {
+      "model_mib": 96.576171875,
+      "peak_mib": 397.0,
+      "retained_mib": 118.548828125
+    }
+  },
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/stream_v289.py": "0ed2efa8f74c2e2edeb1f7e835f0b696b64147f18edf7b830c8b00ced9ab34f7",
+    "/mnt/d/PriorOcc/tools/eval/columns_v284.py": "852f33b0c6f6c59c318ba3167cd1a9328b8d444c6375da0b6ad964cb97aa6c12",
+    "/mnt/d/PriorOcc/tools/eval/link_v284.py": "a353cbf5e01044c626f5452e5463548667e66aebe1a9699ab1a7f2fbddd1e470",
+    "/mnt/d/PriorOcc/tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "/mnt/d/PriorOcc/tools/eval/pair_v279.py": "f7f0dd64d7e38a66aa09f6b6c2a9e04239e3ffb45ef63d5ea1eee8e31f4aaefe",
+    "/mnt/d/PriorOcc/tools/eval/stream_v293.py": "feacab991b2e3eb1530c01c34cdd6de4117c65f6bafa1ac76352d6c660ed1cbe",
+    "/mnt/d/PriorOcc/tools/eval/compact_v293.py": "0fd204db6e457ab4f8dd507104259aa0af57d9a3e45bf9d5263bb82f7ca78887",
+    "/mnt/d/PriorOcc/tools/eval/arrival_v293.py": "87e707bfb387ccd26630cd76caf6ce559fb3c82e8b75566eb731d9da7075d595",
+    "/mnt/d/PriorOcc/tools/eval/bench_v278.py": "79b1579c2149a5b40e5093d3492806c7183cf9c6c7b8a70aa72c620def0f12e0",
+    "/mnt/d/PriorOcc/tools/eval/stream_v278.py": "e2418c58bde3576c372428094b0a55a7b1f47d843e5f3b050391129fe41a2fdb",
+    "/mnt/d/PriorOcc/tools/eval/fast_v278.py": "b254ed1b6b39c9d621fc2ca67537183b7c06e6d637233fca24b0c2f0aca81122",
+    "/mnt/d/PriorOcc/tools/eval/fast_v250.py": "d2afbd98d99cf7a5628b32ff88021d20e432a1ad4e8632c7854fa9afe51ae51a",
+    "/mnt/d/PriorOcc/tools/eval/path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "/mnt/d/PriorOcc/tools/eval/bench_stream_v230.py": "8832b6774de5f9689efb7faae1f75fc49848f81f929c3f4b14fdf0150f68f829",
+    "/mnt/d/PriorOcc/tools/eval/audit_v285.py": "43b878f4616456024b23ce9f0d59fec43e1f53c744becccf7f455fac2aa65bfe",
+    "/mnt/d/PriorOcc/tools/eval/stream_v308.py": "14901a4c7a4efd23985535050dd602ee74ea5c989ae9222cd45b2844f9b8ae5e",
+    "/mnt/d/PriorOcc/tools/eval/fast_v308.py": "96808ec7d7845e161f29e1ea2f0587b587061724003c8812f0fc61e9affe90b0",
+    "/mnt/d/PriorOcc/tools/eval/package_v308.py": "7053381179493258ab73349c60a61f93bf0b1b3b519bf5e2cbfe0453e5937f1e",
+    "/mnt/d/PriorOcc/tools/eval/halo_v305.py": "bb6683aee2e3d1c79df15b14d36e96668b909f039e430b9a49c86912e65c09ee",
+    "/mnt/d/PriorOcc/tools/eval/category_v290.py": "22584cb872cffc2518ba2fc98787214908d68fce08f6b9933f187884dfaf405a",
+    "/mnt/d/PriorOcc/tools/eval/stream_v309.py": "fa60e55ccf74cf016b04682a78364106eba83f680a5e5cfb96ba3692b461762e",
+    "/mnt/d/PriorOcc/tools/eval/memory_v307.py": "8506d4935b4fd57c939bbcf89d9f211671404a8be8029ddbe8c52de3b2aa2e28",
+    "/mnt/d/PriorOcc/tools/eval/stream_v321.py": "9ef2151d1a7af042a1b8ca816134f0fa15e9cf470ce7a4807235e453f27e9616",
+    "/mnt/d/PriorOcc/tools/eval/fast_v321.py": "1e081d52a723b5f4f1912bd0b0e3aa8a3b1993e81912aa7f06289a78a9aa5796",
+    "/mnt/d/PriorOcc/tools/eval/bench_v321.py": "d2f700da8417485c52fac321ab5b18bb44bb5e6f43c6df7e03f0cd6fc991ef7e",
+    "/mnt/d/PriorOcc/tools/eval/regions_v293.cpp": "9300dbebdcd7cf819b599cfeb4a3aae626648bd2b38e913540f3c3cd9cc8d0d8",
+    "/mnt/d/PriorOcc/tools/eval/halo_v305.cpp": "78684bfd2f556554af53651bd86899587cfc80eb35ce5153564376b711433247",
+    "experiment_reports/v321/timings.csv": "249d4189d853f45f52fb1f356f855cd6bbe74ee202d813d14e9002b82e4bbfa7",
+    "experiment_reports/v308_model/record.json": "30d692fb7e28b052deacbd31f6dfaf30f42617b0b50b1d0d2be9f6a205925659",
+    "experiment_reports/v321_model/record.json": "aea016cf7dffe5b48d6c741dbd05137ea26cff9e51301fdba25e6909a293f238",
+    "projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+    "projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+    "projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451"
+  }
+}
