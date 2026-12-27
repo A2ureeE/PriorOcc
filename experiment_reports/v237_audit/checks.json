@@ -1,0 +1,82 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "balanced8": {
+      "folder": "experiment_reports/v237/balanced8",
+      "source": "7f05b98b2018e80410dd7f59259f2247bd461f86f6995bee16fefa9b497a2af5",
+      "modes": 7,
+      "count": "ba806370b178388f668f462fb0170ee3c6eeff50a0c7f28d63706ee15c43515d"
+    },
+    "fixed": {
+      "folder": "experiment_reports/v237/fixed",
+      "source": "f45fea5e67932e0211a0d3aada9759905a14570c650724a17504e7e7db426e30",
+      "modes": 7,
+      "count": "3e758d01f30e9fb92fdb7e8e3800dd08a41d026c825cfe7f47014fcb03520af6"
+    },
+    "independent": {
+      "folder": "experiment_reports/v237/independent",
+      "source": "ef4b278a54911659272efd292fb1d0e8a2f5b3ca735c51b51869aaec44bc9cd6",
+      "modes": 7,
+      "count": "65efb9245fa517ce574f13a88cf230cf8d8258b42503bffc06a826c88aed66c3"
+    },
+    "matched_flat": {
+      "folder": "experiment_reports/v237/matched_flat",
+      "source": "9b25281539d7f447b8b74414d13a37596024b63136d20c000a38f3004b38c844",
+      "modes": 7,
+      "count": "1597b2db324c70d14d11eedc352c8f5e76cc6a35365a7acae07dd28b824d9760"
+    },
+    "matched_mirror": {
+      "folder": "experiment_reports/v237/matched_mirror",
+      "source": "14ebc43c725d676ce117031c83c1b6e7a9467bfa21309743e240eaaf1f68aa2a",
+      "modes": 7,
+      "count": "4e26c7f00ad68538b578011c1d67834b1042a77b8640179edb4fdc2facafa611"
+    },
+    "matched_near": {
+      "folder": "experiment_reports/v237/matched_near",
+      "source": "52116d6bb915a33c3665db4909e7fedecf8049949f73fd7ff49ba75af05a3345",
+      "modes": 7,
+      "count": "66f52d39cf82d63f641d47ea47f1a04ee4960e5018cd9da743722b53ab832ed5"
+    },
+    "matched_reverse": {
+      "folder": "experiment_reports/v237/matched_reverse",
+      "source": "9a86b33b4bd753ed8925caedc60d53bc95b6ed3f71ec7f3bf44ab2631bc23506",
+      "modes": 7,
+      "count": "39e929e77e4885f2718a6a322b828be54058761410d259a1fc730e1c8dca963e"
+    },
+    "matched_shift": {
+      "folder": "experiment_reports/v237/matched_shift",
+      "source": "f556550f9f6fc58c1dfe6408f79b344f96a68050531e82b1ab2453e8e495f7cb",
+      "modes": 7,
+      "count": "f00ceca327fc57e79e3331a2af95699fbd7656429566e0f2c4bf891a6fd7fa5d"
+    },
+    "plain1": {
+      "folder": "experiment_reports/v237/plain1",
+      "source": "a3fe1fdfa9a15e2a0f83dc07974e76464d8eb971da3ad599cfb222ea3df204de",
+      "modes": 7,
+      "count": "5d609bfc473fb5ea7ee5321c68c9dca1557b36b9512cb7c8b95cd2e8ab7052e1"
+    },
+    "plain2": {
+      "folder": "experiment_reports/v237/plain2",
+      "source": "8332c2ff0dd4f004b4401befeaf762d2896a61df4fd4ac82602d90a59f3e4c28",
+      "modes": 7,
+      "count": "fbb24eead24096750476a9a2708b42d01f0cfef344274da28b0c9e02d076a994"
+    },
+    "plain8": {
+      "folder": "experiment_reports/v237/plain8",
+      "source": "dea1aa6dcd60a826fca88feb8beed3a519567d909bd04658e636c36378de8ee0",
+      "modes": 7,
+      "count": "f3cd055f5496d3266c0b345a045f4024ba63838acb2404b9fc33b2318b7d2326"
+    }
+  },
+  "paired": "345fa33b770728ad0d861da11ff2944f4c3709f9afbe03e5f4c9639cb811fb06",
+  "seeds": "a2057334f18c3ebadc6f4f331b9e9989460896c77a10c168240c0f2bb995a030",
+  "confusion_matrices": 59976,
+  "visible": 47617421
+}
