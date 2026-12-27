@@ -1,0 +1,124 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "constant_0": {
+      "folder": "experiment_reports/v226/constant_0",
+      "source": "d9db22c07470b38ac87f32316e15e380cd6c8197b37ce9ffcc0b59bd5c15e443",
+      "modes": 7,
+      "count": "f8ffdf023b3edc4feb7b1d0252c68168b44dc6767acfbdbd793c2b975fc6c874"
+    },
+    "constant_1": {
+      "folder": "experiment_reports/v226/constant_1",
+      "source": "63afb7ff02ccb710684d94828e0beea1f44bd08a617bb8a4b5cf3ddf015e0251",
+      "modes": 7,
+      "count": "3206318d5d744b6e7a125b25dd9d0b3c0b3f3ce22b9284fe1a2bab37a54e4a14"
+    },
+    "independent_0": {
+      "folder": "experiment_reports/v226/independent_0",
+      "source": "ec57982ed61e1ad62f375887e529f793ebf0c826f090873df63c48f3f61466f1",
+      "modes": 7,
+      "count": "9fc4e46454eb27eae3f7a6b3f3de767d7a4c52cb66cf25cc86981f0ab06f585f"
+    },
+    "independent_1": {
+      "folder": "experiment_reports/v226/independent_1",
+      "source": "474cf19c130c614fb29c1879617701f5c0f1ba14974b8dfb007f40b67977ca0f",
+      "modes": 7,
+      "count": "ba398e88e9ac467d148381636f9bd3892678c8ef16dc1190f6fbc982ca618ef4"
+    },
+    "paired_0": {
+      "folder": "experiment_reports/v226/paired_0",
+      "source": "749ed92d1c0cf6e70ce2448b59842ae4be3301eaa4d32bc8c47ce5f3f1e2c22a",
+      "modes": 7,
+      "count": "2ee22f6fae2c30080d0b46f62c71ab11b4f36348cb6cf606ae9e8f99ecece82e"
+    },
+    "paired_0/fix_independent": {
+      "folder": "experiment_reports/v226/paired_0/fix_independent",
+      "source": "9f0b6dc28239240bfcf784c39e41c86b57d6bb2fb45b5f509d5284d7f294b681",
+      "modes": 7,
+      "count": "9f022aa527414785d07d547de5fe976ed5c5f1cd388cc5c0f75ae1db31b2936a"
+    },
+    "paired_0/fix_none": {
+      "folder": "experiment_reports/v226/paired_0/fix_none",
+      "source": "335be4ba448db7d6b33ec96a35b1a3308e279c6e9045285d2962edfb53cc573e",
+      "modes": 7,
+      "count": "680bf7ab393f7e205fd22c0c49f4f287249b2d6bbea6a463479eb65bc9073cbc"
+    },
+    "paired_0/fix_opposite": {
+      "folder": "experiment_reports/v226/paired_0/fix_opposite",
+      "source": "f235e61743edb0e27e0827783b5f2a3f8ed4a59caf9042275a5ccdd5ead49cb6",
+      "modes": 7,
+      "count": "fc1ea6a5c42f76bdf181cd947bdcb68c5ebf9b76e64058b88115e37f013e0e8f"
+    },
+    "paired_0/fix_reverse": {
+      "folder": "experiment_reports/v226/paired_0/fix_reverse",
+      "source": "2be4ec414619c6fe22e2dc8fcfb8519ef054ef91329ee37212746993f94f39d5",
+      "modes": 7,
+      "count": "c38719d5ffd2c5971ba9592964b1b964a4ef127c3c2f62a1b91b190f1ec5f2da"
+    },
+    "paired_0/fix_symmetric": {
+      "folder": "experiment_reports/v226/paired_0/fix_symmetric",
+      "source": "a077c97652e4a9c01f725091753a1b8b23c4c85a38d48d5a7c5c817695368127",
+      "modes": 7,
+      "count": "e03a99b7dec7fa368b6e784896721e3212209d62ed38b2fa4e81c7cb62c69797"
+    },
+    "paired_1": {
+      "folder": "experiment_reports/v226/paired_1",
+      "source": "405bdc48d665151441b09908b7c23b1894d601091794835245c2eac0d5f7d6ee",
+      "modes": 7,
+      "count": "b5255dd7f72ebe1398e73feb75d8c3f316c0b635df214474115c76c5cc6034f4"
+    },
+    "paired_1/fix_independent": {
+      "folder": "experiment_reports/v226/paired_1/fix_independent",
+      "source": "4c979d1d288e395c5ae4f72d0b6fba4f9bc2c22d01a736365bd9498c7bdbefcb",
+      "modes": 7,
+      "count": "ca20ccb958136265ff711761c927411b139ed05cdd5ccf250d91084965cb5cde"
+    },
+    "paired_1/fix_none": {
+      "folder": "experiment_reports/v226/paired_1/fix_none",
+      "source": "04f105a172e97e285b0d9ab66d3247a4c3f81f67847c921e6957e691de729a37",
+      "modes": 7,
+      "count": "26e42e97fb83ce0288d907f38d59520a141716fa805784c0c63fdb834d6e73c4"
+    },
+    "paired_1/fix_opposite": {
+      "folder": "experiment_reports/v226/paired_1/fix_opposite",
+      "source": "ddb2a5f8cdcb37ba17d985a87e35f836a73bad9d54e571c2830499fafb6e2c4e",
+      "modes": 7,
+      "count": "5f6068a855c72ff131854ffb5e92817168b0bb25f339f6d2080bb9ea86865296"
+    },
+    "paired_1/fix_reverse": {
+      "folder": "experiment_reports/v226/paired_1/fix_reverse",
+      "source": "60e6aa92e490c6c693a78d6f2b68df53463e77a6e66421d5d3481fa479e8818f",
+      "modes": 7,
+      "count": "5dda76229eefd23fb2b294ca50e1ba027830966fc2177e44998e6012cfb3da7c"
+    },
+    "paired_1/fix_symmetric": {
+      "folder": "experiment_reports/v226/paired_1/fix_symmetric",
+      "source": "0d79470a4fa9033717966b9cf68b8a3fd0f16dd853d5f6c0d059b0f1e3878a6d",
+      "modes": 7,
+      "count": "ba4f8b4e59db63b69aa97657ace8cdc79d367a9fde09f08aa0c9e4fb2a2a868f"
+    },
+    "reverse_0": {
+      "folder": "experiment_reports/v226/reverse_0",
+      "source": "cb537e0051b90ab30cf10cc1fee7917de4ab9a994574b635b139723b8667ee36",
+      "modes": 7,
+      "count": "20a0f4a9809357e7b724d1df003cbc8c447006c17b3375908a19a0c8afd4ac26"
+    },
+    "reverse_1": {
+      "folder": "experiment_reports/v226/reverse_1",
+      "source": "293af21d0bc52860859abc881e030a95b73a2fe9b803278b6117e0d2d245271b",
+      "modes": 7,
+      "count": "e48a61ee45a3a0d070f782ecf949edb288e67790df9b7bd7ffd8ef9dfba6574d"
+    }
+  },
+  "paired": "120da16ebd4390db723cc227636e27136dcf81b4caf6eab48b00bacbbf0dc26b",
+  "seeds": "243df08240c49eb3b2a70195fe7434dd8929927d0c8fda0f62a19e24e6f5911f",
+  "confusion_matrices": 94962,
+  "visible": 47617421
+}
