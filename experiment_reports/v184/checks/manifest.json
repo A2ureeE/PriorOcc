@@ -1,0 +1,18 @@
+{
+  "scorer": "d27d7254450ee1061f94619166a097a140047b82d9a76db14e32b77539d712b0",
+  "upstream": "d1340000cfef8c1efaaa6e162cf4ef0103df0ad72cc466863fdaf5cf505b6f33",
+  "manifests": {
+    "before": "7065b286b3b85b3f0c7c877392714c502f3c17419f1288aede547a4f5958ea6f",
+    "reflect": "6cb0ab1b48544af465f2cf11c699a2a924969471cc76d3d86953f8589a5fc488"
+  },
+  "class_sums_checked": {
+    "before": 924,
+    "reflect": 924
+  },
+  "log_contrasts": 10352,
+  "outputs": {
+    "drive_rows.csv": "ec17d481bfa44a0d1ef230ed132a34ac67ca141563dbe4228567e9ca8b5bd79c",
+    "fit_gap.csv": "912a6b219f2ed02ab5f99d7152dd3c1452c96cab2a7694a537a96fb0220fc740",
+    "stability.csv": "e95846ce97f3259f8867aaa22fdaf757b5b3d0a824a3a15a1084cb7941590e99"
+  }
+}
