@@ -1,0 +1,15 @@
+{
+  "seed": 0,
+  "checkpoint": "bc82c13fabc95ad8788e0040d1569595ce4218b7e6170b49096108cd8e7bf6e8",
+  "inputs": {
+    "work_dirs/v196_finetune/cubic_bgr/student_0.pt": "bc82c13fabc95ad8788e0040d1569595ce4218b7e6170b49096108cd8e7bf6e8",
+    "work_dirs/v196_finetune/cubic_bgr/student_0.json": "4a64686e2dea8d5307fb6e08c4ebd8b69bd394d21565404b27478a592f0b050b",
+    "experiment_reports/v196/cubic_bgr/Real_v96_both_0.json": "4a64686e2dea8d5307fb6e08c4ebd8b69bd394d21565404b27478a592f0b050b",
+    "/mnt/d/PriorOcc/tools/eval/camera_v216.py": "202d15b16f2cd9cf561f4b661db9df87e4ebb82cabadadb845b9be8f9ebb2953",
+    "experiment_reports/v196/cubic_bgr/counts.csv.gz": "5cecaeacdba8ee5fe6711dae55969f322821d50b158ab003146779ed04d4066f",
+    "work_dirs/v196_inputs/inputs.json": "04d4b756a3afb594f5c3e3b12c9528e1a0f922915fc86c1c51c06df1bd3c6205",
+    "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3"
+  },
+  "table": "3dd4659febb7bcf2da674f856f194b1fb26a1b0b1254fcfde473e10db96a61d1",
+  "threads": 1
+}

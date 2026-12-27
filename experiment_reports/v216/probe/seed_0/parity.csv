@@ -1,0 +1,8 @@
+scene,anchor,step,visible,direct_mismatch,cuda_count_distance
+scene-0103,39,0,31365,0,36
+scene-0103,40,0,37198,0,36
+scene-0103,41,0,41512,0,106
+scene-0103,41,1,45403,0,117
+scene-0103,41,2,48821,0,108
+scene-0103,41,3,51726,0,114
+scene-0103,41,4,59695,0,129

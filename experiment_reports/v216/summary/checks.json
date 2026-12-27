@@ -1,0 +1,54 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/report_v216.py": "eff07334a0ec5f39324ed93ffe98dbb8e5c084bf55c0854e3536db31d3fae2e7",
+    "/mnt/d/PriorOcc/tools/eval/summarize_v169.py": "c7a8307f59b78a79d237a2ad86085183931161e16215e9c48c39795edbb1d62d",
+    "/mnt/d/PriorOcc/tools/eval/report_v210.py": "45e83eb321307c4d2fd9da2997d081607e084e27801e9d1e2f33581a8537ca7b",
+    "/mnt/d/PriorOcc/tools/eval/report_reflect_v174.py": "840b52ee737a39e4722e0beeb9a50024272456328378f96796aea6786d3b8268",
+    "/mnt/d/PriorOcc/tools/eval/report_v190.py": "e286aba3ad3113fb9527ca2f61ef5e464995c4e8b626e15395a574059edac986",
+    "/mnt/d/PriorOcc/tools/eval/audit_report_v210.py": "a6c4f571245df9ae4bec3cfd961b02d1baf61799c1317bbbd583dc73b8b48465",
+    "experiment_reports/v196/cubic_bgr/counts.csv.gz": "5cecaeacdba8ee5fe6711dae55969f322821d50b158ab003146779ed04d4066f",
+    "experiment_reports/v196/cubic_bgr/metrics.csv": "e80e0ce15c3337c47ce8cc189dbc8edc113c3df2dfdfb0be00b34a52474ac1ac",
+    "experiment_reports/v169/overlap.json": "f2c6fd4e5e77cf7c0f0566770dc81c7175571e6d5aa15668eb8e40f73883aebc",
+    "experiment_reports/v216/seed_0/run.json": "a6130adae13ab08cbc669e018dca1a2067660471b333c17d2879e8e86678e80a",
+    "experiment_reports/v169/reflect_0/run.json": "c104203fd94a2d6499f72562323a324b57cd4cea065d477e0957234463f3e5b1",
+    "experiment_reports/v190/scores/seed_0/run.json": "55cc55b9947d7374ec1bb31bafed689104de7b6d4fba7829c145261c826fd73a",
+    "experiment_reports/v216/seed_1/run.json": "3faec75db97b2ed2ad617226c2764f6f597443ea75bfa518377cc75e2b96de53",
+    "experiment_reports/v169/reflect_1/run.json": "93a32f724ebdb6351e6867e81edeb6434e7db817ed14d89480bdabb52b14ed34",
+    "experiment_reports/v190/scores/seed_1/run.json": "e9353ba45e0dac9bd703bc25c6768a915e2cdf8d5c870c06b683b4643932ec76"
+  },
+  "outputs": {
+    "agreement.csv": "17feaadf7722e98f477776e5239d3678c278e678b54e05ff75e5046438127dc0",
+    "disjoint.csv": "63127082875984f1c42e9da2ca4f2230bef56bb0c675f8d67ce63a8cf7dc37ba",
+    "gaps.csv": "837dd644db975df688f6847c1befb40364724a009a261909f4e7413d18578047",
+    "ground.csv": "cdd505db963203f30ef437cbbe7949b4321fa88e111b57c3ab45719837a8b706",
+    "layers.csv.gz": "7875137105dda371f58a3547b941f33ede87465d142425ce8d21bad26968e1b2",
+    "limits.csv.gz": "d7109782e950aa10f6805c2eb64372df02e7fa27eee4be61f082fe150ca44a9a",
+    "metrics.csv.gz": "ea8838679c4a2e7bf6d3eac2aa38e8aadd5eb18f19f00369cd6583a0e94c0a9e",
+    "motion.csv": "735626364a2e98e9f00c41126e229feb2cc9d4f6e4eb67b9a054d7b43e7cdeab",
+    "observed.csv.gz": "49eba2d94855cbb52cad7b9da4d7120f760b952addc6223faf387f68c070cea1",
+    "opportunities.csv": "097643238bea7867fcff074cddf0dcc26bd0d6b92f546013f546643d39817fe9",
+    "overall.csv": "bc570558af61ce02873cc7db93c4d9c5c85bb5deb654583f36e788bb6bbaec5f",
+    "partition.csv.gz": "6741ce09b701c34dde9a98362c66f11166d354789419bb68f8b74756a73785a9",
+    "regions.csv.gz": "c4c828ddd26367d66afe552b6f14d18d2806755b30db81a1ab6c5136b659e714",
+    "timing.csv": "5ffba3d06c73abb5a5ea6bfe124522a1aeb9c2d872d380e9a2a4d1d509e7c227",
+    "transition.csv": "bd9defa11bc32eb5a31b5dd6d22cd1f4b50c9c7f31c010e67a85323f73fb7802"
+  },
+  "checked_gpu_counts": 1428,
+  "checked_gpu_metric_groups": 12,
+  "common_motion_observations_per_seed": 7194,
+  "ground_observations_per_seed": 1843,
+  "ambiguous_omitted_from_matched_tables": [
+    [
+      "scene-0796",
+      214,
+      2,
+      "123975e127674a218dec62579ce3ef49"
+    ],
+    [
+      "scene-0796",
+      214,
+      2,
+      "afa497ac5b994d0c9aa0ddda6cb9ac81"
+    ]
+  ]
+}
