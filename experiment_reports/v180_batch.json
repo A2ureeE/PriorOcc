@@ -1,0 +1,335 @@
+{
+  "initialization": {
+    "experiment": "v180",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v180.py": "63a123821431009c77eb601643c0fcd626b0798ebf49405340ab40d36b5775f2",
+      "vertical_v180.py": "cf9872b22309e8ce9fa78e339a7c17d937e08cff22660b02248cd0e9596cba73",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "dispatch": "ea7b5e8c1b435f793cecf6ac704c68c5776d8442a6113cdbb799e228abf05fe4",
+    "protocol": "class_conditioned_vertical_readout",
+    "baseline": "experiment_reports/v150/reflect",
+    "reference_ids": [
+      "e6271c1876810b7c93b9fdceda5d7ccda0a96d401b2c041f340acd9f8393ef24",
+      "a48ca485faf9ddfa13006076302468f0ee6e08f406f8db89e110c1f27ba8ec1e"
+    ]
+  },
+  "full_encoder": false,
+  "rows": [
+    {
+      "seed": 0,
+      "mode": "reflect",
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4982069550420658,
+        0.5713836948662425,
+        1.111078223756472,
+        0.03880514945029955,
+        0.0038857492618262768
+      ],
+      "log": {
+        "loss_occ": 1.6300652027130127,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.21204014122486115,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.08674748986959457,
+        "loss_temporal": 2.162933826446533,
+        "loss": 6.802234649658203
+      },
+      "frames": [
+        "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+        "a64c23b7cd9da23975ce13b83903a82940c01d42155cfcc52e4979c2047b72b0"
+      ],
+      "rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "parameters": 25035323
+    },
+    {
+      "seed": 0,
+      "mode": "joint_z",
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4982068750078728,
+        0.5713837470244005,
+        1.1110782233373646,
+        0.03880514945029955,
+        0.0038857492618262768
+      ],
+      "log": {
+        "loss_occ": 1.6300652027130127,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.21204014122486115,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.08674748986959457,
+        "loss_temporal": 2.162933826446533,
+        "loss": 6.802234649658203,
+        "readout_joint_z": 1.0
+      },
+      "frames": [
+        "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+        "a64c23b7cd9da23975ce13b83903a82940c01d42155cfcc52e4979c2047b72b0"
+      ],
+      "rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "parameters": 25035629,
+      "kernel_grad": "84d703e275baa516af9d1585625af7a08d852228307e9fe59593b3e337ca38e8",
+      "kernel_norms": [
+        0.0042997319251298904,
+        0.010643263347446918
+      ]
+    },
+    {
+      "seed": 0,
+      "mode": "coarse_z",
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4982068750078728,
+        0.5713837470244005,
+        1.1110782233373646,
+        0.03880514945029955,
+        0.0038857492618262768
+      ],
+      "log": {
+        "loss_occ": 1.6300652027130127,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.21204014122486115,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.08674748986959457,
+        "loss_temporal": 2.162933826446533,
+        "loss": 6.802234649658203,
+        "readout_coarse_z": 1.0
+      },
+      "frames": [
+        "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+        "a64c23b7cd9da23975ce13b83903a82940c01d42155cfcc52e4979c2047b72b0"
+      ],
+      "rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "parameters": 25035629,
+      "kernel_grad": "3f8d7fbdc8b185f8be69d0dd8537cc2d3f50cfbdd40eeaee341ab4575b743983",
+      "kernel_norms": [
+        0.004218472167849541,
+        0.010007494129240513
+      ]
+    },
+    {
+      "seed": 0,
+      "mode": "product_z",
+      "ids": [
+        330,
+        387,
+        396,
+        394
+      ],
+      "norms": [
+        0.0,
+        1.4982068750078728,
+        0.5713837470244005,
+        1.1110782233373646,
+        0.03880514945029955,
+        0.0038857492618262768
+      ],
+      "log": {
+        "loss_occ": 1.6300652027130127,
+        "loss_depth": 2.3438520431518555,
+        "loss_pair": 0.10301951318979263,
+        "loss_pvg": 0.21204014122486115,
+        "loss_visible": 0.26357659697532654,
+        "loss_ray": 0.08674748986959457,
+        "loss_temporal": 2.162933826446533,
+        "loss": 6.802234649658203,
+        "readout_product_z": 1.0
+      },
+      "frames": [
+        "f0d564852fbf37208e2e5b51a1c5a23a17979a40afb729dc80a192fca9a10501",
+        "a64c23b7cd9da23975ce13b83903a82940c01d42155cfcc52e4979c2047b72b0"
+      ],
+      "rng": "5743ee51cdab884a932a727138b1f0a213cbf2d9aada16b290c5960fd50cea36",
+      "parameters": 25035629,
+      "kernel_grad": "45290a7a5b3dadddd971f34a082281f6c5f50ccbabaaf75721e07d273543ab65",
+      "kernel_norms": [
+        0.003946044482290745,
+        0.010436547920107841
+      ]
+    },
+    {
+      "seed": 1,
+      "mode": "reflect",
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        2.0573848815917994,
+        0.7337505567368717,
+        1.300252668581332,
+        0.03614102414555818,
+        0.0030753803439438343
+      ],
+      "log": {
+        "loss_occ": 1.9050729274749756,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.22106395661830902,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.10434465855360031,
+        "loss_temporal": 2.4516239166259766,
+        "loss": 7.342685222625732
+      },
+      "frames": [
+        "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+        "be2cfa40abdb8889e1a3e7931b4f3e325b478af37bed368ce9859d2f3e5f59dc"
+      ],
+      "rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "parameters": 25035323
+    },
+    {
+      "seed": 1,
+      "mode": "joint_z",
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        2.0573848820444725,
+        0.7337505164377642,
+        1.3002526688499305,
+        0.03614102414555818,
+        0.0030753803439438343
+      ],
+      "log": {
+        "loss_occ": 1.9050729274749756,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.22106395661830902,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.10434465855360031,
+        "loss_temporal": 2.4516239166259766,
+        "loss": 7.342685222625732,
+        "readout_joint_z": 1.0
+      },
+      "frames": [
+        "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+        "be2cfa40abdb8889e1a3e7931b4f3e325b478af37bed368ce9859d2f3e5f59dc"
+      ],
+      "rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "parameters": 25035629,
+      "kernel_grad": "7f5adb8484eba06042dfc96b6e62b00400b86f18e17deb5a5ebca8f68a1520f8",
+      "kernel_norms": [
+        0.008027746342122555,
+        0.008698118850588799
+      ]
+    },
+    {
+      "seed": 1,
+      "mode": "coarse_z",
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        2.0573848820444725,
+        0.7337505164377642,
+        1.3002526688499305,
+        0.03614102414555818,
+        0.0030753803439438343
+      ],
+      "log": {
+        "loss_occ": 1.9050729274749756,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.22106395661830902,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.10434465855360031,
+        "loss_temporal": 2.4516239166259766,
+        "loss": 7.342685222625732,
+        "readout_coarse_z": 1.0
+      },
+      "frames": [
+        "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+        "be2cfa40abdb8889e1a3e7931b4f3e325b478af37bed368ce9859d2f3e5f59dc"
+      ],
+      "rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "parameters": 25035629,
+      "kernel_grad": "1216363964bb1b9af9b4bafe6a30e3873ee66121c02b4db2b4412675cf080ddb",
+      "kernel_norms": [
+        0.007413201965391636,
+        0.008602853864431381
+      ]
+    },
+    {
+      "seed": 1,
+      "mode": "product_z",
+      "ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "norms": [
+        0.0,
+        2.0573848820444725,
+        0.7337505164377642,
+        1.3002526688499305,
+        0.03614102414555818,
+        0.0030753803439438343
+      ],
+      "log": {
+        "loss_occ": 1.9050729274749756,
+        "loss_depth": 2.297485589981079,
+        "loss_pair": 0.09728682041168213,
+        "loss_pvg": 0.22106395661830902,
+        "loss_visible": 0.26580703258514404,
+        "loss_ray": 0.10434465855360031,
+        "loss_temporal": 2.4516239166259766,
+        "loss": 7.342685222625732,
+        "readout_product_z": 1.0
+      },
+      "frames": [
+        "295431092fb9730b65ad7782fea7c77c18d0bb1048594519c000b50bb3cb6f02",
+        "be2cfa40abdb8889e1a3e7931b4f3e325b478af37bed368ce9859d2f3e5f59dc"
+      ],
+      "rng": "cddd6fce575afd7b878a32fe0cd178cf59dfbbaa447c2f68a50ac45418a78230",
+      "parameters": 25035629,
+      "kernel_grad": "f65fbe55b3c1901a7f965bb8685cd8b64c6ab9f5e8517ad500787ebec9d124a8",
+      "kernel_norms": [
+        0.007974514737725258,
+        0.008253239095211029
+      ]
+    }
+  ]
+}
