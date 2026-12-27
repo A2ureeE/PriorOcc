@@ -1,0 +1,13 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/score_v272.py": "338fd8fa2905a279f71376fa07f01a721ac9520551c45ea6aec49d380230871d",
+    "/mnt/d/PriorOcc/tools/eval/measure_v266.py": "19bcaeb8a44becf736a32339601b36680ddba1ccaaceb736adeed3f831cbfc14",
+    "experiment_reports/v271_witness/checks.json": "80c01230373531e2e2e9da8b4f342c87de8e2c64348e3bc4625bc26292b89ba1",
+    "experiment_reports/v272_camera.json": "b98142fc89d31d3b478089b20028d61f1d39d9eabd6364622cc9c7378bdf57bc"
+  },
+  "outputs": {
+    "events.csv": "aa3f5886dd05be781697a22e03a8338fd7be783717b70e803bb8fcea51e9510a",
+    "results.csv": "d0b304fa977ed98f2ff6675eeff55c4339f8d113d11d063174b52062cde31df0",
+    "values.npz": "35e55a998e4d44dbf4ab610e5d274974a343c9a46227784c7c5470c37172aad7"
+  }
+}
