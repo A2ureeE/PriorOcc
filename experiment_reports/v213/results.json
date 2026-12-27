@@ -1,0 +1,136 @@
+{
+  "baseline": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+  "program": "0318837b3ca060dcfabdccdaa086315cb0337cff649cd88ea2b6255a545614ad",
+  "camera": "f59f62dd74d12143ff925e7f9ac52e50b9a5efa48ac69fa2b9e5fd05ffc9aedb",
+  "smoke": false,
+  "minimum_mismatch_fraction": {
+    "fitted0": 4.200143472700884e-08,
+    "no_image_history0": 1.0500358681752209e-07,
+    "fitted1": 8.400286945401768e-08,
+    "no_image_history1": 1.0500358681752209e-07
+  },
+  "counts": "fd29ca52901478a640b9b5cb18163aed17f71ad088dd8f2a8115affe94ce6b99",
+  "metrics": {
+    "calibrated_static0": {
+      "now": 35.37048214789064,
+      "anchor": 35.36598514953712,
+      "future_mean": 27.085901808434823,
+      "two_seconds": 23.214858001594802
+    },
+    "fitted0": {
+      "now": 35.767466236960615,
+      "anchor": 35.773058579055515,
+      "future_mean": 27.71730253567205,
+      "two_seconds": 23.883711553367192
+    },
+    "no_image_history0": {
+      "now": 35.37048214789064,
+      "anchor": 35.36598514953712,
+      "future_mean": 27.479655684588828,
+      "two_seconds": 23.726090226771976
+    },
+    "no_bias0": {
+      "now": 30.192962032294,
+      "anchor": 30.119257679478853,
+      "future_mean": 23.340292526653112,
+      "two_seconds": 20.375444974094425
+    },
+    "no_direction0": {
+      "now": 35.74419177943297,
+      "anchor": 35.76721951689598,
+      "future_mean": 27.7076528905012,
+      "two_seconds": 23.880479980875226
+    },
+    "no_change0": {
+      "now": 35.740860953863944,
+      "anchor": 35.76179407284205,
+      "future_mean": 27.73350579043226,
+      "two_seconds": 23.908750453245318
+    },
+    "no_warp0": {
+      "now": 35.22439763328261,
+      "anchor": 35.2416607701344,
+      "future_mean": 22.65359487754233,
+      "two_seconds": 19.66002183168777
+    },
+    "opposite0": {
+      "now": 35.57663326126573,
+      "anchor": 35.59190579313851,
+      "future_mean": 27.643493684809222,
+      "two_seconds": 23.87525286667687
+    },
+    "semantic_bias_only0": {
+      "now": 34.25604663484789,
+      "anchor": 34.3100068923107,
+      "future_mean": 25.586045957161843,
+      "two_seconds": 21.676077101375633
+    },
+    "occupied_bias_only0": {
+      "now": 32.51336805146973,
+      "anchor": 32.47722626540492,
+      "future_mean": 25.60547165805565,
+      "two_seconds": 22.5044799363586
+    },
+    "calibrated_static1": {
+      "now": 35.301648517940116,
+      "anchor": 35.31716752939366,
+      "future_mean": 27.024256800212306,
+      "two_seconds": 23.17689384061358
+    },
+    "fitted1": {
+      "now": 35.615462436062266,
+      "anchor": 35.65142828836029,
+      "future_mean": 27.64725922744975,
+      "two_seconds": 23.857760062865346
+    },
+    "no_image_history1": {
+      "now": 35.301648517940116,
+      "anchor": 35.31716752939366,
+      "future_mean": 27.410034681985827,
+      "two_seconds": 23.677402259662845
+    },
+    "no_bias1": {
+      "now": 30.23447012646837,
+      "anchor": 30.164806531870386,
+      "future_mean": 23.32470654319473,
+      "two_seconds": 20.351578932309707
+    },
+    "no_direction1": {
+      "now": 35.60291615946386,
+      "anchor": 35.644758764474595,
+      "future_mean": 27.631111527539463,
+      "two_seconds": 23.84710802194103
+    },
+    "no_change1": {
+      "now": 35.639274509168615,
+      "anchor": 35.67928361431908,
+      "future_mean": 27.659441189203065,
+      "two_seconds": 23.876497052755717
+    },
+    "no_warp1": {
+      "now": 35.14432353305675,
+      "anchor": 35.19862933887373,
+      "future_mean": 22.61269639121764,
+      "two_seconds": 19.632335398451268
+    },
+    "opposite1": {
+      "now": 35.52275697021093,
+      "anchor": 35.571674134215435,
+      "future_mean": 27.580787179017506,
+      "two_seconds": 23.842256954349793
+    },
+    "semantic_bias_only1": {
+      "now": 34.21202071204239,
+      "anchor": 34.29490743017414,
+      "future_mean": 25.57085974710116,
+      "two_seconds": 21.669824577928715
+    },
+    "occupied_bias_only1": {
+      "now": 32.45579618116021,
+      "anchor": 32.42340220590657,
+      "future_mean": 25.556541409850418,
+      "two_seconds": 22.45728151697884
+    }
+  },
+  "maximum_static_no_history_now_mismatch": 0.0
+}
