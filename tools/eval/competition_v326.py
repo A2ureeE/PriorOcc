@@ -7,7 +7,10 @@ MODES = ('wrong','occupied','group','classwise','reverse','wrong_classwise','fad
 
 def scale(values):
     total = values.mean(1,keepdim=True)
-    return torch.where(total>0,values/total.clamp_min(1.e-20),torch.ones_like(values))
+    # Do not shrink the parent budget when all eight competing likelihoods are tiny.
+    active = total>=1.e-20
+    divisor = torch.where(active,total,torch.ones_like(total))
+    return torch.where(active,values/divisor,torch.ones_like(values))
 
 
 def allocate(amount,prior,mode):

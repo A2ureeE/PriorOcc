@@ -43,3 +43,16 @@ def test_ground_and_person_can_share_one_parent():
     assert geom[:,::2,7].min()>0 and not semantic[:,::2,7].any()
     assert not semantic[:,1::2,11].any()
     torch.testing.assert_close(semantic.mean(1),q)
+
+
+def test_tiny_spatial_probabilities_cannot_erase_a_parent_vote():
+    p = torch.zeros((2,8,18))
+    p[0,:,3] = 1.e-23
+    p[1,:,3] = 1.e-38
+    p[:,:,17] = 1.
+    q = torch.zeros(2,17)
+    q[:,3] = .1
+    for mode in ('classwise','group','occupied','reverse','balance'):
+        x = solver.allocate(q,p,mode)
+        torch.testing.assert_close(x.mean(1),q)
+        assert x.isfinite().all()
