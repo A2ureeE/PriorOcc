@@ -1,0 +1,34 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "clock": {
+      "folder": "experiment_reports/v284/clock",
+      "source": "cae883d4b3bb8ced31391642f9659b5249d7cc949eeb13d1c0669b71e7f15c9d",
+      "modes": 2,
+      "count": "71660483b5154cb13f1b11d9330a13235944c8fe7a0dd36069f05d9689c6eb44"
+    },
+    "move": {
+      "folder": "experiment_reports/v284/move",
+      "source": "c3b895a99f11129a65dc02003da2d54a1f47d7e67240f7cacac63177ed10e037",
+      "modes": 2,
+      "count": "42f39b888f255372b55e09246eb41e4d254e7ba93812fd2ebf88277b23a1e8ab"
+    },
+    "prior": {
+      "folder": "experiment_reports/v284/prior",
+      "source": "67935c2313fc07788ca5970cf93238dfbfcb01df73a2b9fe35631959907ae3df",
+      "modes": 2,
+      "count": "34204b89ea5da4827a87125ce6ff111bd9b5e74de2f6cb70787f3c46a86d4f74"
+    }
+  },
+  "paired": "af22f21888bc54eaa4785471cf4d24f56c727dd5599cba7fbc17966eebd5fc12",
+  "seeds": "c4c1c85c65a9dfa6341d39b87201291408a2f7b0bb070cfcc5515cb56e357609",
+  "confusion_matrices": 9282,
+  "visible": 47617421
+}
