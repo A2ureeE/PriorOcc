@@ -1,0 +1,21 @@
+{
+  "format": "priorocc31",
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "m1": 44744312,
+  "total": 44779396,
+  "delta": 35084,
+  "outputs": {
+    "0": "1c82f890a95a5ef4055479d346b78c4d909f872a22d567a239b56ac7c1533698",
+    "1": "8260b9d3dfa6b08dc5e82f093f54dc1e961320b80d0e690235dd8d32642c30df"
+  },
+  "inputs": {
+    "/mnt/d/PriorOcc/projects/priorocc31/model.py": "9ab5870ed158b5efccea419e40be7d55d5bff17f246864f3a2e22df4814f5fe3",
+    "/mnt/d/PriorOcc/projects/priorocc31/camera.py": "e279b578de3ac8900665064a39ca6040e8a1390e5a93b81cd1e7d1ced276edf3",
+    "/mnt/d/PriorOcc/projects/priorocc31/projection.py": "27467df52cb28f4d1108674464970209ac345171605b2f53b534c9dc175b6451",
+    "/mnt/d/PriorOcc/tools/eval/package_v308.py": "7053381179493258ab73349c60a61f93bf0b1b3b519bf5e2cbfe0453e5937f1e",
+    "/mnt/d/PriorOcc/tools/eval/fit_v312.py": "e6130e4c1e6e103f92089ad4990855a06a474de70c606ae417d50a94519ddb36",
+    "/mnt/d/PriorOcc/tools/eval/package_v321.py": "e7c254f878d344b76f26d44c61b763ddb1786c18a83af51254d7189aba623204",
+    "experiment_reports/v308_model/record.json": "30d692fb7e28b052deacbd31f6dfaf30f42617b0b50b1d0d2be9f6a205925659",
+    "experiment_reports/v312_fit/refit/-1/record.json": "e3531eebafd722c1b68cd5ac68289595791888178a0f344ae880be486c1d8e5a"
+  }
+}
