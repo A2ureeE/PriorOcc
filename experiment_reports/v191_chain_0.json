@@ -1,0 +1,172 @@
+{
+  "check_sha256": "fe8b377dfc76f23fb68f852843ce0b4587055d7d7c9b29834951ea970e3f8e63",
+  "delta": {
+    "grad": {
+      "changed": 23169006,
+      "max_abs": 1.5497207641601562e-06,
+      "relative_l2": 7.829848622495285e-07
+    },
+    "history_argmax_changed": 0,
+    "history_max_abs": 5.340576171875e-05,
+    "loss_max_abs": 0.0,
+    "update": {
+      "changed": 54343,
+      "max_abs": 6.332993507385254e-07,
+      "relative_l2": 1.0847225748779501e-08
+    }
+  },
+  "direct": {
+    "branch_norms": [
+      22.064279600671487,
+      3.076121897215772,
+      0.8871433773074293,
+      2.49858612968748,
+      0.059410891884862795,
+      0.0059737227857112885
+    ],
+    "logits": {
+      "current": "52868b8f2782e80db7b5a395c2bac414f0b8d4f85678ed5466305ee8c58422da",
+      "history": "74b154f0cbd3944786a300f2ec85ac17e8119dde8df8b8b1a84f8777ed9a7210"
+    },
+    "losses": {
+      "loss": 6.79930305480957,
+      "loss_depth": 2.4561855792999268,
+      "loss_occ": 1.524116039276123,
+      "loss_pair": 0.10392383486032486,
+      "loss_pvg": 0.22844620048999786,
+      "loss_ray": 0.08663849532604218,
+      "loss_temporal": 2.16051983833313,
+      "loss_visible": 0.2394734025001526
+    },
+    "mode": "chain_sync",
+    "n_gradients": 243,
+    "norm": 28.239458084106445,
+    "peak_process_MiB": 6046.42578125,
+    "rng": "329c50b1605b8147e920227baa7ad4546762b0a6391ed8e3208f333f372b5ad8",
+    "timing": {
+      "backward_s": 17.0062521079999,
+      "current_s": 5.946942074000617,
+      "current_views": 24,
+      "forward_s": 12.856896661000064,
+      "history_s": 5.872095527000056,
+      "history_views": 24
+    }
+  },
+  "grouped_io_s": 0.6861036990003413,
+  "identity": {
+    "batch": 4,
+    "batch_order_sha256": "3687d90d7c859a23d38f30a4eee6334bc392b85fc7281bdb38efc940058f7da4",
+    "code": {
+      "bench_priorocc_window.py": "54d4ec1e162645d02cf5d3696ff9be92106d2b4dc45ca7ac01073eec01d82850",
+      "check_priorocc_v7_images.py": "459426bd181b6ee00101d560286f7ae2062b0cf7a2fb81d0dabb7e6ea21f9379",
+      "ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+      "eval_real_nuscenes_mini.py": "ee61491c1e515a3897e57802c0d09caeaf25e3ce9975693366c8ee735e521c6c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+      "fit_prior_decisions.py": "2bdda7492db87c121d052dbe634440ed2b13baea6b4ef059630167a14d21aeca",
+      "forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+      "forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+      "forecast_semantic_transport.py": "bbd487bf160dd8cc56da036c211c538c3956c9f03ff147157596e8656dfb7b50",
+      "path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "priorocc_joint.py": "788eedcde61ad59d9419bfcb1a6207697c75d13580f25a63c5e63452f207c52e",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_student_window.py": "d100bef5ae78e9c91be08f50d9b879fd4ca888ef6698571eb521341dfd59356f",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "protocol_v191.py": "45eec1d2b17a9fbf401bbfa78c167950027e746118ea4168bac72bcb04ef1b53",
+      "stream_v175.py": "06a256b064481e4006db221dee7a2dbed01fb700113ac9c92eed17fa06e7d7eb",
+      "student_run_v175.py": "17d5b5861bbdae984fef8884f26dab0fb9628a8a001603866f2d3f751f4c7003",
+      "student_run_v191.py": "d7979e209d4adb6f854e56ad03ac6e7baf43d80f19d8f544df8402216110f925",
+      "tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "transport_kernel.py": "519f1d0292d6837aaf157d5515842129dc091d59eac92867e242b71a2ec46e88",
+      "windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda"
+    },
+    "data": "v1.0-mini",
+    "epochs": 6,
+    "grouped_io": true,
+    "initialization": "mini",
+    "learning_rates": [
+      0.0001,
+      0.003,
+      1e-05
+    ],
+    "mode": "chain_sync",
+    "origins": {
+      "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+      "route": "3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9",
+      "spatial": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d"
+    },
+    "reuse": false,
+    "runtime": {
+      "Pillow": "11.3.0",
+      "numpy": "2.0.2",
+      "torchvision": "0.22.0+cu128",
+      "triton": "3.3.0"
+    },
+    "samples": 4096,
+    "seed": 0,
+    "spatial_bn": "fixed",
+    "sync": true,
+    "torch": "2.7.0+cu128",
+    "train_id": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "train_windows": 206,
+    "val_id": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "validation_frames": 162,
+    "version": "v191"
+  },
+  "indices": [
+    113,
+    114,
+    115,
+    116
+  ],
+  "original_io_s": 0.8501278579997233,
+  "reused": {
+    "branch_norms": [
+      22.064279119314158,
+      3.07612189539922,
+      0.887143410901009,
+      2.498586321275746,
+      0.059410893813740255,
+      0.005973720457404852
+    ],
+    "logits": {
+      "current": "52868b8f2782e80db7b5a395c2bac414f0b8d4f85678ed5466305ee8c58422da",
+      "history": "5054d73192318158e3b16b99f40985e900961c33dae82910f2a42280b06b03f0"
+    },
+    "losses": {
+      "loss": 6.79930305480957,
+      "loss_depth": 2.4561855792999268,
+      "loss_occ": 1.524116039276123,
+      "loss_pair": 0.10392383486032486,
+      "loss_pvg": 0.22844620048999786,
+      "loss_ray": 0.08663849532604218,
+      "loss_temporal": 2.16051983833313,
+      "loss_visible": 0.2394734025001526
+    },
+    "mode": "chain_reuse",
+    "n_gradients": 243,
+    "norm": 28.239458084106445,
+    "peak_process_MiB": 6773.4921875,
+    "rng": "329c50b1605b8147e920227baa7ad4546762b0a6391ed8e3208f333f372b5ad8",
+    "timing": {
+      "backward_s": 16.725968337999802,
+      "current_s": 6.027406110999436,
+      "current_views": 24,
+      "forward_s": 8.662273642999935,
+      "history_s": 1.4043275820004055,
+      "history_views": 6
+    }
+  },
+  "runtime": "one CPU thread, FP32, stage checkpoints",
+  "tokens": [
+    "385d542a35384181bc1e69cfd2df0664",
+    "8c8755ebb0bf4c519416323acad6cea1",
+    "384e26fb47f94faea344766bb26f987a",
+    "7f49d07afdf64212a4eea699cb5ab17c"
+  ],
+  "torch": "2.7.0+cu128"
+}

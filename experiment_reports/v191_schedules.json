@@ -1,0 +1,314 @@
+{
+  "arms": {
+    "0": {
+      "chain_native": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 286,
+          "2": 20,
+          "3": 6
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 2644,
+        "encoded_views": 14832,
+        "links": 884,
+        "loaded_views": 9528,
+        "mirrored": 3708,
+        "order": "3687d90d7c859a23d38f30a4eee6334bc392b85fc7281bdb38efc940058f7da4",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "chain_reuse": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 286,
+          "2": 20,
+          "3": 6
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 2644,
+        "encoded_views": 9528,
+        "links": 884,
+        "loaded_views": 9528,
+        "mirrored": 3708,
+        "order": "3687d90d7c859a23d38f30a4eee6334bc392b85fc7281bdb38efc940058f7da4",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "chain_sync": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 286,
+          "2": 20,
+          "3": 6
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 2644,
+        "encoded_views": 14832,
+        "links": 884,
+        "loaded_views": 9528,
+        "mirrored": 3708,
+        "order": "3687d90d7c859a23d38f30a4eee6334bc392b85fc7281bdb38efc940058f7da4",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "frozen": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 3,
+          "2": 51,
+          "3": 173,
+          "4": 85
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 5997,
+        "encoded_views": 14832,
+        "links": 17,
+        "loaded_views": 14730,
+        "mirrored": 3708,
+        "order": "a69de45f3beb46f1d51200b602872bc14cdcba830aaa262cacc1aebdd3ca6c5c",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "pairs_native": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 2,
+          "2": 304,
+          "3": 2,
+          "4": 4
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 3772,
+        "encoded_views": 14832,
+        "links": 602,
+        "loaded_views": 11220,
+        "mirrored": 3708,
+        "order": "f5b523fa4ed771f45a86ba306b8ba35780fe265827263d31ff04e1b1839ebb07",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "pairs_reuse": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 2,
+          "2": 304,
+          "3": 2,
+          "4": 4
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 3772,
+        "encoded_views": 11220,
+        "links": 602,
+        "loaded_views": 11220,
+        "mirrored": 3708,
+        "order": "f5b523fa4ed771f45a86ba306b8ba35780fe265827263d31ff04e1b1839ebb07",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "pairs_sync": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 2,
+          "2": 304,
+          "3": 2,
+          "4": 4
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 3772,
+        "encoded_views": 14832,
+        "links": 602,
+        "loaded_views": 11220,
+        "mirrored": 3708,
+        "order": "f5b523fa4ed771f45a86ba306b8ba35780fe265827263d31ff04e1b1839ebb07",
+        "raw_targets": 6180,
+        "total_views": 14832
+      }
+    },
+    "1": {
+      "chain_native": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 290,
+          "2": 14,
+          "3": 8
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 2620,
+        "encoded_views": 14832,
+        "links": 890,
+        "loaded_views": 9492,
+        "mirrored": 3708,
+        "order": "65e1da292d509f4353183ec5a02b08a924bbd426e9dcda41befa4405f93e7502",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "chain_reuse": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 290,
+          "2": 14,
+          "3": 8
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 2620,
+        "encoded_views": 9492,
+        "links": 890,
+        "loaded_views": 9492,
+        "mirrored": 3708,
+        "order": "65e1da292d509f4353183ec5a02b08a924bbd426e9dcda41befa4405f93e7502",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "chain_sync": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 290,
+          "2": 14,
+          "3": 8
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 2620,
+        "encoded_views": 14832,
+        "links": 890,
+        "loaded_views": 9492,
+        "mirrored": 3708,
+        "order": "65e1da292d509f4353183ec5a02b08a924bbd426e9dcda41befa4405f93e7502",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "frozen": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 2,
+          "2": 57,
+          "3": 165,
+          "4": 88
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 5993,
+        "encoded_views": 14832,
+        "links": 15,
+        "loaded_views": 14742,
+        "mirrored": 3708,
+        "order": "df8951a8502a8f2d0191d55709d00a950ee04834a015823f781658b32a278c3e",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "pairs_native": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 2,
+          "2": 300,
+          "3": 6,
+          "4": 4
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 3796,
+        "encoded_views": 14832,
+        "links": 596,
+        "loaded_views": 11256,
+        "mirrored": 3708,
+        "order": "83a2bb15a0ab9e110a89039fa8b84b0ac915b597bf515390b1d5f2008d5d16b9",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "pairs_reuse": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 2,
+          "2": 300,
+          "3": 6,
+          "4": 4
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 3796,
+        "encoded_views": 11256,
+        "links": 596,
+        "loaded_views": 11256,
+        "mirrored": 3708,
+        "order": "83a2bb15a0ab9e110a89039fa8b84b0ac915b597bf515390b1d5f2008d5d16b9",
+        "raw_targets": 6180,
+        "total_views": 14832
+      },
+      "pairs_sync": {
+        "anchors": 1236,
+        "batches": 312,
+        "batches_by_scene_count": {
+          "1": 2,
+          "2": 300,
+          "3": 6,
+          "4": 4
+        },
+        "batches_by_size": {
+          "2": 6,
+          "4": 306
+        },
+        "distinct_targets": 3796,
+        "encoded_views": 14832,
+        "links": 596,
+        "loaded_views": 11256,
+        "mirrored": 3708,
+        "order": "83a2bb15a0ab9e110a89039fa8b84b0ac915b597bf515390b1d5f2008d5d16b9",
+        "raw_targets": 6180,
+        "total_views": 14832
+      }
+    }
+  },
+  "check_sha256": "fe8b377dfc76f23fb68f852843ce0b4587055d7d7c9b29834951ea970e3f8e63",
+  "runtime": "one CPU thread, FP32, stage checkpoints",
+  "torch": "2.7.0+cu128",
+  "train_id": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}

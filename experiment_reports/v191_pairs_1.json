@@ -1,0 +1,172 @@
+{
+  "check_sha256": "fe8b377dfc76f23fb68f852843ce0b4587055d7d7c9b29834951ea970e3f8e63",
+  "delta": {
+    "grad": {
+      "changed": 23058104,
+      "max_abs": 8.046627044677734e-07,
+      "relative_l2": 6.035614897303798e-07
+    },
+    "history_argmax_changed": 1,
+    "history_max_abs": 4.1961669921875e-05,
+    "loss_max_abs": 2.384185791015625e-07,
+    "update": {
+      "changed": 52560,
+      "max_abs": 1.2330710887908936e-06,
+      "relative_l2": 1.3719313306410131e-08
+    }
+  },
+  "direct": {
+    "branch_norms": [
+      16.83391164254998,
+      2.2427162944972356,
+      0.6547777374965258,
+      0.9123865553630951,
+      0.030660046502206523,
+      0.0028106810059398413
+    ],
+    "logits": {
+      "current": "2cea22e32475eb8c70d2775a9115ffc88ec0db333831f39d9aa126cca84579f3",
+      "history": "7e0e62fec41b9126a9484daa4efebdd943f2baf119ede819725852200c9f54ce"
+    },
+    "losses": {
+      "loss": 7.708850860595703,
+      "loss_depth": 2.4186148643493652,
+      "loss_occ": 1.8694148063659668,
+      "loss_pair": 0.10557717084884644,
+      "loss_pvg": 0.2574318051338196,
+      "loss_ray": 0.1295904815196991,
+      "loss_temporal": 2.6511733531951904,
+      "loss_visible": 0.2770480513572693
+    },
+    "mode": "pairs_sync",
+    "n_gradients": 243,
+    "norm": 18.813175201416016,
+    "peak_process_MiB": 5995.41015625,
+    "rng": "4aab113839e2e6a946b14fc1043202876a0538872ef2166228b54881717b864b",
+    "timing": {
+      "backward_s": 15.793217293999987,
+      "current_s": 5.509938858000169,
+      "current_views": 24,
+      "forward_s": 11.786262200999772,
+      "history_s": 5.393840877000002,
+      "history_views": 24
+    }
+  },
+  "grouped_io_s": 0.8568890840006134,
+  "identity": {
+    "batch": 4,
+    "batch_order_sha256": "83a2bb15a0ab9e110a89039fa8b84b0ac915b597bf515390b1d5f2008d5d16b9",
+    "code": {
+      "bench_priorocc_window.py": "54d4ec1e162645d02cf5d3696ff9be92106d2b4dc45ca7ac01073eec01d82850",
+      "check_priorocc_v7_images.py": "459426bd181b6ee00101d560286f7ae2062b0cf7a2fb81d0dabb7e6ea21f9379",
+      "ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+      "eval_real_nuscenes_mini.py": "ee61491c1e515a3897e57802c0d09caeaf25e3ce9975693366c8ee735e521c6c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+      "fit_prior_decisions.py": "2bdda7492db87c121d052dbe634440ed2b13baea6b4ef059630167a14d21aeca",
+      "forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+      "forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+      "forecast_semantic_transport.py": "bbd487bf160dd8cc56da036c211c538c3956c9f03ff147157596e8656dfb7b50",
+      "path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "priorocc_joint.py": "788eedcde61ad59d9419bfcb1a6207697c75d13580f25a63c5e63452f207c52e",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_student_window.py": "d100bef5ae78e9c91be08f50d9b879fd4ca888ef6698571eb521341dfd59356f",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "protocol_v191.py": "45eec1d2b17a9fbf401bbfa78c167950027e746118ea4168bac72bcb04ef1b53",
+      "stream_v175.py": "06a256b064481e4006db221dee7a2dbed01fb700113ac9c92eed17fa06e7d7eb",
+      "student_run_v175.py": "17d5b5861bbdae984fef8884f26dab0fb9628a8a001603866f2d3f751f4c7003",
+      "student_run_v191.py": "d7979e209d4adb6f854e56ad03ac6e7baf43d80f19d8f544df8402216110f925",
+      "tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "transport_kernel.py": "519f1d0292d6837aaf157d5515842129dc091d59eac92867e242b71a2ec46e88",
+      "windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda"
+    },
+    "data": "v1.0-mini",
+    "epochs": 6,
+    "grouped_io": true,
+    "initialization": "mini",
+    "learning_rates": [
+      0.0001,
+      0.003,
+      1e-05
+    ],
+    "mode": "pairs_sync",
+    "origins": {
+      "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+      "route": "abad84c4e8f0bcc82a3a840d52c67f242d27bffb9611c23ab0052505e2595451",
+      "spatial": "8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957"
+    },
+    "reuse": false,
+    "runtime": {
+      "Pillow": "11.3.0",
+      "numpy": "2.0.2",
+      "torchvision": "0.22.0+cu128",
+      "triton": "3.3.0"
+    },
+    "samples": 4096,
+    "seed": 1,
+    "spatial_bn": "fixed",
+    "sync": true,
+    "torch": "2.7.0+cu128",
+    "train_id": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "train_windows": 206,
+    "val_id": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "validation_frames": 162,
+    "version": "v191"
+  },
+  "indices": [
+    74,
+    75,
+    26,
+    27
+  ],
+  "original_io_s": 0.782810511000207,
+  "reused": {
+    "branch_norms": [
+      16.83390996857813,
+      2.2427162944972356,
+      0.6547777832783882,
+      0.9123866209465618,
+      0.0306600465615342,
+      0.0028106807731091976
+    ],
+    "logits": {
+      "current": "2cea22e32475eb8c70d2775a9115ffc88ec0db333831f39d9aa126cca84579f3",
+      "history": "b5389fee96471f921eb7c3c0739066b2e38b9c7271f16bdd216f15d5f603ef6e"
+    },
+    "losses": {
+      "loss": 7.708850860595703,
+      "loss_depth": 2.4186148643493652,
+      "loss_occ": 1.8694148063659668,
+      "loss_pair": 0.10557717084884644,
+      "loss_pvg": 0.2574318051338196,
+      "loss_ray": 0.1295904815196991,
+      "loss_temporal": 2.6511735916137695,
+      "loss_visible": 0.2770480513572693
+    },
+    "mode": "pairs_reuse",
+    "n_gradients": 243,
+    "norm": 18.813173294067383,
+    "peak_process_MiB": 6601.765625,
+    "rng": "4aab113839e2e6a946b14fc1043202876a0538872ef2166228b54881717b864b",
+    "timing": {
+      "backward_s": 18.398260298999958,
+      "current_s": 6.466425727000569,
+      "current_views": 24,
+      "forward_s": 10.840514864000397,
+      "history_s": 3.2869011309994676,
+      "history_views": 12
+    }
+  },
+  "runtime": "one CPU thread, FP32, stage checkpoints",
+  "tokens": [
+    "e122a34ec57c4edf8311b40c3f85f863",
+    "8366b5125ac945f3b93153cfa39f1677",
+    "0cd661df01aa40c3bb3a773ba86f753a",
+    "378a3a3e9af346308ab9dff8ced46d9c"
+  ],
+  "torch": "2.7.0+cu128"
+}
