@@ -1,0 +1,20 @@
+{
+  "sources": {
+    "v335": "a646c3873efd728be55df594ecf6bed4e5cf881565a5e87c4d8dc79a4377c337",
+    "v334": "b83095d479d1d468ecdf82f1ad041970eaa1cf009456c330e7a648bf57ee89d3",
+    "v333": "2c68cea12909076274fa781446057d9f47ec05587d86a8e0008b207117d331a8",
+    "v329/train": "4c750955ee30dabd5abfbe2c515a546cdfc7c8daa9af22fc625fd7fea5e2e279",
+    "v329/test": "c0363b3efbf3c6497d7b5ff8be1e0d5641b54a2f0aebfb09dbc6dc7becb20757"
+  },
+  "pairs": [
+    "v335:shuffle_fit:initial_fit",
+    "v334:shuffle:initial",
+    "v333:now:initial",
+    "v329/train:refit_limited:m1_limited",
+    "v329/test:refit_limited:m1_limited",
+    "v329/train:refit_limited:raw_limited",
+    "v329/test:refit_limited:raw_limited"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "1581727b2297055c2c2af1096d2f2dac50368b4b316d9fcfd1a1aca5860a3577"
+}
