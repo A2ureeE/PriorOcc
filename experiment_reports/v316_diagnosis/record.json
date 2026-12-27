@@ -1,0 +1,8 @@
+{
+  "inputs": {
+    "experiment_reports/v312/train/record.json": "707836fe4bc6a4b17ec25af12fe2e0cf81442108e87a57642f4264b2ea3da357",
+    "experiment_reports/v312/test/record.json": "763b2113f858a08b7380884610b2b2bfdda6419ff79304080f9fa277732f818b"
+  },
+  "program": "237d1332d3143bc5302b728c779a24ba239acddb2ffe02ed950643a7ef37e218",
+  "output": "7da31694f814e31ec0825fab543a395659f8d3fa8090d3fcc81897ed56aa0b32"
+}
