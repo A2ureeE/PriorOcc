@@ -1,0 +1,81 @@
+{
+  "anchors": 206,
+  "light": {
+    "scene-0061": "day",
+    "scene-0655": "day",
+    "scene-0757": "day",
+    "scene-1077": "night",
+    "scene-1094": "night",
+    "scene-1100": "night"
+  },
+  "max_bev_superposition_error": 6.103515625e-05,
+  "modes": [
+    "public",
+    "aligned",
+    "lidar",
+    "end_mid",
+    "cell_edge",
+    "cell"
+  ],
+  "sensor_cells": 782943,
+  "sha256": {
+    "camera_v196.py": "3770bf030c0c00935e6151f2403c542c41b9124d0b5399d0f924ae865c4352fe",
+    "geometry_v212.py": "be197ac25e675374a21933f4295feab8b7e4107187804c51c6897ade6039d177",
+    "measure_metric_v199.py": "860cd98bccd2f14027e58db222df2ae8101420e7f15bdb3d5c8562aeec74075a",
+    "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+    "rays.csv": "cd96e00d661404e4bc4b7856e02f27f0c532a089e0c22cf931b7e2fe624cd94d",
+    "reference_audit_v212.py": "2712a9e62d633b8d2b1d84bc76bc3d6568a8c0a074ac600576b947077ddeb263",
+    "reference_v207.py": "f311482c04a27acfb2057aae954b1f96a1f34cbb27784aa4e649f84fd9c3d42c",
+    "registration_v197.py": "b015029530450b98856fb0802dba8a4be0dd0273ba7a9f0d6c0cc272a9629fc8",
+    "summary.json": "890057624ecedda4f3f2483908458e0a8d6821d320159d53201edfe953b799b1",
+    "windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda"
+  },
+  "signature": {
+    "checkpoint": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "depth_shape": [
+      152,
+      256,
+      1,
+      1
+    ],
+    "epoch": 23,
+    "export": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "keys": [
+      "epoch",
+      "state_dict",
+      "updates"
+    ],
+    "occ_head": {
+      "occ_head.final_conv.conv.bias": [
+        256
+      ],
+      "occ_head.final_conv.conv.weight": [
+        256,
+        256,
+        3,
+        3
+      ],
+      "occ_head.predicter.0.bias": [
+        512
+      ],
+      "occ_head.predicter.0.weight": [
+        512,
+        256
+      ],
+      "occ_head.predicter.2.bias": [
+        288
+      ],
+      "occ_head.predicter.2.weight": [
+        288,
+        512
+      ]
+    },
+    "updates": 52776,
+    "verified": {
+      "img_backbone": 318,
+      "img_neck": 6,
+      "img_view_transformer": 2
+    }
+  },
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}

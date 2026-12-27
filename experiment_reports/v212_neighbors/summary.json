@@ -1,0 +1,12 @@
+{
+  "matches": 432,
+  "sha256": {
+    "geometry_v212.py": "be197ac25e675374a21933f4295feab8b7e4107187804c51c6897ade6039d177",
+    "neighbor_v212.py": "7fa4c2a420d8b8a3b56c57b0190357cb2c646ffd189ad4371a3ea471a8b5249f",
+    "sensor_pairs_v206.py": "1de488170a81599afe92e45b1ef68a1434a4bdc08a828d20e4a4bc9727e3d31a",
+    "source.csv": "6bc74c90035d378fde9e6ab1474ac3e44b6a48afdde178d4663cba20ddb6b683",
+    "summary.json": "4c686ce1dd3447d474e631e680726134a2049bd702515f80b44ca92e511c0b82",
+    "temporal_grid_v203.py": "b1553f6c002866b09ae3e769e00b175181ab6d8260facdb78a1f6f428e5438e0"
+  },
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}
