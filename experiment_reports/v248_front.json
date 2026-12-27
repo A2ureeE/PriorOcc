@@ -1,0 +1,31 @@
+{
+  "code": "fa0134f367bfde217aac7b6b03c157fca4ec214d5c51c44eae85869b748583a3",
+  "control": "0ecacbfae9cb85e1e7a14680b8f1c4dea677ee083d808be46ce43c2f7efed6b0",
+  "prior": "ac4c879eac9ff2a63193ac6919ec9d6f4cdab98eb2ea14eeacee4763dea0c4fb",
+  "training_only": true,
+  "frames": 242,
+  "seed": 0,
+  "sha256": {
+    "depth": "de4576775a131f692c70937f6394627c0f914e4ec3a2cba86c24d63f633fee62",
+    "direction": "2c407d176709ae1ba5760ff188707fa1c89fc11751ed9e4f192d375cca312073",
+    "position": "7f154ce12a5f697c0c0345cab54e874e7da64e1ea3c115eb378e22d764429dcb"
+  },
+  "losses": {
+    "depth": [
+      2.0180406042786894,
+      1.6786768319176846,
+      1.594260540164885,
+      1.5491102816628628,
+      1.5155207798129222,
+      1.5003923119091598
+    ],
+    "direction": [
+      2.6317827369345994,
+      1.972570599102583,
+      1.8919185575891713,
+      1.873840582175333,
+      1.8596729196485926,
+      1.857404790940832
+    ]
+  }
+}
