@@ -1,0 +1,1609 @@
+{
+  "files": {
+    "/mnt/d/PriorOcc/tools/eval/sequence_v279.py": "fc9642f965a0c35632cf1853604e0862005e4d47aeaba08aef5d4447f5495662",
+    "/mnt/d/PriorOcc/tools/eval/observe_v279.py": "cc517976bc7f982d4051647642b0901bd3d31bf7a126ee6cde8b41cfd6734383",
+    "/mnt/d/PriorOcc/tools/eval/pair_v279.py": "f7f0dd64d7e38a66aa09f6b6c2a9e04239e3ffb45ef63d5ea1eee8e31f4aaefe",
+    "experiment_reports/v279_observe/test.json": "b435565699297f42dd9d8caf2f156b0ee246f5db1732c70572cd532dcedba6af",
+    "work_dirs/v211_trunk_fp32/geometry.json": "999752c094ca8a6352b21575619dccd03c86f6fd0bf5f0f920a2b38c50242736"
+  },
+  "frames": {
+    "1": {
+      "sha": "c61f4fa3d4dd98a7d500e4deb50605fcba4cab3f153fc696bfe30ab60c0afb65",
+      "seconds": 0.0426745490040048,
+      "count": {
+        "raw": 14,
+        "bias": 16,
+        "aligned": 19,
+        "shift": 19
+      }
+    },
+    "2": {
+      "sha": "f82f89d6a92ced10838cffb4eda76b9b4bafb8c1e557c8f93d4790c55b086cfa",
+      "seconds": 0.0472081949992571,
+      "count": {
+        "raw": 14,
+        "bias": 22,
+        "aligned": 20,
+        "shift": 21
+      }
+    },
+    "3": {
+      "sha": "6852e2584ed1215e4bf51ca716017a302d530da443fc3e42d3b99168f36af5a5",
+      "seconds": 0.05223248800029978,
+      "count": {
+        "raw": 18,
+        "bias": 27,
+        "aligned": 25,
+        "shift": 27
+      }
+    },
+    "4": {
+      "sha": "069f2a05d62710d86295d5208f7ace2adcc29d4dc050404aebe4a7608098df1f",
+      "seconds": 0.061577754000609275,
+      "count": {
+        "raw": 17,
+        "bias": 31,
+        "aligned": 33,
+        "shift": 33
+      }
+    },
+    "5": {
+      "sha": "166e01da1c2657cbca6f5d84f57ba78d63926c9c5ae8ce4cb8b11200bf32f035",
+      "seconds": 0.05626414399739588,
+      "count": {
+        "raw": 11,
+        "bias": 24,
+        "aligned": 23,
+        "shift": 26
+      }
+    },
+    "6": {
+      "sha": "a5df576392c354ba35ec032f9ecb90a4c1c47491661b2c8ce03f55e78b12779f",
+      "seconds": 0.05982491000031587,
+      "count": {
+        "raw": 19,
+        "bias": 23,
+        "aligned": 23,
+        "shift": 23
+      }
+    },
+    "7": {
+      "sha": "6179938bd016ec59f90f721694f14891a53a072e7625a322936125b2c479e161",
+      "seconds": 0.06831924299331149,
+      "count": {
+        "raw": 16,
+        "bias": 24,
+        "aligned": 27,
+        "shift": 26
+      }
+    },
+    "8": {
+      "sha": "e37d9a295ee8a3d4306b40d2d93d7e87bf2650afb07226ce53ff73b898bde4cb",
+      "seconds": 0.070940323996183,
+      "count": {
+        "raw": 23,
+        "bias": 32,
+        "aligned": 40,
+        "shift": 35
+      }
+    },
+    "9": {
+      "sha": "b4e020855caf165fef087400b636c788841ad196a6b5c7a6f6eb36d5b7d1a9a2",
+      "seconds": 0.07753352099825861,
+      "count": {
+        "raw": 19,
+        "bias": 40,
+        "aligned": 52,
+        "shift": 46
+      }
+    },
+    "10": {
+      "sha": "688b31ba1dd1afa8904a7ec29ca8d73f410f28f5ceec51276e353f7d581874b4",
+      "seconds": 0.07803513999533607,
+      "count": {
+        "raw": 21,
+        "bias": 27,
+        "aligned": 42,
+        "shift": 34
+      }
+    },
+    "11": {
+      "sha": "5ed8367baf70580e8c23b4f75f2a2f112408df9a0590c4fe0c67b68113fbe5c6",
+      "seconds": 0.06395503399835434,
+      "count": {
+        "raw": 21,
+        "bias": 27,
+        "aligned": 33,
+        "shift": 30
+      }
+    },
+    "12": {
+      "sha": "e53a13936d60d20d3fe5772d7bcdaf1b6dc30c457b133c2b367d464576455a1b",
+      "seconds": 0.07956249600101728,
+      "count": {
+        "raw": 14,
+        "bias": 21,
+        "aligned": 30,
+        "shift": 22
+      }
+    },
+    "13": {
+      "sha": "c2dc65953c85a20ab0403d32c47170794ea01808238b5d4bd75fbf936c36b702",
+      "seconds": 0.07751897500565974,
+      "count": {
+        "raw": 13,
+        "bias": 25,
+        "aligned": 34,
+        "shift": 23
+      }
+    },
+    "14": {
+      "sha": "cc2ca7be20f73ac592b453e7016654b8514acf5f2c58694dc242d78081f0fb65",
+      "seconds": 0.07614569400175242,
+      "count": {
+        "raw": 11,
+        "bias": 20,
+        "aligned": 26,
+        "shift": 25
+      }
+    },
+    "15": {
+      "sha": "33a573feefea9e857ac8e02cfb599548b551eef7f4c8eba0cae452fe547cf7dd",
+      "seconds": 0.12018517699470976,
+      "count": {
+        "raw": 13,
+        "bias": 25,
+        "aligned": 27,
+        "shift": 21
+      }
+    },
+    "16": {
+      "sha": "e1a3176b0ca0b77668cc1518ecdff4d88a13dd111f6e7fb39e9100669551882e",
+      "seconds": 0.08261492699966766,
+      "count": {
+        "raw": 14,
+        "bias": 28,
+        "aligned": 39,
+        "shift": 33
+      }
+    },
+    "17": {
+      "sha": "f8e1ab547a3768b150e842523d2ebc82cb09835e85cdda15c01a263030bf722e",
+      "seconds": 0.11015520900400588,
+      "count": {
+        "raw": 14,
+        "bias": 28,
+        "aligned": 36,
+        "shift": 27
+      }
+    },
+    "18": {
+      "sha": "3eb76bece476d36720d4bbab0954fe5ee7e9209022b5841165fb5193cbbc9725",
+      "seconds": 0.08121329999994487,
+      "count": {
+        "raw": 16,
+        "bias": 21,
+        "aligned": 23,
+        "shift": 23
+      }
+    },
+    "19": {
+      "sha": "fd5019054e23be37ba22f72c8785cd187b15583cbec0db3622ff2de211b707eb",
+      "seconds": 0.07130886500090128,
+      "count": {
+        "raw": 18,
+        "bias": 29,
+        "aligned": 30,
+        "shift": 28
+      }
+    },
+    "20": {
+      "sha": "e117b3b0688a15e4268c82c7e2da1a3e757cb4ce7d70c10db6f50a029689dbdf",
+      "seconds": 0.08295657300186576,
+      "count": {
+        "raw": 18,
+        "bias": 27,
+        "aligned": 31,
+        "shift": 30
+      }
+    },
+    "21": {
+      "sha": "70a86e6b408182516542f73a2bc3fb3999cd1d5517c497c9951c86edb90dd561",
+      "seconds": 0.07143723699846305,
+      "count": {
+        "raw": 16,
+        "bias": 28,
+        "aligned": 31,
+        "shift": 28
+      }
+    },
+    "22": {
+      "sha": "96a1982cb2ca56f02c0a6938db9c3c1ae690484858f3b85709a5350a6e108f05",
+      "seconds": 0.06476956799451727,
+      "count": {
+        "raw": 20,
+        "bias": 29,
+        "aligned": 35,
+        "shift": 31
+      }
+    },
+    "23": {
+      "sha": "10c1f9c5194b899581ac9839af4a5564776631f41837995bd948f97c84dc5004",
+      "seconds": 0.06412252000154695,
+      "count": {
+        "raw": 17,
+        "bias": 29,
+        "aligned": 34,
+        "shift": 31
+      }
+    },
+    "24": {
+      "sha": "a2e167eed462a436da2e1347f1e8a1821e79e5c2dc676404111ea5b5b3dc4f23",
+      "seconds": 0.0944510029949015,
+      "count": {
+        "raw": 19,
+        "bias": 20,
+        "aligned": 24,
+        "shift": 21
+      }
+    },
+    "25": {
+      "sha": "873748f8277c8f669677e037ed5cd4cf725dbf75799ee334bef96b2e1a196e28",
+      "seconds": 0.06910452999727568,
+      "count": {
+        "raw": 18,
+        "bias": 26,
+        "aligned": 27,
+        "shift": 26
+      }
+    },
+    "26": {
+      "sha": "9c16a64ec34210b1ee6bf91ed90cfbfd9ab2ee74ceb1ad1fc24bd026375e8cf5",
+      "seconds": 0.0874619980022544,
+      "count": {
+        "raw": 19,
+        "bias": 25,
+        "aligned": 27,
+        "shift": 26
+      }
+    },
+    "27": {
+      "sha": "51883edb7dbca7333e88eab517d66afe7d5223a6cbf92f527057564cfa3191e2",
+      "seconds": 0.08271405599953141,
+      "count": {
+        "raw": 23,
+        "bias": 25,
+        "aligned": 30,
+        "shift": 28
+      }
+    },
+    "28": {
+      "sha": "ad19af3538008aef7bd2ea7d569fc4c5f19cf1c3c9fbdd9d38a3a20711c2c2f3",
+      "seconds": 0.08632773000135785,
+      "count": {
+        "raw": 20,
+        "bias": 25,
+        "aligned": 28,
+        "shift": 29
+      }
+    },
+    "29": {
+      "sha": "16e29b9b87537aa1c7be4537faf3a616f2e73571761dab5ec3d6ba336356470b",
+      "seconds": 0.09964721500000451,
+      "count": {
+        "raw": 16,
+        "bias": 26,
+        "aligned": 36,
+        "shift": 29
+      }
+    },
+    "30": {
+      "sha": "a9847e9c4848cd9454fef4a26b9b99ab28bc5e26bc261df890ba0e62b836fc97",
+      "seconds": 0.0922655769973062,
+      "count": {
+        "raw": 17,
+        "bias": 24,
+        "aligned": 30,
+        "shift": 28
+      }
+    },
+    "31": {
+      "sha": "d58f9f855627cffd8e062a526fb0450c89dcbb90b853aa1ed87000a114245ac5",
+      "seconds": 0.08232328599842731,
+      "count": {
+        "raw": 18,
+        "bias": 22,
+        "aligned": 25,
+        "shift": 24
+      }
+    },
+    "32": {
+      "sha": "30adbd3af31bad61c394799f11de059b5bccfceeb3276500f1af13252d3faf62",
+      "seconds": 0.09535221300029662,
+      "count": {
+        "raw": 17,
+        "bias": 24,
+        "aligned": 25,
+        "shift": 26
+      }
+    },
+    "33": {
+      "sha": "c3857db3d58665966b5974473ca507084e814e280870e9a6fc3060d1cd3dc678",
+      "seconds": 0.08101571699808119,
+      "count": {
+        "raw": 20,
+        "bias": 24,
+        "aligned": 28,
+        "shift": 28
+      }
+    },
+    "34": {
+      "sha": "4ff74eb287f18dde556755adbac1ca367102c670ef683e6964861c37cbe8afc7",
+      "seconds": 0.08517828000185546,
+      "count": {
+        "raw": 25,
+        "bias": 33,
+        "aligned": 41,
+        "shift": 38
+      }
+    },
+    "35": {
+      "sha": "fee9493e89f7a7a69cf017ac873cf498a2dbc8cf72cbb3a0b383753a577d32dd",
+      "seconds": 0.07273367000016151,
+      "count": {
+        "raw": 14,
+        "bias": 22,
+        "aligned": 25,
+        "shift": 25
+      }
+    },
+    "36": {
+      "sha": "4ef6cd4e0fdbda5765900b61d15cf31954c6fcbe4913b1efdc2f0f6509cc686b",
+      "seconds": 0.07670410499849822,
+      "count": {
+        "raw": 14,
+        "bias": 20,
+        "aligned": 23,
+        "shift": 21
+      }
+    },
+    "37": {
+      "sha": "455d1272bc444d31af58b23b70e0d0a135da251ddf3606a3918868154c79d686",
+      "seconds": 0.06936715199844912,
+      "count": {
+        "raw": 18,
+        "bias": 32,
+        "aligned": 37,
+        "shift": 30
+      }
+    },
+    "38": {
+      "sha": "b9682984f2cd1fc0ec01aa050921b75fff0318ff85957691e2324891ab86c6c5",
+      "seconds": 0.08301645099709276,
+      "count": {
+        "raw": 13,
+        "bias": 21,
+        "aligned": 24,
+        "shift": 23
+      }
+    },
+    "39": {
+      "sha": "a57792231309adc9cb3d4a53547ae2cdcae0879f10a0cc5ef62e031485b62035",
+      "seconds": 0.06598805900284788,
+      "count": {
+        "raw": 20,
+        "bias": 27,
+        "aligned": 25,
+        "shift": 25
+      }
+    },
+    "41": {
+      "sha": "f1443a7bc9f07b9d5c5282992b4439afa2e456602581e1e7c048776785d45bea",
+      "seconds": 0.059891560005780775,
+      "count": {
+        "raw": 9,
+        "bias": 20,
+        "aligned": 23,
+        "shift": 23
+      }
+    },
+    "42": {
+      "sha": "99113b675fcfe86a00f242a36f4a6ba1f531932d61158e517c1606b8fd79a2ca",
+      "seconds": 0.0732777189987246,
+      "count": {
+        "raw": 11,
+        "bias": 17,
+        "aligned": 18,
+        "shift": 17
+      }
+    },
+    "43": {
+      "sha": "9f7b0c87c08de21b6ecfac6c96b426f20ea0441e47ba7b4aaec8d16029e9cf58",
+      "seconds": 0.07870056400133763,
+      "count": {
+        "raw": 14,
+        "bias": 15,
+        "aligned": 17,
+        "shift": 18
+      }
+    },
+    "44": {
+      "sha": "2084254e7d89b44487dbe74a0c8b119381dbd2c439d697f01004ef9f077b974f",
+      "seconds": 0.07000987300125416,
+      "count": {
+        "raw": 14,
+        "bias": 22,
+        "aligned": 22,
+        "shift": 23
+      }
+    },
+    "45": {
+      "sha": "f50465d96574c81704d9ac054b46f501597701bc7e4d07d77a32d843fe9d81ae",
+      "seconds": 0.058854912997048814,
+      "count": {
+        "raw": 13,
+        "bias": 23,
+        "aligned": 25,
+        "shift": 22
+      }
+    },
+    "46": {
+      "sha": "f7313f92cd7000842695d7430e1f7c7fda1efaa040e1554cf94cb718c3443472",
+      "seconds": 0.07375572799355723,
+      "count": {
+        "raw": 14,
+        "bias": 19,
+        "aligned": 20,
+        "shift": 18
+      }
+    },
+    "47": {
+      "sha": "8473d4690ad8f363ec1fb4001a1846e299a12f4a42f7791d2f8508e2df4238bc",
+      "seconds": 0.07376345899683656,
+      "count": {
+        "raw": 16,
+        "bias": 17,
+        "aligned": 19,
+        "shift": 17
+      }
+    },
+    "48": {
+      "sha": "cfd5480c78bace994c48dbb92fe34715a67cf48f474b5fcbaa88e8ba1b721d3a",
+      "seconds": 0.06921413200325333,
+      "count": {
+        "raw": 21,
+        "bias": 22,
+        "aligned": 23,
+        "shift": 20
+      }
+    },
+    "49": {
+      "sha": "469d3b6d633618250bbbb8511a0ebbb162c1293e59994b1ab5efe4674d2c563e",
+      "seconds": 0.07081081400247058,
+      "count": {
+        "raw": 17,
+        "bias": 23,
+        "aligned": 25,
+        "shift": 24
+      }
+    },
+    "50": {
+      "sha": "9f905065ad42cbe771929c958d6e41b7fcbd0331177264e1361704e9d5bd7e2e",
+      "seconds": 0.06902395799988881,
+      "count": {
+        "raw": 18,
+        "bias": 26,
+        "aligned": 27,
+        "shift": 24
+      }
+    },
+    "51": {
+      "sha": "f287970135df0033b9e40a21a458955c7c5a8f2d23975cb8f02ce88a84aaad23",
+      "seconds": 0.07617998800560599,
+      "count": {
+        "raw": 16,
+        "bias": 27,
+        "aligned": 26,
+        "shift": 23
+      }
+    },
+    "52": {
+      "sha": "6da752fe3f55cd277d58021d873bd617f725971bd0544dd518d54b1d3c0ba860",
+      "seconds": 0.07715163799730362,
+      "count": {
+        "raw": 17,
+        "bias": 26,
+        "aligned": 31,
+        "shift": 29
+      }
+    },
+    "53": {
+      "sha": "cd9c90676ba253ea4e2206ebabe153f1dcfbf57c5094cd1cf3624f856aa9d40e",
+      "seconds": 0.07292268900346244,
+      "count": {
+        "raw": 18,
+        "bias": 25,
+        "aligned": 30,
+        "shift": 26
+      }
+    },
+    "54": {
+      "sha": "fca26fdb7d8c1fac8ea152f8c40ef0f1f6186f711162492f591b8f7da9872f22",
+      "seconds": 0.08230957000341732,
+      "count": {
+        "raw": 19,
+        "bias": 24,
+        "aligned": 28,
+        "shift": 25
+      }
+    },
+    "55": {
+      "sha": "78ff669cb2b8448c700c3a72808701198f27709cd734e208bbb79b529fa911e8",
+      "seconds": 0.07850030400004471,
+      "count": {
+        "raw": 19,
+        "bias": 27,
+        "aligned": 34,
+        "shift": 30
+      }
+    },
+    "56": {
+      "sha": "ace4ec919d7ea2a7debdadbf29f3e3a49ca6854e318d7c5e63c4cd542eb98aba",
+      "seconds": 0.07494631100416882,
+      "count": {
+        "raw": 16,
+        "bias": 27,
+        "aligned": 31,
+        "shift": 25
+      }
+    },
+    "57": {
+      "sha": "86607ba45072689d9be32e3c20308031630bb214a8fc124e466a7a7f3ef3f8cc",
+      "seconds": 0.06660818999807816,
+      "count": {
+        "raw": 15,
+        "bias": 27,
+        "aligned": 31,
+        "shift": 28
+      }
+    },
+    "58": {
+      "sha": "2d3bc2cf75a0a9097b89f64753336aff283b7f5aa0b82e5816a9f5011d568e57",
+      "seconds": 0.08163052699819673,
+      "count": {
+        "raw": 22,
+        "bias": 21,
+        "aligned": 23,
+        "shift": 20
+      }
+    },
+    "59": {
+      "sha": "321c9b9f2ca4397af7844f61fd670e2d661a2d94498201709d3e4136f142c4af",
+      "seconds": 0.08238781500404002,
+      "count": {
+        "raw": 18,
+        "bias": 27,
+        "aligned": 27,
+        "shift": 25
+      }
+    },
+    "60": {
+      "sha": "f40d6b8fc73b2ddc04c9bac414d5298572855fbba7e6a5e99d9e85c38d45002b",
+      "seconds": 0.057503039002767764,
+      "count": {
+        "raw": 18,
+        "bias": 16,
+        "aligned": 17,
+        "shift": 16
+      }
+    },
+    "61": {
+      "sha": "39d4536235de8f398463e29ba96ff2ec1c77f82c85a70f9836ffd9781cf4daa8",
+      "seconds": 0.06781042299553519,
+      "count": {
+        "raw": 14,
+        "bias": 16,
+        "aligned": 18,
+        "shift": 19
+      }
+    },
+    "62": {
+      "sha": "720978969b5da27c1d777039861f0570c0ede3b2ff598a047d6cab0a87b07a92",
+      "seconds": 0.06950148599571548,
+      "count": {
+        "raw": 15,
+        "bias": 20,
+        "aligned": 21,
+        "shift": 19
+      }
+    },
+    "63": {
+      "sha": "a975f0253a5af6a8c8b168627c21ba3ce06006780ddc5f350a94030ed760bcc1",
+      "seconds": 0.06443388800107641,
+      "count": {
+        "raw": 18,
+        "bias": 17,
+        "aligned": 18,
+        "shift": 16
+      }
+    },
+    "64": {
+      "sha": "6a7d7daa59b63be7591d3441e267fd9ffb8844c84311fe6fb0f6b5037cd25f68",
+      "seconds": 0.08103661699715303,
+      "count": {
+        "raw": 16,
+        "bias": 12,
+        "aligned": 12,
+        "shift": 13
+      }
+    },
+    "65": {
+      "sha": "a856f64d505230e61f62177054734ee9d1335b9c4fce865c2074b00a6bdba15b",
+      "seconds": 0.05934913300006883,
+      "count": {
+        "raw": 13,
+        "bias": 15,
+        "aligned": 18,
+        "shift": 16
+      }
+    },
+    "66": {
+      "sha": "f80395b5029434240db504db71b15592935c9bc22997a8d838177e27e24768bb",
+      "seconds": 0.056484802000341006,
+      "count": {
+        "raw": 12,
+        "bias": 18,
+        "aligned": 17,
+        "shift": 15
+      }
+    },
+    "67": {
+      "sha": "e759187fcf86f4964e48bc3b1477b6636c03e5ae09aabbb4a7400b8c25c1a7c7",
+      "seconds": 0.07958381599746644,
+      "count": {
+        "raw": 10,
+        "bias": 19,
+        "aligned": 20,
+        "shift": 19
+      }
+    },
+    "68": {
+      "sha": "6676703150d8020731b520b759a29b64924e029755fe42bf89f86b761c693d5d",
+      "seconds": 0.062136411004757974,
+      "count": {
+        "raw": 12,
+        "bias": 22,
+        "aligned": 21,
+        "shift": 22
+      }
+    },
+    "69": {
+      "sha": "ac92b16017998ad242a5be4c9f0b191f8a30574842417a7e60f1c6765c3b486f",
+      "seconds": 0.07601593100116588,
+      "count": {
+        "raw": 11,
+        "bias": 14,
+        "aligned": 15,
+        "shift": 15
+      }
+    },
+    "70": {
+      "sha": "117dec92e1a0bfeca46da58f7b330d05a94932c6add18d8375c9dde97f9af02c",
+      "seconds": 0.07564527499926044,
+      "count": {
+        "raw": 12,
+        "bias": 13,
+        "aligned": 15,
+        "shift": 14
+      }
+    },
+    "71": {
+      "sha": "279ea596f606ad4792bca33de116a90d7cc66e465d5f48ed54a09c166d279574",
+      "seconds": 0.06045373400411336,
+      "count": {
+        "raw": 11,
+        "bias": 15,
+        "aligned": 15,
+        "shift": 14
+      }
+    },
+    "72": {
+      "sha": "f598905dc538e94c8a43ebe554b45e1594d38577fe866fd24deedcac63b9b7f3",
+      "seconds": 0.051514289996703155,
+      "count": {
+        "raw": 12,
+        "bias": 12,
+        "aligned": 14,
+        "shift": 12
+      }
+    },
+    "73": {
+      "sha": "a9b21d41dfec8f38e8096169f747bdd175c3a1d20da36265723bdf5cde68f2cc",
+      "seconds": 0.0637757349977619,
+      "count": {
+        "raw": 9,
+        "bias": 15,
+        "aligned": 16,
+        "shift": 16
+      }
+    },
+    "74": {
+      "sha": "1e5b0ef655545c2cc22b0812c12ce6b2a4bc2b68a25d1ace706bdcd336e6a460",
+      "seconds": 0.060997435000899713,
+      "count": {
+        "raw": 11,
+        "bias": 15,
+        "aligned": 13,
+        "shift": 14
+      }
+    },
+    "75": {
+      "sha": "b697e9689bb380b1f72fe74f664c9fb07f2c5de064247a0c6c861fce2603fe19",
+      "seconds": 0.06254972899478162,
+      "count": {
+        "raw": 11,
+        "bias": 15,
+        "aligned": 18,
+        "shift": 16
+      }
+    },
+    "76": {
+      "sha": "78e6bce8604ccf46fa19ee0824ad5f201c237be3bb6914fc3e783644e12ac240",
+      "seconds": 0.06587839900021208,
+      "count": {
+        "raw": 9,
+        "bias": 13,
+        "aligned": 14,
+        "shift": 12
+      }
+    },
+    "77": {
+      "sha": "034d67f7c4a6e172c4adc2ae3dcf5e2662b59369444408cf2eef1ad9c700fdde",
+      "seconds": 0.058670311998866964,
+      "count": {
+        "raw": 13,
+        "bias": 18,
+        "aligned": 19,
+        "shift": 17
+      }
+    },
+    "78": {
+      "sha": "d2136d4dcdf8df661ccc4a791be0ba57c500da1c4c96b2b7a15446ed1d6108bb",
+      "seconds": 0.0788249809993431,
+      "count": {
+        "raw": 8,
+        "bias": 20,
+        "aligned": 21,
+        "shift": 24
+      }
+    },
+    "79": {
+      "sha": "b5eeeef1809fd0713c893ba4a526c4c7b796c4e8ac10b063bfa996f4f36957a2",
+      "seconds": 0.06224446900159819,
+      "count": {
+        "raw": 9,
+        "bias": 13,
+        "aligned": 16,
+        "shift": 15
+      }
+    },
+    "80": {
+      "sha": "c8b3247d0914fa65e57b315d50db6903d2e99bb4be83eb5f416184b74ca13883",
+      "seconds": 0.06615604800026631,
+      "count": {
+        "raw": 9,
+        "bias": 15,
+        "aligned": 15,
+        "shift": 14
+      }
+    },
+    "82": {
+      "sha": "d796a0721809401a2def2adb2b76f91c7089ab363266d5285bdba3957514b5ea",
+      "seconds": 0.08144891599658877,
+      "count": {
+        "raw": 10,
+        "bias": 15,
+        "aligned": 16,
+        "shift": 16
+      }
+    },
+    "83": {
+      "sha": "3df1fc7b19565905d946ca62f6b412c97b9f2d82bbd00614b5a7be77982717d9",
+      "seconds": 0.06673536900052568,
+      "count": {
+        "raw": 12,
+        "bias": 20,
+        "aligned": 20,
+        "shift": 19
+      }
+    },
+    "84": {
+      "sha": "8ea966b4130760116941949452b1dd299cef52c0a8c2f2d7d0529f597e6b92d3",
+      "seconds": 0.05697613300435478,
+      "count": {
+        "raw": 9,
+        "bias": 13,
+        "aligned": 14,
+        "shift": 12
+      }
+    },
+    "85": {
+      "sha": "56072f06ac0325dec0b294505eec163acb6f0aa7a96a4ee2c8ff169baee00c7a",
+      "seconds": 0.05191948499850696,
+      "count": {
+        "raw": 11,
+        "bias": 11,
+        "aligned": 11,
+        "shift": 11
+      }
+    },
+    "86": {
+      "sha": "51a827d1219d356a6ff6e74e49662bee1f1de7431d4dac752698d3c61278b320",
+      "seconds": 0.05402597499778494,
+      "count": {
+        "raw": 6,
+        "bias": 12,
+        "aligned": 11,
+        "shift": 12
+      }
+    },
+    "87": {
+      "sha": "2621507395b654b9fbc9c766db66e1ed692ddc185c3062080782b502c25f4841",
+      "seconds": 0.041236776996811386,
+      "count": {
+        "raw": 3,
+        "bias": 9,
+        "aligned": 11,
+        "shift": 11
+      }
+    },
+    "88": {
+      "sha": "d0fca9bb56bafe5880a247a989b55acbdeb23d8412fab2af7f9a845cdef76649",
+      "seconds": 0.06741903299553087,
+      "count": {
+        "raw": 6,
+        "bias": 14,
+        "aligned": 16,
+        "shift": 14
+      }
+    },
+    "89": {
+      "sha": "b702ea0eb9a58ed955095b708eee8916935b4ab352c6e4da79d95605eec60afa",
+      "seconds": 0.0786190409999108,
+      "count": {
+        "raw": 5,
+        "bias": 9,
+        "aligned": 9,
+        "shift": 9
+      }
+    },
+    "90": {
+      "sha": "a84503c91de7cfe03a312dd93d8ccf8a5d8ad29f1eeffd483303ba50632684c9",
+      "seconds": 0.059020402004534844,
+      "count": {
+        "raw": 7,
+        "bias": 11,
+        "aligned": 17,
+        "shift": 14
+      }
+    },
+    "91": {
+      "sha": "7389507693cd8ec6c3764d01d67caed09c474386adf7277b1c9885c86620cc18",
+      "seconds": 0.05280780500470428,
+      "count": {
+        "raw": 5,
+        "bias": 19,
+        "aligned": 26,
+        "shift": 22
+      }
+    },
+    "92": {
+      "sha": "5fa0de74ff07564802edc6ec2726875c86c3c6bd04cafe3f3dc965b1143e5d2c",
+      "seconds": 0.06374497999786399,
+      "count": {
+        "raw": 9,
+        "bias": 10,
+        "aligned": 12,
+        "shift": 10
+      }
+    },
+    "93": {
+      "sha": "9f8b21fa4a67c44387c64da49ab67e2a1d49292d63285efcb8dcedf10b1f3402",
+      "seconds": 0.05090168099559378,
+      "count": {
+        "raw": 9,
+        "bias": 14,
+        "aligned": 16,
+        "shift": 15
+      }
+    },
+    "94": {
+      "sha": "d9e6b8665fb980bc401e3131105e5aa47c36c80f37f1d51c49965489384ec740",
+      "seconds": 0.04859456700069131,
+      "count": {
+        "raw": 7,
+        "bias": 11,
+        "aligned": 12,
+        "shift": 10
+      }
+    },
+    "95": {
+      "sha": "4c5300075764d739c9e3c7c87bbe0ba9e73a7a9abbf7971e053d8dcc7e68e04b",
+      "seconds": 0.0690861719995155,
+      "count": {
+        "raw": 9,
+        "bias": 12,
+        "aligned": 13,
+        "shift": 12
+      }
+    },
+    "96": {
+      "sha": "68914f39f19675a39571e60f37b94a0d42b4b82ae5bdc1e9be56858c0303675e",
+      "seconds": 0.04735494399938034,
+      "count": {
+        "raw": 8,
+        "bias": 11,
+        "aligned": 12,
+        "shift": 11
+      }
+    },
+    "97": {
+      "sha": "ffe0afe5656a2fef5a049403148be4f39604444ce8e5eab17058372ab3457089",
+      "seconds": 0.04494444300507894,
+      "count": {
+        "raw": 6,
+        "bias": 10,
+        "aligned": 11,
+        "shift": 9
+      }
+    },
+    "98": {
+      "sha": "fecdb81be0c491b058a573ff1f838551f3c2312db6552bd7f33b0aeee4384346",
+      "seconds": 0.04462994400091702,
+      "count": {
+        "raw": 5,
+        "bias": 13,
+        "aligned": 15,
+        "shift": 15
+      }
+    },
+    "99": {
+      "sha": "2808d5a793b523c3c06fce2c5199b13c98e8667fab1358a4538c732f549a411e",
+      "seconds": 0.04498175000480842,
+      "count": {
+        "raw": 7,
+        "bias": 11,
+        "aligned": 12,
+        "shift": 11
+      }
+    },
+    "100": {
+      "sha": "e254b74dd167208eb8547c96f505300fb4f905ba345638aa2bbd732583c700bb",
+      "seconds": 0.045657421003852505,
+      "count": {
+        "raw": 5,
+        "bias": 8,
+        "aligned": 8,
+        "shift": 8
+      }
+    },
+    "101": {
+      "sha": "2c66457c2e1f7eb0992badc78b512325de36ab0dfbdda8300d980ce44b11d3b7",
+      "seconds": 0.05286003700166475,
+      "count": {
+        "raw": 6,
+        "bias": 7,
+        "aligned": 10,
+        "shift": 7
+      }
+    },
+    "102": {
+      "sha": "11b95091aca614eea54b7dbcb5d912360d4dd7e9cc24d050c6aee335900f66c5",
+      "seconds": 0.06747296099638334,
+      "count": {
+        "raw": 9,
+        "bias": 8,
+        "aligned": 8,
+        "shift": 8
+      }
+    },
+    "103": {
+      "sha": "61d5f9232cfe2f052d5c2967d5ba62c60a63977a64d78df07baf30fba0ddbacb",
+      "seconds": 0.049686694001138676,
+      "count": {
+        "raw": 6,
+        "bias": 10,
+        "aligned": 12,
+        "shift": 10
+      }
+    },
+    "104": {
+      "sha": "7de4cc58e8ec59f8f2626064753a68f352a6be384e31f0538243a71829a9af62",
+      "seconds": 0.050950372002262156,
+      "count": {
+        "raw": 9,
+        "bias": 7,
+        "aligned": 7,
+        "shift": 7
+      }
+    },
+    "105": {
+      "sha": "c8f4bcc63e168daaea169bfbc7ab2b9b341273e9402f0ab1126bbb73d5c685f2",
+      "seconds": 0.04660970500117401,
+      "count": {
+        "raw": 7,
+        "bias": 7,
+        "aligned": 5,
+        "shift": 7
+      }
+    },
+    "106": {
+      "sha": "7886fcfc06f0a87cb0bbf159acdfafb8c530db5c40de306d96f93fb62e2593e3",
+      "seconds": 0.04023579900240293,
+      "count": {
+        "raw": 6,
+        "bias": 8,
+        "aligned": 8,
+        "shift": 8
+      }
+    },
+    "107": {
+      "sha": "ceed5d89d2a65d8cdd083e1c9ce46d8d035eb9e192dd2940839945d8af70d5a3",
+      "seconds": 0.04892053500225302,
+      "count": {
+        "raw": 6,
+        "bias": 9,
+        "aligned": 10,
+        "shift": 9
+      }
+    },
+    "108": {
+      "sha": "49d73fb93d02158a643d95e8c18ddf26735d65e5d7889cac36ed99f6122a4e79",
+      "seconds": 0.04715220299840439,
+      "count": {
+        "raw": 10,
+        "bias": 10,
+        "aligned": 15,
+        "shift": 10
+      }
+    },
+    "109": {
+      "sha": "0379e831f07c6ad88927610ecb21a49742d97875fcda2d639027525bf14c7c92",
+      "seconds": 0.05568760100140935,
+      "count": {
+        "raw": 9,
+        "bias": 8,
+        "aligned": 10,
+        "shift": 9
+      }
+    },
+    "110": {
+      "sha": "4d1104e89e3dd74efcec7b1ea1abbf27826d4a3598d610afa8c63368160db2c6",
+      "seconds": 0.050102182998671196,
+      "count": {
+        "raw": 9,
+        "bias": 11,
+        "aligned": 10,
+        "shift": 11
+      }
+    },
+    "111": {
+      "sha": "ddc827538686ea274112dc908287911ccf465b8380078c2f6d7a339857e55b7b",
+      "seconds": 0.04788104299950646,
+      "count": {
+        "raw": 10,
+        "bias": 9,
+        "aligned": 11,
+        "shift": 9
+      }
+    },
+    "112": {
+      "sha": "caef1d910a3135182915ac03c343b699ed2a43e84175ee5db05b785fbe5e6c73",
+      "seconds": 0.048198311000305694,
+      "count": {
+        "raw": 8,
+        "bias": 8,
+        "aligned": 8,
+        "shift": 8
+      }
+    },
+    "113": {
+      "sha": "c720aa91a4e2050317488c102c6322c8b0d871d36c5690fc307fe40443c0c6d7",
+      "seconds": 0.05169073599972762,
+      "count": {
+        "raw": 4,
+        "bias": 6,
+        "aligned": 6,
+        "shift": 6
+      }
+    },
+    "114": {
+      "sha": "e9cde23703a464d6d1653e506280c82f5e541167f557a33f58696165680e7b6c",
+      "seconds": 0.0460448619996896,
+      "count": {
+        "raw": 5,
+        "bias": 7,
+        "aligned": 9,
+        "shift": 7
+      }
+    },
+    "115": {
+      "sha": "7afa3e5a4151a1d62eab5a936915604eff41aeced61c408d2d8977c4ca3fa6b3",
+      "seconds": 0.04665036900405539,
+      "count": {
+        "raw": 6,
+        "bias": 11,
+        "aligned": 11,
+        "shift": 10
+      }
+    },
+    "116": {
+      "sha": "5661629ac753a71d982a6554b28435bea04d0707d71fb8c4d253eaa2eb5291fb",
+      "seconds": 0.04199486200377578,
+      "count": {
+        "raw": 5,
+        "bias": 9,
+        "aligned": 10,
+        "shift": 9
+      }
+    },
+    "117": {
+      "sha": "74800ccbcf8a361151976c21c77ff2e18bb9da7e147254feac153f97b2ba943d",
+      "seconds": 0.05358798900124384,
+      "count": {
+        "raw": 3,
+        "bias": 4,
+        "aligned": 5,
+        "shift": 5
+      }
+    },
+    "118": {
+      "sha": "bb9ca3f09099e88ee02c18db1c7b16a6fc3bf3c9cb20e6e6b3649db1c1729d26",
+      "seconds": 0.04243656899780035,
+      "count": {
+        "raw": 4,
+        "bias": 6,
+        "aligned": 6,
+        "shift": 7
+      }
+    },
+    "119": {
+      "sha": "d1c25c0c627f2ac7993c0a7c72b90a3986bfdd20377cbbc89156fa2ccdee22ad",
+      "seconds": 0.04924337199918227,
+      "count": {
+        "raw": 3,
+        "bias": 6,
+        "aligned": 7,
+        "shift": 7
+      }
+    },
+    "120": {
+      "sha": "31114d1d5dfdce55744548be1e015d0b2b2630ce630a145a610fdf86525a2a4e",
+      "seconds": 0.04449113499867963,
+      "count": {
+        "raw": 3,
+        "bias": 6,
+        "aligned": 5,
+        "shift": 5
+      }
+    },
+    "122": {
+      "sha": "8d7dca67fed8696178c3b38ca37dc2f3c8b44f9a4341646282bdfe90ae85e516",
+      "seconds": 0.07747934100189013,
+      "count": {
+        "raw": 13,
+        "bias": 23,
+        "aligned": 25,
+        "shift": 27
+      }
+    },
+    "123": {
+      "sha": "fe048eac39956179ce4a7b2ca6fc6267ab896d30d68d8072050b4ee6bd23900f",
+      "seconds": 0.06823393800004851,
+      "count": {
+        "raw": 17,
+        "bias": 18,
+        "aligned": 18,
+        "shift": 16
+      }
+    },
+    "124": {
+      "sha": "f1cfb423dcc973a8878a1c40e3382d0fe785dacd5350f762f4a79d2c759412a1",
+      "seconds": 0.07315577700501308,
+      "count": {
+        "raw": 17,
+        "bias": 18,
+        "aligned": 17,
+        "shift": 17
+      }
+    },
+    "125": {
+      "sha": "ae523b5d2816e70aed90c83059821cb1c6661a31bee5e1c93a3ccec2d9e8ffbe",
+      "seconds": 0.07648108799912734,
+      "count": {
+        "raw": 9,
+        "bias": 14,
+        "aligned": 15,
+        "shift": 18
+      }
+    },
+    "126": {
+      "sha": "a048b1b1c9ac8c2660ea9535cb050a254d849894f32eaa600f0b93f78d5ca455",
+      "seconds": 0.0825087320044986,
+      "count": {
+        "raw": 12,
+        "bias": 16,
+        "aligned": 24,
+        "shift": 20
+      }
+    },
+    "127": {
+      "sha": "068fb1972963f1223e80aa3757955f13985c2b9f93650fea481a34a33a8b6267",
+      "seconds": 0.08107421699969564,
+      "count": {
+        "raw": 12,
+        "bias": 19,
+        "aligned": 28,
+        "shift": 35
+      }
+    },
+    "128": {
+      "sha": "8fef0af1ca4c80b2d01b8fb003d31e1cfb37904c95bb9ef595356d9bd1ea2c6d",
+      "seconds": 0.09431679499539314,
+      "count": {
+        "raw": 13,
+        "bias": 16,
+        "aligned": 20,
+        "shift": 24
+      }
+    },
+    "129": {
+      "sha": "b059254fdfee48eff91a6d5e3213a2a7dc8c5723c2d4965e8d4f4ba0f8f3d72b",
+      "seconds": 0.0904101019987138,
+      "count": {
+        "raw": 16,
+        "bias": 15,
+        "aligned": 19,
+        "shift": 20
+      }
+    },
+    "130": {
+      "sha": "5454c08db516478488ed95b105be388e1ee459df7386a16883c9c75131d03928",
+      "seconds": 0.08987841400085017,
+      "count": {
+        "raw": 15,
+        "bias": 15,
+        "aligned": 17,
+        "shift": 14
+      }
+    },
+    "131": {
+      "sha": "b85e9a0aff9bcabd6e6a97e14f576763cc236b704f2ffb172a24b535bc2280cb",
+      "seconds": 0.08001630000217119,
+      "count": {
+        "raw": 15,
+        "bias": 16,
+        "aligned": 18,
+        "shift": 14
+      }
+    },
+    "132": {
+      "sha": "6c99347867d82b0eba662723f70995971459ae74cdea0c6f1d6987d833d8c268",
+      "seconds": 0.08640637700591469,
+      "count": {
+        "raw": 15,
+        "bias": 15,
+        "aligned": 16,
+        "shift": 15
+      }
+    },
+    "133": {
+      "sha": "04299102fc662a92565952d209f01c1986738d47cfcaf90f88f22d24650eb786",
+      "seconds": 0.06574582900066162,
+      "count": {
+        "raw": 15,
+        "bias": 14,
+        "aligned": 17,
+        "shift": 18
+      }
+    },
+    "134": {
+      "sha": "845e0b351894bfa6e5eb957e65b442f73d977a9779d0b2055b95d352a240fe1d",
+      "seconds": 0.06205122700339416,
+      "count": {
+        "raw": 20,
+        "bias": 16,
+        "aligned": 17,
+        "shift": 15
+      }
+    },
+    "135": {
+      "sha": "7cb0d6cc2c863759ede649def33f0740334762d48269997ae1fe105ba7299838",
+      "seconds": 0.07433467900409596,
+      "count": {
+        "raw": 15,
+        "bias": 19,
+        "aligned": 23,
+        "shift": 21
+      }
+    },
+    "136": {
+      "sha": "6e60ea7b6bbc8c86dc8f7449c90618edbc29e3ab087b6b047d499d769e97e184",
+      "seconds": 0.0852938020034344,
+      "count": {
+        "raw": 15,
+        "bias": 21,
+        "aligned": 19,
+        "shift": 24
+      }
+    },
+    "137": {
+      "sha": "5290afa88ee64c9841302dbaea271c6ccc2e14976c75c9ca083b77e8e2eda9ca",
+      "seconds": 0.08425130799878389,
+      "count": {
+        "raw": 19,
+        "bias": 23,
+        "aligned": 21,
+        "shift": 19
+      }
+    },
+    "138": {
+      "sha": "23611df2690a97d2fea46ba2e6ba0f7641e80b7a64cc9f5a6cd11bd5ee176a26",
+      "seconds": 0.07115265799802728,
+      "count": {
+        "raw": 17,
+        "bias": 15,
+        "aligned": 19,
+        "shift": 17
+      }
+    },
+    "139": {
+      "sha": "681d925399faeca0a50504b1d3695fdf7560a728099521b1576801347b33aa1e",
+      "seconds": 0.0836650660057785,
+      "count": {
+        "raw": 17,
+        "bias": 20,
+        "aligned": 24,
+        "shift": 22
+      }
+    },
+    "140": {
+      "sha": "4d4ae744ed7274487f2180275a5473ccb3985579f263212e6732cdd7cb141965",
+      "seconds": 0.08693864999804646,
+      "count": {
+        "raw": 19,
+        "bias": 24,
+        "aligned": 24,
+        "shift": 25
+      }
+    },
+    "141": {
+      "sha": "89a0abeb56a94b30ea87f6e0b5ba4ff62858085f92eb45f0317dd7276edd76a2",
+      "seconds": 0.06467671199789038,
+      "count": {
+        "raw": 17,
+        "bias": 22,
+        "aligned": 23,
+        "shift": 23
+      }
+    },
+    "142": {
+      "sha": "a4ce72cee5a753a5e7ce0859eb5ec917d9a9c392edd4d83e3b8de68a4b49a976",
+      "seconds": 0.09222569999838015,
+      "count": {
+        "raw": 16,
+        "bias": 32,
+        "aligned": 31,
+        "shift": 34
+      }
+    },
+    "143": {
+      "sha": "76c77dd0263d803998716762d82b2e7377e1578460ed968d2be04b44fde3793c",
+      "seconds": 0.08304908599529881,
+      "count": {
+        "raw": 19,
+        "bias": 22,
+        "aligned": 22,
+        "shift": 23
+      }
+    },
+    "144": {
+      "sha": "d505bbdece83c19ccddcd085840dce886315649ae67fe06712f5a643fa92f147",
+      "seconds": 0.09498779099521926,
+      "count": {
+        "raw": 18,
+        "bias": 28,
+        "aligned": 27,
+        "shift": 28
+      }
+    },
+    "145": {
+      "sha": "c26601db045a075aacf741b086206c0e595d1beb521bb0a0cac436d36e390003",
+      "seconds": 0.09323161599604646,
+      "count": {
+        "raw": 18,
+        "bias": 25,
+        "aligned": 30,
+        "shift": 28
+      }
+    },
+    "146": {
+      "sha": "0a5d82ae7c3cfcbecfb550037c7d1f774a7e7e43630d1cd1655495790ac69141",
+      "seconds": 0.07518632800201885,
+      "count": {
+        "raw": 18,
+        "bias": 29,
+        "aligned": 30,
+        "shift": 31
+      }
+    },
+    "147": {
+      "sha": "6dab775693e10633a117c5ae391309fcd6db04afe098e161587d8d230b39090f",
+      "seconds": 0.0911032250005519,
+      "count": {
+        "raw": 23,
+        "bias": 30,
+        "aligned": 38,
+        "shift": 38
+      }
+    },
+    "148": {
+      "sha": "47eeaf9a205397263c95171d0bcc02432738dc1881d7b6be6824073f92df44f6",
+      "seconds": 0.09012670400261413,
+      "count": {
+        "raw": 22,
+        "bias": 30,
+        "aligned": 34,
+        "shift": 30
+      }
+    },
+    "149": {
+      "sha": "a520b058162c1ae220e63bfaaa407b401cd2cca5722447195b56eb4e5976e140",
+      "seconds": 0.08556709300319199,
+      "count": {
+        "raw": 21,
+        "bias": 27,
+        "aligned": 30,
+        "shift": 29
+      }
+    },
+    "150": {
+      "sha": "783aa80a3640c8fdc4a5afc0fa91cb0e8cc9456dc5ff9d51c902645a34f2e104",
+      "seconds": 0.08816235099948244,
+      "count": {
+        "raw": 21,
+        "bias": 19,
+        "aligned": 22,
+        "shift": 20
+      }
+    },
+    "151": {
+      "sha": "fd93b57e0f5cc81d222861408ea27c838df673dd33aef2e0bae3f7bd1ceaf4ff",
+      "seconds": 0.08233266000024742,
+      "count": {
+        "raw": 20,
+        "bias": 21,
+        "aligned": 24,
+        "shift": 21
+      }
+    },
+    "152": {
+      "sha": "ec58adcc4b3049cca8a5d39c1d05d8f75200a7bd23c6ff64ac19c1f0b9372178",
+      "seconds": 0.09330006800155388,
+      "count": {
+        "raw": 23,
+        "bias": 28,
+        "aligned": 33,
+        "shift": 32
+      }
+    },
+    "153": {
+      "sha": "a72a04fd8046c1468afabc8d20b97afe490a20d1b9e6c380ec75016e2176757f",
+      "seconds": 0.10976318300527055,
+      "count": {
+        "raw": 17,
+        "bias": 27,
+        "aligned": 26,
+        "shift": 26
+      }
+    },
+    "154": {
+      "sha": "01567741bafb9d6f473797d0429f6d4e5317dbf26e7f3742b3d2a8d1e6179969",
+      "seconds": 0.0971276000054786,
+      "count": {
+        "raw": 18,
+        "bias": 25,
+        "aligned": 25,
+        "shift": 28
+      }
+    },
+    "155": {
+      "sha": "1a92b8288ce2dbf580aa2976cbbca572db5f45424ea06310df91b924c895d1d6",
+      "seconds": 0.1024133540049661,
+      "count": {
+        "raw": 17,
+        "bias": 17,
+        "aligned": 22,
+        "shift": 19
+      }
+    },
+    "156": {
+      "sha": "fbeafe089fe719887f3a5e00e92f783a616b161ea163832226e7315d4f4f11d9",
+      "seconds": 0.08432234200154198,
+      "count": {
+        "raw": 19,
+        "bias": 17,
+        "aligned": 14,
+        "shift": 15
+      }
+    },
+    "157": {
+      "sha": "e37e891baffe5740b86495e0a0f76057326ea00a271e187a4e67341cada5eeba",
+      "seconds": 0.08438501699856715,
+      "count": {
+        "raw": 20,
+        "bias": 16,
+        "aligned": 19,
+        "shift": 17
+      }
+    },
+    "158": {
+      "sha": "f8d67203a712d4e1b79383f3545dffbd081e09c16e087869268a81d7d311118d",
+      "seconds": 0.12630765500216512,
+      "count": {
+        "raw": 16,
+        "bias": 24,
+        "aligned": 29,
+        "shift": 31
+      }
+    },
+    "159": {
+      "sha": "09907d59aa699073b517af2564136fa6e6d71310e9a8a52d94f879321b247bfe",
+      "seconds": 0.09954431000369368,
+      "count": {
+        "raw": 14,
+        "bias": 12,
+        "aligned": 17,
+        "shift": 16
+      }
+    },
+    "160": {
+      "sha": "edcbc14f6459c3c6193044ffa9178f81cedffce7972e5e5ad21e949fe28b3120",
+      "seconds": 0.10322002199973213,
+      "count": {
+        "raw": 15,
+        "bias": 17,
+        "aligned": 17,
+        "shift": 16
+      }
+    },
+    "161": {
+      "sha": "1d9452b2292b7987bc5d2f1dbe7f0b2b55adad0a2e8eafac8ff16f9245c78529",
+      "seconds": 0.09344438099651597,
+      "count": {
+        "raw": 17,
+        "bias": 17,
+        "aligned": 16,
+        "shift": 20
+      }
+    }
+  },
+  "cues": [
+    "raw",
+    "bias",
+    "aligned",
+    "shift"
+  ],
+  "arms": [
+    "hard",
+    "unchecked",
+    "pair",
+    "continuous",
+    "hard3",
+    "recover",
+    "soft",
+    "appearance",
+    "semantic",
+    "both"
+  ]
+}
