@@ -1,0 +1,74 @@
+{
+  "anchors": 206,
+  "annotations": "49703705e98ddea281ca321aae3b7352a8b6495840fe654cf0717c5b7b721080",
+  "controls": {
+    "classes": 80,
+    "depth": 20
+  },
+  "coverage": "890057624ecedda4f3f2483908458e0a8d6821d320159d53201edfe953b799b1",
+  "frames_loaded": 212,
+  "implementation": "b1553f6c002866b09ae3e769e00b175181ab6d8260facdb78a1f6f428e5438e0",
+  "logs": {
+    "day": 3,
+    "night": 1
+  },
+  "metric": "1a992953b753bc560a428431640fd93aab264f3ba92b03910b8282daf2a2c81c",
+  "modes": [
+    "full",
+    "center",
+    "bottom",
+    "axis",
+    "horizon",
+    "torso",
+    "band",
+    "angular_torso",
+    "angular_band",
+    "metric",
+    "horizon_minus",
+    "horizon_plus",
+    "bottom_minus",
+    "bottom_plus"
+  ],
+  "pairs": {
+    "horizon_band": [
+      "horizon",
+      "band"
+    ],
+    "metric_bottom": [
+      "metric",
+      "bottom"
+    ],
+    "stagger_bottom": [
+      "bottom_minus",
+      "bottom_plus"
+    ],
+    "stagger_horizon": [
+      "horizon_minus",
+      "horizon_plus"
+    ]
+  },
+  "runner": "43c65fa7132a6f514a2d37b99610d78379866eb13b7abf3a8bdbdd6cc1a2de60",
+  "scenes": {
+    "scene-0061": "day",
+    "scene-0655": "day",
+    "scene-0757": "day",
+    "scene-1077": "night",
+    "scene-1094": "night",
+    "scene-1100": "night"
+  },
+  "seconds": 128.35577673999978,
+  "split_n": {
+    "at_least_40cm": 150,
+    "day": 103,
+    "night": 103,
+    "scene-0061": 33,
+    "scene-0655": 35,
+    "scene-0757": 35,
+    "scene-1077": 35,
+    "scene-1094": 34,
+    "scene-1100": 34,
+    "total": 206,
+    "under_40cm": 56
+  },
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}
