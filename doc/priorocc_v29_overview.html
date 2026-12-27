@@ -54,8 +54,8 @@ a{color:var(--green);text-underline-offset:4px;margin-right:20px}footer{border-t
 <header><div class="logo"><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path d="M2 19 16 26 30 19 30 23 16 30 2 23Z" fill="#1d404c"/><path d="M2 12 16 19 30 12 30 16 16 23 2 16Z" fill="#58a698"/><path d="M2 8 16 1 30 8 16 15Z" fill="#026d60"/></svg>PriorOcc</div><div class="small">模型路线图　/　六视角视觉占用预测</div></header>
 <h1>六路图像，一张俯视图，预测未来两秒</h1>
 <p>共享同一个图像主干和空间网络。2D 语义先于三维空间产生，推理无需额外的分割模型。</p>
-<nav aria-label="选择要查看的路线"><button aria-pressed="true">v28.5　已验证路线</button><button aria-pressed="false">v29　语义提前参与</button><button aria-pressed="false">精简设想　待验证</button></nav>
-<div class="row"><p id="status" aria-live="polite"></p><aside><span><i></i>视觉和历史</span><span><i></i>语义证据</span><span><i></i>待验证</span></aside></div>
+<nav aria-label="选择要查看的路线"><button aria-pressed="true">v29.3　加速两份观测</button><button aria-pressed="false">v29.2　语义写入对照</button><button aria-pressed="false">精简设想　未采纳</button></nav>
+<div class="row"><p id="status" aria-live="polite"></p><aside><span><i></i>视觉和历史</span><span><i></i>语义证据</span><span><i></i>实验对照</span></aside></div>
 <div class="panel"><div class="viewport">
 <svg id="graph" class="arch" viewBox="0 0 1210 356" role="group" aria-label="模型流程，点选方框查看细节">
 <defs>
@@ -67,26 +67,26 @@ a{color:var(--green);text-underline-offset:4px;margin-right:20px}footer{border-t
 </div><div class="note" aria-live="polite"><strong id="focus"></strong><span id="why"></span></div></div>
 <div class="lower">
 <section>
-<h2>主干轻，运动处理仍然贵</h2>
+<h2>压缩运动开销，保留两份观测</h2>
 <table><thead><tr><th>同轮在线回放</th><th>当前 3D</th><th>未来四步</th><th>帧 / 秒</th></tr></thead><tbody>
-<tr><td>FlashOcc M1 加时间头</td><td>35.700</td><td>27.690</td><td>35.29</td></tr>
-<tr><td>近远外观与前置先验</td><td>37.695</td><td>29.865</td><td>35.15</td></tr>
-<tr><td>只移动当前观测</td><td>37.693</td><td>30.468</td><td>28.88</td></tr>
-<tr class="live"><td>v28.5　两份观测</td><td>37.727</td><td>30.757</td><td>27.30</td></tr>
+<tr><td>FlashOcc M1 加时间头</td><td>35.699</td><td>27.690</td><td>36.93</td></tr>
+<tr><td>近远外观与前置先验</td><td>37.695</td><td>29.865</td><td>36.63</td></tr>
+<tr><td>v28.5　两份观测</td><td>37.726</td><td>30.757</td><td>28.72</td></tr>
+<tr class="live"><td>v29.3　稀疏搬运</td><td>37.729</td><td>30.757</td><td>34.33</td></tr>
 </tbody></table>
-<p class="small">v28.9 实测，RTX 5060，批量 1。四个开发场景，当前 162 帧，未来 138 个起点。前两列为 mIoU，帧率含当前和四步预测，不含磁盘读图。</p>
-<p class="small">v28.5 共 44,779,637 个参数，比单帧 M1 多 35,325 个。区域匹配和运动搬运耗时，不能只看参数量。</p>
+<p class="small">v29.3 实测，RTX 5060，批量 1。四个开发场景，当前 162 帧，未来 138 个起点。前两列为 mIoU，帧率含当前和四步预测，不含磁盘读图。</p>
+<p class="small">v29.3 共 44,779,637 个参数，比单帧 M1 多 35,325 个。只处理可能移动的区域和目的位置，吞吐提高 19.5%。</p>
 </section>
 <section>
-<h2>接下来要验证的三个问题</h2>
+<h2>三项实验各自说明了什么</h2>
 <ol>
-<li><h3>同一束视线里，什么在近处，什么在远处？</h3><p>把语义提前送入视觉投影。保留每类总量，故意打散远近配对，检验当前与未来分数是否下降。</p></li>
-<li><h3>物体移走后，该露出什么？</h3><p>检查车辆驶离后的地面、仍然在场的车辆和新进入者。分开记录行人、自行车和摩托车的命中与误报。</p></li>
-<li><h3>拿掉哪一部分，结果仍然能保持？</h3><p>分别移除后置校正和第二份运动来源。用同一张卡、相同输入和训练预算测完整输出，兼顾精度与时延。</p></li>
+<li><h3>同一束视线里，什么在近处，什么在远处？</h3><p>前置分类随距离变化，单看已知非空位置分得更准。打散对应后整网退步还很小。</p></li>
+<li><h3>物体移走后，该露出什么？</h3><p>仅靠最终分类学习位移，模型偏向少动。让进入、离开、停留都影响训练，可以减少残影。</p></li>
+<li><h3>拿掉哪一部分，结果仍然能保持？</h3><p>保留前置校正与双来源运动。视觉写入每通道只多学一个数，就能同时改善两组当前和未来分数。</p></li>
 </ol>
 </section>
 </div>
-<footer class="small"><a href="priorocc_v28_handoff.md">已验证架构</a><a href="priorocc_v289_results.md">在线速度</a><a href="priorocc_v290_results.md">语义配对</a><a href="priorocc_v292_plan.md">视觉写入</a><a href="priorocc_v293_plan.md">运动加速</a>nuScenes mini 的场景已多次用于开发，无法证明公开榜单排名。</footer>
+<footer class="small"><a href="priorocc_v29_handoff.md">已验证架构</a><a href="priorocc_v293_results.md">在线速度</a><a href="priorocc_v290_results.md">语义配对</a><a href="priorocc_v296_results.md">视觉写入</a><a href="priorocc_v299_results.md">通道分配</a><a href="priorocc_v309_results.md">后续在线测量</a>nuScenes mini 的场景已多次用于开发，无法证明公开榜单排名。</footer>
 </main>
 <script>
 const el = id=>document.getElementById(id)
@@ -95,7 +95,7 @@ function note(a,b){el('focus').textContent=a; el('why').textContent=b}
 function diagram(mode){
   buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
   const slim=mode===2, early=mode>0
-  el('status').textContent=['语义先生成，投到三维后参与类别校正。','试验目标是让 2D 语义在形成俯视图时就影响图像特征。','如果提前写入足够好，尝试去掉后置校正和第二份搬运。'][mode]
+  el('status').textContent=['语义先生成，投到三维后参与类别校正。','已测方案让 2D 类别改变视觉分配，重训错位学生后并未稳定胜出。','保留作设计对照。提前写入的收益还未支持取消语义校正和上一帧搬运。'][mode]
   const notes=[],links=[],nodes=[]
   const heading=(x,s)=>nodes.push('<text class="head" x="'+x+'" y="27">'+s+'</text>')
   const edge=(d,k='')=>links.push('<path class="edge '+k+'" d="'+d+'"/>')
@@ -110,7 +110,7 @@ function diagram(mode){
   box(240,56,190,'前置 2D 语义学生',early?'每类随距离变化':'类别与可动倾向','从共享特征得到图像语义。当前版使用训练集可见占用标注，离线 SegFormer 只在教师对照中使用。','prior')
   box(240,208,190,'图像特征与深度','88 个距离采样点','保留原始视觉通路。先计算哪些位置可能收到图像信息，再决定传递内容。')
   edge('M198 246 H239'); edge('M198 225 H218 V94 H239','semantic')
-  box(495,208,190,early?'语义参与视觉写入':'近远外观分配',early?'实验中的联合分配':'近处与远处用不同内容','使用邻近的图像格区分近远外观。候选方法还让类别随距离变化，在整条视线上重新分配视觉特征。',early?'try':'')
+  box(495,208,190,early?'语义参与视觉写入':'近远外观分配',early?'已测的联合分配':'近处与远处用不同内容','使用邻近的图像格区分近远外观。候选方法还让类别随距离变化，在整条视线上重新分配视觉特征。',early?'try':'')
   edge('M430 246 H494')
   if(early)edge('M409 132 V167 H546 V207','proposal')
   box(495,56,190,'单一 BEV 网络','通道展开为 16 层','延续 FlashOcc 的俯视编码。200 × 200 的平面位置按通道展开到 16 层高度，输出 17 类和空类。')
