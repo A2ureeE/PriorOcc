@@ -1,0 +1,14 @@
+{
+  "frames": 242,
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "training_only": true,
+  "inputs": {
+    "ratio_v251.py": "ebf77947601fdeb860f789a3727b27ca32ecf3e9e43cd0821efac4e860b12e9a",
+    "train_v249.py": "ce286ee29263df8b6766a1a85ef722855eeb1dccf84938d213b1f21f42ae76b1",
+    "first.json": "7cc598bec5143cf57ceebb6ea9cedc48deb6a97a3dc3f77bdef903d1826c7f5a",
+    "folds.csv": "488ffc24e356e3e56a5f381f5c01c417392ee9774ad631ff2b2df0e2a9eb1faa",
+    "render.pt": "cca25ad7da5bee19a0eeab15fd36283cb437982de6651a24c4d2507c5a934048",
+    "held.pt": "a9c3be80c9b673c9792b9d62965fb127dff5ed284e22294142073bea027e7dbb",
+    "position.pt": "b1e0d53b3aba328f6c7ce706c1ad50cbe68a42861a800c8c67a920be76774c96"
+  }
+}

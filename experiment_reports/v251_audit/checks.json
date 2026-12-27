@@ -1,0 +1,64 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "global": {
+      "folder": "experiment_reports/v251/global",
+      "source": "991e0fea4a851e02741c3f9741f28438f02be6ee5140a96d37deb490096acfa5",
+      "modes": 7,
+      "count": "17a16d4a00403a9f800eaa48b3beebe2ec7bc5bce50a2fa37dfe0ca0ddb1b825"
+    },
+    "position": {
+      "folder": "experiment_reports/v251/position",
+      "source": "18da443feaa8194aea6fc62153287cf62e055fa654774c23c6b646c91a615266",
+      "modes": 7,
+      "count": "ed699937f6070349f10bba123859eebea956d782d4acde3faf89abb322d8b58a"
+    },
+    "product": {
+      "folder": "experiment_reports/v251/product",
+      "source": "ca617791ca7735edb3eb3a3ee66875fd03690e0fadca78f13ec01f0ba4fb99f9",
+      "modes": 7,
+      "count": "6d8e11fcac6dfe708bfcf083ebc2764d34a70340e587e8e0c14768e65f5fa501"
+    },
+    "reverse": {
+      "folder": "experiment_reports/v251/reverse",
+      "source": "e5ae002afa3566b8be908e3aab0ad5641b2dd678af77088cecb0a1fd6227290c",
+      "modes": 7,
+      "count": "bad2f27b434ec442d8161a2e5c2b36e9ac5ffa55491fc2a7bce8fe66f6cf0e8d"
+    },
+    "roll": {
+      "folder": "experiment_reports/v251/roll",
+      "source": "d34aeb361f4ca1c09e37a381f63a5e1ced2933662d33531dde2eb640527048d3",
+      "modes": 7,
+      "count": "22ac69f5f57b343072123dd7f3d98ac915d991a98c75322a47ca7281dad30697"
+    },
+    "row": {
+      "folder": "experiment_reports/v251/row",
+      "source": "804329c97cab0f7ad26cd4471f76e30007190a3a370c1d92abece1ff65163eae",
+      "modes": 7,
+      "count": "7618d9d7c0ffb54014e430b5375765af5602477872f68d2d29313be64af697a5"
+    },
+    "uniform": {
+      "folder": "experiment_reports/v251/uniform",
+      "source": "7877e38e754772514feba37f9c7ba68a015c2093d33cc79591269931af94a25b",
+      "modes": 7,
+      "count": "445e930bc5f65382f106a8aa181ba5cd200965d3735f07e2fa78bb32eae28ab3"
+    },
+    "weak": {
+      "folder": "experiment_reports/v251/weak",
+      "source": "d41c14157703177434bda16352948c1f7d59ffd0edcc938551576abde5eac759",
+      "modes": 7,
+      "count": "771652a4bd49e80e1eb6f4f0fbe40fb1e94103b1cd9b95691f93f3017661a65a"
+    }
+  },
+  "paired": "88fb41446854d65a92bac9d1053161734c49d5ce3a545a5fdd932018f811a2a5",
+  "seeds": "7d984dae2c70c081b8c40f6d4bed4c7767a3f05a1974e65eff9de7323ae0ed24",
+  "confusion_matrices": 44982,
+  "visible": 47617421
+}
