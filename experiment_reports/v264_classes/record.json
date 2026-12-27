@@ -1,0 +1,8 @@
+{
+  "audit": "ad116b41d12cd9caea49dd9938c67b013ec7cbd3711fe905dfbd0a5d99edbb70",
+  "script": "8625f92795ef0ad14cd2d61195fb892e836a8ce1f1ede7d52bc08878c0573b90",
+  "output": {
+    "classes.csv": "8815201cf1b79924718671f0ba40dbb2fe20f6ef586d222e931dee4fe2b9affa",
+    "groups.csv": "899b84a4766ae54e5a840939b0dc40b5b2d69d930d8acc33e2fa946ca8dc1596"
+  }
+}
