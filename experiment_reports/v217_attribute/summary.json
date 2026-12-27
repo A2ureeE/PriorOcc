@@ -1,0 +1,29 @@
+{
+  "frames": 206,
+  "original_checks": 3570,
+  "reference": "59bbeb5068a7bdf04c675c23ee2c6a816005559ff97a72ec475f7e9f15f2bf63",
+  "repeated": {
+    "native": {
+      "hist_l1": 2,
+      "max_metric_delta": 7.612592141015284e-05
+    },
+    "other": {
+      "hist_l1": 4,
+      "max_metric_delta": 2.141419791712451e-05
+    },
+    "top2": {
+      "hist_l1": 22,
+      "max_metric_delta": 0.0003728922266859058
+    }
+  },
+  "sha256": {
+    "analyze_v217.py": "981d784652e67528a1d1c07b3d695cd03b51f7ed21f85d2fed80d89df5324b47",
+    "attribute_v217.py": "d2aa0e6439b3aade9bf8b1762e66111d89713f132a859990e49691578faabc6e",
+    "components.csv": "e54078c17d6fe0b08105f516c5a2154da47dc8baf9975aed68e701e6d3f6fdaa",
+    "distance.csv": "6ed768c3407eb3295e8df664e7e18f59b43296736f54dc2480ad7273765840e3",
+    "mass.csv": "e724c1c8292bbbf17dae9bc4236730f85c22dc2e11debf6537ce5c239a8fda00",
+    "paired.csv": "a4224e912846d3d0bc767630562e749f7886a63e88129dcddb32b2342305560e"
+  },
+  "source": "6b18701cdd1eeac34a4e4c99732278f2ba07b04a2da59a872a37aa459762e4e2",
+  "source_checks": 3990
+}

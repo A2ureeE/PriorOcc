@@ -1,0 +1,65 @@
+{
+  "batch": 1,
+  "clock": "lidar",
+  "device": "cuda",
+  "hardware": "NVIDIA GeForce RTX 5060",
+  "identity": {
+    "archive": "3c25c607e60623ed47a221898b94b4fdfb5de5b4fb951e6c9f74cae341bf00c8",
+    "fold": {
+      "scene-0061": 2,
+      "scene-0655": 1,
+      "scene-0757": 0,
+      "scene-1077": 3,
+      "scene-1094": 3,
+      "scene-1100": 3
+    },
+    "fpn": "6f971332bc4418c62ccbef279233706044fa3906896999d1f9fdd91fb9107dcc",
+    "origin": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "root": "work_dirs/v211_trunk_fp32",
+    "source": "ccd9203fb3daae70d94170d1ef12574682c38c2ebfa2459767c9643caf27b172",
+    "tables": "ddeaa6df8c9ea69c95661dc1470926f4b182cec96c189bb1da78f1be3e5ec055",
+    "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+  },
+  "max_relative_difference": {
+    "drop": 7.424513341902639e-07,
+    "generic": 5.774621172349725e-07,
+    "native": 4.94967252961942e-07,
+    "other": 6.599566972909088e-07,
+    "top2": 1.747922033246141e-05
+  },
+  "modes": [
+    "native",
+    "drop",
+    "top2",
+    "other",
+    "generic"
+  ],
+  "phases": [
+    "lift",
+    "lift_and_spatial"
+  ],
+  "repeat": 8,
+  "sampled": [
+    16,
+    50,
+    85,
+    120,
+    155,
+    189
+  ],
+  "seed": 217,
+  "sha256": {
+    "bench_quick_v217.py": "819de49572d85e52247b6e3d2b5b6a7102971628193fb9e3f01a914f207311f7",
+    "bench_v217.py": "ad5f83dff601738c84b1847278dce005907ded74ba97693ea91de9161e9a0c4f",
+    "evaluate_v217.py": "d1d8aef1d60b892953bfb1fd992fd854eddef6580c496f56a3ccc769cb7509eb",
+    "factor_v217.py": "38d0a7f1ec837069467adc51ed4edec5f5253b7f24a17d87aa12eba877dc3196",
+    "low_v217.py": "35a8ef7cb2d581e90b40744a6643a5765558c1411f6c51817d246be9c1f0f346",
+    "prior_v217.py": "ccd9203fb3daae70d94170d1ef12574682c38c2ebfa2459767c9643caf27b172",
+    "quick_v217.py": "f7a3335806f00e803433ac9d27036a91a9c327c3edb951d4f0a66eb1cd649d47",
+    "space_v211.py": "4190b7c375ae968eb186ace4ab153d3b091767e478a9bedb3a112e388ee9f581",
+    "timing.csv": "6409e9206741ff58a226515f2aaf60d004e344e211044330aa7fb0ebc8cf1501",
+    "trials.csv": "cc0f68432996d174656ca5a653e08e2116fde70efef751a0608a7f01c34d0ecb"
+  },
+  "torch": "2.7.0+cu128",
+  "warmup": 2
+}
