@@ -1,0 +1,65 @@
+{
+  "oracle": true,
+  "signs": {
+    "marginal_only": [
+      -1,
+      1,
+      0,
+      0
+    ],
+    "pairing_only": [
+      -1,
+      0,
+      1,
+      0
+    ],
+    "pairing_after_marginal": [
+      0,
+      -1,
+      0,
+      1
+    ],
+    "marginal_after_pairing": [
+      0,
+      0,
+      -1,
+      1
+    ],
+    "interaction": [
+      1,
+      -1,
+      -1,
+      1
+    ],
+    "marginal_main": [
+      -0.5,
+      0.5,
+      -0.5,
+      0.5
+    ],
+    "pairing_main": [
+      -0.5,
+      -0.5,
+      0.5,
+      0.5
+    ],
+    "combined": [
+      -1,
+      0,
+      0,
+      1
+    ]
+  },
+  "input": "0c68573de2d211a09feae1889ca4c17e51cebaf3f3356ee273d8ebd59cb8a576",
+  "v170": "d1340000cfef8c1efaaa6e162cf4ef0103df0ad72cc466863fdaf5cf505b6f33",
+  "scorer": "915599ddd5dad9eb6dea647fc7137f20c92f820531e400dd84fc229965a5e2a4",
+  "audit": "78de3f71bf2d6c0d9e5d06cd4145eb124f05593476d1b4053e9183188661f286",
+  "outputs": {
+    "classes.csv": "9df7042baa65ca7a13eddbbd292a5a76dd1236fa2be7b34e38feeee60723ea97",
+    "comparison.csv": "f898b0715261558a09cabeb734d9a6a47a719a52f32c8a54e6e855ddc95a00d7",
+    "effects.csv": "debd3e183408ed1068b4dcf52fab97bc8283abedabf32201a9b121afe402ac1b",
+    "inputs.csv": "016fcf4bfafadf7163bc292ca8ba5f0e8ed79105601d3b53c38469a60b467eee",
+    "scores.csv": "ceb7dcd527c532d5c2af49632f6a2c3a7367759a82a3c09a5693d78996e27db7",
+    "upstream.csv": "8b87493f40da117d7ce2198c3a247b198bfe5b99c0635b0623049b09d9b3280c"
+  }
+}
