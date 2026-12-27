@@ -1,0 +1,41 @@
+{
+  "training_only": true,
+  "sizes": {
+    "scene-0061": 102157,
+    "scene-0655": 109699,
+    "scene-0757": 115673,
+    "scene-1077": 105044,
+    "scene-1094": 103999,
+    "scene-1100": 97852
+  },
+  "features": "fdfcdcfa05e9904079e2ff990d0a13bac93728e61a022f5213650b53cad82b38",
+  "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+  "source": "a3dc2cd6f2cc858c2e7393e28d0364c8b0d558ac1e57798cdb5263d041346b11",
+  "layout": {
+    "context": [
+      0,
+      64
+    ],
+    "depth": [
+      64,
+      152
+    ],
+    "used": [
+      0,
+      152
+    ],
+    "unused": [
+      152,
+      256
+    ],
+    "image": [
+      0,
+      256
+    ],
+    "image_row": [
+      0,
+      512
+    ]
+  }
+}
