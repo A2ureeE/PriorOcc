@@ -1,0 +1,90 @@
+{
+  "name": "train",
+  "smoke": false,
+  "frames": 242,
+  "arms": {
+    "still": [
+      null,
+      null
+    ],
+    "current": [
+      "contract",
+      null
+    ],
+    "align": [
+      null,
+      "align"
+    ],
+    "correct": [
+      "contract",
+      "align"
+    ],
+    "both": [
+      "contract",
+      "contract"
+    ],
+    "reverse": [
+      "contract",
+      "back"
+    ],
+    "mixture": [
+      "split",
+      null
+    ],
+    "mixboth": [
+      "split",
+      "split"
+    ],
+    "mixalign": [
+      "split",
+      "align"
+    ],
+    "stop": [
+      "contract",
+      "observed"
+    ],
+    "late": [
+      "contract",
+      "split"
+    ],
+    "early": [
+      "split",
+      "contract"
+    ]
+  },
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/history_v285.py": "8aa276570926396f6f3af697981e7664f4af64924162f1cd7d22d7c8a6ab0a19",
+    "/mnt/d/PriorOcc/tools/eval/allocation_v285.py": "6d5d4020217ac3e80596760e23c283033a728808ad1f9ea1c78f1e8b96e47950",
+    "/mnt/d/PriorOcc/tools/eval/route_v285.py": "cfccbc312679644050bd4262260082eda58eb56f9124dbb4c07286479d7712fa",
+    "/mnt/d/PriorOcc/tools/eval/move_v280.py": "5765a93073f8f68f625d8692fcd5cabf9b416032989fdcdb4c1004f4e6814bcf",
+    "/mnt/d/PriorOcc/tools/eval/cross_v264.py": "5ac5e8ca5f65729ead76a61572bb67b58cd53c6cbc50ff8c2f8171684fde9daf",
+    "/mnt/d/PriorOcc/tools/eval/dev_v270.py": "d416402982cab2eca6085c4e75d2adcecaa131d743eff3b205e9480dde92ed9b",
+    "/mnt/d/PriorOcc/tools/eval/dev_v282.py": "81038e4d39f85ad877634f0c22bd68ed13dd430d06641263664f23f030a3a16c",
+    "/mnt/d/PriorOcc/tools/eval/path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+    "/mnt/d/PriorOcc/tools/eval/forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+    "/mnt/d/PriorOcc/tools/eval/compare_v285.py": "e126167a9286d1a8b98742164e231074001784e2b377e003826a20282a8146d4",
+    "experiment_reports/v285_routes/train.json": "f5095b9eb93cb2372b1fec996d86a24aea4448a8113fbba26f462237c83b58fc",
+    "experiment_reports/v270_pyramid.json": "da2f8e813eb56b07f64e5ae1df4efd183f0d76dbd359ede8f8952891c2cd2031",
+    "experiment_reports/v280/record.json": "5460ab6fe72c92d29dd1ea9eeecfdad80ea0e26d9238e085445ab1adb570619b",
+    "experiment_reports/v264/blind-original-pyramid/0/record.json": "8d7178bc1a65e7be7dc1e48d35ae73073cc6846a08ba68551bdb71eec5cf5a57",
+    "experiment_reports/v264/blind-original-pyramid/1/record.json": "2af034690166e3f87a0796c8b753e1114b3f30ce726d75009d3c90f8957a807d",
+    "experiment_reports/v264/blind-original-pyramid/2/record.json": "209735e6470c80d4d3f8ca1e65133fdbb752d65a245c94f55894cabb92cf86a0",
+    "experiment_reports/v264/blind-original-pyramid/3/record.json": "26839382d1f11ae6436f3e8723a5a5ad261a04b99a5a60b5cc81aa2ec25a18b5"
+  },
+  "outputs": {
+    "counts": "cd1ec9da31a22b1269a4ddc3fb7492a98e94bc6a93e5eef62589bf891073d072",
+    "events": "aecfed871920a32537f786647c41a1d232d1b76374ffa095708ca417271e52b0",
+    "accounting": "785a87230c71fc9623d65d00a0f7f8d563d192b09352687a5586b0e7ca96cd94"
+  },
+  "reference": [
+    [
+      24,
+      24
+    ],
+    [
+      22,
+      23
+    ]
+  ],
+  "seconds": 82.76797665299819
+}
