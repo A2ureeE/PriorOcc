@@ -1,0 +1,22 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "replay": {
+      "folder": "experiment_reports/v246/replay",
+      "source": "fa5ac8b63ea336fa20ea32ce327a0e6933373e1883bc50d43f5f9c14cc057b19",
+      "modes": 14,
+      "count": "60d2ed89f6a6dd0b96cd08c3d31e3fb9851940d465face340f7224f09bb91550"
+    }
+  },
+  "paired": "f848f0e57d9cdb0412873a234262d438e42071b762d751d2bd73bd02a5d03ea7",
+  "seeds": "5894956d77c9f9337937c05d95869276bea87fcadf6477f8311ebf47425c3318",
+  "confusion_matrices": 14994,
+  "visible": 47617421
+}

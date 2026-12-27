@@ -1,0 +1,104 @@
+{
+  "metrics": {
+    "nearest0": {
+      "now": 37.19245762602857,
+      "anchor": 37.31837179770945,
+      "future_mean": 29.48793373575041,
+      "two_seconds": 25.630232905214022
+    },
+    "nearest1": {
+      "now": 37.046935571589906,
+      "anchor": 37.178751399321875,
+      "future_mean": 29.425478085393713,
+      "two_seconds": 25.606814007697732
+    },
+    "linear0": {
+      "now": 37.185756608190054,
+      "anchor": 37.309558329596996,
+      "future_mean": 29.543014753275582,
+      "two_seconds": 25.694884329788078
+    },
+    "linear1": {
+      "now": 37.04767632265997,
+      "anchor": 37.176908044524886,
+      "future_mean": 29.489725009059867,
+      "two_seconds": 25.668741080612286
+    },
+    "past0": {
+      "now": 37.185756608190054,
+      "anchor": 37.309558329596996,
+      "future_mean": 29.498636387928535,
+      "two_seconds": 25.65043218691778
+    },
+    "past1": {
+      "now": 37.04767632265997,
+      "anchor": 37.176908044524886,
+      "future_mean": 29.445128876081185,
+      "two_seconds": 25.622859705490924
+    },
+    "current0": {
+      "now": 37.19245762602857,
+      "anchor": 37.31837179770945,
+      "future_mean": 29.535539720961133,
+      "two_seconds": 25.684865350493425
+    },
+    "current1": {
+      "now": 37.046935571589906,
+      "anchor": 37.178751399321875,
+      "future_mean": 29.476932812070736,
+      "two_seconds": 25.6570587592686
+    },
+    "hellinger0": {
+      "now": 37.19246206688465,
+      "anchor": 37.31724375499533,
+      "future_mean": 29.540429912625193,
+      "two_seconds": 25.689758036696336
+    },
+    "hellinger1": {
+      "now": 37.050510245403174,
+      "anchor": 37.17975029532829,
+      "future_mean": 29.478835503183184,
+      "two_seconds": 25.667144021906125
+    },
+    "geometric0": {
+      "now": 37.194658462221945,
+      "anchor": 37.319227527511266,
+      "future_mean": 29.535923717852192,
+      "two_seconds": 25.685415578583637
+    },
+    "geometric1": {
+      "now": 37.05282091161322,
+      "anchor": 37.1816673590169,
+      "future_mean": 29.473070213316312,
+      "two_seconds": 25.656200586081976
+    },
+    "conditional0": {
+      "now": 37.18833552108795,
+      "anchor": 37.31208910752362,
+      "future_mean": 29.53213647024759,
+      "two_seconds": 25.6863863529979
+    },
+    "conditional1": {
+      "now": 37.04964408882434,
+      "anchor": 37.179399613975484,
+      "future_mean": 29.464271042114103,
+      "two_seconds": 25.661544630024423
+    }
+  },
+  "smoke": false,
+  "device": "cpu",
+  "nearest_error": [
+    2.2680774752584773e-06,
+    2.394081779439504e-06
+  ],
+  "refit": false,
+  "seconds": 343.5269992729991,
+  "counts": "60d2ed89f6a6dd0b96cd08c3d31e3fb9851940d465face340f7224f09bb91550",
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/fraction_v246.py": "ba2112cb0fd87cd34e1c3801e3c2f7180ee550361196201d81b97b36d110659c",
+    "/mnt/d/PriorOcc/tools/eval/compare_v246.py": "51edcb4d7366b3482ac14f03321319c9502f125df53849bf0004a565b465da83",
+    "/mnt/d/PriorOcc/tools/eval/mass_v229.py": "05c89543a8ad319e866029975486045fb5402cd2bbdcbd0e1c0c542eacd988be",
+    "experiment_reports/v229/all_restore/results.json": "5bc4afe236cc4f64f2f790ed0a1728ae765151e19ef07459bbc41b3a18d974e8"
+  }
+}
