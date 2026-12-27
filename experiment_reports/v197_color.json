@@ -1,0 +1,20 @@
+{
+  "area_digest": "4f934c03a4add4502686105fe157caf609bd9484a8dec341b8f61c866272e334",
+  "changed_by_swapping": 6162071,
+  "cv2": "4.6.0",
+  "default_vs_cubic": 0,
+  "jpeg": 36,
+  "max_error_vs_bgr": 0.0,
+  "mmcv": "1.5.3",
+  "mmcv_source": "6c31fe44a1d93c59b2a98a97ed620c397ba1e99af9c7ee6c86ef97c71ffa58cb",
+  "pillow": "11.3.0",
+  "pixels": 6488064,
+  "scenes": {
+    "scene-0061": "356d81f38dd9473ba590f39e266f54e5",
+    "scene-0655": "8057958576034e51bac9bdc5740128d5",
+    "scene-0757": "4a61e56dd1ee4c159cc595b52aa2a254",
+    "scene-1077": "e8b1863300964b2481fee312496d06d8",
+    "scene-1094": "77fc24547ab34182a945eecb825b6576",
+    "scene-1100": "61cfc5554a724824b0d34bddc147d890"
+  }
+}

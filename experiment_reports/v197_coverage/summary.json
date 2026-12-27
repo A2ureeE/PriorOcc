@@ -1,0 +1,53 @@
+{
+  "anchors": 206,
+  "annotation_sha256": "49703705e98ddea281ca321aae3b7352a8b6495840fe654cf0717c5b7b721080",
+  "box_pad_m": 0.2,
+  "registration_sha256": "b015029530450b98856fb0802dba8a4be0dd0273ba7a9f0d6c0cc272a9629fc8",
+  "scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "sha256": "7a432275d081a14979f12d226ea60cec508344118bba5727cfc41020e0c1f819",
+  "speed_cutoff_m_s": 1.0,
+  "targets_sha256": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+  "totals": {
+    "bottom": {
+      "compatible": 299089,
+      "first_valid": 725513,
+      "has_both": 744583,
+      "lidar": 782943,
+      "no_anchor": 38154,
+      "pair_count": 250706,
+      "rays": 870144,
+      "valid_cells": 793630,
+      "valid_quadrants": 2905450
+    },
+    "center": {
+      "compatible": 324463,
+      "first_valid": 618982,
+      "has_both": 633521,
+      "lidar": 703503,
+      "no_anchor": 117292,
+      "pair_count": 212971,
+      "rays": 870144,
+      "valid_cells": 682870,
+      "valid_quadrants": 2476281
+    },
+    "full": {
+      "compatible": 261254,
+      "first_valid": 569333,
+      "has_both": 574456,
+      "lidar": 628585,
+      "no_anchor": 181591,
+      "pair_count": 213570,
+      "rays": 870144,
+      "valid_cells": 634424,
+      "valid_quadrants": 2281425
+    }
+  },
+  "train": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb"
+}

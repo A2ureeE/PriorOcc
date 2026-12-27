@@ -1,0 +1,260 @@
+{
+  "all_training_frames": 242,
+  "camera_minus_lidar_us": {
+    "CAM_BACK": {
+      "max": -8413.0,
+      "min": -15590.0,
+      "n": 242,
+      "p50": -10558.0,
+      "p95": -9535.300000000001,
+      "positive": 0
+    },
+    "CAM_BACK_LEFT": {
+      "max": 1072.0,
+      "min": -5743.0,
+      "n": 242,
+      "p50": -673.5,
+      "p95": 337.95,
+      "positive": 34
+    },
+    "CAM_BACK_RIGHT": {
+      "max": -18458.0,
+      "min": -25035.0,
+      "n": 242,
+      "p50": -20152.0,
+      "p95": -19167.3,
+      "positive": 0
+    },
+    "CAM_FRONT": {
+      "max": -33891.0,
+      "min": -40744.0,
+      "n": 242,
+      "p50": -35629.5,
+      "p95": -34625.05,
+      "positive": 0
+    },
+    "CAM_FRONT_LEFT": {
+      "max": -41507.0,
+      "min": -48349.0,
+      "n": 242,
+      "p50": -43252.5,
+      "p95": -42241.05,
+      "positive": 0
+    },
+    "CAM_FRONT_RIGHT": {
+      "max": -26012.0,
+      "min": -32666.0,
+      "n": 242,
+      "p50": -27726.5,
+      "p95": -26746.05,
+      "positive": 0
+    }
+  },
+  "depth": {
+    "bin_changed": 4,
+    "depth_gt_1mm": 13,
+    "ignoring_clock_bin_changed": 139333,
+    "independently_supervised": 628585,
+    "lidar_points": 7152640,
+    "mask_changed": 0,
+    "rays": 870144,
+    "supervised": 628585
+  },
+  "image_checks": {
+    "scene-0061": {
+      "default_vs_bicubic_changed": 0,
+      "jpeg_count": 6,
+      "mmcv": "1.7.2",
+      "normalized_bgr_max_error": 0.0,
+      "normalized_rgb_max_error": 0.0,
+      "pillow": "11.3.0"
+    },
+    "scene-0655": {
+      "default_vs_bicubic_changed": 0,
+      "jpeg_count": 6,
+      "mmcv": "1.7.2",
+      "normalized_bgr_max_error": 0.0,
+      "normalized_rgb_max_error": 0.0,
+      "pillow": "11.3.0"
+    },
+    "scene-0757": {
+      "default_vs_bicubic_changed": 0,
+      "jpeg_count": 6,
+      "mmcv": "1.7.2",
+      "normalized_bgr_max_error": 0.0,
+      "normalized_rgb_max_error": 0.0,
+      "pillow": "11.3.0"
+    },
+    "scene-1077": {
+      "default_vs_bicubic_changed": 0,
+      "jpeg_count": 6,
+      "mmcv": "1.7.2",
+      "normalized_bgr_max_error": 0.0,
+      "normalized_rgb_max_error": 0.0,
+      "pillow": "11.3.0"
+    },
+    "scene-1094": {
+      "default_vs_bicubic_changed": 0,
+      "jpeg_count": 6,
+      "mmcv": "1.7.2",
+      "normalized_bgr_max_error": 0.0,
+      "normalized_rgb_max_error": 0.0,
+      "pillow": "11.3.0"
+    },
+    "scene-1100": {
+      "default_vs_bicubic_changed": 0,
+      "jpeg_count": 6,
+      "mmcv": "1.7.2",
+      "normalized_bgr_max_error": 0.0,
+      "normalized_rgb_max_error": 0.0,
+      "pillow": "11.3.0"
+    }
+  },
+  "measures": {
+    "abs_gap_error_s": {
+      "max": 2.3645019531226552e-07,
+      "min": 3.20434567768757e-10,
+      "n": 236,
+      "p50": 7.379150387953892e-08,
+      "p95": 1.8766403202252757e-07,
+      "positive": 236
+    },
+    "full_K": {
+      "max": 5.0334149932496075e-05,
+      "min": 4.577655727189267e-05,
+      "n": 242,
+      "p50": 5.0334149932496075e-05,
+      "p95": 5.0334149932496075e-05,
+      "positive": 242
+    },
+    "lidar_pose": {
+      "max": 5.298614502713406e-08,
+      "min": 2.475750726649295e-08,
+      "n": 242,
+      "p50": 2.475750726649295e-08,
+      "p95": 5.298614502713406e-08,
+      "positive": 242
+    },
+    "max_abs_pose_minus_sensor_us": {
+      "max": 0.0,
+      "min": 0.0,
+      "n": 242,
+      "p50": 0.0,
+      "p95": 0.0,
+      "positive": 0
+    },
+    "max_abs_z_error_m": {
+      "max": 0.19487750256685388,
+      "min": 5.502539131896356e-06,
+      "n": 206,
+      "p50": 8.522812507294475e-06,
+      "p95": 0.010837041349319954,
+      "positive": 206
+    },
+    "prev2cur": {
+      "max": 3.5731852676690323e-07,
+      "min": 2.705877476960469e-09,
+      "n": 236,
+      "p50": 6.005762792637981e-08,
+      "p95": 2.267067316097382e-07,
+      "positive": 236
+    },
+    "raw_K": {
+      "max": 5.3360639185484615e-05,
+      "min": 3.745382332454028e-05,
+      "n": 242,
+      "p50": 5.3360639185484615e-05,
+      "p95": 5.3360639185484615e-05,
+      "positive": 242
+    },
+    "reference_displacement_m": {
+      "max": 0.6509264036326124,
+      "min": 1.0049562776832204e-06,
+      "n": 242,
+      "p50": 0.23356987959082434,
+      "p95": 0.6321038914748678,
+      "positive": 242
+    },
+    "s2e": {
+      "max": 1.988599545033054e-07,
+      "min": 6.011021989969084e-08,
+      "n": 242,
+      "p50": 1.1345416595087698e-07,
+      "p95": 1.5388234682056633e-07,
+      "positive": 242
+    },
+    "sample_minus_lidar_us": {
+      "max": 0.0,
+      "min": 0.0,
+      "n": 242,
+      "p50": 0.0,
+      "p95": 0.0,
+      "positive": 0
+    }
+  },
+  "point_alignment": {
+    "first_camera_time_ego": {
+      "occupied": 1458657,
+      "visible": 1776143
+    },
+    "lidar_time_ego": {
+      "occupied": 1560364,
+      "visible": 1876063
+    },
+    "raw_sensor_axes": {
+      "occupied": 282965,
+      "visible": 474957
+    }
+  },
+  "sha256": "b015029530450b98856fb0802dba8a4be0dd0273ba7a9f0d6c0cc272a9629fc8",
+  "source": {
+    "checkpoint": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+    "depth_shape": [
+      152,
+      256,
+      1,
+      1
+    ],
+    "epoch": 23,
+    "export": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+    "keys": [
+      "epoch",
+      "state_dict",
+      "updates"
+    ],
+    "occ_head": {
+      "occ_head.final_conv.conv.bias": [
+        256
+      ],
+      "occ_head.final_conv.conv.weight": [
+        256,
+        256,
+        3,
+        3
+      ],
+      "occ_head.predicter.0.bias": [
+        512
+      ],
+      "occ_head.predicter.0.weight": [
+        512,
+        256
+      ],
+      "occ_head.predicter.2.bias": [
+        288
+      ],
+      "occ_head.predicter.2.weight": [
+        288,
+        512
+      ]
+    },
+    "updates": 52776,
+    "verified": {
+      "img_backbone": 318,
+      "img_neck": 6,
+      "img_view_transformer": 2
+    }
+  },
+  "train_anchors": 206,
+  "train_id": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+  "version": "v197"
+}
