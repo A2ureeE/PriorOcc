@@ -1,0 +1,119 @@
+{
+  "inputs": {
+    "/mnt/d/PriorOcc/tools/eval/report_v220.py": "2b62ceed2b60aff75de83cb8d0602d2dd3851a3417fc388edc37e4df797a30ef",
+    "/mnt/d/PriorOcc/tools/eval/summarize_v169.py": "c7a8307f59b78a79d237a2ad86085183931161e16215e9c48c39795edbb1d62d",
+    "/mnt/d/PriorOcc/tools/eval/report_v216.py": "eff07334a0ec5f39324ed93ffe98dbb8e5c084bf55c0854e3536db31d3fae2e7",
+    "/mnt/d/PriorOcc/tools/eval/report_v210.py": "45e83eb321307c4d2fd9da2997d081607e084e27801e9d1e2f33581a8537ca7b",
+    "/mnt/d/PriorOcc/tools/eval/report_reflect_v174.py": "840b52ee737a39e4722e0beeb9a50024272456328378f96796aea6786d3b8268",
+    "/mnt/d/PriorOcc/tools/eval/report_v190.py": "e286aba3ad3113fb9527ca2f61ef5e464995c4e8b626e15395a574059edac986",
+    "/mnt/d/PriorOcc/tools/eval/audit_report_v210.py": "a6c4f571245df9ae4bec3cfd961b02d1baf61799c1317bbbd583dc73b8b48465",
+    "experiment_reports/v220/stream/run.json": "293eee514baf49ccb282532a6bcacfc862de1973663d9cbd83a222d8cc665faf",
+    "experiment_reports/v211_temporal/counts.npz": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f",
+    "experiment_reports/v211_temporal/metrics.csv": "d711989b5da30571c7c56fb9308c61eadd27f3390e5188f17d5bdac75cc9deea",
+    "experiment_reports/v216/seed_0/run.json": "a6130adae13ab08cbc669e018dca1a2067660471b333c17d2879e8e86678e80a",
+    "experiment_reports/v216/seed_1/run.json": "3faec75db97b2ed2ad617226c2764f6f597443ea75bfa518377cc75e2b96de53"
+  },
+  "outputs": {
+    "agreement.csv": "cb9953425c67a57b8d6231e1abcbd47c04a5ee313804f1a09fe5d8426b5e5e47",
+    "assignment.csv": "1cb6ae08d89920b4ff91dc27a54a76669ebf2257b3d7377d409f7bc36250ca54",
+    "contrasts.csv.gz": "b2522dd3a514cad17ff0caa79a6c9d4e900fcec002a47606cc453d68d74a121d",
+    "disjoint.csv": "c90158dcbe07401c26ef9ad42f0a5ea28d25ac922e75fe8d4cb4b090b5843825",
+    "displacement.csv": "dcdd25d18e4c2a9a230e411e2c7db096ad95b35f9890a0b9de6b7ec35ceed5a9",
+    "effects.csv": "c2a7e9af65398922efc8cb198800566ad199c1b6c8eb16850e9ca3c8c9bc49fe",
+    "gaps.csv": "da84d2ac8dda1bcf1a68d0df0a012d4075d4ddecf0caa6d6cfb8b0a9927a6310",
+    "ground.csv": "be06ae86d05465090a3ae30bf5974211b67eb5f835e12a86c196ff21e4d020d1",
+    "layers.csv.gz": "4e11887f22ee203f820c6d205fe733ca7089e56e96062678b00f5d2523b9e5a3",
+    "limits.csv.gz": "f43c2b1f15626c8712d7412c91dbbe0000d10b4aabdb04c05e928949dab8eed6",
+    "metrics.csv.gz": "0bd9f4c92d1e00762fde21cf7c6b6f3f6bd98add6ca68a1e2eed81fc8e7bc946",
+    "motion.csv": "7809d8c49bfdc56f47bad42b519024c207e2be739457b7a75fc06cefe370fc24",
+    "observed.csv.gz": "15685a88e9b7cad40558da29eed698cf415e35a354ea067e52ebeb15020f2034",
+    "opportunities.csv": "32d5ce9fd72925a2f4e4b2616bdcb3bcee959a5ed19285da80277f643a43f8f2",
+    "overall.csv": "6e2858ba3dd639ab19a99b117104ee50a1e1886f8594e2236f09202ceaf046aa",
+    "partition.csv.gz": "12e0df019853be3af1aa21e26e403b945d71e159c981cb5b274c5a020a633f71",
+    "reach.csv.gz": "bcd6b7007641addf0be554e26f6e6e5ef759e5674b78b3b7b8a445708d314342",
+    "regions.csv.gz": "88fe1ac19bd5448afda733cfc7bf38d097a5377948e9efe5fc9d680efcd96321",
+    "timing.csv": "86161c54a8a18a9485570c4dc3723e51338084828cdaabbd2cc3aae20e0233e2",
+    "transition.csv": "597de2979866c10aa2e8a3579c74a6f82286542ffce2f67a65077fcc24fc3157"
+  },
+  "checked_gpu_counts": 3570,
+  "checked_unique_gpu_metric_groups": 30,
+  "motion_observations_per_seed": 7196,
+  "ground_observations_per_seed": 1843,
+  "causal": [
+    "still",
+    "geometry",
+    "reverse",
+    "unsigned",
+    "v202",
+    "skip_low",
+    "empty_source",
+    "current_world",
+    "static",
+    "no_history",
+    "motion_only"
+  ],
+  "retrospective": [
+    "pose_still",
+    "pose_geometry",
+    "pose_no_history",
+    "pose_motion_only"
+  ],
+  "contrasts": {
+    "image": [
+      "still",
+      "no_history"
+    ],
+    "image_after_motion": [
+      "geometry",
+      "motion_only"
+    ],
+    "movement": [
+      "geometry",
+      "still"
+    ],
+    "motion_from_history": [
+      "motion_only",
+      "no_history"
+    ],
+    "old_route": [
+      "geometry",
+      "current_world"
+    ],
+    "contact": [
+      "geometry",
+      "skip_low"
+    ],
+    "background": [
+      "geometry",
+      "empty_source"
+    ],
+    "direction": [
+      "geometry",
+      "reverse"
+    ],
+    "signed": [
+      "geometry",
+      "unsigned"
+    ],
+    "pose": [
+      "pose_still",
+      "still"
+    ],
+    "pose_given_motion": [
+      "pose_geometry",
+      "geometry"
+    ],
+    "movement_given_pose": [
+      "pose_geometry",
+      "pose_still"
+    ],
+    "image_given_pose": [
+      "pose_still",
+      "pose_no_history"
+    ],
+    "motion_from_history_given_pose": [
+      "pose_motion_only",
+      "pose_no_history"
+    ]
+  }
+}
