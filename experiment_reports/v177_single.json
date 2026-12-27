@@ -1,0 +1,274 @@
+{
+  "initialization": {
+    "experiment": "v177",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v177.py": "68b66bcb32ef5ac9664d1736fb3a676979d68a09f8f98900202a26961327b9dc",
+      "projection_score_v177.py": "12e6715d0edd69cd1299b329bf576f3f2b9ee3d5b286d20071fe4397c90125b8",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "dispatch": "ea7b5e8c1b435f793cecf6ac704c68c5776d8442a6113cdbb799e228abf05fe4",
+    "protocol": "visible_joint_depth_cuts",
+    "baseline": "experiment_reports/v150/reflect",
+    "reference_ids": [
+      "e6271c1876810b7c93b9fdceda5d7ccda0a96d401b2c041f340acd9f8393ef24",
+      "a48ca485faf9ddfa13006076302468f0ee6e08f406f8db89e110c1f27ba8ec1e"
+    ]
+  },
+  "full_encoder": true,
+  "rows": [
+    {
+      "seed": 0,
+      "mode": "cuts_joint",
+      "ids": [
+        330
+      ],
+      "norms": [
+        28.949649727799105,
+        2.301474116357646,
+        1.0417758456522468,
+        1.6046652897859648,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss_cut_geometry": 0.029612038284540176,
+        "loss_cuts_joint": 0.11258216947317123,
+        "loss": 7.851174831390381
+      },
+      "final_rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "geometry": 0.029612038284540176,
+      "class_gradient_norms": [
+        0.0103087043389678,
+        0.000978953903540969,
+        0.00026504279230721295,
+        0.0007303989841602743
+      ],
+      "latent": [
+        "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+        "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8",
+        "6f2762625cffe0a09bf082ad2c2119de32403f3e62c16358bb78aa59bb85658b",
+        "29e78d1c900b37b951ee9a3d8f6c27777a25409fac02be2948e18eff87f807d2",
+        "16ee21df6d3f1d5a265acf72e6a2eedcec85b82e520b77688a9685bf77fe5618"
+      ]
+    },
+    {
+      "seed": 0,
+      "mode": "cuts_independent",
+      "ids": [
+        330
+      ],
+      "norms": [
+        28.950454442586718,
+        2.301480564256847,
+        1.0417613208998753,
+        1.6047457972284465,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss_cut_geometry": 0.029612038284540176,
+        "loss_cuts_independent": 0.11223401129245758,
+        "loss": 7.850826740264893
+      },
+      "final_rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "geometry": 0.029612038284540176,
+      "class_gradient_norms": [
+        0.010322604328393936,
+        0.0009790620533749461,
+        0.00026499334489926696,
+        0.0007303745951503515
+      ],
+      "latent": [
+        "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+        "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8",
+        "6f2762625cffe0a09bf082ad2c2119de32403f3e62c16358bb78aa59bb85658b",
+        "29e78d1c900b37b951ee9a3d8f6c27777a25409fac02be2948e18eff87f807d2",
+        "16ee21df6d3f1d5a265acf72e6a2eedcec85b82e520b77688a9685bf77fe5618"
+      ]
+    },
+    {
+      "seed": 0,
+      "mode": "cuts_marginal",
+      "ids": [
+        330
+      ],
+      "norms": [
+        28.954593547735314,
+        2.2984279318259615,
+        1.0417768346126968,
+        1.601836897150453,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "log": {
+        "loss_occ": 1.8432197570800781,
+        "loss_depth": 2.5869688987731934,
+        "loss_pvg": 0.23322927951812744,
+        "loss_visible": 0.29881876707077026,
+        "loss_ray": 0.11404674500226974,
+        "loss_temporal": 2.632697582244873,
+        "loss_cut_geometry": 0.029612038284540176,
+        "loss_cuts_marginal": 0.09842190146446228,
+        "loss": 7.837014675140381
+      },
+      "final_rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "geometry": 0.029612038284540176,
+      "class_gradient_norms": [
+        0.013292980380356312,
+        0.001170022296719253,
+        0.00028285456937737763,
+        0.00081783247878775
+      ],
+      "latent": [
+        "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+        "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8",
+        "6f2762625cffe0a09bf082ad2c2119de32403f3e62c16358bb78aa59bb85658b",
+        "29e78d1c900b37b951ee9a3d8f6c27777a25409fac02be2948e18eff87f807d2",
+        "16ee21df6d3f1d5a265acf72e6a2eedcec85b82e520b77688a9685bf77fe5618"
+      ]
+    },
+    {
+      "seed": 1,
+      "mode": "cuts_joint",
+      "ids": [
+        367
+      ],
+      "norms": [
+        15.481896576166571,
+        1.9059835955244349,
+        0.755843685955165,
+        1.0941189828990998,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss_cut_geometry": 0.023134030401706696,
+        "loss_cuts_joint": 0.08859984576702118,
+        "loss": 5.7108964920043945
+      },
+      "final_rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "geometry": 0.023134030401706696,
+      "class_gradient_norms": [
+        0.010239407420158386,
+        0.0010192625923082232,
+        0.00034393667010590434,
+        0.000847263727337122
+      ],
+      "latent": [
+        "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+        "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed",
+        "4ac4ea0e6f307dd0b5f65eaba8be37038e11b0c1415986651e895caa874ba016",
+        "c2674ff96ef3228678823d202d688307520a1c6750b8f76c3214d9a33642249d",
+        "e29eb670926886a78e965ea22a8ea9da3816a8ecf38cb677bcd56fa18d5a5610"
+      ]
+    },
+    {
+      "seed": 1,
+      "mode": "cuts_independent",
+      "ids": [
+        367
+      ],
+      "norms": [
+        15.480818443703727,
+        1.9060876730296588,
+        0.7558295201842256,
+        1.0940918194581029,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss_cut_geometry": 0.023134030401706696,
+        "loss_cuts_independent": 0.08811674267053604,
+        "loss": 5.710413455963135
+      },
+      "final_rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "geometry": 0.023134030401706696,
+      "class_gradient_norms": [
+        0.010249846614897251,
+        0.0010188278974965215,
+        0.00034378989948891103,
+        0.0008467525476589799
+      ],
+      "latent": [
+        "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+        "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed",
+        "4ac4ea0e6f307dd0b5f65eaba8be37038e11b0c1415986651e895caa874ba016",
+        "c2674ff96ef3228678823d202d688307520a1c6750b8f76c3214d9a33642249d",
+        "e29eb670926886a78e965ea22a8ea9da3816a8ecf38cb677bcd56fa18d5a5610"
+      ]
+    },
+    {
+      "seed": 1,
+      "mode": "cuts_marginal",
+      "ids": [
+        367
+      ],
+      "norms": [
+        15.513347187670298,
+        1.9180738193067086,
+        0.7565129356084499,
+        1.0955098325058188,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "log": {
+        "loss_occ": 1.1892074346542358,
+        "loss_depth": 2.2453315258026123,
+        "loss_pvg": 0.2007034868001938,
+        "loss_visible": 0.2698214650154114,
+        "loss_ray": 0.101383738219738,
+        "loss_temporal": 1.5927153825759888,
+        "loss_cut_geometry": 0.023134030401706696,
+        "loss_cuts_marginal": 0.07804806530475616,
+        "loss": 5.700345039367676
+      },
+      "final_rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "geometry": 0.023134030401706696,
+      "class_gradient_norms": [
+        0.01361271645873785,
+        0.0011869135778397322,
+        0.0003709880111273378,
+        0.0009207932162098587
+      ],
+      "latent": [
+        "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+        "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed",
+        "4ac4ea0e6f307dd0b5f65eaba8be37038e11b0c1415986651e895caa874ba016",
+        "c2674ff96ef3228678823d202d688307520a1c6750b8f76c3214d9a33642249d",
+        "e29eb670926886a78e965ea22a8ea9da3816a8ecf38cb677bcd56fa18d5a5610"
+      ]
+    }
+  ]
+}
