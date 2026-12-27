@@ -1,0 +1,16 @@
+{
+  "checker": "e6697e8d0002c76a2fef1905c263ad778e9b0c965f90bf999ca427f2835a74a1",
+  "manifests": {
+    "context": "1c45aab86d7ca8ab116c3466f0555ad0b61751fe14145d9d97e38bde8f4ec1eb",
+    "transfer": "ec186f2c3e6b5931fa9cf0bd0abc88825946d77a6cc6b9db4ccd551c091cb897"
+  },
+  "raw_entries": 30,
+  "channel_sums": {
+    "context": 288,
+    "transfer": 384
+  },
+  "comparisons": 1320,
+  "outputs": {
+    "stability.csv": "9761806031caf3052d858d65305cb459ada014c3ce1b4a02b0912511f423322f"
+  }
+}

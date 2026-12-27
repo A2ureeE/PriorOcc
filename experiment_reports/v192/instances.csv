@@ -1,0 +1,10 @@
+scene,category,all_four,same_vehicle,same_vehicle_depth,tracks,top
+scene-0061,bus,0,0,0,0,0
+scene-0061,car,2489,778,220,5,468
+scene-0061,truck,5356,2023,614,4,897
+scene-0655,bus,7234,2015,534,2,1211
+scene-0655,car,14982,3404,1393,64,244
+scene-0655,truck,2366,567,211,5,299
+scene-0757,bus,303,213,108,1,213
+scene-0757,car,5081,802,176,10,222
+scene-0757,truck,17765,2614,293,3,2404

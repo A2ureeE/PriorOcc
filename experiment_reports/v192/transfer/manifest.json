@@ -1,0 +1,39 @@
+{
+  "start": "2026-12-27T04:43:51.530165+00:00",
+  "end": "2026-12-27T04:47:29.134135+00:00",
+  "argv": [
+    "tools/eval/distill_v192.py"
+  ],
+  "smoke": false,
+  "reference": {
+    "rows": 2272,
+    "maximum_brier_difference": 0.0
+  },
+  "sources": {
+    "tools/eval/distill_v192.py": "d34ecab2ea1d7c2974eea8ebe93c95ad07daa064899f457b3466297ac78cceec",
+    "tools/eval/transfer_v192.py": "257b3b250ddb78341636aef9535057d244ef0e9c9900f95f55a307236cc30000",
+    "tools/eval/probe_v192.py": "a244189a4363859d9e2f41f69cebf26e97063aad9147927ed7f1819331bf67bb",
+    "experiment_reports/v189/sources.json": "5c1dc99ea4de9309de3090c73e44517e415b97b6876ef5b59d68c170f661d2c8",
+    "experiment_reports/v192/manifest.json": "1c45aab86d7ca8ab116c3466f0555ad0b61751fe14145d9d97e38bde8f4ec1eb"
+  },
+  "outputs": {
+    "channels.csv.gz": "6e9917871e5a8d45d3eb888aa7a5073f5034ac37f43a46f5736a5a70ba42686a",
+    "channels_delta.csv": "79e71720de8da7099be6673d3ac42fef517a55ec24482316a803f691984c2fa9",
+    "fit.csv": "e312c10cc8e803b61b31294d5d447c650e302672e74be3408aea248b056ac44c",
+    "pairs.csv.gz": "0e478e0fb4cca73677b63dfc8d754abdd9a761a4c429d947932e8cfffe7a7f20",
+    "pairs_delta.csv": "6e830a41c2080283b2a1981b9b3f1c2d9f920d1fa31275447620e0f79fe78c55",
+    "reconstruction.csv": "eab252251ab9f6f32cf68408e78011cf8a3019f470229da7e39afb5e31a9b31c",
+    "scores.csv.gz": "d6ea12f556aca0123ac2fd39a8fe4298e52813895cc32cd24860f8b7b2df6ce3",
+    "scores_delta.csv": "fc8f12881601f6c21d180b7232a964293090d2e1258f6d6f9c457380fed751b5"
+  },
+  "student_uses_teacher_at_test": false,
+  "reconstructor_uses_teacher_for_metric": true,
+  "coefficient": 1.0,
+  "penalty": 0.01,
+  "device": "cpu",
+  "threads": 1,
+  "torch": "2.7.0+cu128",
+  "python": "3.9.25 (main, Nov  3 2025, 22:33:05) \n[GCC 11.2.0]",
+  "numpy": "2.0.2",
+  "peak_rss_kib": 1938540
+}
