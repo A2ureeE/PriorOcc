@@ -1,0 +1,142 @@
+{
+  "scenes": [
+    "scene-0103",
+    "scene-0553",
+    "scene-0796",
+    "scene-0916"
+  ],
+  "arms": [
+    "reflect",
+    "swapped",
+    "bottom_rgb",
+    "bottom_bgr",
+    "center_bgr",
+    "cubic_bgr"
+  ],
+  "contrasts": {
+    "channel_full": [
+      -1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "channel_bottom": [
+      0,
+      0,
+      -1,
+      1,
+      0,
+      0
+    ],
+    "crop_rgb": [
+      -1,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "crop_bgr": [
+      0,
+      -1,
+      0,
+      1,
+      0,
+      0
+    ],
+    "channel_mean": [
+      -0.5,
+      0.5,
+      -0.5,
+      0.5,
+      0,
+      0
+    ],
+    "crop_mean": [
+      -0.5,
+      -0.5,
+      0.5,
+      0.5,
+      0,
+      0
+    ],
+    "interaction": [
+      1,
+      -1,
+      -1,
+      1,
+      0,
+      0
+    ],
+    "center_vs_bottom": [
+      0,
+      0,
+      0,
+      -1,
+      1,
+      0
+    ],
+    "cubic_vs_linear": [
+      0,
+      0,
+      0,
+      -1,
+      0,
+      1
+    ],
+    "gain_swapped": [
+      -1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    "gain_bottom_rgb": [
+      -1,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    "gain_bottom_bgr": [
+      -1,
+      0,
+      0,
+      1,
+      0,
+      0
+    ],
+    "gain_center_bgr": [
+      -1,
+      0,
+      0,
+      0,
+      1,
+      0
+    ],
+    "gain_cubic_bgr": [
+      -1,
+      0,
+      0,
+      0,
+      0,
+      1
+    ]
+  },
+  "files": {
+    "reflect": "577e2a8a39426a8b9210469e2d5870f30562b9ebe5fb8c5e2fffa6db62e04e6a",
+    "swapped": "894c20a2160b6dcafd01b106510bf5407c10e0a1426c645eaa77ff08011aef87",
+    "bottom_rgb": "16ae151ddd4b7c6b72e0219fc3c3b052455993008c88bba399378361d9d0bca2",
+    "bottom_bgr": "c6175d125c81999c04842139a1a82abfa0eb62618be396a81452448042544244",
+    "center_bgr": "ff9b30029f67e9aa925e28a833d7eafed6ada0e166f986f4f5e475de2aa167cb",
+    "cubic_bgr": "5cecaeacdba8ee5fe6711dae55969f322821d50b158ab003146779ed04d4066f"
+  },
+  "rows": 378,
+  "classes": 714,
+  "observations": 8568,
+  "script": "5707772c82202cf77c9c22ac4c755a5a96a2afc363ca6e7c9eb6d24b4abc9167"
+}
