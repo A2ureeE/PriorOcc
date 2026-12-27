@@ -1,1 +1,10 @@
 *.sh text eol=lf
+# Replay manifests hash the original bytes, including line endings.
+tools/eval/**/*.py text eol=lf
+tools/eval/**/*.cpp text eol=lf
+tools/eval/**/*.cpp.in text eol=lf
+projects/priorocc31/**/*.py text eol=lf
+experiment_reports/**/*.json text eol=lf
+experiment_reports/**/*.jsonl text eol=lf
+experiment_reports/**/*.csv text eol=lf
+experiment_reports/**/*.npz binary
