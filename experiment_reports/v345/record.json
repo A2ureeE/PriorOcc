@@ -1,0 +1,76 @@
+{
+  "code": "f320058ddf4f2cabfdcb75a01b798d6d48f0ac568b4d99333070b39bc0f5a4ae",
+  "metric": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "repeat": {
+    "first": "22947ce86afb718b720cb5b16d708b99d69a3b1e1c82a506392964046d2e17ae",
+    "repeat": "bb01cfebc5fd6376211cdce4b21b35b62479ad83704f5fdf00f362dd95c31ce6",
+    "changes": {
+      "initial": {
+        "current": 0.0012042828030959306,
+        "future": 0.0014631632169286933
+      },
+      "initial_fit": {
+        "current": -0.0011939809798538318,
+        "future": -0.00020000091248629324
+      },
+      "direct": {
+        "current": -0.002490887116070732,
+        "future": -0.012039190845328262
+      },
+      "direct_fit": {
+        "current": -0.003289982523464646,
+        "future": 0.008407265734163253
+      },
+      "frame": {
+        "current": 0.0023734720296897773,
+        "future": 0.003224391980768796
+      },
+      "frame_fit": {
+        "current": 0.0017889028719209185,
+        "future": 0.010262776549884788
+      },
+      "blind": {
+        "current": 0.0005408971385818137,
+        "future": -0.0017484802360646058
+      },
+      "blind_fit": {
+        "current": -0.00028093768567826,
+        "future": -0.006725797981401356
+      },
+      "initial_raw": {
+        "current": -0.0007161161008694454,
+        "future": 0.0006858133371247292
+      },
+      "initial_raw_fit": {
+        "current": 0.0001715446938594019,
+        "future": 0.0016794233094290772
+      },
+      "blind_raw": {
+        "current": 0.0024185513037473906,
+        "future": -0.004940043407337591
+      },
+      "blind_raw_fit": {
+        "current": -0.00014390439585018784,
+        "future": -0.0013092492647902413
+      }
+    }
+  },
+  "train": {
+    "prior": "fc39fafe1441520e69754999cf234ff5f73a236e3d1072702464044c4591dc04",
+    "native": "615128e95e0a2bbe28c6a95c2595a75d74a61f8c786e9ae159f694f8ccee704d",
+    "steps": {
+      "0": 43,
+      "1": 43,
+      "2": 44,
+      "3": 26
+    }
+  },
+  "test": {
+    "prior": "f3a8517ff0891f94a3ca8d3e76bcb13fe24a457edff1a59fb6b57b5654dfed20",
+    "native": "352b436213d0bef9db84ac1a078d274f232ebbfdb122cee1106e16fd14a782c2",
+    "steps": {
+      "-1": 52
+    }
+  },
+  "groups": "27712acdea81a90cae180631f0c0fc7e190f38c70378b9a8446f234be26a5990"
+}
