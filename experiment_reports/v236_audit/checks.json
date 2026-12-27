@@ -1,0 +1,46 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "independent8": {
+      "folder": "experiment_reports/v236/independent8",
+      "source": "068d5b983d646a45f572c65462b885f2209a559a60fa3cb3d9875772076c07c1",
+      "modes": 7,
+      "count": "a41fdd380dca0e89d81d781813b6d603e324ff05e6408d8eed1776bb1c052a9f"
+    },
+    "inverse8": {
+      "folder": "experiment_reports/v236/inverse8",
+      "source": "603bbb6cabf740e25ef29aa5a5ab7d75dbbb1560153ccc5975286bfd1ce68084",
+      "modes": 7,
+      "count": "d7253c9b5a494273b65a24bb3b30b01d47688d7539866ed64c4fafc35d77d6e0"
+    },
+    "peaks8": {
+      "folder": "experiment_reports/v236/peaks8",
+      "source": "a5db5da3c654948f7078caf0f8a9d398e35dc136f8fb0254863234553fc33635",
+      "modes": 7,
+      "count": "17761c279ca172a40748d65e67623da8e1d2fb5f12e0c237a6b6bbad287caf07"
+    },
+    "plain4": {
+      "folder": "experiment_reports/v236/plain4",
+      "source": "b6d9315a2e7e8ec551bb2b14d959bfd7c47313453ff37b72320c0c4bb1940de6",
+      "modes": 7,
+      "count": "6b1e57be11e70ffdbc692b3f17fd4a6f682ade09fc1d3cb6df5a7abf4c0bb5b4"
+    },
+    "spread8": {
+      "folder": "experiment_reports/v236/spread8",
+      "source": "bddefae2160bf3021f1afe49ba00e5420d911819d3add81da944d1f889d09adf",
+      "modes": 7,
+      "count": "48dec6918ceeeb3c7be54042fdfed59faf5fdcb71c311953c8aa28e72542d3d0"
+    }
+  },
+  "paired": "6c4cc65ea647adc5b5bdebd3158262aaa4e36cdfd5a4987592184a7a83243a27",
+  "seeds": "cc7ec92ef297041a337ba9e83735f0fc3b2fef2b137fa77396602cc21ba690d1",
+  "confusion_matrices": 29988,
+  "visible": 47617421
+}

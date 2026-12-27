@@ -15,13 +15,21 @@ MODES = ('dense','peaks8','plain4','spread4','peaks16','plain8','balanced8',
          'spread8','inverse8','independent8','reverse8','plain16','spread16')
 
 
+def effective(xyz,selected):
+    # FP32 subtraction can round a point just inside +40 m to address
+    # 200. Such an atom was never pooled and cannot donate its weight.
+    active = base.physical(xyz)
+    accepted = torch.zeros_like(active.flatten()).scatter_(0,selected.depth,True)
+    return active & accepted.view_as(active)
+
+
 def prepare(model,prior,x,k,poses):
     xyz = t.space.frustum(k,poses)
     p,v = t.space.distributions(model,x)
     z,a = prior(x,xyz)
-    active = base.physical(xyz)
     native = t.space.locations(xyz)
     selected = c.quick.sites(xyz,p,'top2')
+    active = effective(xyz,selected)
     def total(sites):
         return p.new_zeros(sites.batches).index_add_(0,sites.column//40000,p.flatten()[sites.depth])
     factor = total(native)/total(selected).clamp_min(1.e-20)
@@ -66,7 +74,7 @@ def verify(data,bev,reference,result):
             'Role moments changed')
     # Verify the camera-feature integral despite overlapping rays.
     shift = (bev-reference).sum((2,3)).abs().max()/reference.abs().sum((2,3)).max()
-    require(shift<3.e-6,'Projection channel sum changed')
+    require(shift<3.e-6,f'Projection channel sum changed in {mode} k={k}: {float(shift)}')
     return [float(maximum[0]),float(maximum[1]),float(semantic[0]),float(semantic[1]),float(shift),change]
 
 

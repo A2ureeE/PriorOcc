@@ -3,6 +3,21 @@ import torch
 from tools.eval import quadrature_v232 as r
 
 
+def test_only_deposited_physical_atoms_can_donate():
+    from tools.eval import screen_v232 as screen
+    xyz = torch.zeros(6,5,1,1,3)
+    xyz[:,0,:,:,0] = torch.nextafter(torch.tensor(40.),torch.tensor(0.))
+    xyz[:,1,:,:,0] = -40.01
+    xyz[:,2,:,:,2] = -2.
+    xyz[:,3,:,:,0] = -40.
+    p = torch.full_like(xyz[...,0],.2)
+    sites = screen.c.quick.sites(xyz,p,'top2')
+    assert screen.base.physical(xyz)[:,0].all()
+    assert int(sites.depth.numel())==6*4
+    active = screen.effective(xyz,sites)
+    assert not active[:,:3].any() and active[:,3:].all()
+
+
 def sample(dtype):
     g = torch.Generator().manual_seed(370)
     p = torch.randn(69,88,generator=g,dtype=dtype).softmax(1)
