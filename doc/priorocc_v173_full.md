@@ -59,3 +59,35 @@ def prepare(root):
 | 每验证帧保存 5 × 18 × 18 个 int32 计数 | 37.20 MiB |
 
 载荷估计不含张量外的 Python 对象、文件头、分配器、模型和计算中间量。共享内存预算还应留出并发和其他进程的空间。训练时只读原始窗口即可避免展开归档的磁盘占用。由此增加的 JPEG 和重复标签解码会影响实际吞吐，应在目标机器记录完整数据加载、计算和保存时长。
+
+## 两个进程的实测收益
+
+[计时程序](../tools/eval/bench_windows_v173.py)在 WSL 的 avnl 环境用 PyTorch 2.7.0 的 DataLoader 实测。每种组合各取 14 批，使用同一批次顺序，前 13 批各 4 个样本，最后一批保留真实的 2 个样本。训练按种子 0 的第一轮打乱顺序抽样，验证取开头的连续帧和最后两帧。稳态统计去掉前两批与最后一批，共 44 个样本。两种加载方式的顺序与张量抽样摘要相同。详细数据见[逐批记录](../experiment_reports/v173_loader/timing.csv)、[计时汇总](../experiment_reports/v173_loader/throughput.csv)和[线程检查](../experiment_reports/v173_loader/processes.json)。
+
+| 拆分 | 加载进程 | 首批秒数 | 54 样本总秒数 | 稳态样本/秒 | 各进程采样 PSS 最高值之和 MiB |
+|---|---:|---:|---:|---:|---:|
+| 训练 | 0 | 1.13 | 12.48 | 4.38 | 472 |
+| 训练 | 2 | 12.22 | 18.70 | 7.62 | 1,309 |
+| 验证 | 0 | 0.67 | 10.05 | 5.33 | 402 |
+| 验证 | 2 | 11.44 | 16.17 | 10.73 | 1,180 |
+
+稳态读取吞吐分别提高 74% 和 101%。短跑时启动开销超过节约的时间。所有进程的 Torch 算子、互操作、OpenCV 和三个 OpenBLAS 线程池均实测为 1。CUDA 未初始化。父进程同步执行训练点云投影，验证按每样本一次的频率读取真值。计时不含模型、GPU 传输和优化器。PSS 采样时间点不同，其和只能帮助估计内存。双进程训练时观察到共享内存用量增加约 98 MiB，影响该值的因素还包括消费速度。模型执行期间可能积压全部预取批次，容器内 64 MiB 的 /dev/shm 存在风险，可按 512 MiB 或更大预留。
+
+以本机稳态吞吐代入前述帧数，双进程单轮训练数据读取约 52 分钟，验证读数约 9 分钟。实际存储、文件缓存、并发计算、网络卷及完整索引都会影响结果。全量首次核对预计涉及约 26.3 万次文件属性查询，首次计算类别权重还需额外扫描 28,130 份训练标签。训练时 CPU 预取可与 GPU 计算重叠，应以整机计时制定租用预算。
+
+## 复核方法
+
+以下命令在仓库根目录的 Linux avnl 环境执行。两个输出目录需事先不存在。使用完整数据时将版本改为 v1.0-trainval，删除两个 compare 和两个 plan 参数，增加 --check-weights。
+
+~~~bash
+export CUDA_VISIBLE_DEVICES=-1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 PYTHONPATH="$PWD"
+python -B -m pytest -q -p no:cacheprovider tests/test_windows_v173.py
+python -B tools/eval/audit_windows_v173.py --root "$NUSCENES" --version v1.0-mini \
+    --plan-train-frames 28130 --plan-val-frames 6019 \
+    --compare-manifest experiment_reports/v131_inputs.json --compare-folder work_dirs/v131_stable \
+    --out work_dirs/check_windows
+python -B tools/eval/bench_windows_v173.py --root "$NUSCENES" --version v1.0-mini \
+    --batch 4 --batches 14 --out work_dirs/check_loader
+~~~
+
+[单元测试](../tests/test_windows_v173.py)的 31 个用例均通过。完整 trainval 数据尚未在本机核对。支持读取这一版本的代码与 mini 对照只能证明接口和局部实现，仍需对目标数据逐份验证文件内容，并在实际硬件验证训练和中断恢复。
