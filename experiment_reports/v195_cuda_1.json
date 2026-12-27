@@ -1,0 +1,1112 @@
+{
+  "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+  "batch": 4,
+  "code": {
+    "bench_v195.py": "e6a44b6a0b319ed5b9a91136523d8f40c6e499b39363ebeb3cfdbef90b4e366d",
+    "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+    "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+    "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+    "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+    "protocol_v195.py": "17deb9df25599bd7e951227ef957725c2fa6712e2599b1b1269e45d2d00854cc",
+    "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+    "student_run_v175.py": "17d5b5861bbdae984fef8884f26dab0fb9628a8a001603866f2d3f751f4c7003",
+    "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+    "train_matched_student.py": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230"
+  },
+  "cuda": "12.8",
+  "cudnn": 90701,
+  "excluded": "archive stacking, zero_grad, CPU state snapshots/restore, logging and evaluation",
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "memory": "allocated peak per arm per step. Reserved memory shares a warm allocator across arms",
+  "model": "Real_v96_both",
+  "protocol": "v195",
+  "records": [
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": [
+            20.027302985078244,
+            2.359961626248021,
+            0.8152772128436898,
+            1.3845134135189126,
+            0.036568270027420094,
+            0.004305663052946329
+          ],
+          "losses": {
+            "loss": 7.311638832092285,
+            "loss_depth": 2.297285556793213,
+            "loss_occ": 1.9058821201324463,
+            "loss_pair": 0.09737026691436768,
+            "loss_pvg": 0.2213309109210968,
+            "loss_ray": 0.10443676263093948,
+            "loss_temporal": 2.4195187091827393,
+            "loss_visible": 0.2658141255378723
+          },
+          "norm": 20.924917221069336,
+          "peak_allocated_MiB": 3643.7587890625,
+          "peak_reserved_MiB": 4530.0,
+          "rng": "8276391a2860c6895e6ed3c55ee18cae7cf68dc8c48f48e782c336557bd1efae",
+          "seconds": 0.6075821960002941,
+          "start_allocated_MiB": 113.8642578125,
+          "start_reserved_MiB": 4530.0
+        },
+        "replay_full": {
+          "first_branch_norms": [
+            20.016553418522708,
+            2.359961116380029,
+            0.8152771395912282,
+            1.3845133702997745,
+            0.03656826803772854,
+            0.0043056621216237545
+          ],
+          "losses": {
+            "loss": 7.311638832092285,
+            "loss_depth": 2.297285556793213,
+            "loss_occ": 1.9058823585510254,
+            "loss_pair": 0.09737026691436768,
+            "loss_pvg": 0.22133088111877441,
+            "loss_ray": 0.10443676263093948,
+            "loss_temporal": 2.4195187091827393,
+            "loss_visible": 0.2658141255378723
+          },
+          "norm": 20.914628982543945,
+          "peak_allocated_MiB": 3916.90673828125,
+          "peak_reserved_MiB": 4530.0,
+          "rng": "8276391a2860c6895e6ed3c55ee18cae7cf68dc8c48f48e782c336557bd1efae",
+          "seconds": 2.347685098000511,
+          "start_allocated_MiB": 97.03125,
+          "start_reserved_MiB": 120.0
+        }
+      },
+      "global_ids": [
+        367,
+        309,
+        385,
+        289
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 1,
+      "tokens": [
+        "dc4c80e8a1534ff8a3eb80307341161c",
+        "5b77f438091b4d00a74d333ef2fe9033",
+        "41550a1f0b0548e5823b14d95e807c7d",
+        "4cd162f9083b47d0acd83129a6539c01"
+      ],
+      "warmup": true
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.0631184577941895,
+            "loss_depth": 2.2810258865356445,
+            "loss_occ": 1.774336338043213,
+            "loss_pair": 0.09951816499233246,
+            "loss_pvg": 0.22329352796077728,
+            "loss_ray": 0.10707372426986694,
+            "loss_temporal": 2.306652069091797,
+            "loss_visible": 0.27121859788894653
+          },
+          "norm": 19.74236297607422,
+          "peak_allocated_MiB": 3841.54736328125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "8936753d29d3354784b1767e76bbb002b863a0cd3eb4eb56629f2c2744807a68",
+          "seconds": 0.5461442039995745,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4530.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.0631184577941895,
+            "loss_depth": 2.2810258865356445,
+            "loss_occ": 1.7743364572525024,
+            "loss_pair": 0.09951816499233246,
+            "loss_pvg": 0.22329352796077728,
+            "loss_ray": 0.10707372426986694,
+            "loss_temporal": 2.306652069091797,
+            "loss_visible": 0.27121859788894653
+          },
+          "norm": 19.736459732055664,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "8936753d29d3354784b1767e76bbb002b863a0cd3eb4eb56629f2c2744807a68",
+          "seconds": 0.5646082750008645,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        375,
+        377,
+        124,
+        147
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 2,
+      "tokens": [
+        "3ff58ee0fc4748d9895300f02114aa56",
+        "050b2d9c4bb647b7ab4ee94bdb538e1d",
+        "6af01b48aec7475eac1f8e9add0276ff",
+        "ba2491f55619445e9d2e472f39f3b01b"
+      ],
+      "warmup": true
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 9.854764938354492,
+            "loss_depth": 2.47965407371521,
+            "loss_occ": 2.7755045890808105,
+            "loss_pair": 0.1221785917878151,
+            "loss_pvg": 0.2744598984718323,
+            "loss_ray": 0.10774119943380356,
+            "loss_temporal": 3.7941627502441406,
+            "loss_visible": 0.3010641634464264
+          },
+          "norm": 36.799232482910156,
+          "peak_allocated_MiB": 3861.392578125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "95a631c5e7bffc26d7a21719f8833fc11dbd885e6efe3137a700661e900c2dee",
+          "seconds": 0.5406602589991962,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 9.854764938354492,
+            "loss_depth": 2.47965407371521,
+            "loss_occ": 2.7755045890808105,
+            "loss_pair": 0.1221785917878151,
+            "loss_pvg": 0.27445992827415466,
+            "loss_ray": 0.10774119943380356,
+            "loss_temporal": 3.794163227081299,
+            "loss_visible": 0.3010641634464264
+          },
+          "norm": 36.81053924560547,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "95a631c5e7bffc26d7a21719f8833fc11dbd885e6efe3137a700661e900c2dee",
+          "seconds": 0.5784698349998507,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        13,
+        302,
+        312,
+        308
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 3,
+      "tokens": [
+        "1e3d79dae62742a0ad64c91679863358",
+        "6d1d793b68b24165be5755a54054c82a",
+        "e10f8dcb73e646af840d9955a70a63d5",
+        "7ca3502caf394d6d9c0a80b822b3ff48"
+      ],
+      "warmup": true
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.474453449249268,
+            "loss_depth": 2.4287071228027344,
+            "loss_occ": 1.8833119869232178,
+            "loss_pair": 0.11116569489240646,
+            "loss_pvg": 0.2332909256219864,
+            "loss_ray": 0.10086552798748016,
+            "loss_temporal": 2.4562015533447266,
+            "loss_visible": 0.2609105110168457
+          },
+          "norm": 16.673555374145508,
+          "peak_allocated_MiB": 3865.8466796875,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "9897727cfb6853c4b92f351728eb323d4f126b20a9499f28b6da51ecfc3c9473",
+          "seconds": 0.5152174049999303,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.474453926086426,
+            "loss_depth": 2.4287071228027344,
+            "loss_occ": 1.8833119869232178,
+            "loss_pair": 0.11116569489240646,
+            "loss_pvg": 0.23329094052314758,
+            "loss_ray": 0.10086552798748016,
+            "loss_temporal": 2.4562017917633057,
+            "loss_visible": 0.2609105110168457
+          },
+          "norm": 16.670570373535156,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "9897727cfb6853c4b92f351728eb323d4f126b20a9499f28b6da51ecfc3c9473",
+          "seconds": 0.5151449220011273,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        298,
+        366,
+        355,
+        300
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 4,
+      "tokens": [
+        "7f49d07afdf64212a4eea699cb5ab17c",
+        "61cfc5554a724824b0d34bddc147d890",
+        "a5c0ec90615e42818962e4e002de0cef",
+        "7f87e737dad642d9aff78a7fe12ce194"
+      ],
+      "warmup": true
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 6.890909194946289,
+            "loss_depth": 2.2835335731506348,
+            "loss_occ": 1.6889746189117432,
+            "loss_pair": 0.0801238939166069,
+            "loss_pvg": 0.19422918558120728,
+            "loss_ray": 0.10983197391033173,
+            "loss_temporal": 2.234708547592163,
+            "loss_visible": 0.29950815439224243
+          },
+          "norm": 22.954280853271484,
+          "peak_allocated_MiB": 3816.35693359375,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "2051dc5311b600f1a0a89080a17305c0828c0286096d4b94d7692dfc57a22ac9",
+          "seconds": 0.5368215669986967,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 6.890909194946289,
+            "loss_depth": 2.2835335731506348,
+            "loss_occ": 1.688974380493164,
+            "loss_pair": 0.0801238939166069,
+            "loss_pvg": 0.19422920048236847,
+            "loss_ray": 0.10983196645975113,
+            "loss_temporal": 2.234708547592163,
+            "loss_visible": 0.29950815439224243
+          },
+          "norm": 22.949981689453125,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "2051dc5311b600f1a0a89080a17305c0828c0286096d4b94d7692dfc57a22ac9",
+          "seconds": 0.5096696429991425,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        368,
+        186,
+        392,
+        178
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 5,
+      "tokens": [
+        "c36e8482feb041de9f081e76396cf4fe",
+        "c15f8261acfd4013a735798770fad71a",
+        "93f4f8ac1145418cadcf14dfd2a9cf78",
+        "a9def8f915cf4bfe9c74b864384ec6c7"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.380094528198242,
+            "loss_depth": 2.3948185443878174,
+            "loss_occ": 1.819588303565979,
+            "loss_pair": 0.09653744846582413,
+            "loss_pvg": 0.22788940370082855,
+            "loss_ray": 0.12173572927713394,
+            "loss_temporal": 2.366706609725952,
+            "loss_visible": 0.35281839966773987
+          },
+          "norm": 22.774612426757812,
+          "peak_allocated_MiB": 3831.3544921875,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "c0b0126f6405aa18f349d84b901cec242902833a50d0d15e51c38de4840e3595",
+          "seconds": 0.5275965439996071,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.380094528198242,
+            "loss_depth": 2.3948185443878174,
+            "loss_occ": 1.819588303565979,
+            "loss_pair": 0.09653744846582413,
+            "loss_pvg": 0.22788940370082855,
+            "loss_ray": 0.12173571437597275,
+            "loss_temporal": 2.366706609725952,
+            "loss_visible": 0.35281839966773987
+          },
+          "norm": 22.766841888427734,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "c0b0126f6405aa18f349d84b901cec242902833a50d0d15e51c38de4840e3595",
+          "seconds": 0.5120597610002733,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        381,
+        153,
+        384,
+        372
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 6,
+      "tokens": [
+        "c631b61375a642b6b110f5bd5543ef7a",
+        "521cde13efcc4f7cb5f93db99cce30f4",
+        "134ae8a8f5c340f9894a414fc0966af4",
+        "2c77ee386aa0444aaf27140fe6cc8364"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 6.957878112792969,
+            "loss_depth": 2.182563543319702,
+            "loss_occ": 1.4073991775512695,
+            "loss_pair": 0.09324445575475693,
+            "loss_pvg": 0.17938418686389923,
+            "loss_ray": 0.1383185088634491,
+            "loss_temporal": 2.6522090435028076,
+            "loss_visible": 0.30475908517837524
+          },
+          "norm": 16.800615310668945,
+          "peak_allocated_MiB": 3803.7919921875,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "0b64176afda9ce01ee81a90be4ee1acfb765da520617fae14b0126762f4d896f",
+          "seconds": 0.5083711659990513,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 6.957878112792969,
+            "loss_depth": 2.182563543319702,
+            "loss_occ": 1.4073987007141113,
+            "loss_pair": 0.09324445575475693,
+            "loss_pvg": 0.17938417196273804,
+            "loss_ray": 0.1383184939622879,
+            "loss_temporal": 2.6522090435028076,
+            "loss_visible": 0.30475908517837524
+          },
+          "norm": 16.802139282226562,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "0b64176afda9ce01ee81a90be4ee1acfb765da520617fae14b0126762f4d896f",
+          "seconds": 0.5079610220000177,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        191,
+        194,
+        166,
+        129
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 7,
+      "tokens": [
+        "bad8a002637046178fe0f8216e5bc355",
+        "73ccc9c10a3547849b8ff130d50bac98",
+        "12e1aa58e9d04068a33f37b896b901a3",
+        "5c85640c10d9485c86bf6eb44778c002"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.260892868041992,
+            "loss_depth": 2.4304556846618652,
+            "loss_occ": 2.2309162616729736,
+            "loss_pair": 0.10850238800048828,
+            "loss_pvg": 0.23452526330947876,
+            "loss_ray": 0.11973794549703598,
+            "loss_temporal": 2.839902400970459,
+            "loss_visible": 0.2968524098396301
+          },
+          "norm": 17.797094345092773,
+          "peak_allocated_MiB": 3851.95947265625,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "e2357588a034a5cd425fc11597ec2aaf55421a37ab09784f765f47dfc47ef698",
+          "seconds": 0.4960706170004414,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.260892868041992,
+            "loss_depth": 2.4304556846618652,
+            "loss_occ": 2.2309165000915527,
+            "loss_pair": 0.10850238800048828,
+            "loss_pvg": 0.23452524840831757,
+            "loss_ray": 0.11973794549703598,
+            "loss_temporal": 2.839902639389038,
+            "loss_visible": 0.2968524098396301
+          },
+          "norm": 17.8095703125,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "e2357588a034a5cd425fc11597ec2aaf55421a37ab09784f765f47dfc47ef698",
+          "seconds": 0.5256457249997766,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        128,
+        26,
+        319,
+        125
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 8,
+      "tokens": [
+        "79937d5eae1d450499677a0dcffa210c",
+        "4246e57f018745c9b2bc68feb3d71b58",
+        "c69f16f8568a4479ab2f200c802309d9",
+        "df7066fa5f0d4b708982747cc3feed14"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.066079139709473,
+            "loss_depth": 2.34122896194458,
+            "loss_occ": 2.0541038513183594,
+            "loss_pair": 0.09841298311948776,
+            "loss_pvg": 0.2122110277414322,
+            "loss_ray": 0.10182701796293259,
+            "loss_temporal": 3.002933979034424,
+            "loss_visible": 0.2553612291812897
+          },
+          "norm": 20.159809112548828,
+          "peak_allocated_MiB": 3843.95654296875,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "7d310652084055c5dd7187499b7beea654c9a726ed9c6bd81308c0bc3179da90",
+          "seconds": 0.5512656030005019,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.066080093383789,
+            "loss_depth": 2.34122896194458,
+            "loss_occ": 2.0541040897369385,
+            "loss_pair": 0.09841298311948776,
+            "loss_pvg": 0.2122110277414322,
+            "loss_ray": 0.10182701051235199,
+            "loss_temporal": 3.002934217453003,
+            "loss_visible": 0.2553612291812897
+          },
+          "norm": 20.16954803466797,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "7d310652084055c5dd7187499b7beea654c9a726ed9c6bd81308c0bc3179da90",
+          "seconds": 0.5257465009999578,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        333,
+        287,
+        380,
+        179
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 9,
+      "tokens": [
+        "a43568a562a043f38af0ec0b71520af7",
+        "a63038dfb41843eb8a14485d90c2fa35",
+        "25a4a6aa9096458285cba35c950f2717",
+        "3d22d2c87c5b483a914c7e8125326013"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 10.126325607299805,
+            "loss_depth": 2.5832364559173584,
+            "loss_occ": 2.894385576248169,
+            "loss_pair": 0.11167021095752716,
+            "loss_pvg": 0.29772061109542847,
+            "loss_ray": 0.13735724985599518,
+            "loss_temporal": 3.7391297817230225,
+            "loss_visible": 0.3628263473510742
+          },
+          "norm": 23.196592330932617,
+          "peak_allocated_MiB": 3860.078125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "09d9a82ba2ab55b0da612b99ddcf0b7e84ebf3bcdaf3a3984a27b2c5019c9610",
+          "seconds": 0.5077075720000721,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 10.126325607299805,
+            "loss_depth": 2.5832364559173584,
+            "loss_occ": 2.894385814666748,
+            "loss_pair": 0.11167021095752716,
+            "loss_pvg": 0.29772067070007324,
+            "loss_ray": 0.13735724985599518,
+            "loss_temporal": 3.7391297817230225,
+            "loss_visible": 0.3628263473510742
+          },
+          "norm": 23.19850730895996,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "09d9a82ba2ab55b0da612b99ddcf0b7e84ebf3bcdaf3a3984a27b2c5019c9610",
+          "seconds": 0.5521181110016187,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        344,
+        20,
+        21,
+        163
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 10,
+      "tokens": [
+        "0e837c21890a4515874247ceb3dbf5c3",
+        "c844bf5a9f2243ff8f4bf2c85fe218ff",
+        "fedfb3a6cb804635a0f47143f9ca8d6f",
+        "4a61e56dd1ee4c159cc595b52aa2a254"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.341421127319336,
+            "loss_depth": 2.4883406162261963,
+            "loss_occ": 1.8942748308181763,
+            "loss_pair": 0.11787880957126617,
+            "loss_pvg": 0.24724708497524261,
+            "loss_ray": 0.1314307451248169,
+            "loss_temporal": 3.1180331707000732,
+            "loss_visible": 0.34421539306640625
+          },
+          "norm": 20.030841827392578,
+          "peak_allocated_MiB": 3856.6162109375,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "ac1c54f5fac71bbd978224f9e06a75ff7107d73e8f86761077b4b999e04f6e2a",
+          "seconds": 0.5318016670007637,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.34142017364502,
+            "loss_depth": 2.4883406162261963,
+            "loss_occ": 1.8942742347717285,
+            "loss_pair": 0.11787880957126617,
+            "loss_pvg": 0.24724708497524261,
+            "loss_ray": 0.1314307451248169,
+            "loss_temporal": 3.1180331707000732,
+            "loss_visible": 0.34421539306640625
+          },
+          "norm": 20.02364158630371,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "ac1c54f5fac71bbd978224f9e06a75ff7107d73e8f86761077b4b999e04f6e2a",
+          "seconds": 0.5265073179998581,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        317,
+        152,
+        144,
+        292
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 11,
+      "tokens": [
+        "05e993bd780241aabaa30dd2a0473286",
+        "9a0a16d628ae41d1ab25c9cdfc66d6a1",
+        "7ff999a1242e4573a81dd3a6f0c158a2",
+        "3be9d2705879419f8f3afc08949dca57"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.555412292480469,
+            "loss_depth": 2.428438901901245,
+            "loss_occ": 2.1981775760650635,
+            "loss_pair": 0.10743144899606705,
+            "loss_pvg": 0.22645719349384308,
+            "loss_ray": 0.10594576597213745,
+            "loss_temporal": 3.1957664489746094,
+            "loss_visible": 0.2931952178478241
+          },
+          "norm": 32.04986572265625,
+          "peak_allocated_MiB": 3883.15966796875,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "61bf8aa703a29109f97916a1857f4dfc69d50a9705f8311011102e9a690c4360",
+          "seconds": 0.548790058999657,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.555412292480469,
+            "loss_depth": 2.428438901901245,
+            "loss_occ": 2.1981775760650635,
+            "loss_pair": 0.10743144899606705,
+            "loss_pvg": 0.22645720839500427,
+            "loss_ray": 0.10594577342271805,
+            "loss_temporal": 3.1957662105560303,
+            "loss_visible": 0.2931952178478241
+          },
+          "norm": 32.05764389038086,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "61bf8aa703a29109f97916a1857f4dfc69d50a9705f8311011102e9a690c4360",
+          "seconds": 0.545168411999839,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        338,
+        399,
+        140,
+        347
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 12,
+      "tokens": [
+        "9c7c7d5d109c40fcaecd3c422d37b4f6",
+        "8cc06390249d4895b5b9b860f0952f24",
+        "0d7263a5b8264cad996582d6219ef1f2",
+        "273c930b3f384bd58b2bbae02fe81d1e"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.898996353149414,
+            "loss_depth": 2.4068148136138916,
+            "loss_occ": 1.7343841791152954,
+            "loss_pair": 0.10275951772928238,
+            "loss_pvg": 0.23687009513378143,
+            "loss_ray": 0.1333061307668686,
+            "loss_temporal": 2.9601876735687256,
+            "loss_visible": 0.3246736526489258
+          },
+          "norm": 15.383540153503418,
+          "peak_allocated_MiB": 3832.1669921875,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "b02b88af20d8c2a0d8739cf45d160a4b875647812cb250103afe158fbaec29a3",
+          "seconds": 0.5449473520002357,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.898996353149414,
+            "loss_depth": 2.4068148136138916,
+            "loss_occ": 1.7343840599060059,
+            "loss_pair": 0.10275951772928238,
+            "loss_pvg": 0.23687009513378143,
+            "loss_ray": 0.1333061307668686,
+            "loss_temporal": 2.9601876735687256,
+            "loss_visible": 0.3246736526489258
+          },
+          "norm": 15.387516975402832,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "b02b88af20d8c2a0d8739cf45d160a4b875647812cb250103afe158fbaec29a3",
+          "seconds": 0.5224542289997771,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        184,
+        150,
+        341,
+        134
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 13,
+      "tokens": [
+        "00889f8a9549450aa2f32cf310a3e305",
+        "b2e2ffeabf91451cb31a79649bfd95df",
+        "056becbc0d5a46da8d59eebddedb47bb",
+        "576f17c305324ed7bf460f0110617355"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 9.31993293762207,
+            "loss_depth": 2.532766342163086,
+            "loss_occ": 2.465942859649658,
+            "loss_pair": 0.11081402748823166,
+            "loss_pvg": 0.3201116621494293,
+            "loss_ray": 0.11821215599775314,
+            "loss_temporal": 3.446969985961914,
+            "loss_visible": 0.32511553168296814
+          },
+          "norm": 23.187374114990234,
+          "peak_allocated_MiB": 3885.85888671875,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "20ece04e0c24ae2746485be8ad472f712b124fc8a74516ff8ae79d973ddf9b8e",
+          "seconds": 0.537835625000298,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 9.31993293762207,
+            "loss_depth": 2.532766342163086,
+            "loss_occ": 2.4659423828125,
+            "loss_pair": 0.11081402748823166,
+            "loss_pvg": 0.3201116919517517,
+            "loss_ray": 0.11821214109659195,
+            "loss_temporal": 3.446969985961914,
+            "loss_visible": 0.32511553168296814
+          },
+          "norm": 23.192289352416992,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "20ece04e0c24ae2746485be8ad472f712b124fc8a74516ff8ae79d973ddf9b8e",
+          "seconds": 0.5335333950006316,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        16,
+        306,
+        352,
+        18
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 14,
+      "tokens": [
+        "88449a5cb1644a199c1c11f6ac034867",
+        "f2d48fe35d5646659dc339e1d36886f9",
+        "49dfd2f2fef447cc9b8dec3e17c1c919",
+        "bf2938e43c6f487497cda76b51bfc406"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.666765213012695,
+            "loss_depth": 2.3673768043518066,
+            "loss_occ": 1.9092152118682861,
+            "loss_pair": 0.100404754281044,
+            "loss_pvg": 0.23419053852558136,
+            "loss_ray": 0.11858490109443665,
+            "loss_temporal": 2.6408660411834717,
+            "loss_visible": 0.29612666368484497
+          },
+          "norm": 12.533679962158203,
+          "peak_allocated_MiB": 3847.89892578125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "09c5448d84fd5936b34afb1a9bf1d63424ed4e678464b971c25c3cf6952ef143",
+          "seconds": 0.5623954889997549,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 7.666765213012695,
+            "loss_depth": 2.3673768043518066,
+            "loss_occ": 1.9092154502868652,
+            "loss_pair": 0.100404754281044,
+            "loss_pvg": 0.23419053852558136,
+            "loss_ray": 0.11858490109443665,
+            "loss_temporal": 2.6408660411834717,
+            "loss_visible": 0.29612666368484497
+          },
+          "norm": 12.535994529724121,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "09c5448d84fd5936b34afb1a9bf1d63424ed4e678464b971c25c3cf6952ef143",
+          "seconds": 0.5135269189995597,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        136,
+        132,
+        28,
+        389
+      ],
+      "order": [
+        "replay_full",
+        "replay_early"
+      ],
+      "step": 15,
+      "tokens": [
+        "447c96d132e9494e8b03050e8dcae124",
+        "39bc0a6b3692446d8ba3bde3d6a0774e",
+        "0cd661df01aa40c3bb3a773ba86f753a",
+        "b4c279e61abf49bd871ff2ec4b13e115"
+      ],
+      "warmup": false
+    },
+    {
+      "arms": {
+        "replay_early": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.84190559387207,
+            "loss_depth": 2.3667383193969727,
+            "loss_occ": 2.4058961868286133,
+            "loss_pair": 0.10922691971063614,
+            "loss_pvg": 0.24221500754356384,
+            "loss_ray": 0.10325255244970322,
+            "loss_temporal": 3.3474018573760986,
+            "loss_visible": 0.26717478036880493
+          },
+          "norm": 45.72732162475586,
+          "peak_allocated_MiB": 3872.3125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "fba82e99eec60028ec47bfeec14de01baa7e277c78094ab9ba8b0bbd29468c50",
+          "seconds": 0.5353772800008301,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        },
+        "replay_full": {
+          "first_branch_norms": null,
+          "losses": {
+            "loss": 8.841903686523438,
+            "loss_depth": 2.3667383193969727,
+            "loss_occ": 2.4058961868286133,
+            "loss_pair": 0.10922691971063614,
+            "loss_pvg": 0.24221500754356384,
+            "loss_ray": 0.10325255244970322,
+            "loss_temporal": 3.347399950027466,
+            "loss_visible": 0.26717478036880493
+          },
+          "norm": 45.76536178588867,
+          "peak_allocated_MiB": 4114.70703125,
+          "peak_reserved_MiB": 4552.0,
+          "rng": "fba82e99eec60028ec47bfeec14de01baa7e277c78094ab9ba8b0bbd29468c50",
+          "seconds": 0.550675548000072,
+          "start_allocated_MiB": 311.78955078125,
+          "start_reserved_MiB": 4552.0
+        }
+      },
+      "global_ids": [
+        127,
+        7,
+        313,
+        297
+      ],
+      "order": [
+        "replay_early",
+        "replay_full"
+      ],
+      "step": 16,
+      "tokens": [
+        "c9304cf98aad4ff0bb5b0cff0aab65d2",
+        "7626dde27d604ac28a0240bdd54eba7a",
+        "17a9388ec4b04e028b4d07af2cc3a45c",
+        "384e26fb47f94faea344766bb26f987a"
+      ],
+      "warmup": false
+    }
+  ],
+  "route": "abad84c4e8f0bcc82a3a840d52c67f242d27bffb9611c23ab0052505e2595451",
+  "samples": 4096,
+  "seed": 1,
+  "spatial": "8001c8f6857594b06cf942900e9c9d90a8089727a7d960958133e64dd0315957",
+  "status": "complete",
+  "steps": 12,
+  "summary": {
+    "replay_early": {
+      "faster_pairs": 3,
+      "losses": {
+        "loss": 8.192217747370401,
+        "loss_depth": 2.4005260467529297,
+        "loss_occ": 2.0586048861344657,
+        "loss_pair": 0.10308390483260155,
+        "loss_pvg": 0.23775427167614302,
+        "loss_ray": 0.11996172306438287,
+        "loss_temporal": 2.96206796169281,
+        "loss_visible": 0.3102189054091771
+      },
+      "max_loss_delta": {
+        "loss": 1.9073486328125e-06,
+        "loss_depth": 0.0,
+        "loss_occ": 5.960464477539062e-07,
+        "loss_pair": 0.0,
+        "loss_pvg": 5.960464477539063e-08,
+        "loss_ray": 1.4901161193847656e-08,
+        "loss_temporal": 1.9073486328125e-06,
+        "loss_visible": 0.0
+      },
+      "max_norm_delta": 0.0380401611328125,
+      "median_ms": 536.0994234997634,
+      "median_paired_ms_saved": -4.798289500286046,
+      "p90_ms": 551.0180486004174,
+      "peak_allocated_MiB": 3885.85888671875,
+      "peak_reserved_MiB": 4552.0,
+      "speedup": 0.9899962198054554,
+      "steps": 12,
+      "wall_s": 6.38898054099991,
+      "windows": 48,
+      "windows_s": 7.5129357010825615
+    },
+    "replay_full": {
+      "faster_pairs": 0,
+      "losses": {
+        "loss": 8.192217588424683,
+        "loss_depth": 2.4005260467529297,
+        "loss_occ": 2.058604806661606,
+        "loss_pair": 0.10308390483260155,
+        "loss_pvg": 0.23775427912672362,
+        "loss_ray": 0.11996171871821086,
+        "loss_temporal": 2.9620678226153054,
+        "loss_visible": 0.3102189054091771
+      },
+      "max_loss_delta": {
+        "loss": 0.0,
+        "loss_depth": 0.0,
+        "loss_occ": 0.0,
+        "loss_pair": 0.0,
+        "loss_pvg": 0.0,
+        "loss_ray": 0.0,
+        "loss_temporal": 0.0,
+        "loss_visible": 0.0
+      },
+      "max_norm_delta": 0.0,
+      "median_ms": 525.6961129998672,
+      "median_paired_ms_saved": 0.0,
+      "p90_ms": 550.1248344000487,
+      "peak_allocated_MiB": 4114.70703125,
+      "peak_reserved_MiB": 4552.0,
+      "speedup": 1.0,
+      "steps": 12,
+      "wall_s": 6.325066584000524,
+      "windows": 48,
+      "windows_s": 7.58885291759895
+    }
+  },
+  "timing": "synchronized wall from train_step through backward, clipping, fused AdamW and scheduler",
+  "torch": "2.7.0+cu128",
+  "views": 48,
+  "warmup": 4,
+  "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3"
+}
