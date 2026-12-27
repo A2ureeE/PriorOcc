@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PriorOcc · 从六路 RGB 到未来两秒</title>
+<style>
+:root{color-scheme:light;--bg:#f7f7f2;--ink:#172e36;--dim:#52666e;--line:#cad6d6;--green:#026d60;--pale:#e1f3eb;--amber:#90540c;--gold:#fff2d9}
+*{box-sizing:border-box}body{background:var(--bg);margin:0;color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(1280px,96vw);margin:auto;padding:28px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:15px;gap:12px}
+.logo{display:flex;align-items:center;gap:10px;font:bold 22px/1.3 Arial,sans-serif;letter-spacing:-.35px}
+.small{color:var(--dim);font-size:14px}header .small{text-align:right}
+h1{font-size:clamp(26px,3.1vw,40px);letter-spacing:-.6px;line-height:1.25;margin:25px 0 10px}
+p{margin:.3em 0}h2{font-size:22px;line-height:1.3;margin:0 0 .7em}h3{font-size:18px;line-height:1.4;margin:0 0 .3em}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:21px 0 12px}
+button{font:inherit;cursor:pointer;background:white;color:inherit;border:1px solid var(--line);border-radius:7px;padding:8px 16px}
+button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid #388de3;outline-offset:3px}
+aside{display:flex;align-items:center;gap:9px 20px;flex-wrap:wrap;font-size:14px;color:var(--dim);padding:0 10px}
+aside span{display:flex;align-items:center;gap:7px}
+aside i{display:inline-block;width:22px;height:0;border-top:3px solid #526b75}
+aside span:nth-child(2) i{border-color:var(--green)}aside span:nth-child(3) i{border-top:3px dashed #b57616}
+.panel{border:1px solid var(--line);border-radius:13px;background:#fff;overflow:hidden}
+.viewport{overflow:auto;padding:8px 5px 0}
+svg.arch{display:block;width:100%;min-width:915px;margin:0 auto}
+.arch text{font-family:system-ui,"Microsoft YaHei",sans-serif;fill:var(--ink)}
+.arch text.head{font-size:13px;font-weight:600;letter-spacing:1.6px;fill:#62757d}
+.arch .d{fill:var(--dim);font-size:14px}.arch .n{font-size:17px;font-weight:640}
+.arch g.node rect{fill:#eef3f4;stroke:#bdcdd1}
+.arch g.prior rect{fill:var(--pale);stroke:#7cbfb3}.arch g.prior .n{fill:#075e54}
+.arch g.try rect{fill:var(--gold);stroke:#c08c3c;stroke-dasharray:5 3}.arch g.try .n{fill:#864700}
+.arch g.output rect{fill:#1d404c;stroke:#1d404c}.arch .output .n{fill:white}.arch .output .d{fill:#d3e5ec}
+.arch g.node{cursor:pointer}.arch g.node:hover rect,.arch g.node:focus rect{stroke-width:2.2}
+.arch path.edge{fill:none;stroke-width:2.2;stroke:#59717b;marker-end:url(#arrow);stroke-linejoin:round}
+.arch path.semantic{stroke:var(--green);marker-end:url(#green)}
+.arch path.proposal{stroke:#aa6b0b;stroke-dasharray:6 5;marker-end:url(#amber)}
+.note{padding:15px 22px;border-top:1px solid #d5e0de;background:#f1f7f4;display:flex;gap:16px;align-items:baseline;min-height:66px}
+.note strong{color:var(--green);flex-shrink:0}
+#status{min-height:32px;margin:0 0 6px;font-size:16px}
+.row{display:flex;gap:12px 25px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin:0 0 4px}
+.lower{display:grid;grid-template-columns:1.05fr 1fr;gap:22px;margin-top:22px}
+.lower section{border-top:2px solid var(--ink);padding:17px 3px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:15px}
+td,th{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}td:first-child,th:first-child{text-align:left;padding-left:0}
+th{color:var(--dim);font-weight:500}tr.live{font-weight:680;color:var(--green)}
+ol{list-style:none;padding:0;margin:0;counter-reset:step}li{counter-increment:step;position:relative;padding:0 0 12px 41px}
+li:before{content:"0" counter(step);position:absolute;left:0;top:-1px;color:var(--green);font-size:17px;font-weight:650}
+li p{color:#425861;margin:0;font-size:15px}
+a{color:var(--green);text-underline-offset:4px;margin-right:20px}footer{border-top:1px solid var(--line);padding-top:16px}
+@media(max-width:880px){.lower{grid-template-columns:1fr;gap:0}main{padding:15px 7px}.note{display:block}button{font-size:14px;padding:8px 11px}nav{gap:5px}.small,aside{font-size:13px}table{font-size:14px}header .small{max-width:50%}}
+@media print{main{width:auto}nav{display:none}.viewport{overflow:visible}svg.arch{min-width:0}.panel{break-inside:avoid}}
+</style>
+<main>
+<header><div class="logo"><svg viewBox="0 0 32 32" width="36" height="36" aria-hidden="true"><path d="M2 19 16 26 30 19 30 23 16 30 2 23Z" fill="#1d404c"/><path d="M2 12 16 19 30 12 30 16 16 23 2 16Z" fill="#58a698"/><path d="M2 8 16 1 30 8 16 15Z" fill="#026d60"/></svg>PriorOcc</div><div class="small">模型路线图　/　六视角视觉占用预测</div></header>
+<h1>六路图像，一张俯视图，预测未来两秒</h1>
+<p>共享同一个图像主干和空间网络。2D 语义先于三维空间产生，推理无需额外的分割模型。</p>
+<nav aria-label="选择要查看的路线"><button aria-pressed="true">v28.5　已验证路线</button><button aria-pressed="false">v29　语义提前参与</button><button aria-pressed="false">精简设想　待验证</button></nav>
+<div class="row"><p id="status" aria-live="polite"></p><aside><span><i></i>视觉和历史</span><span><i></i>语义证据</span><span><i></i>待验证</span></aside></div>
+<div class="panel"><div class="viewport">
+<svg id="graph" class="arch" viewBox="0 0 1210 356" role="group" aria-label="模型流程，点选方框查看细节">
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="7" refX="6.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="#59717b"/></marker>
+<marker id="green" markerWidth="8" markerHeight="7" refX="6.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="#026d60"/></marker>
+<marker id="amber" markerWidth="8" markerHeight="7" refX="6.5" refY="3.5" orient="auto"><path d="M0 0 L7 3.5 L0 7Z" fill="#aa6b0b"/></marker>
+</defs>
+<g id="flow"></g></svg>
+</div><div class="note" aria-live="polite"><strong id="focus"></strong><span id="why"></span></div></div>
+<div class="lower">
+<section>
+<h2>主干轻，运动处理仍然贵</h2>
+<table><thead><tr><th>同轮在线回放</th><th>当前 3D</th><th>未来四步</th><th>帧 / 秒</th></tr></thead><tbody>
+<tr><td>FlashOcc M1 加时间头</td><td>35.700</td><td>27.690</td><td>35.29</td></tr>
+<tr><td>近远外观与前置先验</td><td>37.695</td><td>29.865</td><td>35.15</td></tr>
+<tr><td>只移动当前观测</td><td>37.693</td><td>30.468</td><td>28.88</td></tr>
+<tr class="live"><td>v28.5　两份观测</td><td>37.727</td><td>30.757</td><td>27.30</td></tr>
+</tbody></table>
+<p class="small">v28.9 实测，RTX 5060，批量 1。四个开发场景，当前 162 帧，未来 138 个起点。前两列为 mIoU，帧率含当前和四步预测，不含磁盘读图。</p>
+<p class="small">v28.5 共 44,779,637 个参数，比单帧 M1 多 35,325 个。区域匹配和运动搬运耗时，不能只看参数量。</p>
+</section>
+<section>
+<h2>接下来要验证的三个问题</h2>
+<ol>
+<li><h3>同一束视线里，什么在近处，什么在远处？</h3><p>把语义提前送入视觉投影。保留每类总量，故意打散远近配对，检验当前与未来分数是否下降。</p></li>
+<li><h3>物体移走后，该露出什么？</h3><p>检查车辆驶离后的地面、仍然在场的车辆和新进入者。分开记录行人、自行车和摩托车的命中与误报。</p></li>
+<li><h3>拿掉哪一部分，结果仍然能保持？</h3><p>分别移除后置校正和第二份运动来源。用同一张卡、相同输入和训练预算测完整输出，兼顾精度与时延。</p></li>
+</ol>
+</section>
+</div>
+<footer class="small"><a href="priorocc_v28_handoff.md">已验证架构</a><a href="priorocc_v289_results.md">在线速度</a><a href="priorocc_v290_results.md">语义配对</a><a href="priorocc_v292_plan.md">视觉写入</a><a href="priorocc_v293_plan.md">运动加速</a>nuScenes mini 的场景已多次用于开发，无法证明公开榜单排名。</footer>
+</main>
+<script>
+const el = id=>document.getElementById(id)
+const buttons = Array.from(document.querySelectorAll('nav button'))
+function note(a,b){el('focus').textContent=a; el('why').textContent=b}
+function diagram(mode){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===mode)))
+  const slim=mode===2, early=mode>0
+  el('status').textContent=['语义先生成，投到三维后参与类别校正。','试验目标是让 2D 语义在形成俯视图时就影响图像特征。','如果提前写入足够好，尝试去掉后置校正和第二份搬运。'][mode]
+  const notes=[],links=[],nodes=[]
+  const heading=(x,s)=>nodes.push('<text class="head" x="'+x+'" y="27">'+s+'</text>')
+  const edge=(d,k='')=>links.push('<path class="edge '+k+'" d="'+d+'"/>')
+  function box(x,y,w,title,sub,desc,style=''){
+    const j=notes.push([title,desc])-1
+    nodes.push('<g role="button" aria-label="'+title+'" tabindex="0" class="node '+style+'" data-id="'+j+'" transform="translate('+x+' '+y+')"><rect width="'+w+'" height="76" rx="9"/><text x="'+w/2+'" y="32" text-anchor="middle" class="n">'+title+'</text><text x="'+w/2+'" y="56" text-anchor="middle" class="d">'+sub+'</text></g>')
+  }
+  heading(22,'01　共享图像特征'); heading(239,'02　前置语义与深度');heading(495,'03　构建三维空间');heading(744,'04　读取历史');heading(1035,'05　共享输出')
+  box(20,56,178,'六路原始 RGB','256 × 704 / 路','六个视角使用同一套图像编码权重。标定和已经观测到的自车位姿提供几何关系。')
+  box(20,208,178,'共享 ResNet-50','图像特征金字塔','同一次图像计算提供外观、深度和分类输入。没有额外在线分割器。')
+  edge('M109 132 V207')
+  box(240,56,190,'前置 2D 语义学生',early?'每类随距离变化':'类别与可动倾向','从共享特征得到图像语义。当前版使用训练集可见占用标注，离线 SegFormer 只在教师对照中使用。','prior')
+  box(240,208,190,'图像特征与深度','88 个距离采样点','保留原始视觉通路。先计算哪些位置可能收到图像信息，再决定传递内容。')
+  edge('M198 246 H239'); edge('M198 225 H218 V94 H239','semantic')
+  box(495,208,190,early?'语义参与视觉写入':'近远外观分配',early?'实验中的联合分配':'近处与远处用不同内容','使用邻近的图像格区分近远外观。候选方法还让类别随距离变化，在整条视线上重新分配视觉特征。',early?'try':'')
+  edge('M430 246 H494')
+  if(early)edge('M409 132 V167 H546 V207','proposal')
+  box(495,56,190,'单一 BEV 网络','通道展开为 16 层','延续 FlashOcc 的俯视编码。200 × 200 的平面位置按通道展开到 16 层高度，输出 17 类和空类。')
+  edge('M590 208 V133')
+  if(!slim){
+   box(743,56,211,'语义校正','合并两份类别证据','语义在三维网络前已经生成，按相机几何投影到粗格。空间网络给出分类后，再合并两份证据。','prior')
+   edge('M430 94 H462 V40 H848 V55','semantic');edge('M685 94 H742')
+   edge('M954 94 H983 V170 H1002')
+  } else {
+   edge('M685 94 H983 V170 H1002')
+  }
+  box(743,208,211,slim?'单份运动预测':'三帧物体匹配',slim?'只搬运当前观测':'对齐上一帧和当前帧','利用当前与前两次观测估计物体速度。对齐物体移动前后的位置，保留一部分静止证据。精简版只搬运当前帧。',slim?'try':'')
+  edge('M685 116 H713 V246 H742')
+  edge('M954 246 H983 V185 H1002')
+  nodes.push('<rect x="1003" y="149" width="184" height="55" rx="8" fill="#f1f4f4" stroke="#90a5ad"/><text class="n" text-anchor="middle" x="1095" y="183">共享时间预测</text>')
+  box(1003,56,184,'当前 3D','此刻的空间类别','含当前帧以及已观测的历史。未读取任何真实未来图像或位姿。','output')
+  box(1003,221,184,'未来 4D','每 0.5 秒一次','在同一套时间权重下预测未来 0.5、1.0、1.5 和 2.0 秒。未来的四个时距分别计算 mIoU 后等权平均。','output')
+  edge('M1095 149 V133');edge('M1095 204 V220')
+  nodes.push('<text x="20" y="332" class="d">点击方框查看作用。历史只读取已经发生的观测，当前与未来共用同一张空间表示。</text>')
+  el('flow').innerHTML=links.concat(nodes).join('')
+  document.querySelectorAll('[data-id]').forEach(g=>{
+    const show=()=>note(...notes[+g.dataset.id]);g.onclick=show
+    g.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();show()}}
+  })
+  note(...[['已验证的作用','关掉前置语义并给相同重训预算，六景当前 mIoU 降低 0.167，另四景降低 0.488。'],
+           ['还缺哪项证据','v29.0 已知非空位置分给正确类别的概率从 37.38% 升到 46.73%，但打散配对对完整 3D 的影响仍很小。'],
+           ['去掉模块的条件','只在两组当前与未来表现、弱势交通参与者和实测速度均有充分依据时，才把简化路线作为正式模型。']][mode])
+}
+buttons.forEach((b,i)=>b.onclick=()=>diagram(i))
+diagram(0)
+</script>
+</html>
