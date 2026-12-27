@@ -1,0 +1,100 @@
+{
+  "program": "68acf113d2affea376eeb96aa4ac1bf1b8379c5fcf369f6612a886bc5b7c84ec",
+  "formula": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "inputs": {
+    "reference": {
+      "folder": "experiment_reports/v211_temporal",
+      "source": "e273c5b97e476785e84024ab97016663e954caed4c72b310a917165d9805f730",
+      "modes": 7,
+      "count": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f"
+    },
+    "dense_other": {
+      "folder": "experiment_reports/v244/dense_other",
+      "source": "b324a9e77f6a288b3ab5b8c292cd35deda0b7d77ffc933bb2f05a227b13c43e4",
+      "modes": 7,
+      "count": "8729335ff55c7199b5c1247742fdd07d3bd99dd051969ca812d6c8a105f59733"
+    },
+    "dense_soft": {
+      "folder": "experiment_reports/v244/dense_soft",
+      "source": "eb5718a454eb9f2705bf399b166777e08ba93687b7dd93c151885d99a9b9949d",
+      "modes": 7,
+      "count": "d366bd2ed2a8222c665fec610d538c3aab0cdbd6247671c5e1d2f3929dd4f25a"
+    },
+    "full_drop": {
+      "folder": "experiment_reports/v244/full_drop",
+      "source": "3cc14d49c96ab53de5827a0c5641012c45717c921fc80ea112cbcf9bd7396807",
+      "modes": 7,
+      "count": "7ffa8ada8e1d869bf9343872529be4521b9b77046be47b8917e42a23335c0791"
+    },
+    "full_mirror": {
+      "folder": "experiment_reports/v244/full_mirror",
+      "source": "15224d592c2042a0e77a71b149c3593a17344e3530d3d7fdb8de4c11d6b23c5a",
+      "modes": 7,
+      "count": "af226b3fb65739fe5bc5ed265e10cba4d7863fbaf9e28197570d7a2a2425913b"
+    },
+    "full_other": {
+      "folder": "experiment_reports/v244/full_other",
+      "source": "827f293e491e7d10bd52a1ba04fe9d53079cb6b99d0ae653c9b689a8c6af2341",
+      "modes": 7,
+      "count": "c7e946023262b5ce4b91b47a253a03434b1e689d76e42eaf3838b25f9e8abe2a"
+    },
+    "full_raw": {
+      "folder": "experiment_reports/v244/full_raw",
+      "source": "caf0b1d4d2022be79cbcece785894aacef9d251aed3f184f9768ccdfe54eb15e",
+      "modes": 7,
+      "count": "e32f66b73c939e060a8fc3cf63fb57cb5c274b8d6c633e0173d1e3fd548f9b3d"
+    },
+    "full_role": {
+      "folder": "experiment_reports/v244/full_role",
+      "source": "8356dcb81c76007e6504cdd9ea52fe845f8cd29bfb261a5ec4fb32115d67ca09",
+      "modes": 7,
+      "count": "611af91a4fc2b6f1fa09f946a6b89158f4743c79e4a78d947b17c94f209f1505"
+    },
+    "full_row": {
+      "folder": "experiment_reports/v244/full_row",
+      "source": "2604645795d8c298da11c9e0b7dc053e9a94eea8d2e690503c766f52ce6a9346",
+      "modes": 7,
+      "count": "c4aa681bc8460c098b788f7de5b72f425e832896501fe762c92fe347cbe45fd4"
+    },
+    "full_soft": {
+      "folder": "experiment_reports/v244/full_soft",
+      "source": "518d320edeb5e73ba449d29ca6392d426acb22303116a5fff65e447e7e8b5bd4",
+      "modes": 7,
+      "count": "5823dd65fe2cb77d4879c93a50046f6055fe6bcbd415846fe5e280256d42070c"
+    },
+    "full_top2": {
+      "folder": "experiment_reports/v244/full_top2",
+      "source": "f78e71b4fad5bc6e4c3da6910c96ec0c90c9d90974ac1613c3750e425a0d1e86",
+      "modes": 7,
+      "count": "eeb4546c4dafc228b886ddee090fb2488e110758ae4a842f997dfab66aa126be"
+    },
+    "full_trim": {
+      "folder": "experiment_reports/v244/full_trim",
+      "source": "dc7991a27f919dc255e979d0d8576fe1edd7b6d23916994e49c8ce93cefda78f",
+      "modes": 7,
+      "count": "24785a5eb74c52afe2acbfbede993b12658dbd8f3321c1c37f11832091221d19"
+    },
+    "paired_other": {
+      "folder": "experiment_reports/v244/paired_other",
+      "source": "c240b671164bf4d6a3cc9bc98cb9af4289104bb4b7fec16897733b2b1b976b19",
+      "modes": 7,
+      "count": "ed72f7c0d46f97498c4640bf4d7cd57351d1503008c2d927a036f224029f18fa"
+    },
+    "pixel_other": {
+      "folder": "experiment_reports/v244/pixel_other",
+      "source": "249ea553355347529b9cb2a662c2ec15a98fee6d304b0922e64607b9945aa7ff",
+      "modes": 7,
+      "count": "8c93f0ca4040be3ab074bd561848f9e43bd16fc8ccf31d1cd78face35964081a"
+    },
+    "pixel_soft": {
+      "folder": "experiment_reports/v244/pixel_soft",
+      "source": "558b5392c3907771240767a6ab96cac13eca7defd83c9c734b2f8ff4c0bd84bd",
+      "modes": 7,
+      "count": "0815f59817e1e5e5e4d24dd0e9795ae669e0f7235e09cf5273434bd440fa6ce4"
+    }
+  },
+  "paired": "97c3781062f0d849689387fc27c988f1834705ae1d5be0535f6efba8486692dc",
+  "seeds": "dbc056392c61938a7d946b9e02f75e66577e98b99034c443e65fba2541095a33",
+  "confusion_matrices": 74970,
+  "visible": 47617421
+}

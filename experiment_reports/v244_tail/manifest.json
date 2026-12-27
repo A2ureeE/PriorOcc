@@ -1,0 +1,48 @@
+{
+  "program": "49fcc1beb6332fd0252708f6782254a39774164e21a01e302aa802da3754cffc",
+  "base": "97396cf47eb3a699a632b3d1a8d9fd754d120e4d1d191178c77edbe6267a8a0e",
+  "sources": {
+    "v211_temporal": "b34d75d1e255776a6f80ccb6281ff08ae41b3c02bde2999f77cdc33aacd8459f",
+    "v223/top2": "ba7054c9e23da0ede3816df2216038ee3a6cb0a1f62873459510c73057088293",
+    "v229/all_restore": "9a1d703a296d74d18628fe9e4d038d89841b196246ab3a9be3e78e223e42b44f",
+    "v223/other": "1100ee004c871e07926d2b14e8cc16eb17e6712d93415ad97afdea5274eee876",
+    "v229/row_other": "54db4f461b71d1be9dfc0989838fe0e8d329363e3899f83546f4a6bad5795097",
+    "v223/trim_ground": "02aed40ae24ef240f2b6727a764dae7d1e6537f5f0a71b36193869d73d3ad3e1",
+    "v223/drop": "95e325179beff88ec0a97c891373ef8360196c6910aaf8e5fb6c092573bbe6c2",
+    "v223/floor": "5b7deb86e4975625bbdfeedb6e4beceaa1d23dfe9b0e835c73fe456f72b81f4d",
+    "v244/dense_other": "8729335ff55c7199b5c1247742fdd07d3bd99dd051969ca812d6c8a105f59733",
+    "v244/dense_soft": "d366bd2ed2a8222c665fec610d538c3aab0cdbd6247671c5e1d2f3929dd4f25a",
+    "v244/full_drop": "7ffa8ada8e1d869bf9343872529be4521b9b77046be47b8917e42a23335c0791",
+    "v244/full_mirror": "af226b3fb65739fe5bc5ed265e10cba4d7863fbaf9e28197570d7a2a2425913b",
+    "v244/full_other": "c7e946023262b5ce4b91b47a253a03434b1e689d76e42eaf3838b25f9e8abe2a",
+    "v244/full_raw": "e32f66b73c939e060a8fc3cf63fb57cb5c274b8d6c633e0173d1e3fd548f9b3d",
+    "v244/full_role": "611af91a4fc2b6f1fa09f946a6b89158f4743c79e4a78d947b17c94f209f1505",
+    "v244/full_row": "c4aa681bc8460c098b788f7de5b72f425e832896501fe762c92fe347cbe45fd4",
+    "v244/full_soft": "5823dd65fe2cb77d4879c93a50046f6055fe6bcbd415846fe5e280256d42070c",
+    "v244/full_top2": "eeb4546c4dafc228b886ddee090fb2488e110758ae4a842f997dfab66aa126be",
+    "v244/full_trim": "24785a5eb74c52afe2acbfbede993b12658dbd8f3321c1c37f11832091221d19",
+    "v244/paired_other": "ed72f7c0d46f97498c4640bf4d7cd57351d1503008c2d927a036f224029f18fa",
+    "v244/pixel_other": "8c93f0ca4040be3ab074bd561848f9e43bd16fc8ccf31d1cd78face35964081a",
+    "v244/pixel_soft": "0815f59817e1e5e5e4d24dd0e9795ae669e0f7235e09cf5273434bd440fa6ce4"
+  },
+  "annotations": {
+    "category": "30f64fb175e5bd7db99892d90f9034481bca491f26600c5c0d1a56106b198dfe",
+    "instance": "38bbfcf53fb78469ec2c5b07fdafc9a44e9fbf9ab858d35a007dd8347428a14a",
+    "attribute": "dc01438363e29188f25785884bb2431a7aa27ba0debbc359cb21cf1f00652210",
+    "sample_annotation": "49703705e98ddea281ca321aae3b7352a8b6495840fe654cf0717c5b7b721080"
+  },
+  "results": {
+    "classes": "881fe740e7041fc34872c27caf54681e02765d008ddd59c820f71a6fab7bfaf0",
+    "support": "2667382881e31085eb67b3115d1da52187b2bb095ca2b044470401946ba6559e",
+    "boxes": "c4d1e2f3479540c564ab63bd06405f916017ca61864572559487fcf0fae21c20",
+    "paired": "d2fff99fcd96845eab0d6daab811c983439d12345ea7700adbcdeed82716425e"
+  },
+  "vru": [
+    2,
+    6,
+    7
+  ],
+  "frames": 162,
+  "windows": 138,
+  "counts": "per time and seed, averaged. VRU uses macro IoU, precision and recall; summed counts."
+}
