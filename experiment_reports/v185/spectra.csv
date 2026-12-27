@@ -1,0 +1,11 @@
+seed,operator,outputs,inputs,rank,components_99
+0,visual_stem,32,64,32,30
+0,semantic_fixed_totals,32,51,32,28
+0,centered_class_head,272,40,40,38
+0,free_head,16,24,16,13
+0,taylor_basis,16,8,8,4
+1,visual_stem,32,64,32,30
+1,semantic_fixed_totals,32,51,32,28
+1,centered_class_head,272,40,40,39
+1,free_head,16,24,16,13
+1,taylor_basis,16,8,8,4
