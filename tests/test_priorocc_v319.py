@@ -42,3 +42,18 @@ def test_projection_linear_cost_and_gradients():
     torch.testing.assert_close(out, expect.T.reshape_as(out))
     out.square().sum().backward()
     assert w.grad.isfinite().all() and w.grad.count_nonzero() == 64
+
+
+
+def test_all_fitted_and_replay_routes_are_addressable():
+    from tools.eval import compare_v319 as replay
+    empty = torch.empty(0)
+    weight = torch.zeros(64)
+    keys = {prefix+name: empty for prefix in ('', 'residual_')
+            for name in ('surface', 'wrong', 'depth', 'shift')}
+    frame = layer.RayFrame(torch.zeros(1,64,200,200), None, torch.empty(0,64),
+                           empty.long(), empty.long(), empty, keys, weight)
+    for arm in replay.ARMS[1:]:
+        source = arm.replace('reverse','surface').replace('shift','surface')
+        assert source == 'refit' or source in layer.ARMS
+        assert not layer.write(frame, arm.replace('reverse','surface'), weight).any()

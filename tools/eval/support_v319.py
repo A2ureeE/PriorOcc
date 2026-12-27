@@ -4,7 +4,7 @@ import torch
 
 from tools.eval import rays_v317 as rays, channel_v299 as old
 
-ARMS = ('surface', 'wrong', 'depth', 'residual', 'residual_wrong', 'residual_depth')
+ARMS = ('surface', 'wrong', 'depth', 'residual_surface', 'residual_wrong', 'residual_depth')
 
 
 class RayFrame(NamedTuple):
