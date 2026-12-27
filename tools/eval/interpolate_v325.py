@@ -34,7 +34,7 @@ def _step(Past,Now,Cue,Cols,W,Mask,Link,Field,Out,Mode:tl.constexpr,Active:tl.co
     c = tl.arange(0,32)
     raw = tl.load(Now+v[:,None]*18+c[None,:],c[None,:]<18,0.).to(tl.float32)
     now = raw/tl.maximum(tl.sum(raw,1),1.e-12)[:,None]
-    if Mode==1 or Mode==3 or Mode==5:
+    if Mode==1 or (Mode==3 or Mode==5):
         parent = (v//6400)*800+(col%200//2)*8+z//2
         q = tl.load(Cue+parent[:,None]*20+c[None,:],c[None,:]<17,0.).to(tl.float32)
         mass = q*q
