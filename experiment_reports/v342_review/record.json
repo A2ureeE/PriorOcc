@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "v342": "0c1caefd455c2e61fe8ea2e110fa3642521614f3eb26be12a1968ee8b25f0409"
+  },
+  "pairs": [
+    "v342:blind_fit:initial_fit",
+    "v342:blind_fit:direct_fit",
+    "v342:frame_fit:direct_fit",
+    "v342:frame_fit:shift_fit",
+    "v342:empty_fit:initial_fit"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "19fa790cd9990f1b13bfcd39a4826a4d5f44100a6152fba1fb668ba9e09b8a31"
+}
