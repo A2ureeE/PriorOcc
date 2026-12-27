@@ -1,0 +1,62 @@
+{
+  "arms": [
+    "still",
+    "raw",
+    "reverse",
+    "depart",
+    "arrive",
+    "empty",
+    "hard3",
+    "bias",
+    "aligned",
+    "shift",
+    "pair",
+    "oldshape"
+  ],
+  "smoke": false,
+  "positions": 162,
+  "models": {
+    "prior": "v270/blind-original-center",
+    "base": "v277/m1range"
+  },
+  "checks": {
+    "prior": {
+      "positions": 47617421,
+      "minimum": [
+        17,
+        14
+      ]
+    },
+    "base": {
+      "positions": 47617421,
+      "minimum": [
+        32,
+        26
+      ]
+    }
+  },
+  "source": {
+    "/mnt/d/PriorOcc/tools/eval/dev_v282.py": "81038e4d39f85ad877634f0c22bd68ed13dd430d06641263664f23f030a3a16c",
+    "experiment_reports/v279_matches/test.json": "ca5ef0553fe833c2bcade44a6badd1eaf04ba57eee567069f3f1533b605222a2",
+    "experiment_reports/v266_observations.json": "7c6a7c5575e7914dd13bae9fac9fc222070945fc954147bb200057bf91524c85",
+    "experiment_reports/v270_pyramid.json": "da2f8e813eb56b07f64e5ae1df4efd183f0d76dbd359ede8f8952891c2cd2031",
+    "experiment_reports/v270_prior.json": "41f5e1194e6e835044301b9bee47137b4c45d276589fc1ca6c8a8c5073415fc5",
+    "experiment_reports/v270/blind-original-center/results.json": "bb9d44deb049c149cf406303d7354b5e907c5d3cf71f8516bafe7a9869042da0",
+    "experiment_reports/v277/m1range/results.json": "bd39fa3bad4c749db9d5e900c1331ece504007685ec3d7744b80f6254356da49",
+    "/mnt/d/PriorOcc/tools/eval/move_v280.py": "5765a93073f8f68f625d8692fcd5cabf9b416032989fdcdb4c1004f4e6814bcf",
+    "/mnt/d/PriorOcc/tools/eval/exchange_v280.py": "7598821ca1ff21f0453867938a089d4addf7c0dd88d01b5a4e187e28c873de7a",
+    "/mnt/d/PriorOcc/tools/eval/route_v280.py": "cb9491c1fd07e2e8f5cf0a88ef0b858f3132be04ebf2aab775527ee461d6ac77",
+    "/mnt/d/PriorOcc/tools/eval/sequence_v279.py": "fc9642f965a0c35632cf1853604e0862005e4d47aeaba08aef5d4447f5495662",
+    "/mnt/d/PriorOcc/tools/eval/predict_v266.py": "fbfe29a70db310c0904dc6f2dc5a5ae6058bcc71a84fb9228f1a92fef82e822e",
+    "/mnt/d/PriorOcc/tools/eval/pair_v279.py": "f7f0dd64d7e38a66aa09f6b6c2a9e04239e3ffb45ef63d5ea1eee8e31f4aaefe",
+    "/mnt/d/PriorOcc/tools/eval/dev_v270.py": "d416402982cab2eca6085c4e75d2adcecaa131d743eff3b205e9480dde92ed9b",
+    "/mnt/d/PriorOcc/tools/eval/cross_v264.py": "5ac5e8ca5f65729ead76a61572bb67b58cd53c6cbc50ff8c2f8171684fde9daf",
+    "/mnt/d/PriorOcc/tools/eval/path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328"
+  },
+  "outputs": {
+    "counts": "2d3df712ae25761e952c6980ecacdd4207e439543a5a4f777da1db2790be5b63",
+    "events": "8aaf1042ae92a27c3150f5c4e584bed01bbf7a7c23ddff6e8dbdf05193e9e713",
+    "accounting": "549785d95742521debeec623c6929a6bec8cd8cac994459ae27fe206ab0f6c34"
+  },
+  "seconds": 116.57220183799654
+}
