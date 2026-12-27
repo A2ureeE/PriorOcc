@@ -1,0 +1,98 @@
+{
+  "argv": [
+    "tools/eval/summarize_share_v170.py"
+  ],
+  "training_scenes": [
+    "scene-0061",
+    "scene-0655",
+    "scene-0757",
+    "scene-1077",
+    "scene-1094",
+    "scene-1100"
+  ],
+  "windows": 206,
+  "scope": "training only",
+  "rule": "uniform floor 1/88 shared on the existing retained depths",
+  "origins": [
+    {
+      "seed": 0,
+      "checkpoint": "c5a693f8c74d913d7d5670e0397cf504aba81e62fdc99f5f7cf6abc637f1adc6",
+      "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+      "capture": "96951a4b71d37fe5f51e43ff4f8fe46f80a7dc9c5e9613ade32c8c636febfc3a",
+      "metadata": "4fbe7553dc5e74bd38827afdd26027b6cd0bc79341c723d8229ac206255a463b",
+      "code": {
+        "tools/eval/probe_v170.py": "d09929aa598148f16d2054cf62ce3afddf298bb8346c71f65d174d45edc2dff6",
+        "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+        "tools/eval/check_coupling_v151.py": "526aba3451d8efcae3666dc595bcb01783cc6a32682fedbbccb8f5c9b251b5fc",
+        "tools/eval/audit_rgb_coupling.py": "86267c9b9f540e770e11e2750ca1e9494fb534ac6b5af02f17660d62903ea729",
+        "tools/eval/eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+        "tools/eval/priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+        "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+        "tools/eval/stream_trained_camera.py": "3af0ed351d5955ed847d3fa8a90ea382895215b40e264923a7999760cdda7800",
+        "tools/eval/train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+        "tools/eval/protocol_v166.py": "fadd9ddafe222c6f4dbfa8fc38d58814628aefa79811253bdfc7021d177d17e7",
+        "tools/eval/audit_live_pairing.py": "1a9a38f03b79f2ef477bb0bbd111b55487ebda73199e8c4bb9e638a9bea11557",
+        "tools/eval/summarize_v166.py": "a044f032740838a9f3ca19d2761649068714c4150136d07d34c7189dd6963d02",
+        "share_v170.py": "327dc0a51c61b1661f7b753f3dbc0c6abd2dbc7414ebacbbd7a23e9b64cf4238"
+      },
+      "start": "2026-12-27T02:46:59.962560+00:00",
+      "end": "2026-12-27T02:52:41.680994+00:00",
+      "peak_rss_kib": 2338272,
+      "hits": 2281425,
+      "paired": 213570,
+      "retained": 1853692,
+      "paired_retained": 122121,
+      "error": 2.8211668451350036e-07,
+      "simplified_max_error": 6.556510925292969e-07,
+      "moved": 0.042713603282566896
+    },
+    {
+      "seed": 1,
+      "checkpoint": "0248bb9d197e1c0d3b1fa278ce3cc3a1bdf8dcaf765e8bdd451ed910397bc820",
+      "windows": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+      "capture": "512705aa0e2374cf86cdc7d6cf2807d895a601a473c8d640011b2037c88b0c49",
+      "metadata": "70f3f22ada909a6977237cb64ee474cb5803b8125ace56c2de042eb3f45fb64c",
+      "code": {
+        "tools/eval/probe_v170.py": "d09929aa598148f16d2054cf62ce3afddf298bb8346c71f65d174d45edc2dff6",
+        "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+        "tools/eval/check_coupling_v151.py": "526aba3451d8efcae3666dc595bcb01783cc6a32682fedbbccb8f5c9b251b5fc",
+        "tools/eval/audit_rgb_coupling.py": "86267c9b9f540e770e11e2750ca1e9494fb534ac6b5af02f17660d62903ea729",
+        "tools/eval/eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+        "tools/eval/priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+        "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+        "tools/eval/stream_trained_camera.py": "3af0ed351d5955ed847d3fa8a90ea382895215b40e264923a7999760cdda7800",
+        "tools/eval/train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+        "tools/eval/protocol_v166.py": "fadd9ddafe222c6f4dbfa8fc38d58814628aefa79811253bdfc7021d177d17e7",
+        "tools/eval/audit_live_pairing.py": "1a9a38f03b79f2ef477bb0bbd111b55487ebda73199e8c4bb9e638a9bea11557",
+        "tools/eval/summarize_v166.py": "a044f032740838a9f3ca19d2761649068714c4150136d07d34c7189dd6963d02",
+        "share_v170.py": "327dc0a51c61b1661f7b753f3dbc0c6abd2dbc7414ebacbbd7a23e9b64cf4238"
+      },
+      "start": "2026-12-27T02:52:41.812524+00:00",
+      "end": "2026-12-27T02:58:09.842509+00:00",
+      "peak_rss_kib": 2340992,
+      "hits": 2281425,
+      "paired": 213570,
+      "retained": 1866159,
+      "paired_retained": 123730,
+      "error": 2.9742848794978016e-07,
+      "simplified_max_error": 8.344650268554688e-07,
+      "moved": 0.045805905467618466
+    }
+  ],
+  "scorer": "2eba1386910516796941359c405746f68d4232b0484a9d92522f657089c19ea3",
+  "quality": "dd82145ba46f34c099b020330744a7b7ccd351dc8c20b68c358e268e138e9bae",
+  "support": "df8cc7b406834f2202a00649ed70f21e443bedc09e2d4843892ace03670688dc",
+  "pairing": "6b38b60b59a739e536d4780ab859d49772d5393430c935adce0e767093f91b52",
+  "outputs": {
+    "hits.csv": "f6b5a74728636b83129fed14a9195da2013f625ee40dd73e9a4e390f6534fcbc",
+    "pairs.csv": "79d67a408ab60ae55c0f12e5043d01077ab50c799337cadc0eca44e03e25867b"
+  }
+}

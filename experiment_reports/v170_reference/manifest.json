@@ -1,0 +1,215 @@
+{
+  "argv": [
+    "tools/eval/summarize_v170.py",
+    "--replay",
+    "work_dirs/v170_sites"
+  ],
+  "date": "2026-12-27T02:46:35.306023+00:00",
+  "score_code": "6b38b60b59a739e536d4780ab859d49772d5393430c935adce0e767093f91b52",
+  "mass_code": "df8cc7b406834f2202a00649ed70f21e443bedc09e2d4843892ace03670688dc",
+  "quality_code": "dd82145ba46f34c099b020330744a7b7ccd351dc8c20b68c358e268e138e9bae",
+  "outputs": {
+    "hits.csv": "50839c332843aa8969e6d20340c5831ce225eefdf8224b96cb545606db27b157",
+    "hits_effects.csv": "e14bf9f479efc705c22595df6b900456a889101fe69f7bf150f38f4f69701fb4",
+    "mass.csv": "390bd0dd4c042b5bf0224a37e004598d8e2e4a39d51d849c9a285a0fc865c036",
+    "matched.csv": "7329fdb5fa00541d82fae7b2dad08a4b4a28ed3e8f9cd0a205f6a8f01f172bd2",
+    "matched_effects.csv": "a4d5026e3f099286d03e98f63a8511ddca7636eb9dacc1e22714276d991cd118",
+    "pairs.csv": "1fff1aea99fd4183e95cda319b9bd9c232ce12d1ab449b7ddf72ae4f9b127189",
+    "pairs_effects.csv": "42c86705b30363860723433f88e8982b5940e20d5c02e4846f913d5bf7daab9c",
+    "quality.csv": "b5b44cd001b02184b7705113b2eb497fd489f04e4d7a925056817c74ea07822b",
+    "vehicles.csv": "98fdc2df2ca73b1ac7674b263eb84c6b3fb78ea258532f3c28372ea8d19f4e6c"
+  },
+  "captures": [
+    {
+      "mode": "before",
+      "seed": 0,
+      "weights": "d7d7bef1fe3f6f7c4ef20b0cd45f5143c9eb3ef6c07cb0445bf3fa64009297d1",
+      "cache": "f13cf212b50838aacd8ff80e621f2cadf425a17d7637ec2637ae7aed27e2117a",
+      "manifest": "28c63f0e97363029317dd305b1337030b647f4a89c5bb4a28558dd962723e5d9",
+      "files": {
+        "tools/eval/probe_v170.py": "d09929aa598148f16d2054cf62ce3afddf298bb8346c71f65d174d45edc2dff6",
+        "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+        "tools/eval/check_coupling_v151.py": "526aba3451d8efcae3666dc595bcb01783cc6a32682fedbbccb8f5c9b251b5fc",
+        "tools/eval/audit_rgb_coupling.py": "86267c9b9f540e770e11e2750ca1e9494fb534ac6b5af02f17660d62903ea729",
+        "tools/eval/eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+        "tools/eval/priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+        "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+        "tools/eval/stream_trained_camera.py": "3af0ed351d5955ed847d3fa8a90ea382895215b40e264923a7999760cdda7800",
+        "tools/eval/train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+        "tools/eval/protocol_v166.py": "fadd9ddafe222c6f4dbfa8fc38d58814628aefa79811253bdfc7021d177d17e7",
+        "tools/eval/audit_live_pairing.py": "1a9a38f03b79f2ef477bb0bbd111b55487ebda73199e8c4bb9e638a9bea11557",
+        "tools/eval/summarize_v166.py": "a044f032740838a9f3ca19d2761649068714c4150136d07d34c7189dd6963d02"
+      },
+      "start": "2026-12-27T02:35:53.811753+00:00",
+      "end": "2026-12-27T02:40:59.887711+00:00",
+      "peak_rss_kib": 1907908,
+      "max_class_error": 3.787324390769342e-07,
+      "sites": 14067135,
+      "tv": 0.15150891512347436
+    },
+    {
+      "mode": "before",
+      "seed": 1,
+      "weights": "4ba44c3ce97dd9d50ed1f4fd934475303bb47acbbea0e00d2446650a7924683c",
+      "cache": "ea8913231735c107989a4ccd5f245c015cac0044a02ec60cc5f1cb6ea780a26c",
+      "manifest": "75f2341c2a4e79c34e0b764f7a2f6218320a70f388a4083384a8bc3f1383939a",
+      "files": {
+        "tools/eval/probe_v170.py": "d09929aa598148f16d2054cf62ce3afddf298bb8346c71f65d174d45edc2dff6",
+        "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+        "tools/eval/check_coupling_v151.py": "526aba3451d8efcae3666dc595bcb01783cc6a32682fedbbccb8f5c9b251b5fc",
+        "tools/eval/audit_rgb_coupling.py": "86267c9b9f540e770e11e2750ca1e9494fb534ac6b5af02f17660d62903ea729",
+        "tools/eval/eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+        "tools/eval/priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+        "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+        "tools/eval/stream_trained_camera.py": "3af0ed351d5955ed847d3fa8a90ea382895215b40e264923a7999760cdda7800",
+        "tools/eval/train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+        "tools/eval/protocol_v166.py": "fadd9ddafe222c6f4dbfa8fc38d58814628aefa79811253bdfc7021d177d17e7",
+        "tools/eval/audit_live_pairing.py": "1a9a38f03b79f2ef477bb0bbd111b55487ebda73199e8c4bb9e638a9bea11557",
+        "tools/eval/summarize_v166.py": "a044f032740838a9f3ca19d2761649068714c4150136d07d34c7189dd6963d02"
+      },
+      "start": "2026-12-27T02:40:59.967066+00:00",
+      "end": "2026-12-27T02:45:20.383385+00:00",
+      "peak_rss_kib": 1907908,
+      "max_class_error": 3.6564161343122237e-07,
+      "sites": 14178103,
+      "tv": 0.15899218730568396
+    },
+    {
+      "mode": "reflect",
+      "seed": 0,
+      "weights": "c5a693f8c74d913d7d5670e0397cf504aba81e62fdc99f5f7cf6abc637f1adc6",
+      "cache": "2a83973a1d9ab2ac2851a51eed27024bd1ac494915a677d987afa776ade6d99f",
+      "manifest": "d01e9f31b3030eb629648df5f2a8dbedf7818f1726d02449d8354cad9ef61a47",
+      "files": {
+        "tools/eval/probe_v170.py": "d09929aa598148f16d2054cf62ce3afddf298bb8346c71f65d174d45edc2dff6",
+        "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+        "tools/eval/check_coupling_v151.py": "526aba3451d8efcae3666dc595bcb01783cc6a32682fedbbccb8f5c9b251b5fc",
+        "tools/eval/audit_rgb_coupling.py": "86267c9b9f540e770e11e2750ca1e9494fb534ac6b5af02f17660d62903ea729",
+        "tools/eval/eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+        "tools/eval/priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+        "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+        "tools/eval/stream_trained_camera.py": "3af0ed351d5955ed847d3fa8a90ea382895215b40e264923a7999760cdda7800",
+        "tools/eval/train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+        "tools/eval/protocol_v166.py": "fadd9ddafe222c6f4dbfa8fc38d58814628aefa79811253bdfc7021d177d17e7",
+        "tools/eval/audit_live_pairing.py": "1a9a38f03b79f2ef477bb0bbd111b55487ebda73199e8c4bb9e638a9bea11557",
+        "tools/eval/summarize_v166.py": "a044f032740838a9f3ca19d2761649068714c4150136d07d34c7189dd6963d02"
+      },
+      "start": "2026-12-27T02:26:35.130401+00:00",
+      "end": "2026-12-27T02:31:26.258115+00:00",
+      "peak_rss_kib": 1779228,
+      "max_class_error": 3.468361082781257e-07,
+      "sites": 13716955,
+      "tv": 0.14847665527962303
+    },
+    {
+      "mode": "reflect",
+      "seed": 1,
+      "weights": "0248bb9d197e1c0d3b1fa278ce3cc3a1bdf8dcaf765e8bdd451ed910397bc820",
+      "cache": "b3ebb4271e7cf3067d7edee82ec564f64c9d9e930281f39b889aace3325de088",
+      "manifest": "d026a194d1a9c1ff2b02f005ef132f1ab64f296b72a6c6512a6b6d20f95bea61",
+      "files": {
+        "tools/eval/probe_v170.py": "d09929aa598148f16d2054cf62ce3afddf298bb8346c71f65d174d45edc2dff6",
+        "experiment_reports/v131_inputs.json": "3a35d3aaf8b25563dbdb362ca3e31c7595bacab3383e89dcba5337206b75c5c3",
+        "tools/eval/check_coupling_v151.py": "526aba3451d8efcae3666dc595bcb01783cc6a32682fedbbccb8f5c9b251b5fc",
+        "tools/eval/audit_rgb_coupling.py": "86267c9b9f540e770e11e2750ca1e9494fb534ac6b5af02f17660d62903ea729",
+        "tools/eval/eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+        "tools/eval/priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v7.py": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+        "tools/eval/rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+        "projects/mmdet3d_plugin/models/model_utils/priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+        "tools/eval/stream_trained_camera.py": "3af0ed351d5955ed847d3fa8a90ea382895215b40e264923a7999760cdda7800",
+        "tools/eval/train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+        "tools/eval/protocol_v166.py": "fadd9ddafe222c6f4dbfa8fc38d58814628aefa79811253bdfc7021d177d17e7",
+        "tools/eval/audit_live_pairing.py": "1a9a38f03b79f2ef477bb0bbd111b55487ebda73199e8c4bb9e638a9bea11557",
+        "tools/eval/summarize_v166.py": "a044f032740838a9f3ca19d2761649068714c4150136d07d34c7189dd6963d02"
+      },
+      "start": "2026-12-27T02:31:26.327762+00:00",
+      "end": "2026-12-27T02:35:53.724441+00:00",
+      "peak_rss_kib": 1907908,
+      "max_class_error": 3.83766239953065e-07,
+      "sites": 13785629,
+      "tv": 0.1572795287754061
+    }
+  ],
+  "common": [
+    "before",
+    "reflect"
+  ],
+  "scorer_v7": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+  "accepted_v7_change": [
+    "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+    "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2"
+  ],
+  "replays": [
+    {
+      "mode": "before",
+      "seed": 0,
+      "fields": 22,
+      "hits": 9003,
+      "pairs": 309,
+      "original": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+      "current": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "replay": "3d8a3ad50a2e2ee8f08f90a9e54a5ac3c1c5d8f97d4d66df8fc2ecae3d4f80b8"
+    },
+    {
+      "mode": "before",
+      "seed": 1,
+      "fields": 22,
+      "hits": 9003,
+      "pairs": 309,
+      "original": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+      "current": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "replay": "97c55dfa42ce458879616df98282f863e4fcad9e10bf3eafb7fc3df63176a208"
+    },
+    {
+      "mode": "reflect",
+      "seed": 0,
+      "fields": 22,
+      "hits": 9003,
+      "pairs": 309,
+      "original": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+      "current": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "replay": "c1cc9035aa0dca12b8fe81641d2e0c70f13582c80c36e13a5a6888264c31700a"
+    },
+    {
+      "mode": "reflect",
+      "seed": 1,
+      "fields": 22,
+      "hits": 9003,
+      "pairs": 309,
+      "original": "bf63082c7709a59883653a9435a06d022da033a91ce84443bb10275466583146",
+      "current": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "replay": "04806ef3d922fd7f906c8c16aeb17769ed373e562cc18e886ac8d619dfbceb6b"
+    }
+  ],
+  "targets_sha256": "f5909806b1c5aaaaf75cace5f1e97460149b2a013ff5c941df0e19c70c7daf8c",
+  "hit_fields": "Visible quadrant first hits. One row per supported quadrant.",
+  "pair_fields": "Two visible quadrants with different labels and different depth bins.",
+  "levels": {
+    "all": "All annotations. No imputation for discarded conditional outputs.",
+    "own": "Both endpoints, or the one hit, live in this checkpoint.",
+    "common": "Live in each seed of all named checkpoints including before.",
+    "finetuned": "Full report only. Live in both seeds of the four trained arms."
+  },
+  "chance": {
+    "uniform_class_pct": 5.882352941176471,
+    "uniform_depth_pct": 1.1363636363636365,
+    "association_pct": 50,
+    "independent_bits": 0,
+    "tie_tolerance": 1e-06
+  }
+}
