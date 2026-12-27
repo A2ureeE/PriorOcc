@@ -1,0 +1,68 @@
+{
+  "train": {
+    "identity": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "frames": 242,
+    "anchors": 206,
+    "checked_frames": [
+      0,
+      1,
+      2,
+      39,
+      40,
+      41,
+      80,
+      81,
+      82,
+      121,
+      122,
+      123,
+      162,
+      163,
+      164,
+      202,
+      203,
+      204,
+      235,
+      236,
+      237
+    ],
+    "camera_images": 126,
+    "visible": 14576347
+  },
+  "test": {
+    "identity": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "frames": 162,
+    "anchors": 138,
+    "checked_frames": [
+      0,
+      1,
+      2,
+      40,
+      41,
+      42,
+      81,
+      82,
+      83,
+      121,
+      122,
+      123,
+      155,
+      156,
+      157
+    ],
+    "camera_images": 90,
+    "visible": 10452690
+  },
+  "first_batch": [
+    204,
+    32,
+    104,
+    114
+  ],
+  "inputs": {
+    "tools/eval/verify_v327.py": "37fd639de5a24777f8b544bb018bcd0156a456887528e60a5638e54cbf9f06b2",
+    "projects/priorocc31/sequence.py": "1d17db0992be24d663a16ac37c7692d6058c4bd4ba76c50e14def269e721e384",
+    "tools/eval/tables_v211.py": "9aada1cd7dbf46e842b9001005c7fdc298d62ecc0641fab0b5d25fc13c3f0d8d",
+    "tools/eval/compare_v223.py": "57eb8f628886309890664bec85a41c764f80b3056b616e4f0b2c2f2afd9f158f"
+  }
+}
