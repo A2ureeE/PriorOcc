@@ -103,8 +103,8 @@ def main(args):
 
 
 if __name__=='__main__':
-    p = ArgumentParser()
-    p.add_argument('--name',choices=['train','test'],default='train')
-    p.add_argument('--work',type=Path,default=WORK)
-    p.add_argument('--out',type=Path,default=OUT)
-    main(p.parse_args())
+    parser = ArgumentParser()
+    parser.add_argument('--name',choices=['train','test'],default='train')
+    parser.add_argument('--work',type=Path,default=WORK)
+    parser.add_argument('--out',type=Path,default=OUT)
+    main(parser.parse_args())

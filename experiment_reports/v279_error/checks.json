@@ -1,0 +1,19 @@
+{
+  "sources": {
+    "/mnt/d/PriorOcc/tools/eval/sequence_v279.py": "fc9642f965a0c35632cf1853604e0862005e4d47aeaba08aef5d4447f5495662",
+    "/mnt/d/PriorOcc/tools/eval/measure_v266.py": "19bcaeb8a44becf736a32339601b36680ddba1ccaaceb736adeed3f831cbfc14",
+    "/mnt/d/PriorOcc/tools/eval/sites_v266.py": "148494b8508926db188d7211a0b40368415a44d006e08c369fe08cbaa79ca448",
+    "/mnt/d/PriorOcc/tools/eval/predict_v266.py": "fbfe29a70db310c0904dc6f2dc5a5ae6058bcc71a84fb9228f1a92fef82e822e",
+    "/mnt/d/PriorOcc/tools/eval/witness_v271.py": "d7351ecc62e38c0ae07381425e4ec57ad8e09b8f578d35d19b429eb959bfbb4f",
+    "/mnt/d/PriorOcc/tools/eval/assess_v279.py": "1ad1cf270fc0faf250f34fdde27632ca76b55b3fe9794b34958b17dec35acbe8",
+    "experiment_reports/v279_matches/train.json": "a409c933568d4b15f706037becc0dede70f0f9889ca9ef955c679ea5ff63d2e2",
+    "experiment_reports/v271_witness/checks.json": "80c01230373531e2e2e9da8b4f342c87de8e2c64348e3bc4625bc26292b89ba1",
+    "experiment_reports/v266_flow/train.json": "9faa6e7409842eea5a148b8cf2655f6efa89f27261b78fc5ac94e91505bdee42",
+    "experiment_reports/v266_sites.json": "d60bb35abae00ec025171bfe2b0c1aaa1a2242adee5a7cec94888284bb0af0fa"
+  },
+  "comparisons": 9016,
+  "outputs": {
+    "scores.csv": "ddfafe1bfa7cbb021afd6c9a88d3a96c637d1eb07455e95eb42629373e290043",
+    "support.csv": "80c9355b584e393d98574276112193de6e688723decd62e2e1efe377858b8b8c"
+  }
+}

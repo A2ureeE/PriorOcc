@@ -1,0 +1,37 @@
+{
+  "folds": [
+    {
+      "fold": 0,
+      "frames": 41,
+      "scored": 1627136,
+      "min_changed": 2,
+      "reference": "9147c7894a5ebd2276b550413f7e064a99771aa0754c03f65b3537606e9a7f90"
+    },
+    {
+      "fold": 1,
+      "frames": 41,
+      "scored": 2647824,
+      "min_changed": 5,
+      "reference": "bc1502b51fbdaec83dd123a63da8ed3160feb84ab099577edf038c0e3f929936"
+    },
+    {
+      "fold": 2,
+      "frames": 39,
+      "scored": 3187595,
+      "min_changed": 15,
+      "reference": "0ab336282ffb7c53e0ca2e07c9fcc9e727f3c10e42f909054a6ac341491ecbcd"
+    },
+    {
+      "fold": 3,
+      "frames": 121,
+      "scored": 7113792,
+      "min_changed": 18,
+      "reference": "dae64d41491aecd09c535b238f4e716e76bc7d0358aaf7c5a5d20afaa57f0462"
+    }
+  ],
+  "source": {
+    "/mnt/d/PriorOcc/tools/eval/replay_v279.py": "da2e9507d12ccdb193e97b12f98f6d2b2581f0e9c286257523e1bfe3b793fd2b",
+    "experiment_reports/v279_observe/train.json": "d8c96dfb8df05440c4f65cbda30eb40b9e4b413afeeeb76dc2722bb921d3d8da",
+    "/mnt/d/PriorOcc/tools/eval/observe_v279.py": "cc517976bc7f982d4051647642b0901bd3d31bf7a126ee6cde8b41cfd6734383"
+  }
+}
