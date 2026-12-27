@@ -1,0 +1,201 @@
+{
+  "common_prefix_sha": "b77d03b88e34ba750e35cce763e99cd7117ee72a0dc024304620e31038041d23",
+  "deterministic": false,
+  "gpu": "NVIDIA GeForce RTX 5060",
+  "identity": {
+    "batch": 4,
+    "code": {
+      "bench_priorocc_window.py": "54d4ec1e162645d02cf5d3696ff9be92106d2b4dc45ca7ac01073eec01d82850",
+      "check_priorocc_v7_images.py": "459426bd181b6ee00101d560286f7ae2062b0cf7a2fb81d0dabb7e6ea21f9379",
+      "ego_motion.py": "6cbf7ec4f5cdc2a365b7332128c0f68542d4cb4a582da297ed2175ac7f8ed2d1",
+      "eval_real_nuscenes_mini.py": "ee61491c1e515a3897e57802c0d09caeaf25e3ce9975693366c8ee735e521c6c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd",
+      "fit_prior_decisions.py": "2bdda7492db87c121d052dbe634440ed2b13baea6b4ef059630167a14d21aeca",
+      "forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+      "forecast_priorocc_mini.py": "29db0b08f9600f63c813fe9697d843649dc5c87ba229cde8c273ea21c215bf84",
+      "forecast_semantic_transport.py": "bbd487bf160dd8cc56da036c211c538c3956c9f03ff147157596e8656dfb7b50",
+      "path_kernel.py": "ffb57237398b3728da17f0727211cf21422bba900e8753ca9a544e7008559328",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "priorocc_joint.py": "788eedcde61ad59d9419bfcb1a6207697c75d13580f25a63c5e63452f207c52e",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_student_window.py": "d100bef5ae78e9c91be08f50d9b879fd4ca888ef6698571eb521341dfd59356f",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "stream_v175.py": "06a256b064481e4006db221dee7a2dbed01fb700113ac9c92eed17fa06e7d7eb",
+      "student_run_v175.py": "17d5b5861bbdae984fef8884f26dab0fb9628a8a001603866f2d3f751f4c7003",
+      "tables_v173.py": "d9a9769708f713148c038c09a6df61e327ee65584662de96a7334a84987dc094",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "transport_kernel.py": "519f1d0292d6837aaf157d5515842129dc091d59eac92867e242b71a2ec46e88",
+      "windows_v173.py": "35cc39ae892486cef6d585d56d2b1777e4daa6cc6c4d61fdff4f1cfb6f188cda"
+    },
+    "data": "v1.0-mini",
+    "epochs": 6,
+    "initialization": "mini",
+    "learning_rates": [
+      0.0001,
+      0.003,
+      1e-05
+    ],
+    "mode": "reflect",
+    "origins": {
+      "backbone": "b13f23d4134868d5f3fc8f5e9bf90b7a733c5d5e2e63b3c19fc12ad13171b77b",
+      "route": "3f3f1f50b9d15c1ef88735a1549820cd414e89fb7df3becb296a57f290d6f3a9",
+      "spatial": "9a91f6988f772d3f3d26a25325a938ddab84739b8221160ee0ef0e95c219df0d"
+    },
+    "runtime": {
+      "Pillow": "11.3.0",
+      "numpy": "2.0.2",
+      "torchvision": "0.22.0+cu128",
+      "triton": "3.3.0"
+    },
+    "samples": 4096,
+    "seed": 0,
+    "torch": "2.7.0+cu128",
+    "train_id": "637545b8a6a30d4d6a090fb77eeb7c8e52373c469590dc52b9897a8bb3758bdb",
+    "train_windows": 206,
+    "val_id": "cd405d3a130904dbd5face191ae74ddbed257476f9d1add042a0205425f6b8cf",
+    "validation_frames": 162,
+    "version": "v175"
+  },
+  "pairs": [
+    {
+      "a": "first",
+      "b": "replay_1",
+      "completed": 3,
+      "delta_loss": 7.025400797555648e-05,
+      "loss": [
+        7.778065363566081,
+        7.7779951095581055
+      ],
+      "optimizer": {
+        "max_abs": 0.0024228612892329693,
+        "relative_l2": 0.06944039023509137
+      },
+      "visits": 12,
+      "weights": {
+        "max_abs": 0.0008525848388671875,
+        "relative_l2": 1.840253080506053e-05
+      }
+    },
+    {
+      "a": "first",
+      "b": "replay_2",
+      "completed": 3,
+      "delta_loss": 9.059906005859375e-05,
+      "loss": [
+        7.778065363566081,
+        7.777974764506022
+      ],
+      "optimizer": {
+        "max_abs": 0.0033127237111330032,
+        "relative_l2": 0.07000818143022838
+      },
+      "visits": 12,
+      "weights": {
+        "max_abs": 0.001323699951171875,
+        "relative_l2": 2.3135376011452715e-05
+      }
+    },
+    {
+      "a": "first",
+      "b": "second",
+      "completed": 3,
+      "delta_loss": 0.0009822845458984375,
+      "loss": [
+        7.778065363566081,
+        7.777083079020183
+      ],
+      "optimizer": {
+        "max_abs": 0.004094335250556469,
+        "relative_l2": 0.09766848162562392
+      },
+      "visits": 12,
+      "weights": {
+        "max_abs": 0.001033782958984375,
+        "relative_l2": 3.985383607026319e-05
+      }
+    },
+    {
+      "a": "replay_1",
+      "b": "replay_2",
+      "completed": 3,
+      "delta_loss": 2.0345052083037274e-05,
+      "loss": [
+        7.7779951095581055,
+        7.777974764506022
+      ],
+      "optimizer": {
+        "max_abs": 0.004173922352492809,
+        "relative_l2": 0.07376829307368599
+      },
+      "visits": 12,
+      "weights": {
+        "max_abs": 0.001430511474609375,
+        "relative_l2": 2.311934057531599e-05
+      }
+    },
+    {
+      "a": "replay_1",
+      "b": "second",
+      "completed": 3,
+      "delta_loss": 0.000912030537922881,
+      "loss": [
+        7.7779951095581055,
+        7.777083079020183
+      ],
+      "optimizer": {
+        "max_abs": 0.0047802794724702835,
+        "relative_l2": 0.09068915918735435
+      },
+      "visits": 12,
+      "weights": {
+        "max_abs": 0.001338958740234375,
+        "relative_l2": 4.147411579633553e-05
+      }
+    },
+    {
+      "a": "replay_2",
+      "b": "second",
+      "completed": 3,
+      "delta_loss": 0.0008916854858398438,
+      "loss": [
+        7.777974764506022,
+        7.777083079020183
+      ],
+      "optimizer": {
+        "max_abs": 0.003729552961885929,
+        "relative_l2": 0.08202333761947181
+      },
+      "visits": 12,
+      "weights": {
+        "max_abs": 0.001399993896484375,
+        "relative_l2": 4.430032885910559e-05
+      }
+    }
+  ],
+  "restore_elements": {
+    "first": {},
+    "replay_1": {
+      "identity": 0,
+      "model": 25089418,
+      "opt": 50070889,
+      "rng": 5696,
+      "schedule": 0,
+      "state": 0,
+      "visits": 0
+    },
+    "replay_2": {
+      "identity": 0,
+      "model": 25089418,
+      "opt": 50070889,
+      "rng": 5696,
+      "schedule": 0,
+      "state": 0,
+      "visits": 0
+    },
+    "second": {}
+  },
+  "workers": 0
+}
