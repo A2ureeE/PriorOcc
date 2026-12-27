@@ -1,0 +1,30 @@
+{
+  "source": "99f08ddb759f29adb31a6dcae088f9b159a756db56e533f3d5b65d411c75021b",
+  "outputs": {
+    "0": "6fd553f88c1333f09f85d46d70cd28b63fdfc4401db98ca4e6dee58f120f82f5",
+    "1": "c4114a72ae4965cecb0ce576a1ade382845f42901863a44ef22072682521a5e0"
+  },
+  "parameters": {
+    "student": 34854,
+    "observation": 24,
+    "clock": 156,
+    "channel": 64,
+    "motion": 4
+  },
+  "m1": 44744312,
+  "paired_m1": 44744468,
+  "total": 44779414,
+  "inputs": {
+    "experiment_reports/v290_fit/height/-1/record.json": "a82d43b3783cec0a092b051834a105e1790f7e5764f18def7c6c1054191ebf08",
+    "experiment_reports/v291_fit/height/-1/record.json": "7c2b5a8cd11c27a2b996b83a10396d64d014cbe40abe4980ceda402968114db0",
+    "experiment_reports/v299_fit/constant/-1/record.json": "4a1d60c2288e8e5a294ef7438c826f6830b3d0a881a7a5df279052c1f58dbd4a",
+    "experiment_reports/v298_fit/motion/-1/record.json": "0ffff917bef749621a2c1ef4038eb560323df44a407725af1000d6c31ea76708",
+    "experiment_reports/v290_fit/height/-1/weights.npz": "c9b3688e41bef377ed50b926d6d21a2ac74274c005a241051185f41587338d14",
+    "experiment_reports/v299_fit/constant/-1/weights.npz": "ab05cfa0c52c5ef4092631e5e6ede0c0312077393921f34f741de02663249020",
+    "experiment_reports/v275_size.json": "315377d80980793c6f4d44df5df6032bfc3e00f28f65b14d9835bd0ca17e780d",
+    "/mnt/d/PriorOcc/tools/eval/package_v308.py": "7053381179493258ab73349c60a61f93bf0b1b3b519bf5e2cbfe0453e5937f1e",
+    "/mnt/d/PriorOcc/tools/eval/category_v290.py": "22584cb872cffc2518ba2fc98787214908d68fce08f6b9933f187884dfaf405a",
+    "/mnt/d/PriorOcc/tools/eval/forecast_paths.py": "acd34481e4c3a0211206251b6d2c65afc868b54ffd80a889fde089754ae9a5ab",
+    "/mnt/d/PriorOcc/tools/eval/trace_v245.py": "4e5067d61b88c716da593709378159e9b73143b899316279a6041ce2851f0889"
+  }
+}
