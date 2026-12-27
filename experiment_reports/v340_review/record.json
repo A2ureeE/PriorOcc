@@ -1,0 +1,14 @@
+{
+  "sources": {
+    "v340": "680e2701838c5c5251a8090a5260b646169da735675e4d00362138a38d8a4962"
+  },
+  "pairs": [
+    "v340:frame:initial",
+    "v340:blind:initial",
+    "v340:batch:initial",
+    "v340:frame:direct",
+    "v340:frame:shift"
+  ],
+  "code": "61ea0642463c27b9dbb8580a44a9de447582f9da2ab543ffea6ddb7e2c9a4198",
+  "counts": "ca37b409a5b54013c1107fdc565775792a120248720928510a22073656cd769b"
+}
