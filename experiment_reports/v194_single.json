@@ -1,0 +1,425 @@
+{
+  "initialization": {
+    "experiment": "v194",
+    "runner": "b5d4f1dc3a149c330ac60b37c841736181c0809ecbfaf6421922fa7e91992230",
+    "files": {
+      "protocol_v194.py": "fc15d2913d939eb260691f7b24d92f88be1c9f09464deff828c98af5a01b0be7",
+      "context_v194.py": "2fe1ecae30fe5c0c51e94a7279bf8d624a2048c1bd4b37209a30deb900bf19c8",
+      "protocol_v150.py": "6f7ecd5d85c46887474f217a407aad28de6c087418d06a79838c49b2a0af86b4",
+      "priorocc_student_inputs.py": "e8a3857b9786024bd5bd4428842981d9b379532bf9385c3e93a328e62a9f1f02",
+      "priorocc_v7.py": "4355cb5ce4d31d25232997f4ccce287ab56010af8be65455e8545d0dc6a6e9f2",
+      "priorocc_v6.py": "8a994f74e94b381c803dd27aa4807d961daa9cf8b2e8694aa11c7c3a611e913f",
+      "priorocc_surface_pairs.py": "38e76d69a8d226aa3676437fc98a40cac31b2d1c1e4c98a63b47e4ec58c25c09",
+      "train_camera_mini.py": "30ca5dac72ddf6c9d6e6ff432a78b065367ee6d0492d677756ddbcb35ab0698a",
+      "rgb_archive.py": "828cb205400e7e1456050ae8f74785bcd0526dca8e0bcb46240c207865cca15b",
+      "priorocc_camera_core.py": "7d46c09a2680e7b3e10161ab6b165387d5036e9269996ab56507647f8682245c",
+      "eval_real_nuscenes_v7.py": "ea46ddb0ca2ebfa9fcbe3231fb4fd83669280840dc722b38a01d666970709bfd"
+    },
+    "dispatch": "ea7b5e8c1b435f793cecf6ac704c68c5776d8442a6113cdbb799e228abf05fe4",
+    "protocol": "same_view_semantics_by_depth",
+    "baseline": "experiment_reports/v150/reflect",
+    "reference_ids": [
+      "e6271c1876810b7c93b9fdceda5d7ccda0a96d401b2c041f340acd9f8393ef24",
+      "a48ca485faf9ddfa13006076302468f0ee6e08f406f8db89e110c1f27ba8ec1e"
+    ]
+  },
+  "full_encoder": true,
+  "rows": [
+    {
+      "seed": 0,
+      "mode": "reflect",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {}
+    },
+    {
+      "seed": 0,
+      "mode": "local_rgb",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.11183835566043854,
+          "sha": "0c4beb5f541e0ceeaada9878abe24530daf92c5f9543000993ed468c9f8ec65b",
+          "numel": 4352
+        }
+      }
+    },
+    {
+      "seed": 0,
+      "mode": "row_flat",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.15131349861621857,
+          "sha": "1520be8f4b530261e3acfe8aa28b336d0a6f6c25e0908fab9f3e7c1a2d474eba",
+          "numel": 8704
+        }
+      }
+    },
+    {
+      "seed": 0,
+      "mode": "row_far",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.17271724343299866,
+          "sha": "ead91a4bff9214e5962782c1baf80e36b6370dec1ab7c2444fa4e0dd620a6c9f",
+          "numel": 8704
+        }
+      }
+    },
+    {
+      "seed": 0,
+      "mode": "row_near",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.14042560756206512,
+          "sha": "b368b9a2dbffbad5d9699d23cb2e0e712344ab9e11e3c68bc94bca3468080b2a",
+          "numel": 8704
+        }
+      }
+    },
+    {
+      "seed": 0,
+      "mode": "row_shift",
+      "ids": [
+        330
+      ],
+      "frames": [
+        [
+          "a5e9e1cb61ac8fe719e8d4468176204074bea390e0c96c73244bf861a2d3a6cb",
+          "eceaef88d2ba9e9f2034088cca0006fcfcec95f3f706af98e9e49129eab8ed8a"
+        ],
+        [
+          "2c874830f0abbae803f57d0462a3888d78b11ab74f6fc9dedc493e3343adde4f",
+          "dba512db9a96fa7eff777f0ad66ae58357bc4ff75c6001ee3cbe7ee2302a5cd8"
+        ]
+      ],
+      "loss": 7.826639652252197,
+      "rng": "fc7947d40524099c40cb1dc7278a2ea796599eb26e9e7a975038b2931b50084d",
+      "norms": [
+        28.42657040716359,
+        2.2796841548165663,
+        1.0570115552876826,
+        1.6134861156193279,
+        0.09730927592462742,
+        0.004234140273183584
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.1939362734556198,
+          "sha": "b22ce7cfae2366c52bb5b8d3d9420b67f6db70c5acc39e574f4ed158b8411185",
+          "numel": 8704
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "reflect",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {}
+    },
+    {
+      "seed": 1,
+      "mode": "local_rgb",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.09348610788583755,
+          "sha": "d01714cf13870188c2fe2d7d139dd30fce291efdffc9328bcbed53f0581dcefb",
+          "numel": 4352
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "row_flat",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.12177280336618423,
+          "sha": "faaf5cd960039b96d2b6c534b6a2340285f36faf174bafd5d16eaf9ac4bd7aac",
+          "numel": 8704
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "row_far",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.12770189344882965,
+          "sha": "97d4f7612dc7b654fb61fc60af4e39a20d253087d7f9156880e9b8d3fba98981",
+          "numel": 8704
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "row_near",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.12326709926128387,
+          "sha": "4cd4e838c06ce9e1f54c9e2d417a1988b57f470635bf8df1ac67d7c8d9b1779e",
+          "numel": 8704
+        }
+      }
+    },
+    {
+      "seed": 1,
+      "mode": "row_shift",
+      "ids": [
+        367
+      ],
+      "frames": [
+        [
+          "0856dcffd5358ca35518823dddb58b558b3e660259fe330c476ab019d375f398",
+          "ff2402ebef2ed892761bdd88fd703038b9a5017573bba3b9de9b7caa703f0305"
+        ],
+        [
+          "8f39fc4541334adca75b670f65f628b6a003ec1bec5713a06d6eac868c1802bf",
+          "a0e704d02502fe5f5581bb0e0cd383d9f6882a206059d40bba055497b0dacaed"
+        ]
+      ],
+      "loss": 5.683374404907227,
+      "rng": "932016b996aade569d66dcc4a8943604ecde8c49a5fb59ef71d725bd61849ef1",
+      "norms": [
+        15.411484599351269,
+        1.876126217370938,
+        0.766826515464749,
+        1.1422872584733634,
+        0.049010197582857455,
+        0.004987865220755339
+      ],
+      "additional": {
+        "head.camera.weight": {
+          "norm": 0.12336926907300949,
+          "sha": "43ae3d27930973f6efe598b14892442679136a37fec1228c6c4115a0cdfce48b",
+          "numel": 8704
+        }
+      }
+    }
+  ]
+}
